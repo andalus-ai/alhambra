@@ -66,6 +66,7 @@ abstract interface class PluginRevocationAccessAuditArchiveRestoreTarget {
     required String manifestId,
     required String manifestDigest,
     required int packageIndex,
+    required int packageCount,
     required String idempotencyKey,
     required String scopeId,
     required int expectedPreviousSequence,
@@ -224,6 +225,7 @@ final class PluginRevocationAccessAuditArchiveRestoreService {
         manifestId: archiveSet.manifestId,
         manifestDigest: plan.manifestDigest,
         packageIndex: index,
+        packageCount: archiveSet.packages.length,
         idempotencyKey: '${archiveSet.manifestId}:${package.packageId}:${package.digest}',
         scopeId: archiveSet.scopeId,
         expectedPreviousSequence: expectedSequence,
@@ -302,10 +304,13 @@ final class PluginRevocationAccessAuditArchiveRestoreService {
 
     final progress = await target.readProgress(manifestId: archiveSet.manifestId);
     if (progress != null &&
-        (progress.manifestDigest != manifestDigest ||
+        (progress.manifestId != archiveSet.manifestId ||
+         progress.manifestDigest != manifestDigest ||
          progress.scopeId != archiveSet.scopeId ||
          progress.nextPackageIndex < 0 ||
-         progress.nextPackageIndex > archiveSet.packages.length)) {
+         progress.nextPackageIndex > archiveSet.packages.length ||
+         (progress.completed && progress.nextPackageIndex != archiveSet.packages.length) ||
+         (!progress.completed && progress.nextPackageIndex == archiveSet.packages.length))) {
       throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
         'manifest_progress_mismatch',
       );
