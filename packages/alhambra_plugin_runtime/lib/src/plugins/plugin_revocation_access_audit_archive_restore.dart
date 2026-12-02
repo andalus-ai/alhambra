@@ -211,6 +211,31 @@ final class PluginRevocationAccessAuditArchiveRestoreService {
         );
       }
       final package = archiveSet.packages[index];
+      if (!PluginRevocationAccessAuditArchiveCodec.verify(package).valid) {
+        throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
+          'package_changed_during_restore',
+        );
+      }
+      if (!await checkpointEvidenceVerifier.isTrustedCheckpoint(
+        scopeId: archiveSet.scopeId,
+        checkpointDigest: package.checkpointDigest,
+        sequence: package.toSequence,
+        headHash: package.headHash,
+      )) {
+        throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
+          'checkpoint_trust_changed',
+        );
+      }
+      if (!await authorizer.canRestore(
+        principal: principal,
+        scopeId: archiveSet.scopeId,
+        manifestId: archiveSet.manifestId,
+        manifestDigest: plan.manifestDigest,
+      )) {
+        throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
+          'authorization_revoked',
+        );
+      }
       final head = await target.readHead(scopeId: archiveSet.scopeId);
       final expectedSequence = package.fromSequence - 1;
       if (head == null ||
