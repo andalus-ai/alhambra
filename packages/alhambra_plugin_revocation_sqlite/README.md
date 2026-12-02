@@ -131,3 +131,22 @@ edits to covered rows but cannot prevent a privileged database operator from
 rewriting all local chain state. Use signed external checkpoints or immutable
 archival for stronger tamper evidence. See
 [Revocation Access-Audit Hash Chain](../../Docs/REVOCATION_ACCESS_AUDIT_HASH_CHAIN.md).
+
+
+## Isolated audit archive restore
+
+`SqlitePluginRevocationAccessAuditArchiveRestoreTarget` implements the runtime restore-target contract. It persists audit rows, chain entries, the chain head, package idempotency keys, and the durable manifest cursor in one `BEGIN IMMEDIATE` transaction per package.
+
+```dart
+final recoveryDb = sqlite3.open('/var/lib/app/recovery-audit.sqlite');
+final restoreTarget = SqlitePluginRevocationAccessAuditArchiveRestoreTarget(
+  database: recoveryDb,
+  // The host must verify that this is a dedicated recovery database,
+  // physically and operationally separate from the live audit database.
+  destinationAttestation: recoveryDatabaseAttestation,
+)..migrate();
+```
+
+The adapter refuses a first restore when the destination contains any audit or chain rows. It supports full-chain restore beginning at sequence 1 from the genesis hash; bounded restore with a pre-seeded anchor is not supported by this SQLite adapter. Replays with the same idempotency key and package digest are no-ops. Conflicting keys, changed manifest digests, stale package indexes, head mismatches, and package integrity failures are rejected. Package data and restore progress commit or roll back together.
+
+The attestation is a host assertion, not cryptographic proof that two SQLite handles refer to different files. The host must open a dedicated recovery file, restrict access to it, and never pass the live source database. Restore does not delete source rows or authorize retention deletion.
