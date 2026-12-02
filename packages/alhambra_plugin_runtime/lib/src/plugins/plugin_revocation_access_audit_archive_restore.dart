@@ -205,7 +205,12 @@ final class PluginRevocationAccessAuditArchiveRestoreService {
         manifestId: archiveSet.manifestId,
       );
       final expectedIndex = progress?.nextPackageIndex ?? 0;
-      if (expectedIndex != index) {
+      if (expectedIndex != index ||
+          (progress != null &&
+           (progress.manifestId != archiveSet.manifestId ||
+            progress.manifestDigest != plan.manifestDigest ||
+            progress.scopeId != archiveSet.scopeId ||
+            progress.completed))) {
         throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
           'restore_progress_changed',
         );
@@ -268,8 +273,12 @@ final class PluginRevocationAccessAuditArchiveRestoreService {
       manifestId: archiveSet.manifestId,
     );
     final completed = finalProgress != null &&
+        finalProgress.manifestId == archiveSet.manifestId &&
+        finalProgress.scopeId == archiveSet.scopeId &&
         finalProgress.manifestDigest == plan.manifestDigest &&
         finalProgress.nextPackageIndex == archiveSet.packages.length &&
+        finalProgress.lastAppliedSequence == plan.toSequence &&
+        finalProgress.lastAppliedHeadHash == archiveSet.packages.last.headHash &&
         finalProgress.completed;
     if (!completed) {
       throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
@@ -359,7 +368,9 @@ final class PluginRevocationAccessAuditArchiveRestoreService {
       final expectedHash = nextIndex == 0
           ? archiveSet.packages.first.previousHash
           : archiveSet.packages[nextIndex - 1].headHash;
-      if (head.sequence != expectedSequence || head.headHash != expectedHash) {
+      if (head.sequence != expectedSequence || head.headHash != expectedHash ||
+          progress.lastAppliedSequence != expectedSequence ||
+          progress.lastAppliedHeadHash != expectedHash) {
         throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
           'target_progress_head_mismatch',
         );
