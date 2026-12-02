@@ -28,6 +28,7 @@ routes, screens, domain aggregates, services, or default plugin bundles to neutr
 | packages/alhambra_ui | Design system, widgets, responsive layouts and shells |
 | packages/alhambra_plugin_api | Stable plugin and extension contracts |
 | packages/alhambra_plugin_runtime | Registration, lifecycle, composition and recovery |
+| packages/alhambra_plugin_host | Optional application-host lifecycle composition and resource disposal |
 | packages/alhambra_sdk | Extension-author API |
 | packages/alhambra_identity | Optional identity integration |
 | packages/alhambra_workspace | Optional generic workspace services |
@@ -53,7 +54,7 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Keep package dependencies acyclic.
 
 ### Host composition
-- The deployable application is the composition root.
+- The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
 - Register only compiled plugin/layout contributions the host intends to ship.
 - Keep product plugin bundles out of generic Alhambra loaders.
 - Runtime plugin registration selects compiled implementations; it is NOT a mechanism
@@ -67,6 +68,15 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Prefer additive, source-compatible changes. Document migration for breaking changes.
 - Keep transport DTOs, persistence entities and product domain aggregates out of shared UI APIs.
 - Do not silently change defaults, ordering, retry behavior or failure semantics.
+
+## Identity and authorization safety
+
+- Authorization MUST deny by default. Missing tenant context, membership/role repositories, membership, role, permission, or required audit persistence MUST NOT become an allow.
+- A client-supplied principal type or organization scope is not proof of identity or authority. Hosts establish principals and scopes from trusted authentication and resource ownership data.
+- SystemPrincipal is a public in-process marker, not an unforgeable credential. Construct it only inside trusted host infrastructure and grant only narrow explicit permissions.
+- Capability declarations and UI visibility are not authorization. Every privileged action is checked by the owning backend.
+- In-memory identity repositories are test/reference adapters, not production persistence.
+- A synchronous audit callback is not durable audit. Use an awaitable audit sink and require it for operations whose policy mandates persisted audit.
 
 ## Plugin lifecycle, capability and recovery safety
 
