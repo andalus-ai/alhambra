@@ -89,19 +89,26 @@ void main() {
     );
   });
 
-  test('rejects changed manifest when durable progress already exists', () async {
-    final target = _RestoreTarget();
+  test('rejects a changed manifest reusing an existing import ID', () async {
+    final target = _RestoreTarget()..failOnceAtPackageIndex = 1;
     final service = _service(target);
     final original = _archiveSet();
-    target.seedProgress = true;
-    final firstPlan = await service.dryRun(principal: principal, archiveSet: original);
-    expect(firstPlan.nextPackageIndex, 0);
-
-    final changed = _archiveSet(manifestId: 'manifest-other');
-    // A distinct manifest ID has an independent cursor; it cannot adopt the
-    // original manifest's progress or target state.
     await expectLater(
-      service.restore(principal: principal, archiveSet: changed),
+      service.restore(principal: principal, archiveSet: original),
+      throwsA(isA<StateError>()),
+    );
+    expect(target.progress!.nextPackageIndex, 1);
+
+    final changedPackages = original.packages
+        .map((package) => _repackage(package, 'changed-${package.packageId}'))
+        .toList(growable: false);
+    final changed = PluginRevocationAccessAuditArchiveSet(
+      manifestId: original.manifestId,
+      scopeId: original.scopeId,
+      packages: changedPackages,
+    );
+    await expectLater(
+      service.dryRun(principal: principal, archiveSet: changed),
       throwsA(isA<PluginRevocationAccessAuditArchiveRestoreDeniedException>()),
     );
   });
@@ -168,6 +175,30 @@ PluginRevocationAccessAuditArchivePackage _package(
   );
 }
 
+
+PluginRevocationAccessAuditArchivePackage _repackage(
+  PluginRevocationAccessAuditArchivePackage original, String packageId,
+) {
+  final provisional = PluginRevocationAccessAuditArchivePackage(
+    packageId: packageId, scopeId: original.scopeId,
+    fromSequence: original.fromSequence, toSequence: original.toSequence,
+    previousHash: original.previousHash, headHash: original.headHash,
+    createdAt: original.createdAt,
+    checkpointDigest: original.checkpointDigest,
+    entries: original.entries,
+    digest: List<String>.filled(64, '0').join(),
+  );
+  return PluginRevocationAccessAuditArchivePackage(
+    packageId: packageId, scopeId: original.scopeId,
+    fromSequence: original.fromSequence, toSequence: original.toSequence,
+    previousHash: original.previousHash, headHash: original.headHash,
+    createdAt: original.createdAt,
+    checkpointDigest: original.checkpointDigest,
+    entries: original.entries,
+    digest: PluginRevocationAccessAuditArchiveCodec.calculateDigest(provisional),
+  );
+}
+
 String _hash(String value) => value.padLeft(64, '0');
 
 final class _RestoreTarget implements PluginRevocationAccessAuditArchiveRestoreTarget {
@@ -181,7 +212,6 @@ final class _RestoreTarget implements PluginRevocationAccessAuditArchiveRestoreT
   bool isolated = true;
   int applyCalls = 0;
   int? failOnceAtPackageIndex;
-  bool seedProgress = false;
 
   @override
   Future<void> assertIsolatedDestination({required String scopeId}) async {
