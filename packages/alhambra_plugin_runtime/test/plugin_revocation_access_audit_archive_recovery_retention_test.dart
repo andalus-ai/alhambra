@@ -134,7 +134,7 @@ void main() {
     final packages = _packages();
     final service = PluginRevocationAccessAuditRetentionService(
       authorizer: _RetentionAuthorizer(true),
-      checkpointEvidenceVerifier: _CheckpointEvidence(false),
+      checkpointEvidenceVerifier: _CheckpointEvidence(true),
       durabilityVerifier: _ArchiveDurability(false),
       recordMetadataVerifier: _RecordMetadata(DateTime.utc(2026, 1, 1)),
       clock: () => DateTime.utc(2026, 11, 28),
@@ -157,8 +157,6 @@ void main() {
       throwsA(isA<PluginRevocationAccessAuditRetentionDeniedException>()),
     );
   });
-}
-
 
   test('rejects checkpoint evidence even when archive durability is confirmed', () async {
     final packages = _packages();
@@ -186,6 +184,7 @@ void main() {
       throwsA(isA<PluginRevocationAccessAuditRetentionDeniedException>()),
     );
   });
+}
 
 List<PluginRevocationAccessAuditArchivePackage> _packages() {
   final first = _entry(1, PluginRevocationAccessAuditChainCodec.genesisHash);
