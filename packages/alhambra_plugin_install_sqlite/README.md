@@ -231,3 +231,32 @@ for (final manifest in manifests) {
 ```
 
 The catalog is an index, not a copy of archived content and not proof that external archive bytes remain available. Queries are bounded (1–500 rows, offset 0–100,000); event-ID listing is bounded (1–500). Hosts should monitor catalog-to-object-store consistency and test restoration independently.
+
+
+## Verified audit archive restoration
+
+The SQLite journal can restore a complete archive after the host has retrieved and verified its original batch. The archive reader and archive storage are host-owned; the SQLite adapter only performs the local, atomic restoration.
+
+```dart
+final manifest = await journal.findAuditArchive(archiveId);
+if (manifest == null) {
+  throw StateError('Archive is not present in the local catalog.');
+}
+final document = await archiveReader.readArchive(manifest);
+if (document == null) {
+  throw StateError('Archive payload is unavailable.');
+}
+
+final restored = await journal.restoreArchivedAudit(
+  manifest: manifest,
+  batch: document.batch,
+  receipt: document.receipt,
+  archiveStore: archiveStore,
+);
+```
+
+Restoration verifies the receipt through the configured archive store, checks the manifest and exact event-ID set against the local catalog, verifies that operation projections still exist with matching plugin/version identity, and checks for event-ID or operation-revision collisions. The complete batch is inserted in one SQLite transaction. A restore ledger prevents applying the same archive twice; a failed or interrupted transaction leaves no partial restored history.
+
+Original event IDs, revisions, timestamps, status, operator/approval identifiers, failure codes, fencing tokens and manual-reconciliation evidence are preserved. The public audit archive intentionally contains the safe audit projection, not filesystem paths, staging handles, content hashes or package contents; these omitted fields are not reconstructed. Restored events become visible in audit queries but remain excluded from future retention previews, preventing accidental re-archival of the same event IDs.
+
+Restoration does not rewind or modify the current operation projection, installed-plugin records, approval identity records or fencing state. It is an audit-history restoration only. If the operation projection is missing or its plugin/version identity differs, restoration fails closed and requires host/operator reconciliation rather than fabricating a projection.
