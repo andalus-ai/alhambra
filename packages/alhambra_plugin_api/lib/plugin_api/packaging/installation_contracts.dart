@@ -550,3 +550,34 @@ abstract interface class PluginInstallAuditArchiveCatalogStore {
 
   Future<List<int>> archivedEventIds(String archiveId, {int limit = 500});
 }
+
+
+/// Complete, immutable archive payload and the receipt issued when it was
+/// durably stored. Readers must return the original batch, not a reconstructed
+/// approximation of its records.
+final class PluginInstallAuditArchiveDocument {
+  final PluginInstallAuditArchiveBatch batch;
+  final PluginInstallAuditArchiveReceipt receipt;
+
+  const PluginInstallAuditArchiveDocument({
+    required this.batch,
+    required this.receipt,
+  });
+}
+
+/// Host-owned retrieval boundary for previously archived audit batches.
+abstract interface class PluginInstallAuditArchiveReader {
+  Future<PluginInstallAuditArchiveDocument?> readArchive(
+    PluginInstallAuditArchiveManifest manifest,
+  );
+}
+
+/// Atomic restoration of a previously pruned archive batch.
+abstract interface class PluginInstallAuditArchiveRestoreStore {
+  Future<int> restoreArchivedAudit({
+    required PluginInstallAuditArchiveManifest manifest,
+    required PluginInstallAuditArchiveBatch batch,
+    required PluginInstallAuditArchiveReceipt receipt,
+    required PluginInstallAuditArchiveStore archiveStore,
+  });
+}

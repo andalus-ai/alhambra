@@ -16,7 +16,8 @@ final class SqlitePluginInstallJournal implements
     PluginInstallManualReconciliationStore,
     PluginInstallAuditStore,
     PluginInstallAuditRetentionStore,
-    PluginInstallAuditArchiveCatalogStore {
+    PluginInstallAuditArchiveCatalogStore,
+    PluginInstallAuditArchiveRestoreStore {
   final sq.Database _db;
   bool _closed = false;
 
@@ -50,7 +51,7 @@ final class SqlitePluginInstallJournal implements
 
   void _migrate() {
     var version = _db.select('PRAGMA user_version').first['user_version'] as int;
-    if (version > 5) {
+    if (version > 6) {
       throw UnsupportedError('Database schema version $version is newer than this adapter supports.');
     }
     if (version == 0) {
@@ -190,6 +191,20 @@ final class SqlitePluginInstallJournal implements
         _db.execute('PRAGMA user_version = 5');
       });
     }
+
+    if (version == 5) {
+      _transaction(() {
+        _db.execute('''
+          CREATE TABLE plugin_install_audit_restore (
+            archive_id TEXT PRIMARY KEY,
+            restored_at TEXT NOT NULL,
+            restored_event_count INTEGER NOT NULL CHECK (restored_event_count > 0),
+            FOREIGN KEY(archive_id) REFERENCES plugin_install_audit_archive(archive_id)
+          )
+        ''');
+        _db.execute('PRAGMA user_version = 6');
+      });
+    }
   }
 
   T _transaction<T>(T Function() action) {
@@ -205,7 +220,7 @@ final class SqlitePluginInstallJournal implements
     }
   }
 
-  static const int _schemaVersion = 5;
+  static const int _schemaVersion = 6;
   static String _date(DateTime value) => value.toUtc().toIso8601String();
   static DateTime _parseDate(Object? value) => DateTime.parse(value! as String).toUtc();
 
@@ -583,7 +598,7 @@ final class SqlitePluginInstallJournal implements
     if (query.from != null) add('e.occurred_at >= ?', _date(query.from!));
     if (query.to != null) add('e.occurred_at < ?', _date(query.to!));
 
-    predicates.add('a.event_id IS NULL');
+    predicates.add('(a.event_id IS NULL OR EXISTS (SELECT 1 FROM plugin_install_audit_restore r WHERE r.archive_id = a.archive_id))');
     final where = 'WHERE ${predicates.join(' AND ')}';
     final rows = _db.select('''
       SELECT e.event_id, e.operation_id, e.plugin_id, e.version, e.status,
@@ -769,6 +784,154 @@ final class SqlitePluginInstallJournal implements
       WHERE archive_id = ? ORDER BY event_id ASC LIMIT ?
     ''', [archiveId, limit]);
     return List.unmodifiable(rows.map((row) => row['event_id']! as int));
+  }
+
+
+  /// Restores one complete, previously pruned archive in a single SQLite
+  /// transaction. Event IDs and revisions are preserved; partial restore is
+  /// never committed.
+  @override
+  Future<int> restoreArchivedAudit({
+    required PluginInstallAuditArchiveManifest manifest,
+    required PluginInstallAuditArchiveBatch batch,
+    required PluginInstallAuditArchiveReceipt receipt,
+    required PluginInstallAuditArchiveStore archiveStore,
+  }) async {
+    _assertOpen();
+    if (manifest.archiveId.trim().isEmpty ||
+        manifest.batchId != batch.batchId ||
+        manifest.batchId != receipt.batchId ||
+        manifest.archiveId != receipt.archiveId ||
+        manifest.digest != receipt.digest ||
+        manifest.recordCount != batch.records.length ||
+        manifest.recordCount != receipt.recordCount ||
+        _date(manifest.cutoff) != _date(batch.cutoff) ||
+        _date(manifest.cutoff) != _date(receipt.cutoff) ||
+        _date(manifest.archivedAt) != _date(receipt.archivedAt)) {
+      throw ArgumentError('Archive manifest, batch and receipt do not identify the same complete archive.');
+    }
+    final eventIds = batch.records.map((record) => record.eventId).toSet();
+    if (eventIds.length != batch.records.length ||
+        receipt.eventIds.length != eventIds.length ||
+        receipt.eventIds.toSet().length != receipt.eventIds.length ||
+        !eventIds.containsAll(receipt.eventIds) ||
+        !receipt.eventIds.toSet().containsAll(eventIds)) {
+      throw ArgumentError('Archive event IDs must exactly match the batch records.');
+    }
+    if (!await archiveStore.verify(receipt)) {
+      throw StateError('Archive verification failed; no audit records were restored.');
+    }
+
+    return _transaction(() {
+      final localArchive = _db.select('''
+        SELECT archive_id, batch_id, digest, record_count, cutoff, archived_at
+        FROM plugin_install_audit_archive WHERE archive_id = ?
+      ''', [manifest.archiveId]);
+      if (localArchive.isEmpty ||
+          _archiveManifest(localArchive.first).batchId != manifest.batchId ||
+          _archiveManifest(localArchive.first).digest != manifest.digest ||
+          _archiveManifest(localArchive.first).recordCount != manifest.recordCount ||
+          _date(_archiveManifest(localArchive.first).cutoff) != _date(manifest.cutoff)) {
+        throw StateError('Archive manifest does not match the local archive catalog.');
+      }
+      final restored = _db.select(
+        'SELECT archive_id FROM plugin_install_audit_restore WHERE archive_id = ?',
+        [manifest.archiveId],
+      );
+      if (restored.isNotEmpty) {
+        throw StateError('This audit archive has already been restored.');
+      }
+      final mappedRows = _db.select('''
+        SELECT event_id FROM plugin_install_audit_archive_event
+        WHERE archive_id = ? ORDER BY event_id
+      ''', [manifest.archiveId]);
+      final mappedIds = mappedRows.map((row) => row['event_id']! as int).toSet();
+      if (mappedIds.length != manifest.recordCount ||
+          !mappedIds.containsAll(eventIds) ||
+          !eventIds.containsAll(mappedIds)) {
+        throw StateError('Local archive event mapping is incomplete or differs from the verified archive.');
+      }
+
+      for (final record in batch.records) {
+        final operationRows = _db.select('''
+          SELECT plugin_id, version FROM plugin_install_operation
+          WHERE operation_id = ?
+        ''', [record.operationId]);
+        if (operationRows.isEmpty ||
+            operationRows.single['plugin_id'] != record.pluginId ||
+            operationRows.single['version'] != record.version) {
+          throw StateError('Cannot restore event ${record.eventId}: its operation projection is missing or has changed identity.');
+        }
+        final existingEvent = _db.select(
+          'SELECT event_id FROM plugin_install_event WHERE event_id = ? OR (operation_id = ? AND revision = ?)',
+          [record.eventId, record.operationId, record.revision],
+        );
+        if (existingEvent.isNotEmpty) {
+          throw StateError('Cannot restore event ${record.eventId}: event ID or operation revision is already occupied.');
+        }
+        if (record.manualResolution != null &&
+            (record.approvalId == null || record.operatorId == null)) {
+          throw StateError('Manual reconciliation event ${record.eventId} is missing its approval or operator identity.');
+        }
+        if (record.approvalId != null) {
+          final approval = _db.select(
+            'SELECT operation_id, approved_by FROM plugin_install_approval WHERE approval_id = ?',
+            [record.approvalId],
+          );
+          if (approval.isNotEmpty &&
+              (approval.single['operation_id'] != record.operationId ||
+                  approval.single['approved_by'] != record.operatorId)) {
+            throw StateError('Approval identity conflicts with restored event ${record.eventId}.');
+          }
+        }
+      }
+
+      for (final record in batch.records) {
+        _db.execute('''
+          INSERT INTO plugin_install_event
+          (event_id, operation_id, revision, schema_version, plugin_id, version,
+           status, occurred_at, staging_handle, promoted_path, failure_code,
+           content_hash, approved_by, approval_id, fencing_token)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, NULL, ?, ?, ?)
+        ''', [
+          record.eventId,
+          record.operationId,
+          record.revision,
+          _schemaVersion,
+          record.pluginId,
+          record.version,
+          record.status.name,
+          _date(record.occurredAt),
+          record.failureCode,
+          record.operatorId,
+          record.approvalId,
+          record.fencingToken,
+        ]);
+        if (record.manualResolution != null) {
+          _db.execute('''
+            INSERT INTO plugin_install_manual_reconciliation
+            (resolution_id, operation_id, plugin_id, version, resolution,
+             operator_id, evidence_summary, resolved_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ''', [
+            record.approvalId,
+            record.operationId,
+            record.pluginId,
+            record.version,
+            record.manualResolution!.name,
+            record.operatorId,
+            record.evidenceSummary ?? '',
+            _date(record.occurredAt),
+          ]);
+        }
+      }
+      _db.execute('''
+        INSERT INTO plugin_install_audit_restore
+        (archive_id, restored_at, restored_event_count)
+        VALUES (?, ?, ?)
+      ''', [manifest.archiveId, _date(DateTime.now().toUtc()), batch.records.length]);
+      return batch.records.length;
+    });
   }
 
   static PluginInstallAuditArchiveManifest _archiveManifest(
