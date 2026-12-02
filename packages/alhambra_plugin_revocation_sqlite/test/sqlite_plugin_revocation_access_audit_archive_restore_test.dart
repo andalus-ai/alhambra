@@ -54,9 +54,8 @@ void main() {
 
     test('same idempotency key and digest is a no-op', () async {
       final archive = _package();
-      final args = _restoreArgs(archive);
-      final first = await target.applyPackage(**args);
-      final replay = await target.applyPackage(**args);
+      final first = await _apply(target, archive);
+      final replay = await _apply(target, archive);
       expect(first, PluginRevocationAccessAuditRestoreApplyResult.applied);
       expect(replay, PluginRevocationAccessAuditRestoreApplyResult.alreadyApplied);
       expect(database.select(
@@ -100,19 +99,20 @@ void main() {
   });
 }
 
-Map<String, Object?> _restoreArgs(
+Future<PluginRevocationAccessAuditRestoreApplyResult> _apply(
+  SqlitePluginRevocationAccessAuditArchiveRestoreTarget target,
   PluginRevocationAccessAuditArchivePackage archive,
-) => {
-  'manifestId': 'manifest-a',
-  'manifestDigest': List<String>.filled(64, 'a').join(),
-  'packageIndex': 0,
-  'packageCount': 1,
-  'idempotencyKey': 'manifest-a:package-a:${archive.digest}',
-  'scopeId': 'scope-a',
-  'expectedPreviousSequence': 0,
-  'expectedPreviousHash': PluginRevocationAccessAuditChainCodec.genesisHash,
-  'package': archive,
-};
+) => target.applyPackage(
+  manifestId: 'manifest-a',
+  manifestDigest: List<String>.filled(64, 'a').join(),
+  packageIndex: 0,
+  packageCount: 1,
+  idempotencyKey: 'manifest-a:package-a:${archive.digest}',
+  scopeId: 'scope-a',
+  expectedPreviousSequence: 0,
+  expectedPreviousHash: PluginRevocationAccessAuditChainCodec.genesisHash,
+  package: archive,
+);
 
 PluginRevocationAccessAuditArchivePackage _package() {
   final audit = PluginRevocationOperationsAccessAudit(
