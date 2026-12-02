@@ -82,6 +82,7 @@ void main() {
       expect(await journal.previewPrunableAudit(
         before: DateTime.utc(2030),
       ), isEmpty);
+      expect(await journal.listAuditArchives(), isEmpty);
     });
 
     test('records an atomic, durable operator resolution and closes operation',

@@ -195,3 +195,25 @@ Operational maintenance should monitor:
 - local SQLite WAL growth and checkpoint outcomes.
 
 WAL checkpointing, VACUUM/compaction and restore execution remain host-owned maintenance tasks. Run them during an explicitly coordinated maintenance window; do not copy a live database file without its WAL or use compaction as a substitute for a verified backup. The archive catalog makes restore discovery possible but does not implement a restore operation or promise cross-store atomicity.
+
+
+## Verified archive restoration
+
+Phase 23 adds a host-owned archive reader contract and an atomic SQLite restoration contract:
+
+- `PluginInstallAuditArchiveReader.readArchive(manifest)` retrieves the original immutable batch and its original receipt. Implementations must not synthesize missing records or silently normalize payloads.
+- The host passes the document's batch and receipt to `PluginInstallAuditArchiveRestoreStore.restoreArchivedAudit`.
+- SQLite verifies the receipt again through `PluginInstallAuditArchiveStore.verify`, binds manifest/batch/receipt identity, checks the exact event-ID set against the local archive ledger, and rejects duplicate event IDs or operation revisions.
+- Every event must refer to an existing operation projection with matching plugin ID and version. If this identity check fails, restoration stops; the adapter does not recreate or rewind operational state.
+- All restored events and manual-reconciliation evidence are inserted in one SQLite transaction. A schema-v6 restore ledger records successful completion and prevents replay. An interrupted transaction leaves no partial restored batch.
+- Restored history is queryable again. The archive-to-event mapping remains as provenance, and the restore ledger distinguishes restored rows from pruned rows. Restored rows are not selected for a later retention cycle.
+
+The archive contains the deliberately safe audit projection. It preserves event ID, operation/revision, plugin/version, status/time, operator and approval IDs, failure code, fencing token, and manual-resolution evidence. It does not contain filesystem paths, staging handles, content hashes or package contents; restoration does not invent those omitted values. The current operation projection, installed-plugin records, approval identity ledger and fencing state are never rewound by audit restoration.
+
+The host owns archive retrieval, durable storage, signature/digest policy, key management, authorization and restore scheduling. A missing/corrupt archive, signature mismatch, manifest mismatch, incomplete event set, occupied event ID/revision, or missing/mismatched operation projection must fail closed. Restoration is not a substitute for restoring the installation journal's operational projection or the installed-plugin store from a coordinated backup.
+
+### Recovery and backup operations
+
+For a consistent disaster-recovery point, coordinate backups of the installation journal, installed-plugin store, and any filesystem/package state. With SQLite WAL enabled, use SQLite's online backup facilities or a coordinated checkpoint/backup procedure; do not copy only the main database file while a live WAL may contain committed pages. Validate backups by restoring into an isolated location and running schema, archive-catalog, audit-query, fencing, and installed-record conformance checks before production cutover.
+
+Archive restore is a batch-level local transaction, not a distributed transaction with object storage. Retrieve and verify the external archive before invoking SQLite; keep the archive object immutable until the local restore ledger confirms completion. If the process fails before the SQLite commit, retry the same verified document. If it fails after commit but before the caller receives the result, the restore ledger makes the retry fail as already restored; the host should inspect the ledger/catalog and treat the operation as completed rather than replaying side effects.

@@ -811,7 +811,23 @@ final class SqlitePluginInstallJournal implements
       throw ArgumentError('Archive manifest, batch and receipt do not identify the same complete archive.');
     }
     final eventIds = batch.records.map((record) => record.eventId).toSet();
+    final operationRevisions = batch.records
+        .map((record) => '${record.operationId}\u0000${record.revision}')
+        .toSet();
     if (eventIds.length != batch.records.length ||
+        eventIds.any((eventId) => eventId < 1) ||
+        operationRevisions.length != batch.records.length ||
+        batch.records.any((record) =>
+            record.operationId.trim().isEmpty ||
+            record.pluginId.trim().isEmpty ||
+            record.version.trim().isEmpty ||
+            record.revision < 1 ||
+            !record.occurredAt.toUtc().isBefore(batch.cutoff.toUtc()) ||
+            (record.manualResolution != null &&
+                (record.approvalId == null ||
+                    record.operatorId == null ||
+                    record.evidenceSummary == null ||
+                    record.evidenceSummary!.trim().isEmpty))) ||
         receipt.eventIds.length != eventIds.length ||
         receipt.eventIds.toSet().length != receipt.eventIds.length ||
         !eventIds.containsAll(receipt.eventIds) ||
@@ -831,7 +847,8 @@ final class SqlitePluginInstallJournal implements
           _archiveManifest(localArchive.first).batchId != manifest.batchId ||
           _archiveManifest(localArchive.first).digest != manifest.digest ||
           _archiveManifest(localArchive.first).recordCount != manifest.recordCount ||
-          _date(_archiveManifest(localArchive.first).cutoff) != _date(manifest.cutoff)) {
+          _date(_archiveManifest(localArchive.first).cutoff) != _date(manifest.cutoff) ||
+          _date(_archiveManifest(localArchive.first).archivedAt) != _date(manifest.archivedAt)) {
         throw StateError('Archive manifest does not match the local archive catalog.');
       }
       final restored = _db.select(
