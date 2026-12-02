@@ -244,3 +244,53 @@ policy immediately before mutation; a stale plan must not be replayable.
 The minimum-age check is based on the authoritative oldest timestamp returned by the host's source-range metadata verifier; the caller cannot supply or override that timestamp. If the source metadata is unavailable, planning fails closed.
 
 The retention checkpoint-evidence port receives each package's scope, checkpoint digest, final sequence, and final head hash. The host must prove that the trusted signed checkpoint binds that exact sequence/head pair; merely recognizing a digest or signing key is insufficient.
+
+
+## Isolated archive restore and disaster recovery
+
+The runtime exposes `PluginRevocationAccessAuditArchiveRestoreService` as a
+host-adapter-driven restore workflow. It never writes to the source audit
+store. The target adapter must explicitly attest that it is an isolated or
+new destination and must provide an initial head matching the first package's
+preceding sequence/hash. For a full restore beginning at sequence 1, that
+anchor is sequence 0 and the chain genesis hash. A bounded restore therefore
+requires the target to be pre-seeded with the independently trusted preceding
+history or anchor.
+
+### Dry-run
+
+`dryRun` verifies every package offline, asks the host to verify every signed
+checkpoint against its exact scope/sequence/head, checks restore authorization,
+and inspects the target head and durable import cursor. It returns a plan and
+does not invoke the target's package-apply operation.
+
+### Resumable execution
+
+The restore target owns the transaction boundary. Its `applyPackage` contract
+must atomically:
+
+- compare the current scope head to the expected preceding sequence/hash;
+- append all entries in one package;
+- persist the manifest digest, next package index, final sequence/hash, and
+  completion flag;
+- record the idempotency key and package digest.
+
+The service rechecks package integrity, checkpoint evidence, authorization,
+target head, and durable cursor before each package. If the process stops
+between packages, a later invocation resumes from the target's persisted
+cursor. Reusing a manifest ID with different package content is rejected.
+Replaying a completed manifest is a no-op after verifying the target head.
+
+The target adapter must reject conflicting idempotency-key reuse, partial
+package writes, stale cursors, and concurrent imports that do not match its
+compare-and-append state. Import progress and appended records must commit or
+roll back together. Implementations should use a unique constraint for the
+manifest/package idempotency key and a transaction or equivalent atomic
+primitive.
+
+No SQLite or PostgreSQL restore adapter is included in this phase. The host
+must implement and integration-test the isolated target transaction semantics,
+crash recovery, duplicate delivery, concurrency, and backup/restore procedures
+before using this service for production recovery. The live audit chain is
+never silently replaced, and archive restore does not authorize source
+retention deletion.
