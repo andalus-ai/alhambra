@@ -36,6 +36,8 @@ final class SqlitePluginRevocationAccessAuditArchiveRestoreTarget
 
   /// Creates restore metadata tables. Existing audit tables are not rewritten.
   void migrate() {
+    // Reuse the canonical audit schema and its one-time legacy backfill.
+    SqlitePluginRevocationAccessAuditStore(database).migrate();
     database.execute('''
       CREATE TABLE IF NOT EXISTS $_progressTable (
         manifest_id TEXT PRIMARY KEY,
@@ -67,12 +69,15 @@ final class SqlitePluginRevocationAccessAuditArchiveRestoreTarget
       [scopeId],
     );
     if (progress.isNotEmpty) return; // A prior invocation is resumable.
-    final auditCount = _count(_auditTable, scopeId);
-    final chainCount = _count(_chainTable, scopeId);
+    final auditCount = database.select(
+      'SELECT COUNT(*) AS total FROM $_auditTable',
+    ).first['total'] as int;
+    final chainCount = database.select(
+      'SELECT COUNT(*) AS total FROM $_chainTable',
+    ).first['total'] as int;
     final headCount = database.select(
-      'SELECT 1 FROM $_headTable WHERE scope_id = ? LIMIT 1',
-      [scopeId],
-    ).length;
+      'SELECT COUNT(*) AS total FROM $_headTable',
+    ).first['total'] as int;
     if (auditCount != 0 || chainCount != 0 || headCount != 0) {
       throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
         'sqlite_destination_not_pristine',
@@ -80,10 +85,6 @@ final class SqlitePluginRevocationAccessAuditArchiveRestoreTarget
     }
   }
 
-  int _count(String table, String scopeId) => database.select(
-    'SELECT COUNT(*) AS total FROM $table WHERE scope_id = ?',
-    [scopeId],
-  ).first['total'] as int;
 
   @override
   Future<PluginRevocationAccessAuditRestoreHead?> readHead({
