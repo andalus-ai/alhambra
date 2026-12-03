@@ -160,3 +160,23 @@ edits to covered rows but cannot prevent a privileged database operator from
 rewriting all local chain state. Use signed external checkpoints or immutable
 archival for stronger tamper evidence. See
 [Revocation Access-Audit Hash Chain](../../Docs/REVOCATION_ACCESS_AUDIT_HASH_CHAIN.md).
+
+## Isolated audit archive restore
+
+`PostgresPluginRevocationAccessAuditArchiveRestoreTarget` implements the runtime archive-restore target using a caller-owned PostgreSQL `Pool`. Run `migrate()` with the deployment migration role before restore operations; it first ensures the canonical access-audit/hash-chain schema and then creates durable restore-progress and idempotency tables.
+
+```dart
+final recoveryPool = Pool.withUrl(recoveryDatabaseUrl);
+final restoreTarget =
+    PostgresPluginRevocationAccessAuditArchiveRestoreTarget(recoveryPool);
+await restoreTarget.migrate();
+
+// Pass restoreTarget to PluginRevocationAccessAuditArchiveRestoreService.
+// Close recoveryPool when the host shuts down.
+```
+
+Each package is imported in one transaction. A transaction-scoped advisory lock uses the same per-scope lock key as the normal PostgreSQL audit append adapter, preventing an append and restore from advancing the same scope concurrently. The transaction compares the expected head, inserts audit and chain rows, updates the chain head, and records the manifest cursor and idempotency key together. A failed statement rolls back the entire package. Replaying the same key, manifest, package index, and digest is a no-op; conflicts are rejected.
+
+The first restore for a scope requires that scope to have no audit, chain, or head rows. Other scopes may already contain data. The host must still provision a dedicated recovery database physically and operationally separate from the live source database; the adapter cannot prove database identity. This adapter supports full-chain restore from genesis and does not provide bounded restore with a pre-seeded anchor, source deletion, live-chain replacement, or retention execution.
+
+PostgreSQL restore integration tests use the existing `ALHAMBRA_TEST_DATABASE_URL` disposable database setting and verify package persistence, chain integrity, idempotent replay, and compare-and-append rejection.
