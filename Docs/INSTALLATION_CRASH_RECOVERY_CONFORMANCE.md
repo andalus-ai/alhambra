@@ -217,3 +217,14 @@ The host owns archive retrieval, durable storage, signature/digest policy, key m
 For a consistent disaster-recovery point, coordinate backups of the installation journal, installed-plugin store, and any filesystem/package state. With SQLite WAL enabled, use SQLite's online backup facilities or a coordinated checkpoint/backup procedure; do not copy only the main database file while a live WAL may contain committed pages. Validate backups by restoring into an isolated location and running schema, archive-catalog, audit-query, fencing, and installed-record conformance checks before production cutover.
 
 Archive restore is a batch-level local transaction, not a distributed transaction with object storage. Retrieve and verify the external archive before invoking SQLite; keep the archive object immutable until the local restore ledger confirms completion. If the process fails before the SQLite commit, retry the same verified document. If it fails after commit but before the caller receives the result, the restore ledger makes the retry fail as already restored; the host should inspect the ledger/catalog and treat the operation as completed rather than replaying side effects.
+
+
+## Audit storage operations
+
+The optional `PluginInstallAuditStorageHealthProvider` and
+`PluginInstallAuditStorageMaintenanceProvider` capabilities expose local
+SQLite health measurements and explicit passive WAL checkpointing. They do
+not change retention or restoration semantics and do not inspect external
+archive bytes. See [Installation Audit Operations and Maintenance](INSTALLATION_AUDIT_OPERATIONS_AND_MAINTENANCE.md)
+for backup coordination, restore/retention race handling, maintenance limits
+and host operational signals.
