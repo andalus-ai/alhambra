@@ -69,9 +69,9 @@ final class PostgresPluginRevocationAccessAuditArchiveRestoreTarget
       );
       if (progress.isNotEmpty) return;
 
-      final auditCount = await _count(tx, _auditTable);
-      final chainCount = await _count(tx, _chainTable);
-      final headCount = await _count(tx, _headTable);
+      final auditCount = await _countScope(tx, _auditTable, scopeId);
+      final chainCount = await _countScope(tx, _chainTable, scopeId);
+      final headCount = await _countScope(tx, _headTable, scopeId);
       if (auditCount != 0 || chainCount != 0 || headCount != 0) {
         throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
           'postgres_destination_not_pristine',
@@ -80,8 +80,11 @@ final class PostgresPluginRevocationAccessAuditArchiveRestoreTarget
     });
   }
 
-  Future<int> _count(TxSession tx, String table) async {
-    final rows = await tx.execute('SELECT COUNT(*) AS total FROM $table');
+  Future<int> _countScope(TxSession tx, String table, String scopeId) async {
+    final rows = await tx.execute(
+      'SELECT COUNT(*) AS total FROM $table WHERE scope_id = $1',
+      parameters: [scopeId],
+    );
     return rows.first.toColumnMap()['total'] as int;
   }
 
