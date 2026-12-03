@@ -65,14 +65,16 @@ final class SqlitePluginInstallAuditOperations
           'committed', 'rolledBack', 'failed', 'manuallyReconciled'
         )
       """).first['count'] as int;
-      final archiveCount = _count('plugin_install_audit_archive');
-      final restoredCount = _count('plugin_install_audit_restore');
+      final archiveCount =
+          schemaVersion >= 5 ? _count('plugin_install_audit_archive') : null;
+      final restoredCount =
+          schemaVersion >= 6 ? _count('plugin_install_audit_restore') : null;
       final walBytes = _fileBytes('$_path-wal');
       final warnings = <String>[];
-      if (schemaVersion < 6) {
-        warnings.add(
-          'Journal schema is older than v6; archive restoration metadata may be unavailable.',
-        );
+      if (schemaVersion < 5) {
+        warnings.add('Journal schema is older than v5; archive catalog metadata is unavailable.');
+      } else if (schemaVersion < 6) {
+        warnings.add('Journal schema is older than v6; archive restoration metadata is unavailable.');
       }
       if (journalMode?.toLowerCase() != 'wal' && _path != ':memory:') {
         warnings.add('File-backed journal is not using WAL mode.');
