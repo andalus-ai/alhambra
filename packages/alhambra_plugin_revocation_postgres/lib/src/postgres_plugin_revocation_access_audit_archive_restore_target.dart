@@ -1,6 +1,8 @@
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:postgres/postgres.dart';
 
+import 'postgres_plugin_revocation_access_audit_store.dart';
+
 /// PostgreSQL implementation of the isolated audit archive restore target.
 ///
 /// The supplied pool must connect to a dedicated recovery database, not the
@@ -62,7 +64,10 @@ final class PostgresPluginRevocationAccessAuditArchiveRestoreTarget
   Future<void> assertIsolatedDestination({required String scopeId}) async {
     if (scopeId.trim().isEmpty) throw ArgumentError.value(scopeId, 'scopeId');
     await pool.runTx((tx) async {
-      await _lockScope(tx, scopeId);
+      await tx.execute(
+        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+        parameters: [scopeId],
+      );
       final progress = await tx.execute(
         'SELECT 1 FROM $_progressTable WHERE scope_id = $1 LIMIT 1',
         parameters: [scopeId],
@@ -90,15 +95,6 @@ final class PostgresPluginRevocationAccessAuditArchiveRestoreTarget
         );
       }
     });
-  }
-
-  Future<void> _lockScope(TxSession tx, String scopeId) async {
-    // Match the append adapter's lock key so normal appends and restores
-    // cannot concurrently advance the same scope head.
-    await tx.execute(
-      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
-      parameters: [scopeId],
-    );
   }
 
   @override
