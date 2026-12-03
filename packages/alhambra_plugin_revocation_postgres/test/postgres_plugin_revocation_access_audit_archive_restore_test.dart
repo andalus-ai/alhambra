@@ -108,6 +108,21 @@ void main() {
       throwsA(isA<StateError>()),
     );
 
+    await expectLater(
+      target.applyPackage(
+        manifestId: 'stale-manifest-$suffix',
+        manifestDigest: List<String>.filled(64, 'd').join(),
+        packageIndex: 0,
+        packageCount: 1,
+        idempotencyKey: 'stale-key-$suffix',
+        scopeId: scope,
+        expectedPreviousSequence: 0,
+        expectedPreviousHash: PluginRevocationAccessAuditChainCodec.genesisHash,
+        package: archive,
+      ),
+      throwsA(isA<StateError>()),
+    );
+
     final count = await pool.execute(
       'SELECT COUNT(*) AS total FROM alhambra_plugin_revocation_access_audit '
       'WHERE scope_id = $1',
