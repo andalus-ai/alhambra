@@ -72,3 +72,19 @@ drain in-flight requests before calling `shutdown()`.
 - This package does not own discovery, plugin trust, infrastructure creation,
   process signals, request draining, readiness endpoints, timeouts, backup
   scheduling, or automatic recovery.
+
+
+## Readiness and health
+
+Use `PluginHostHealthMonitor` to produce a read-only snapshot combining host
+lifecycle, required/optional plugin observations, and optional infrastructure
+health contributors. Required/optional policy is host-owned and defaults to
+required for every discovered plugin.
+
+The monitor does not create endpoints, schedule probes, restart plugins, or
+perform recovery. Infrastructure contributors implement bounded, read-only
+checks for resources such as databases and provenance stores. Snapshots are
+point-in-time and may not be transactionally consistent across contributors.
+
+See [Plugin Host Readiness and Health](../../Docs/PLUGIN_HOST_READINESS_AND_HEALTH.md)
+for readiness semantics, adapter guidance, and limitations.
