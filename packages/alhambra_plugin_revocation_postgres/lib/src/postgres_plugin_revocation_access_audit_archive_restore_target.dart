@@ -69,23 +69,27 @@ final class PostgresPluginRevocationAccessAuditArchiveRestoreTarget
       );
       if (progress.isNotEmpty) return;
 
-      final auditCount = await _countScope(tx, _auditTable, scopeId);
-      final chainCount = await _countScope(tx, _chainTable, scopeId);
-      final headCount = await _countScope(tx, _headTable, scopeId);
+      final auditRows = await tx.execute(
+        'SELECT COUNT(*) AS total FROM $_auditTable WHERE scope_id = $1',
+        parameters: [scopeId],
+      );
+      final chainRows = await tx.execute(
+        'SELECT COUNT(*) AS total FROM $_chainTable WHERE scope_id = $1',
+        parameters: [scopeId],
+      );
+      final headRows = await tx.execute(
+        'SELECT COUNT(*) AS total FROM $_headTable WHERE scope_id = $1',
+        parameters: [scopeId],
+      );
+      final auditCount = auditRows.first.toColumnMap()['total'] as int;
+      final chainCount = chainRows.first.toColumnMap()['total'] as int;
+      final headCount = headRows.first.toColumnMap()['total'] as int;
       if (auditCount != 0 || chainCount != 0 || headCount != 0) {
         throw const PluginRevocationAccessAuditArchiveRestoreDeniedException(
           'postgres_destination_not_pristine',
         );
       }
     });
-  }
-
-  Future<int> _countScope(TxSession tx, String table, String scopeId) async {
-    final rows = await tx.execute(
-      'SELECT COUNT(*) AS total FROM $table WHERE scope_id = $1',
-      parameters: [scopeId],
-    );
-    return rows.first.toColumnMap()['total'] as int;
   }
 
   Future<void> _lockScope(TxSession tx, String scopeId) async {
