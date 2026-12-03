@@ -5,6 +5,8 @@ This package provides durable SQLite adapters for plugin installation:
 - `SqlitePluginInstallJournal` implements `FencedPluginInstallRecoveryJournal`, `PluginInstallManualReconciliationStore` and `PluginInstallAuditStore`.
 - `SqlitePluginInstallOperationLeaseStore` implements
   `PluginInstallOperationLeaseStore`.
+- `SqlitePluginInstallAuditOperations` implements the optional audit-storage
+  health and explicit maintenance capabilities.
 
 ## Guarantees
 
@@ -260,3 +262,30 @@ Restoration verifies the receipt through the configured archive store, checks th
 Original event IDs, revisions, timestamps, status, operator/approval identifiers, failure codes, fencing tokens and manual-reconciliation evidence are preserved. The public audit archive intentionally contains the safe audit projection, not filesystem paths, staging handles, content hashes or package contents; these omitted fields are not reconstructed. Restored events become visible in audit queries but remain excluded from future retention previews, preventing accidental re-archival of the same event IDs.
 
 Restoration does not rewind or modify the current operation projection, installed-plugin records, approval identity records or fencing state. It is an audit-history restoration only. If the operation projection is missing or its plugin/version identity differs, restoration fails closed and requires host/operator reconciliation rather than fabricating a projection.
+
+
+## Audit storage health and maintenance
+
+Open the optional operations adapter against the same database path as the
+journal:
+
+```dart
+final operations = SqlitePluginInstallAuditOperations(databasePath);
+final health = await operations.inspectHealth();
+
+final maintenance = await operations.maintainStorage(
+  const PluginInstallAuditStorageMaintenanceRequest(checkpointWal: true),
+);
+
+operations.close();
+```
+
+Health inspection reports schema version, journal mode, operation/event/
+unresolved/archive/restore counts and available database/WAL sizes. It is a
+read-only local snapshot; it does not verify external archive objects.
+
+Maintenance is explicit and currently supports only a passive WAL checkpoint.
+An incomplete checkpoint is reported as a partial result. The adapter does not
+run blocking checkpoints, VACUUM, retention pruning or archive deletion.
+Hosts own scheduling, authorization, backups and maintenance windows. See
+[Installation Audit Operations and Maintenance](../../Docs/INSTALLATION_AUDIT_OPERATIONS_AND_MAINTENANCE.md).
