@@ -92,3 +92,5 @@ export 'plugin_api/composition/composition_lifecycle_storage_maintenance_policy.
 export 'plugin_api/composition/composition_lifecycle_storage_maintenance_coordinator.dart';
 export 'plugin_api/composition/composition_lifecycle_storage_maintenance_audit.dart';
 export 'plugin_api/composition/composition_lifecycle_storage_maintenance_audit_codec.dart';
+
+export 'plugin_api/packaging/installation_audit_operations.dart';
