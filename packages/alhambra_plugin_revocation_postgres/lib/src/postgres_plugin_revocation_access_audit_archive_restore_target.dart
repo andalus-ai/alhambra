@@ -171,7 +171,12 @@ final class PostgresPluginRevocationAccessAuditArchiveRestoreTarget
     }
 
     return pool.runTx((tx) async {
-      await _lockScope(tx, scopeId);
+      // Match the append adapter's lock key so normal appends and restores
+      // cannot concurrently advance the same scope head.
+      await tx.execute(
+        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+        parameters: [scopeId],
+      );
 
       final previous = await tx.execute(
         'SELECT manifest_id, package_digest, package_index '
