@@ -247,11 +247,19 @@ final class PluginInstallRecoveryObjectives {
   final Duration? recoveryPointObjective;
   final Duration? recoveryTimeObjective;
 
-  const PluginInstallRecoveryObjectives({
+  PluginInstallRecoveryObjectives({
     this.recoveryPointObjective,
     this.recoveryTimeObjective,
-  })  : assert(recoveryPointObjective == null || recoveryPointObjective >= Duration.zero),
-        assert(recoveryTimeObjective == null || recoveryTimeObjective >= Duration.zero);
+  }) {
+    if (recoveryPointObjective != null &&
+        recoveryPointObjective! < Duration.zero) {
+      throw ArgumentError.value(recoveryPointObjective, 'recoveryPointObjective');
+    }
+    if (recoveryTimeObjective != null &&
+        recoveryTimeObjective! < Duration.zero) {
+      throw ArgumentError.value(recoveryTimeObjective, 'recoveryTimeObjective');
+    }
+  }
 }
 
 /// Measured recovery-point age and isolated restore duration against host
@@ -273,5 +281,92 @@ final class PluginInstallRecoveryObjectiveAssessment {
 void _requireText(String value, String name) {
   if (value.trim().isEmpty || value.length > 2048) {
     throw ArgumentError.value(value, name, 'Must be non-empty and at most 2048 characters.');
+  }
+}
+
+
+/// Deterministic orchestration for manifest consistency and host artifact
+/// verification. The verifier owns object retrieval and cryptographic checks.
+final class PluginInstallBackupVerificationService {
+  final PluginInstallBackupArtifactVerifier artifactVerifier;
+
+  const PluginInstallBackupVerificationService(this.artifactVerifier);
+
+  Future<PluginInstallBackupVerificationReport> verify(
+    PluginInstallBackupManifest manifest,
+  ) async {
+    final startedAt = DateTime.now().toUtc();
+    final findings = <String>[...manifest.consistencyFindings()];
+    final checks = <PluginInstallBackupComponentCheck>[];
+
+    for (final component in manifest.components) {
+      try {
+        final check = await artifactVerifier.verifyComponent(component);
+        if (check.componentId != component.componentId) {
+          findings.add('Verifier returned a mismatched component ID for ${component.componentId}.');
+          checks.add(PluginInstallBackupComponentCheck(
+            componentId: component.componentId,
+            status: PluginInstallBackupCheckStatus.failed,
+            checkedAt: DateTime.now().toUtc(),
+            detail: 'Verifier returned component ID ${check.componentId}.',
+          ));
+          continue;
+        }
+        if (check.status == PluginInstallBackupCheckStatus.passed &&
+            (check.digestMatches != true || check.readable != true)) {
+          findings.add('Component ${component.componentId} passed without positive digest and readability evidence.');
+          checks.add(PluginInstallBackupComponentCheck(
+            componentId: component.componentId,
+            status: PluginInstallBackupCheckStatus.failed,
+            checkedAt: check.checkedAt,
+            digestMatches: check.digestMatches,
+            readable: check.readable,
+            detail: 'A passed check requires digestMatches=true and readable=true.',
+          ));
+        } else {
+          checks.add(check);
+        }
+      } catch (error) {
+        checks.add(PluginInstallBackupComponentCheck(
+          componentId: component.componentId,
+          status: PluginInstallBackupCheckStatus.unavailable,
+          checkedAt: DateTime.now().toUtc(),
+          detail: error.toString(),
+        ));
+      }
+    }
+
+    final requiredFailed = manifest.components.any((component) {
+      final check = checks.where((item) => item.componentId == component.componentId);
+      return component.required &&
+          (check.isEmpty || check.first.status == PluginInstallBackupCheckStatus.failed);
+    });
+    final requiredUnavailable = manifest.components.any((component) {
+      final check = checks.where((item) => item.componentId == component.componentId);
+      return component.required &&
+          (check.isEmpty ||
+              check.first.status == PluginInstallBackupCheckStatus.unavailable ||
+              check.first.status == PluginInstallBackupCheckStatus.skipped);
+    });
+    final optionalProblem = manifest.components.any((component) {
+      final check = checks.where((item) => item.componentId == component.componentId);
+      return !component.required &&
+          (check.isEmpty || check.first.status != PluginInstallBackupCheckStatus.passed);
+    });
+
+    final status = requiredFailed
+        ? PluginInstallBackupVerificationStatus.failed
+        : (findings.isNotEmpty || requiredUnavailable || optionalProblem)
+            ? PluginInstallBackupVerificationStatus.incomplete
+            : PluginInstallBackupVerificationStatus.verified;
+
+    return PluginInstallBackupVerificationReport(
+      backupId: manifest.backupId,
+      status: status,
+      startedAt: startedAt,
+      completedAt: DateTime.now().toUtc(),
+      checks: checks,
+      findings: findings,
+    );
   }
 }
