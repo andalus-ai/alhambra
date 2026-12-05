@@ -26,6 +26,7 @@ Start here:
 ## Installation and recovery
 - [Transactional installation crash-recovery conformance](INSTALLATION_CRASH_RECOVERY_CONFORMANCE.md) — durable worker fencing, interruption handling, operator-controlled reconciliation and bounded audit inspection.
 - [Installation audit operations and maintenance](INSTALLATION_AUDIT_OPERATIONS_AND_MAINTENANCE.md) — health inspection, passive WAL checkpointing, backup/restore coordination and operational signals.
+- [Installation backup verification and disaster recovery](INSTALLATION_BACKUP_VERIFICATION_AND_DISASTER_RECOVERY.md) — coordinated backup manifests, artifact verification, isolated restore drills and RPO/RTO evidence.
 
 ## Plugin contracts and lifecycle
 - [Plugin developer guide](PLUGIN_DEVELOPER_GUIDE.md) — implement, compose, test and operate a plugin.
