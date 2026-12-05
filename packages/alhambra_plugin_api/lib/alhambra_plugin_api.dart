@@ -94,3 +94,5 @@ export 'plugin_api/composition/composition_lifecycle_storage_maintenance_audit.d
 export 'plugin_api/composition/composition_lifecycle_storage_maintenance_audit_codec.dart';
 
 export 'plugin_api/packaging/installation_audit_operations.dart';
+
+export 'plugin_api/packaging/installation_backup_contracts.dart';
