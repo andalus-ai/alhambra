@@ -33,7 +33,7 @@ PluginInstallBackupComponent _component(
       capturedAt: DateTime.utc(2026, 12, 4, 10),
       byteLength: 128,
       digestAlgorithm: 'sha256',
-      digest: 'a' * 64,
+      digest: List.filled(64, 'a').join(),
       required: required,
     );
 
