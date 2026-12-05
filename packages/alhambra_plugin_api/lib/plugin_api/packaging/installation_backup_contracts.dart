@@ -331,7 +331,7 @@ final class PluginInstallBackupVerificationService {
           componentId: component.componentId,
           status: PluginInstallBackupCheckStatus.unavailable,
           checkedAt: DateTime.now().toUtc(),
-          detail: error.toString(),
+          detail: 'Artifact verification could not be completed; inspect restricted host logs.',
         ));
       }
     }
