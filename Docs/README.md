@@ -34,6 +34,7 @@ Start here:
 - [Plugin host lifecycle](../packages/alhambra_plugin_host/README.md) — dependency-aware startup/shutdown composition and reverse-order host resource disposal.
 - [Plugin host readiness and health](PLUGIN_HOST_READINESS_AND_HEALTH.md) — read-only liveness/readiness projection, required/optional plugin policy, and infrastructure health contributors.
 - [Plugin host health transport contract](PLUGIN_HOST_HEALTH_TRANSPORT_CONTRACT.md) — versioned JSON snapshot codec and desktop/server integration boundaries.
+- [Plugin host services observability bridge](PLUGIN_HOST_SERVICES_OBSERVABILITY_BRIDGE.md) — adapters to generic health and metrics contracts, preserving separate liveness/readiness and bounded metric labels.
 - [Plugin packaging and discovery conformance](PLUGIN_PACKAGING_AND_DISCOVERY_CONFORMANCE.md) — manifest, lockfile, package header and compiled discovery boundaries.
 - [Plugin package integrity and trust](PLUGIN_PACKAGE_INTEGRITY_AND_TRUST.md) — payload digest, signature verification adapters, publisher trust and key lifecycle.
 - [Plugin capability negotiation](PLUGIN_CAPABILITY_NEGOTIATION.md) — version compatibility and required/optional resolution.
