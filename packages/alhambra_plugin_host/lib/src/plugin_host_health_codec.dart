@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'plugin_host_health.dart';
 import 'plugin_host_lifecycle.dart';
+import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 
 /// Stable, transport-neutral JSON representation of [PluginHostHealthSnapshot].
 ///
