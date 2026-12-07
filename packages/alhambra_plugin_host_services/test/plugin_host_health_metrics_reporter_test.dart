@@ -22,7 +22,7 @@ void main() {
           summary: 'Reduced capacity',
         ),
       ],
-      contributors: const [
+      contributors: [
         PluginHostHealthCheck(
           id: 'database-instance-42',
           status: PluginHostCheckStatus.unhealthy,
