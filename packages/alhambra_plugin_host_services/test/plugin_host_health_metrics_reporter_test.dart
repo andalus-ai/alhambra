@@ -31,7 +31,7 @@ void main() {
       ],
     );
 
-    const PluginHostHealthMetricsReporter(metrics: metrics).report(snapshot);
+    PluginHostHealthMetricsReporter(metrics: metrics).report(snapshot);
 
     expect(metrics.records.any((r) =>
         r.name == PluginHostHealthMetricsReporter.liveMetric && r.value == 1),
