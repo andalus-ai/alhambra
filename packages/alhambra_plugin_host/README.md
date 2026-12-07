@@ -88,3 +88,15 @@ point-in-time and may not be transactionally consistent across contributors.
 
 See [Plugin Host Readiness and Health](../../Docs/PLUGIN_HOST_READINESS_AND_HEALTH.md)
 for readiness semantics, adapter guidance, and limitations.
+
+
+## Transport-neutral health snapshots
+
+`PluginHostHealthSnapshotCodec` provides a versioned JSON representation of the
+health snapshot for desktop diagnostics, server endpoints, and remote consumers.
+It does not add an HTTP/RPC dependency or replace the generic health contracts in
+`alhambra_services`. Preserve both liveness and readiness when adapting the
+snapshot to a deployment platform.
+
+See [Plugin Host Health Transport Contract](../../Docs/PLUGIN_HOST_HEALTH_TRANSPORT_CONTRACT.md)
+for schema, compatibility, and security guidance.
