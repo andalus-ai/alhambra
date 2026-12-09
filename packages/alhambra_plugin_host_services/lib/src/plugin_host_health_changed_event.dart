@@ -14,6 +14,9 @@ final class PluginHostHealthChangedEvent implements DomainEvent {
   final DateTime occurredAt;
 
   /// Monotonic within one publisher instance; not a distributed sequence.
+  final String eventId;
+
+  /// Monotonic within one publisher instance; not a distributed sequence.
   final int sequence;
 
   final PluginHostHealthSnapshot previous;
@@ -21,10 +24,14 @@ final class PluginHostHealthChangedEvent implements DomainEvent {
 
   PluginHostHealthChangedEvent({
     required this.occurredAt,
+    required this.eventId,
     required this.sequence,
     required this.previous,
     required this.current,
   }) {
+    if (eventId.trim().isEmpty) {
+      throw ArgumentError.value(eventId, 'eventId', 'Must not be empty');
+    }
     if (sequence < 1) {
       throw ArgumentError.value(sequence, 'sequence', 'Must be positive');
     }
