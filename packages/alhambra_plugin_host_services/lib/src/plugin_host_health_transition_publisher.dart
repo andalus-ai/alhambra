@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_services/alhambra_services.dart';
@@ -80,35 +81,32 @@ final class PluginHostHealthTransitionPublisher {
   }
 
   String _fingerprint(PluginHostHealthSnapshot snapshot) {
-    final parts = <String>[
-      snapshot.lifecycleState.name,
-      snapshot.live.toString(),
-      snapshot.ready.toString(),
-      snapshot.status.name,
-    ];
-
     final plugins = snapshot.plugins.toList()
       ..sort((a, b) => a.pluginId.compareTo(b.pluginId));
-    for (final plugin in plugins) {
-      parts.add([
-        'plugin',
-        plugin.pluginId,
-        plugin.requirement.name,
-        plugin.state?.name ?? 'unknown',
-        plugin.status.name,
-      ].join('|'));
-    }
-
     final contributors = snapshot.contributors.toList()
       ..sort((a, b) => a.id.compareTo(b.id));
-    for (final contributor in contributors) {
-      parts.add([
-        'contributor',
-        contributor.id,
-        contributor.status.name,
-      ].join('|'));
-    }
 
-    return parts.join('\n');
+    // JSON encoding makes arbitrary IDs unambiguous even if they contain
+    // separators or newlines.
+    return jsonEncode([
+      snapshot.lifecycleState.name,
+      snapshot.live,
+      snapshot.ready,
+      snapshot.status.name,
+      plugins
+          .map((plugin) => [
+                plugin.pluginId,
+                plugin.requirement.name,
+                plugin.state?.name ?? 'unknown',
+                plugin.status.name,
+              ])
+          .toList(),
+      contributors
+          .map((contributor) => [
+                contributor.id,
+                contributor.status.name,
+              ])
+          .toList(),
+    ]);
   }
 }
