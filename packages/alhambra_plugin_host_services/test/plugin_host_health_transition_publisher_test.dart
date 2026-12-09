@@ -61,6 +61,7 @@ void main() {
 
     expect(changed, isNotNull);
     expect(changed!.sequence, 1);
+    expect(changed.eventId, 'health-event-1');
     expect(changed.type, PluginHostHealthChangedEvent.eventType);
     expect(changed.previous.status, PluginHostCheckStatus.healthy);
     expect(changed.current.status, PluginHostCheckStatus.degraded);
