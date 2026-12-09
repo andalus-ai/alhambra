@@ -13,7 +13,7 @@ final class PluginHostHealthChangedEvent implements DomainEvent {
   @override
   final DateTime occurredAt;
 
-  /// Monotonic within one publisher instance; not a distributed sequence.
+  /// Identifier supplied by the host's chosen ID generator.
   final String eventId;
 
   /// Monotonic within one publisher instance; not a distributed sequence.
