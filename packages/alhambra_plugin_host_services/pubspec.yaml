@@ -7,6 +7,8 @@ environment:
   sdk: ^3.13.2
 
 dependencies:
+  alhambra_core:
+    path: ../alhambra_core
   alhambra_plugin_host:
     path: ../alhambra_plugin_host
   alhambra_services:
