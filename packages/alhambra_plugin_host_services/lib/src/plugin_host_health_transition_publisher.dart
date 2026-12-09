@@ -52,7 +52,9 @@ final class PluginHostHealthTransitionPublisher {
         return null;
       }
 
+      final eventId = eventIdGenerator();
       final event = PluginHostHealthChangedEvent(
+        eventId: eventId,
         occurredAt: snapshot.capturedAt,
         sequence: _sequence + 1,
         previous: previous,
