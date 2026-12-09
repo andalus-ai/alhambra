@@ -37,8 +37,6 @@ final class PluginHostHealthTransitionPublisher {
     }
 
     final operation = _tail.then<PluginHostHealthChangedEvent?>((_) async {
-      if (_closed) throw StateError('Health transition publisher is closed');
-
       final previous = _previous;
       if (previous == null) {
         _previous = snapshot;
