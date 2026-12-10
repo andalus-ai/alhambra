@@ -38,10 +38,13 @@ after signing is distinguished from a key that was already revoked at signing
 time. Incident severity is a neutral default classification, not a host
 security policy or authorization decision.
 
-The report is a point-in-time snapshot. It does not guarantee that all stores
-were read under one distributed transaction or consistent cross-store
-snapshot. Hosts needing stronger consistency should coordinate snapshot
-versions or read at a shared audit watermark.
+The report is a point-in-time collection, not an atomic multi-store snapshot.
+Its provenance events, anchor history, and signing-key history can advance
+independently while a report is generated. The page-query watermark stabilizes
+only a timeline traversal; it must not be interpreted as a cross-store
+consistency guarantee. Hosts requiring a coherent audit cut must coordinate
+store-specific watermarks or use a host-owned transaction/snapshot provider
+that captures the three histories under a documented consistency boundary.
 
 ## Portable audit export
 
