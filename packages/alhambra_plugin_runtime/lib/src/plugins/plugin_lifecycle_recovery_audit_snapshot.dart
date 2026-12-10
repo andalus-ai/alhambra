@@ -59,7 +59,7 @@ final class PluginRecoveryAuditSnapshot {
         (anchorHeadDigestAlgorithm == null) != (anchorHeadDigest == null) ||
         (provenanceSequence == 0) != (provenanceHeadDigest == null) ||
         (anchorSequence == 0) != (anchoredProvenanceSequence == null) ||
-        (anchorSequence == 0) != (anchorHeadDigest == null)) {
+        (anchorSequence == 0) != (anchorHeadDigest == null) ||\n        (keyHistorySequence == 0) != (keyHistoryHeadEventId == null) ||\n        (keyHistorySequence == 0) != (keyHistoryHeadKeyId == null) ||\n        (keyHistorySequence == 0) != (keyHistoryHeadAction == null)) {
       throw ArgumentError('Snapshot head metadata must match its watermark.');
     }
   }
