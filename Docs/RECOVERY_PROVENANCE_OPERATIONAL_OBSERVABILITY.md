@@ -9,11 +9,19 @@ sequence-based continuation cursor. The service is read-only; a host adapter
 may implement equivalent database-native filtering and keyset pagination for
 large histories.
 
-The in-memory/reference query implementation reads the store snapshot and
-filters it in memory. It is not a substitute for indexed database queries,
-tenant isolation, authorization, or snapshot-consistent pagination. Hosts must
-authorize scope before constructing a query and must bind cursors to that scope
-when exposing them externally.
+The query contract supports an optional database-native page capability.
+Persistent adapters can apply filters, exclusive sequence cursors, and a
+snapshot watermark in storage, returning at most page-size plus one rows.
+The first page captures the current head sequence; callers pass the returned
+watermark with every continuation query so later appends cannot enter an
+existing traversal. The in-memory/reference fallback preserves the same
+watermark semantics but still reads and filters the full event list.
+
+A continuation cursor is the exclusive sequence immediately below the last
+returned event. It is not an authorization token: hosts must bind externally
+exposed cursors and snapshot watermarks to the authenticated tenant and query
+scope. Adapters should index common filter combinations where justified by
+their workload; Alhambra does not prescribe a database or index layout.
 
 ## Audit snapshots and incident classification
 
