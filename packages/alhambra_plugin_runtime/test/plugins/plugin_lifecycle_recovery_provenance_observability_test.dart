@@ -74,6 +74,33 @@ void main() {
     });
   });
 
+  test('rejects a snapshot watermark ahead of the current chain head', () async {
+    final store = InMemoryPluginRecoveryProvenanceStore();
+    final event = PluginRecoveryProvenanceEvent(
+      eventId: 'event-1',
+      sequence: 1,
+      action: PluginRecoveryProvenanceAction.exported,
+      occurredAt: DateTime.utc(2026, 1, 1),
+      sourceDeploymentId: 'deployment-a',
+      packageId: 'package-a',
+      packageDigestAlgorithm: 'test',
+      packageDigest: 'package-digest',
+      eventDigestAlgorithm: 'test',
+      eventDigest: 'event-digest-1',
+    );
+    expect(await store.appendIfHeadMatches(
+      expectedSequence: 0,
+      expectedHeadDigest: null,
+      event: event,
+    ), isTrue);
+
+    final service = PluginRecoveryProvenanceQueryService(provenanceStore: store);
+    await expectLater(
+      service.query(PluginRecoveryProvenanceQuery(snapshotSequence: 2)),
+      throwsStateError,
+    );
+  });
+
   group('PluginRecoveryProvenanceAuditReportCodec', () {
     test('exports a versioned JSON snapshot without mutable collections', () {
       final report = PluginRecoveryProvenanceAuditReport(
