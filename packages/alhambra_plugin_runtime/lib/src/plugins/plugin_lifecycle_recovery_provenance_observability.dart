@@ -93,10 +93,15 @@ final class PluginRecoveryProvenanceQueryService {
     PluginRecoveryProvenanceQuery query,
   ) async {
     final pageStore = provenanceStore;
-    final snapshotSequence = query.snapshotSequence ??
-        (pageStore is PluginRecoveryProvenancePageStore
-            ? await pageStore.readHeadSequence()
-            : await _readFallbackHead());
+    final currentHead = pageStore is PluginRecoveryProvenancePageStore
+        ? await pageStore.readHeadSequence()
+        : await _readFallbackHead();
+    final snapshotSequence = query.snapshotSequence ?? currentHead;
+    if (snapshotSequence > currentHead) {
+      throw StateError(
+        'The provenance snapshot watermark is ahead of the current chain head.',
+      );
+    }
     final candidates = pageStore is PluginRecoveryProvenancePageStore
         ? await pageStore.readPage(
             query: query,
