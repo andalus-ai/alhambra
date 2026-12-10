@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Validate Alhambra's Dart package inventory and dependency boundaries."""
+
+from __future__ import annotations
+import argparse
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+EXCLUDED_DIRS = {".git", ".dart_tool", "build"}
+UI_OPTIONAL_PREFIXES = (
+    "alhambra_identity", "alhambra_workspace", "alhambra_services",
+    "alhambra_data", "alhambra_network", "alhambra_intelligence",
+)
+UI_OPTIONAL_PACKAGES = {"alhambra_plugin_runtime", "alhambra_plugin_host_services"}
+
+def discover_manifests() -> list[Path]:
+    return sorted(
+        path for path in ROOT.rglob("pubspec.yaml")
+        if not any(part in EXCLUDED_DIRS for part in path.relative_to(ROOT).parts)
+    )
+
+def dependency_entries(manifest: dict[str, Any]) -> dict[str, Any]:
+    dependencies: dict[str, Any] = {}
+    for section in ("dependencies", "dev_dependencies", "dependency_overrides"):
+        values = manifest.get(section, {}) or {}
+        if isinstance(values, dict):
+            dependencies.update(values)
+    return dependencies
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json-output", type=Path, help="Write discovered package inventory as JSON.")
+    args = parser.parse_args()
+    errors: list[str] = []
+    packages: dict[str, dict[str, Any]] = {}
+    manifest_paths = discover_manifests()
+
+    for path in manifest_paths:
+        relative = path.relative_to(ROOT).as_posix()
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as exc:
+            errors.append(f"{relative}: cannot parse YAML: {exc}")
+            continue
+        if not isinstance(data, dict):
+            errors.append(f"{relative}: manifest root must be a mapping")
+            continue
+        name = data.get("name")
+        if not isinstance(name, str) or not name.strip():
+            errors.append(f"{relative}: missing non-empty package name")
+            continue
+        if name in packages:
+            errors.append(f"{relative}: duplicate package name '{name}' (also {packages[name]['manifest']})")
+            continue
+        package_dir = path.parent
+        if relative.startswith("packages/") and package_dir.name != name:
+            errors.append(f"{relative}: package directory '{package_dir.name}' does not match name '{name}'")
+        packages[name] = {
+            "name": name,
+            "manifest": relative,
+            "directory": package_dir.relative_to(ROOT).as_posix(),
+            "sdk": (data.get("environment") or {}).get("sdk") if isinstance(data.get("environment"), dict) else None,
+            "dependencies": dependency_entries(data),
+            "runtime_dependencies": data.get("dependencies", {}) or {},
+        }
+
+    graph: dict[str, set[str]] = defaultdict(set)
+    for name, package in packages.items():
+        manifest_path = ROOT / package["manifest"]
+        for dependency, spec in package["dependencies"].items():
+            if not isinstance(spec, dict) or "path" not in spec:
+                continue
+            target_dir = (manifest_path.parent / str(spec["path"])).resolve()
+            target_manifest = target_dir / "pubspec.yaml"
+            try:
+                target_relative = target_manifest.relative_to(ROOT).as_posix()
+            except ValueError:
+                errors.append(f"{package['manifest']}: path dependency '{dependency}' escapes repository root")
+                continue
+            if not target_manifest.is_file():
+                errors.append(f"{package['manifest']}: path dependency '{dependency}' points to missing {target_relative}")
+                continue
+            target = next((candidate for candidate, item in packages.items()
+                           if item["manifest"] == target_relative), None)
+            if target is None:
+                errors.append(f"{package['manifest']}: path dependency '{dependency}' targets undiscovered package ({target_relative})")
+                continue
+            if dependency != target:
+                errors.append(f"{package['manifest']}: path dependency key '{dependency}' resolves to package '{target}'")
+            graph[name].add(target)
+
+    visiting: set[str] = set()
+    visited: set[str] = set()
+    stack: list[str] = []
+    reported_cycles: set[tuple[str, ...]] = set()
+    def visit(node: str) -> None:
+        if node in visited:
+            return
+        if node in visiting:
+            start = stack.index(node)
+            cycle = stack[start:] + [node]
+            canonical = tuple(sorted(set(cycle)))
+            if canonical not in reported_cycles:
+                reported_cycles.add(canonical)
+                errors.append("dependency cycle: " + " -> ".join(cycle))
+            return
+        visiting.add(node)
+        stack.append(node)
+        for target in sorted(graph[node]):
+            visit(target)
+        stack.pop()
+        visiting.remove(node)
+        visited.add(node)
+
+    for package_name in sorted(packages):
+        visit(package_name)
+
+    ui = packages.get("alhambra_ui")
+    if ui:
+        for dependency in ui["runtime_dependencies"]:
+            if dependency in UI_OPTIONAL_PACKAGES or dependency.startswith(UI_OPTIONAL_PREFIXES):
+                errors.append(f"{ui['manifest']}: optional integration '{dependency}' must not be a runtime dependency")
+
+    inventory = {
+        "schemaVersion": 1,
+        "packageCount": len(packages),
+        "packages": [
+            {"name": item["name"], "manifest": item["manifest"], "directory": item["directory"],
+             "sdk": item["sdk"], "pathDependencies": sorted(graph[item["name"]])}
+            for item in sorted(packages.values(), key=lambda value: value["name"])
+        ],
+    }
+    if args.json_output:
+        args.json_output.parent.mkdir(parents=True, exist_ok=True)
+        args.json_output.write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
+    print(f"Discovered {len(packages)} unique Dart/Flutter packages from {len(manifest_paths)} manifests.")
+    if errors:
+        print(f"Architecture validation failed with {len(errors)} issue(s):", file=sys.stderr)
+        for error in errors:
+            print(f" - {error}", file=sys.stderr)
+        return 1
+    print("Manifest parsing, package naming, local path dependencies, dependency acyclicity, and UI boundaries passed.")
+    if args.json_output:
+        print(f"Package inventory written to {args.json_output}")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
