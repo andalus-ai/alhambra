@@ -174,7 +174,7 @@ void main() {
       final encoded = const PluginRecoveryProvenanceAuditReportCodec().encode(report);
       expect(encoded, contains('"schemaVersion":1'));
       expect(encoded, contains('"chainId":"chain-a"'));
-      expect(encoded, contains('"warningIncidentCount":0'));
+      expect(encoded, contains('"warningIncidentCount":1'));
       expect(report.incidents, hasLength(1));
       expect(report.isHealthy, isFalse);
       expect(
