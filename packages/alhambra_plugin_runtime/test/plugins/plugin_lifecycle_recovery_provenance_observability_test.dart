@@ -95,6 +95,7 @@ void main() {
       );
       expect(second.events.map((event) => event.sequence), [1]);
       expect(second.hasMore, isFalse);
+      expect(second.snapshotSequence, first.snapshotSequence);
       expect((await store.readAll()).length, 3);
     });
   });

@@ -66,7 +66,7 @@ final class SqlitePluginRecoveryProvenancePersistence {
   final sq.Database _database;
   bool _closed = false;
 
-  late final PluginRecoveryProvenanceStore provenanceStore =
+  late final PluginRecoveryProvenancePageStore provenanceStore =
       _SqliteProvenanceStore(this);
   late final PluginRecoveryProvenanceAnchorStore anchorStore =
       _SqliteAnchorStore(this);
@@ -241,6 +241,67 @@ final class SqlitePluginRecoveryProvenancePersistence {
       SELECT event_json FROM alhambra_recovery_provenance_event
       ORDER BY sequence ASC
     ''').map((row) => _decodeProvenance(row['event_json']! as String))
+        .toList(growable: false);
+  }
+
+  int _readProvenanceHeadSequence() {
+    _assertOpen();
+    final rows = _database.select('''
+      SELECT COALESCE(MAX(sequence), 0) AS head_sequence
+      FROM alhambra_recovery_provenance_event
+    ''');
+    return rows.first['head_sequence']! as int;
+  }
+
+  List<PluginRecoveryProvenanceEvent> _readProvenancePage({
+    required PluginRecoveryProvenanceQuery query,
+    required int snapshotSequence,
+  }) {
+    _assertOpen();
+    if (snapshotSequence < 0) {
+      throw ArgumentError.value(snapshotSequence, 'snapshotSequence');
+    }
+    final predicates = <String>['sequence <= ?'];
+    final parameters = <Object?>[snapshotSequence];
+
+    void addTextFilter(String? value, String jsonPath) {
+      if (value == null) return;
+      predicates.add("json_extract(event_json, '$jsonPath') = ?");
+      parameters.add(value);
+    }
+
+    addTextFilter(query.packageId, r'$.packageId');
+    addTextFilter(query.sourceDeploymentId, r'$.sourceDeploymentId');
+    addTextFilter(query.actorId, r'$.actorId');
+    addTextFilter(query.signerKeyId, r'$.signerKeyId');
+
+    if (query.actions.isNotEmpty) {
+      final placeholders = List.filled(query.actions.length, '?').join(', ');
+      predicates.add("json_extract(event_json, '$.action') IN ($placeholders)");
+      parameters.addAll(query.actions.map((action) => action.name));
+    }
+    if (query.occurredAfter != null) {
+      predicates.add("json_extract(event_json, '$.occurredAt') >= ?");
+      parameters.add(query.occurredAfter!.toIso8601String());
+    }
+    if (query.occurredBefore != null) {
+      predicates.add("json_extract(event_json, '$.occurredAt') <= ?");
+      parameters.add(query.occurredBefore!.toIso8601String());
+    }
+    if (query.beforeSequence != null) {
+      predicates.add('sequence < ?');
+      parameters.add(query.beforeSequence);
+    }
+
+    final rows = _database.select('''
+      SELECT event_json
+      FROM alhambra_recovery_provenance_event
+      WHERE ${predicates.join(' AND ')}
+      ORDER BY sequence DESC
+      LIMIT ?
+    ''', [...parameters, query.limit + 1]);
+    return rows
+        .map((row) => _decodeProvenance(row['event_json']! as String))
         .toList(growable: false);
   }
 
@@ -473,13 +534,25 @@ final class SqlitePluginRecoveryProvenancePersistence {
   }
 }
 
-final class _SqliteProvenanceStore implements PluginRecoveryProvenanceStore {
+final class _SqliteProvenanceStore implements PluginRecoveryProvenancePageStore {
   final SqlitePluginRecoveryProvenancePersistence owner;
   const _SqliteProvenanceStore(this.owner);
 
   @override
   Future<List<PluginRecoveryProvenanceEvent>> readAll() async =>
       owner._readProvenanceEvents();
+
+  @override
+  Future<int> readHeadSequence() async => owner._readProvenanceHeadSequence();
+
+  @override
+  Future<List<PluginRecoveryProvenanceEvent>> readPage({
+    required PluginRecoveryProvenanceQuery query,
+    required int snapshotSequence,
+  }) async => owner._readProvenancePage(
+    query: query,
+    snapshotSequence: snapshotSequence,
+  );
 
   @override
   Future<bool> appendIfHeadMatches({
