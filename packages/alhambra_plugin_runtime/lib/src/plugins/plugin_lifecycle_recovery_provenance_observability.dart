@@ -13,6 +13,8 @@ final class PluginRecoveryProvenanceQuery {
   final DateTime? occurredAfter;
   final DateTime? occurredBefore;
   final int? beforeSequence;
+  /// Upper sequence captured on the first page and reused for every continuation.
+  final int? snapshotSequence;
   final int limit;
 
   PluginRecoveryProvenanceQuery({
@@ -24,6 +26,7 @@ final class PluginRecoveryProvenanceQuery {
     DateTime? occurredAfter,
     DateTime? occurredBefore,
     this.beforeSequence,
+    this.snapshotSequence,
     this.limit = 100,
   }) : actions = Set.unmodifiable(actions),
        occurredAfter = occurredAfter?.toUtc(),
@@ -39,6 +42,9 @@ final class PluginRecoveryProvenanceQuery {
     if (beforeSequence != null && beforeSequence! < 1) {
       throw ArgumentError.value(beforeSequence, 'beforeSequence');
     }
+    if (snapshotSequence != null && snapshotSequence! < 0) {
+      throw ArgumentError.value(snapshotSequence, 'snapshotSequence');
+    }
     if (this.occurredAfter != null &&
         this.occurredBefore != null &&
         this.occurredBefore!.isBefore(this.occurredAfter!)) {
@@ -49,14 +55,32 @@ final class PluginRecoveryProvenanceQuery {
 
 final class PluginRecoveryProvenanceTimelinePage {
   final List<PluginRecoveryProvenanceEvent> events;
+  /// Reuse this watermark in subsequent page queries to exclude later appends.
+  final int snapshotSequence;
   final int? nextBeforeSequence;
   final bool hasMore;
 
   PluginRecoveryProvenanceTimelinePage({
     required List<PluginRecoveryProvenanceEvent> events,
+    required this.snapshotSequence,
     required this.nextBeforeSequence,
     required this.hasMore,
   }) : events = List.unmodifiable(events);
+}
+
+/// Optional database-native query capability for persistent provenance stores.
+///
+/// [readPage] returns at most [query.limit] + 1 rows in descending sequence
+/// order. Implementations must apply all filters and the snapshot watermark
+/// in storage, rather than loading the complete event history.
+abstract interface class PluginRecoveryProvenancePageStore
+    implements PluginRecoveryProvenanceStore {
+  Future<int> readHeadSequence();
+
+  Future<List<PluginRecoveryProvenanceEvent>> readPage({
+    required PluginRecoveryProvenanceQuery query,
+    required int snapshotSequence,
+  });
 }
 
 /// Read-only query service. It never mutates provenance, anchors, or key history.
@@ -68,8 +92,39 @@ final class PluginRecoveryProvenanceQueryService {
   Future<PluginRecoveryProvenanceTimelinePage> query(
     PluginRecoveryProvenanceQuery query,
   ) async {
+    final pageStore = provenanceStore;
+    final snapshotSequence = query.snapshotSequence ??
+        (pageStore is PluginRecoveryProvenancePageStore
+            ? await pageStore.readHeadSequence()
+            : await _readFallbackHead());
+    final candidates = pageStore is PluginRecoveryProvenancePageStore
+        ? await pageStore.readPage(
+            query: query,
+            snapshotSequence: snapshotSequence,
+          )
+        : await _readFallbackPage(query, snapshotSequence);
+    final hasMore = candidates.length > query.limit;
+    final page = candidates.take(query.limit).toList(growable: false);
+    return PluginRecoveryProvenanceTimelinePage(
+      events: page,
+      snapshotSequence: snapshotSequence,
+      hasMore: hasMore,
+      nextBeforeSequence: hasMore && page.isNotEmpty ? page.last.sequence : null,
+    );
+  }
+
+  Future<int> _readFallbackHead() async {
+    final events = await provenanceStore.readAll();
+    return events.isEmpty ? 0 : events.last.sequence;
+  }
+
+  Future<List<PluginRecoveryProvenanceEvent>> _readFallbackPage(
+    PluginRecoveryProvenanceQuery query,
+    int snapshotSequence,
+  ) async {
     final all = await provenanceStore.readAll();
     final matching = all.where((event) {
+      if (event.sequence > snapshotSequence) return false;
       if (query.packageId != null && event.packageId != query.packageId) return false;
       if (query.sourceDeploymentId != null &&
           event.sourceDeploymentId != query.sourceDeploymentId) return false;
@@ -86,13 +141,7 @@ final class PluginRecoveryProvenanceQueryService {
       return true;
     }).toList()
       ..sort((a, b) => b.sequence.compareTo(a.sequence));
-    final hasMore = matching.length > query.limit;
-    final page = matching.take(query.limit).toList(growable: false);
-    return PluginRecoveryProvenanceTimelinePage(
-      events: page,
-      hasMore: hasMore,
-      nextBeforeSequence: hasMore && page.isNotEmpty ? page.last.sequence : null,
-    );
+    return matching.take(query.limit + 1).toList(growable: false);
   }
 }
 
