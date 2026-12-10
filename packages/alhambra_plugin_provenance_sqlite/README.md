@@ -8,7 +8,8 @@ neutral `alhambra_plugin_runtime` package remains database-independent.
 `SqlitePluginRecoveryProvenancePersistence` owns one SQLite connection and
 exposes three contract adapters:
 
-- `provenanceStore` — append-only recovery provenance event chain;
+- `provenanceStore` — append-only recovery provenance event chain and
+  database-native snapshot-pinned keyset query capability;
 - `anchorStore` — signed checkpoint anchors, partitioned by chain ID;
 - `keyHistoryStore` — append-only signing-key activation, rotation, retirement,
   and revocation history.
@@ -60,6 +61,22 @@ embedded, single-host persistence—not a multi-host database or distributed
 consensus mechanism. Use a server database adapter for multi-host deployments.
 Do not place a live SQLite database on object storage or an unreliable network
 filesystem.
+
+## Provenance timeline queries
+
+The SQLite provenance store implements the optional
+`PluginRecoveryProvenancePageStore` capability. It captures the maximum
+sequence for the first page, applies the query filters and exclusive sequence
+cursor in SQL, orders newest-first, and reads at most page-size plus one rows.
+Continuation requests must reuse the returned `snapshotSequence`; this keeps
+later appends out of the current traversal without holding a long-lived read
+transaction between requests.
+
+The adapter uses the event sequence primary key for ordering and snapshot
+bounds. Additional JSON-field filters are applied with SQLite JSON extraction;
+hosts with high-volume, heavily filtered histories should evaluate workload-
+specific indexes or a different persistent adapter. Authorization and tenant
+scope remain host responsibilities.
 
 ## Schema and migrations
 
