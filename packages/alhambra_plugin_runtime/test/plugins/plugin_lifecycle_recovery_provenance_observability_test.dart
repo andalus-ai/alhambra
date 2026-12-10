@@ -6,6 +6,7 @@ void main() {
     test('validates bounds and time range', () {
       expect(() => PluginRecoveryProvenanceQuery(limit: 0), throwsArgumentError);
       expect(() => PluginRecoveryProvenanceQuery(beforeSequence: 0), throwsArgumentError);
+      expect(() => PluginRecoveryProvenanceQuery(snapshotSequence: -1), throwsArgumentError);
       expect(() => PluginRecoveryProvenanceQuery(
         occurredAfter: DateTime.utc(2026, 2),
         occurredBefore: DateTime.utc(2026, 1),
@@ -59,13 +60,16 @@ void main() {
       expect(first.events.map((event) => event.sequence), [2]);
       expect(first.hasMore, isTrue);
       expect(first.nextBeforeSequence, 2);
+      expect(first.snapshotSequence, 3);
       final second = await service.query(PluginRecoveryProvenanceQuery(
         packageId: 'package-a',
         beforeSequence: first.nextBeforeSequence,
+        snapshotSequence: first.snapshotSequence,
         limit: 1,
       ));
       expect(second.events.map((event) => event.sequence), [1]);
       expect(second.hasMore, isFalse);
+      expect(second.snapshotSequence, first.snapshotSequence);
       expect((await store.readAll()).length, 3);
     });
   });
