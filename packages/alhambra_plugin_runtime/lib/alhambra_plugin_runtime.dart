@@ -170,3 +170,5 @@ export 'src/plugins/plugin_lifecycle_recovery_provenance_anchors.dart';
 export 'src/plugins/plugin_lifecycle_recovery_provenance_observability.dart';
 
 export 'src/plugins/plugin_lifecycle_recovery_audit_snapshot.dart';
+
+export 'src/plugins/plugin_lifecycle_recovery_bound_audit_report.dart';
