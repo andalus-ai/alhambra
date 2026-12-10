@@ -73,7 +73,8 @@ void main() {
       expect((await store.readAll()).length, 3);
     });
   });
-\n  group('PluginRecoveryProvenanceAuditReportCodec', () {
+
+  group('PluginRecoveryProvenanceAuditReportCodec', () {
     test('exports a versioned JSON snapshot without mutable collections', () {
       final report = PluginRecoveryProvenanceAuditReport(
         chainId: 'chain-a',
