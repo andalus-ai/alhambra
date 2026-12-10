@@ -22,6 +22,9 @@ final class PluginRecoveryAuditSnapshot {
   final String? anchorHeadDigestAlgorithm;
   final String? anchorHeadDigest;
   final int keyHistorySequence;
+  final String? keyHistoryHeadEventId;
+  final String? keyHistoryHeadKeyId;
+  final String? keyHistoryHeadAction;
 
   PluginRecoveryAuditSnapshot({
     this.schemaVersion = 1,
@@ -38,6 +41,9 @@ final class PluginRecoveryAuditSnapshot {
     this.anchorHeadDigestAlgorithm,
     this.anchorHeadDigest,
     required this.keyHistorySequence,
+    this.keyHistoryHeadEventId,
+    this.keyHistoryHeadKeyId,
+    this.keyHistoryHeadAction,
   }) : capturedAt = capturedAt.toUtc(), expiresAt = expiresAt.toUtc() {
     if (schemaVersion != 1) throw ArgumentError.value(schemaVersion, 'schemaVersion');
     if (snapshotId.trim().isEmpty || chainId.trim().isEmpty) {
@@ -112,6 +118,9 @@ final class PluginRecoveryAuditSnapshotReader
       anchorHeadDigestAlgorithm: anchorHead?.headEventDigestAlgorithm,
       anchorHeadDigest: anchorHead?.headEventDigest,
       keyHistorySequence: keys.length,
+      keyHistoryHeadEventId: keys.isEmpty ? null : keys.last.eventId,
+      keyHistoryHeadKeyId: keys.isEmpty ? null : keys.last.keyId,
+      keyHistoryHeadAction: keys.isEmpty ? null : keys.last.action.name,
     );
   }
 
@@ -210,7 +219,10 @@ final class PluginRecoveryAuditSnapshotValidator {
     if (current.keyHistorySequence > snapshot.keyHistorySequence) {
       return report(PluginRecoveryAuditSnapshotValidationDisposition.keyHistoryAdvanced);
     }
-    if (current.keyHistorySequence < snapshot.keyHistorySequence) {
+    if (current.keyHistorySequence < snapshot.keyHistorySequence ||
+        current.keyHistoryHeadEventId != snapshot.keyHistoryHeadEventId ||
+        current.keyHistoryHeadKeyId != snapshot.keyHistoryHeadKeyId ||
+        current.keyHistoryHeadAction != snapshot.keyHistoryHeadAction) {
       return report(PluginRecoveryAuditSnapshotValidationDisposition.keyHistoryRewritten);
     }
     return report(PluginRecoveryAuditSnapshotValidationDisposition.valid);
