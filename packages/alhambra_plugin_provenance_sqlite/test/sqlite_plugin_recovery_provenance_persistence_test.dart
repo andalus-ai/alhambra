@@ -215,6 +215,53 @@ void main() {
           reason: anchors.checks.map((check) => '${check.name}: ${check.detail}').join('\n'));
     });
 
+    test('uses database-native keyset pages pinned to the first-page watermark', () async {
+      final store = openStore();
+      for (var sequence = 1; sequence <= 3; sequence++) {
+        expect(await store.provenanceStore.appendIfHeadMatches(
+          expectedSequence: sequence - 1,
+          expectedHeadDigest: sequence == 1 ? null : 'digest-${sequence - 1}',
+          event: provenanceEvent(
+            sequence: sequence,
+            id: 'page-event-$sequence',
+            previous: sequence == 1 ? null : 'digest-${sequence - 1}',
+          ),
+        ), isTrue);
+      }
+
+      final service = PluginRecoveryProvenanceQueryService(
+        provenanceStore: store.provenanceStore,
+      );
+      final first = await service.query(
+        PluginRecoveryProvenanceQuery(limit: 1),
+      );
+      expect(first.events.map((event) => event.sequence), [3]);
+      expect(first.hasMore, isTrue);
+      expect(first.snapshotSequence, 3);
+
+      expect(await store.provenanceStore.appendIfHeadMatches(
+        expectedSequence: 3,
+        expectedHeadDigest: 'digest-3',
+        event: provenanceEvent(
+          sequence: 4,
+          id: 'page-event-4',
+          previous: 'digest-3',
+        ),
+      ), isTrue);
+
+      final second = await service.query(
+        PluginRecoveryProvenanceQuery(
+          beforeSequence: first.nextBeforeSequence,
+          snapshotSequence: first.snapshotSequence,
+          limit: 1,
+        ),
+      );
+      expect(second.events.map((event) => event.sequence), [2]);
+      expect(second.snapshotSequence, 3);
+      expect(second.hasMore, isTrue);
+      expect((await store.provenanceStore.readAll()).length, 4);
+    });
+
     test('reports database configuration, counts, and quick-check health', () async {
       final store = openStore();
       expect(await store.provenanceStore.appendIfHeadMatches(

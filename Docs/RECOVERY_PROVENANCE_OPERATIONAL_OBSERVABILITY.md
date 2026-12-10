@@ -9,11 +9,19 @@ sequence-based continuation cursor. The service is read-only; a host adapter
 may implement equivalent database-native filtering and keyset pagination for
 large histories.
 
-The in-memory/reference query implementation reads the store snapshot and
-filters it in memory. It is not a substitute for indexed database queries,
-tenant isolation, authorization, or snapshot-consistent pagination. Hosts must
-authorize scope before constructing a query and must bind cursors to that scope
-when exposing them externally.
+The query contract supports an optional database-native page capability.
+Persistent adapters can apply filters, exclusive sequence cursors, and a
+snapshot watermark in storage, returning at most page-size plus one rows.
+The first page captures the current head sequence; callers pass the returned
+watermark with every continuation query so later appends cannot enter an
+existing traversal. The in-memory/reference fallback preserves the same
+watermark semantics but still reads and filters the full event list.
+
+A continuation cursor is the exclusive sequence immediately below the last
+returned event. It is not an authorization token: hosts must bind externally
+exposed cursors and snapshot watermarks to the authenticated tenant and query
+scope. Adapters should index common filter combinations where justified by
+their workload; Alhambra does not prescribe a database or index layout.
 
 ## Audit snapshots and incident classification
 
@@ -30,10 +38,13 @@ after signing is distinguished from a key that was already revoked at signing
 time. Incident severity is a neutral default classification, not a host
 security policy or authorization decision.
 
-The report is a point-in-time snapshot. It does not guarantee that all stores
-were read under one distributed transaction or consistent cross-store
-snapshot. Hosts needing stronger consistency should coordinate snapshot
-versions or read at a shared audit watermark.
+The report is a point-in-time collection, not an atomic multi-store snapshot.
+Its provenance events, anchor history, and signing-key history can advance
+independently while a report is generated. The page-query watermark stabilizes
+only a timeline traversal; it must not be interpreted as a cross-store
+consistency guarantee. Hosts requiring a coherent audit cut must coordinate
+store-specific watermarks or use a host-owned transaction/snapshot provider
+that captures the three histories under a documented consistency boundary.
 
 ## Portable audit export
 
