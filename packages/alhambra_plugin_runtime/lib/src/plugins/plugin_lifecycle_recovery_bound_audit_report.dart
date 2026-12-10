@@ -7,7 +7,7 @@ final class PluginRecoveryBoundAuditReport {
   final PluginRecoveryAuditSnapshot snapshot;
   final PluginRecoveryProvenanceAuditReport report;
 
-  const PluginRecoveryBoundAuditReport({
+  PluginRecoveryBoundAuditReport({
     required this.snapshot,
     required this.report,
   }) {
