@@ -2,7 +2,7 @@
 
 Status: implemented as a repository validation script and GitHub Actions workflow.
 The checks validate manifest metadata and declared local package dependency edges; they
-do not replace Dart analysis, package tests, or source-level import analysis.
+do not replace Dart analysis or package tests.
 
 ## What is checked
 
@@ -13,6 +13,10 @@ do not replace Dart analysis, package tests, or source-level import analysis.
 - Builds a graph from local path dependencies (including development dependencies) and rejects cycles.
 - Prevents alhambra_ui from taking runtime dependencies on optional identity, workspace,
   services, persistence, networking, intelligence, or plugin-host runtime integrations.
+- Checks Dart imports and exports under each package's `lib/` against declared runtime dependencies.
+- Rejects source imports from downstream product namespaces (Wayang, Andalus, Cifr UI, Iket, Gamelan and Aqli).
+- Rejects relative imports that escape a package's `lib/` tree and missing relative export targets.
+- Includes unit tests for valid and invalid source-boundary cases.
 - Optionally writes a machine-readable package inventory with SDK constraints and local dependency edges.
 
 ## Run locally
@@ -38,9 +42,13 @@ It uploads the inventory as a workflow artifact for inspection.
 - Only declared local path: dependencies are used to build the package graph. Hosted, Git,
   and SDK dependencies are external to this repository graph.
 - The UI rule checks runtime dependencies, not dev dependencies.
-- This first guardrail does not claim to detect every Dart import/export edge, downstream
-  product reference, API break, or source-level dependency inversion. Those require analyzer
-  integration and explicit product-package conventions.
+- The source scanner checks import/export directives in `lib/` trees. It is a focused lexical
+  guardrail, not a complete Dart AST or analyzer plugin; unusual generated syntax and directives
+  outside package `lib/` trees are not covered.
+- Product namespace checks are explicit prefix rules and must be updated when product package
+  naming conventions change.
+- API compatibility and source-level dependency inversion beyond the checked rules still require
+  review and analyzer-backed checks.
 - A passing architecture check is not evidence that every package compiles or its tests pass.
 
 The script intentionally reports actionable package and manifest paths. Add new rules only

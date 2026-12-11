@@ -35,6 +35,8 @@ jobs:
           python-version: "3.12"
       - name: Install manifest parser
         run: python -m pip install PyYAML==6.0.2
+      - name: Test architecture checker
+        run: python -m unittest discover -s scripts/architecture -p 'test_*.py' -v
       - name: Validate package inventory and boundaries
         run: python scripts/architecture/check_packages.py --json-output build/package-inventory.json
       - name: Upload package inventory
