@@ -43,3 +43,31 @@ jobs:
           name: alhambra-package-inventory
           path: build/package-inventory.json
           if-no-files-found: error
+
+  compatibility-inventory:
+    name: Generate package compatibility inventory
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install manifest parser
+        run: python -m pip install PyYAML==6.0.2
+      - name: Test compatibility inventory generator
+        run: python -m unittest discover -s scripts/architecture -p 'test_package_compatibility_inventory.py' -v
+      - name: Generate declared compatibility reports
+        run: |
+          python scripts/architecture/package_compatibility_inventory.py \
+            --json-output build/package-compatibility-inventory.json \
+            --markdown-output build/package-compatibility-inventory.md
+      - name: Upload compatibility inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: alhambra-package-compatibility-inventory
+          path: |
+            build/package-compatibility-inventory.json
+            build/package-compatibility-inventory.md
+          if-no-files-found: error
