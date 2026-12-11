@@ -27,16 +27,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sdk:
-          - "3.0.0"
-          - stable
         include:
           - package: alhambra_core
             working-directory: packages/alhambra_core
+            sdk: "3.0.0"
+          - package: alhambra_core
+            working-directory: packages/alhambra_core
+            sdk: stable
           - package: alhambra_data
             working-directory: packages/alhambra_data
+            sdk: "3.0.0"
+          - package: alhambra_data
+            working-directory: packages/alhambra_data
+            sdk: stable
           - package: alhambra_network
             working-directory: packages/alhambra_network
+            sdk: "3.0.0"
+          - package: alhambra_network
+            working-directory: packages/alhambra_network
+            sdk: stable
     defaults:
       run:
         working-directory: ${{ matrix.working-directory }}
