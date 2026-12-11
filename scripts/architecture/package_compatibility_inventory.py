@@ -49,9 +49,7 @@ def load_inventory(root: Path) -> dict[str, Any]:
         environment = manifest.get("environment") or {}
         if not isinstance(environment, dict):
             environment = {}
-        flutter = environment.get("flutter") or {}
-        if not isinstance(flutter, dict):
-            flutter = {}
+        flutter_constraint = environment.get("flutter") or "not-declared"
         publish_to = manifest.get("publish_to")
         packages.append({
             "name": name,
@@ -61,7 +59,7 @@ def load_inventory(root: Path) -> dict[str, Any]:
             "description": str(manifest.get("description") or ""),
             "publishTo": str(publish_to) if publish_to is not None else "pub.dev (Dart default)",
             "dartSdkConstraint": str(environment.get("sdk") or "not-declared"),
-            "flutterSdkConstraint": str(flutter.get("sdk") or "not-declared"),
+            "flutterSdkConstraint": str(flutter_constraint),
             "compatibilityEvidence": "not established by pubspec.yaml",
         })
     packages.sort(key=lambda item: item["name"])
