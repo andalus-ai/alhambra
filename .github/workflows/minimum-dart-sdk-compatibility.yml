@@ -1,0 +1,71 @@
+name: Minimum Dart SDK Compatibility
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_core/**"
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_network/**"
+      - ".github/workflows/minimum-dart-sdk-compatibility.yml"
+      - "Docs/MINIMUM_DART_SDK_COMPATIBILITY.md"
+  pull_request:
+    paths:
+      - "packages/alhambra_core/**"
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_network/**"
+      - ".github/workflows/minimum-dart-sdk-compatibility.yml"
+      - "Docs/MINIMUM_DART_SDK_COMPATIBILITY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dart-package:
+    name: ${{ matrix.package }} / Dart ${{ matrix.sdk }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: alhambra_core
+            working-directory: packages/alhambra_core
+            sdk: "3.0.0"
+          - package: alhambra_core
+            working-directory: packages/alhambra_core
+            sdk: stable
+          - package: alhambra_data
+            working-directory: packages/alhambra_data
+            sdk: "3.0.0"
+          - package: alhambra_data
+            working-directory: packages/alhambra_data
+            sdk: stable
+          - package: alhambra_network
+            working-directory: packages/alhambra_network
+            sdk: "3.0.0"
+          - package: alhambra_network
+            working-directory: packages/alhambra_network
+            sdk: stable
+    defaults:
+      run:
+        working-directory: ${{ matrix.working-directory }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Dart SDK
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+
+      - name: Report SDK version
+        run: dart --version
+
+      - name: Resolve dependencies
+        run: dart pub get
+
+      - name: Analyze
+        run: dart analyze
+
+      - name: Run tests
+        run: dart test

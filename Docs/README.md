@@ -89,3 +89,4 @@ Update this index whenever an architecture or developer document is added.
 - [Snapshot-bound recovery audit reports](RECOVERY_SNAPSHOT_BOUND_AUDIT_REPORTS.md) — guarded report generation and exports carrying the exact snapshot identity.
 - [Recovery provenance host operations](RECOVERY_PROVENANCE_HOST_OPERATIONS.md) — startup/readiness, graceful shutdown, backup scheduling, restore verification, alerting, and deployment profiles.
 - [SQLite recovery provenance persistence](SQLITE_RECOVERY_PROVENANCE_PERSISTENCE.md) — durable SQLite adapters, atomic append semantics, schema migration, diagnostics, WAL maintenance, and host deployment boundaries.
+- [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md) — executable lower-bound and stable-SDK evidence for the initial foundational pure-Dart package set.
