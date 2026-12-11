@@ -6,6 +6,11 @@ on:
       - "packages/alhambra_core/**"
       - "packages/alhambra_data/**"
       - "packages/alhambra_network/**"
+      - "packages/alhambra_identity/**"
+      - "packages/alhambra_workspace/**"
+      - "packages/alhambra_intelligence/**"
+      - "packages/alhambra_services/**"
+      - "packages/alhambra_api/**"
       - ".github/workflows/minimum-dart-sdk-compatibility.yml"
       - "Docs/MINIMUM_DART_SDK_COMPATIBILITY.md"
   pull_request:
@@ -13,6 +18,11 @@ on:
       - "packages/alhambra_core/**"
       - "packages/alhambra_data/**"
       - "packages/alhambra_network/**"
+      - "packages/alhambra_identity/**"
+      - "packages/alhambra_workspace/**"
+      - "packages/alhambra_intelligence/**"
+      - "packages/alhambra_services/**"
+      - "packages/alhambra_api/**"
       - ".github/workflows/minimum-dart-sdk-compatibility.yml"
       - "Docs/MINIMUM_DART_SDK_COMPATIBILITY.md"
   workflow_dispatch:
@@ -45,6 +55,36 @@ jobs:
             sdk: "3.0.0"
           - package: alhambra_network
             working-directory: packages/alhambra_network
+            sdk: stable
+          - package: alhambra_identity
+            working-directory: packages/alhambra_identity
+            sdk: "3.0.0"
+          - package: alhambra_identity
+            working-directory: packages/alhambra_identity
+            sdk: stable
+          - package: alhambra_workspace
+            working-directory: packages/alhambra_workspace
+            sdk: "3.0.0"
+          - package: alhambra_workspace
+            working-directory: packages/alhambra_workspace
+            sdk: stable
+          - package: alhambra_intelligence
+            working-directory: packages/alhambra_intelligence
+            sdk: "3.0.0"
+          - package: alhambra_intelligence
+            working-directory: packages/alhambra_intelligence
+            sdk: stable
+          - package: alhambra_services
+            working-directory: packages/alhambra_services
+            sdk: "3.0.0"
+          - package: alhambra_services
+            working-directory: packages/alhambra_services
+            sdk: stable
+          - package: alhambra_api
+            working-directory: packages/alhambra_api
+            sdk: "3.0.0"
+          - package: alhambra_api
+            working-directory: packages/alhambra_api
             sdk: stable
     defaults:
       run:
