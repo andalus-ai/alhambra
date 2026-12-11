@@ -90,3 +90,5 @@ Update this index whenever an architecture or developer document is added.
 - [Recovery provenance host operations](RECOVERY_PROVENANCE_HOST_OPERATIONS.md) — startup/readiness, graceful shutdown, backup scheduling, restore verification, alerting, and deployment profiles.
 - [SQLite recovery provenance persistence](SQLITE_RECOVERY_PROVENANCE_PERSISTENCE.md) — durable SQLite adapters, atomic append semantics, schema migration, diagnostics, WAL maintenance, and host deployment boundaries.
 - [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md) — executable lower-bound and stable-SDK evidence for the initial foundational pure-Dart package set.
+
+- [Flutter UI SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md) — executable Flutter/Dart compatibility evidence for the foundational Flutter UI package.

@@ -1,0 +1,50 @@
+name: Flutter UI SDK Compatibility
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_ui/**"
+      - ".github/workflows/flutter-ui-sdk-compatibility.yml"
+      - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
+  pull_request:
+    paths:
+      - "packages/alhambra_ui/**"
+      - ".github/workflows/flutter-ui-sdk-compatibility.yml"
+      - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-package:
+    name: alhambra_ui / Flutter ${{ matrix.flutter }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ["3.32.0", "stable"]
+    defaults:
+      run:
+        working-directory: packages/alhambra_ui
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter }}
+          cache: true
+
+      - name: Report Flutter and Dart versions
+        run: flutter --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
