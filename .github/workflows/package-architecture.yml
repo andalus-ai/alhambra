@@ -1,0 +1,45 @@
+name: Package Architecture Guardrails
+
+on:
+  push:
+    paths:
+      - "**/pubspec.yaml"
+      - "packages/**"
+      - "examples/**"
+      - "alhambra/**"
+      - "scripts/architecture/**"
+      - ".github/workflows/package-architecture.yml"
+  pull_request:
+    paths:
+      - "**/pubspec.yaml"
+      - "packages/**"
+      - "examples/**"
+      - "alhambra/**"
+      - "scripts/architecture/**"
+      - ".github/workflows/package-architecture.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-architecture:
+    name: Validate package architecture
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install manifest parser
+        run: python -m pip install PyYAML==6.0.2
+      - name: Validate package inventory and boundaries
+        run: python scripts/architecture/check_packages.py --json-output build/package-inventory.json
+      - name: Upload package inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: alhambra-package-inventory
+          path: build/package-inventory.json
+          if-no-files-found: error
