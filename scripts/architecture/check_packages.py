@@ -4,6 +4,7 @@
 from __future__ import annotations
 import argparse
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -31,6 +32,52 @@ def dependency_entries(manifest: dict[str, Any]) -> dict[str, Any]:
         if isinstance(values, dict):
             dependencies.update(values)
     return dependencies
+
+
+DIRECTIVE_RE = re.compile(r"^[ \t]*(import|export)[ \t]+([^;]*);", re.MULTILINE | re.DOTALL)
+URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
+PRODUCT_PACKAGE_RE = re.compile(r"^(?:wayang|andalus|cifr|iket|gamelan|aqli)(?:_|/|$)")
+
+
+def validate_source_boundaries(root: Path, packages: dict[str, dict[str, Any]]) -> list[str]:
+    """Check Dart imports/exports in package lib trees against declared boundaries."""
+    errors: list[str] = []
+    for package_name, package in sorted(packages.items()):
+        package_dir = root / package["directory"]
+        lib_dir = package_dir / "lib"
+        if not lib_dir.is_dir():
+            continue
+        runtime_dependencies = package.get("runtime_dependencies", {})
+        for source in sorted(lib_dir.rglob("*.dart")):
+            try:
+                content = source.read_text(encoding="utf-8")
+            except OSError as exc:
+                errors.append(f"{source.relative_to(root)}: cannot read Dart source: {exc}")
+                continue
+            relative_source = source.relative_to(root).as_posix()
+            for match in DIRECTIVE_RE.finditer(content):
+                directive, declaration = match.groups()
+                for uri in URI_RE.findall(declaration):
+                    if uri.startswith("dart:"):
+                        continue
+                    if uri.startswith("package:"):
+                        target = uri[len("package:"):].split("/", 1)[0]
+                        if PRODUCT_PACKAGE_RE.match(target):
+                            errors.append(f"{relative_source}: {directive} imports downstream product package '{target}'")
+                        if target == package_name:
+                            continue
+                        if target not in runtime_dependencies:
+                            errors.append(f"{relative_source}: {directive} uses package '{target}' which is not a runtime dependency in pubspec.yaml")
+                        continue
+                    target_path = (source.parent / uri.split("?", 1)[0].split("#", 1)[0]).resolve()
+                    try:
+                        target_path.relative_to(lib_dir.resolve())
+                    except ValueError:
+                        errors.append(f"{relative_source}: {directive} relative URI '{uri}' escapes package lib/")
+                        continue
+                    if directive == "export" and not target_path.is_file():
+                        errors.append(f"{relative_source}: exported relative file '{uri}' does not exist")
+    return errors
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -67,6 +114,7 @@ def main() -> int:
             "sdk": (data.get("environment") or {}).get("sdk") if isinstance(data.get("environment"), dict) else None,
             "dependencies": dependency_entries(data),
             "runtime_dependencies": data.get("dependencies", {}) or {},
+            "dev_dependencies": data.get("dev_dependencies", {}) or {},
         }
 
     graph: dict[str, set[str]] = defaultdict(set)
@@ -126,6 +174,8 @@ def main() -> int:
             if dependency in UI_OPTIONAL_PACKAGES or dependency.startswith(UI_OPTIONAL_PREFIXES):
                 errors.append(f"{ui['manifest']}: optional integration '{dependency}' must not be a runtime dependency")
 
+    errors.extend(validate_source_boundaries(ROOT, packages))
+
     inventory = {
         "schemaVersion": 1,
         "packageCount": len(packages),
@@ -144,7 +194,7 @@ def main() -> int:
         for error in errors:
             print(f" - {error}", file=sys.stderr)
         return 1
-    print("Manifest parsing, package naming, local path dependencies, dependency acyclicity, and UI boundaries passed.")
+    print("Manifest, dependency graph, source import/export, and UI boundary checks passed.")
     if args.json_output:
         print(f"Package inventory written to {args.json_output}")
     return 0
