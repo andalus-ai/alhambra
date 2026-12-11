@@ -7,16 +7,21 @@ constraints declared in package manifests. A lower-bound declaration is a
 package-maintainer claim; it is not proof that dependency resolution, analysis,
 or tests work on that SDK.
 
-## Initial CI coverage
+## CI coverage
 
-The `Minimum Dart SDK Compatibility` workflow currently exercises this small
-foundational pure-Dart package set:
+The `Minimum Dart SDK Compatibility` workflow exercises these foundational
+pure-Dart packages:
 
 | Package | Declared Dart constraint | Minimum SDK job | Current stable job |
 |---|---|---|---|
 | `alhambra_core` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
 | `alhambra_data` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
 | `alhambra_network` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
+| `alhambra_identity` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
+| `alhambra_workspace` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
+| `alhambra_intelligence` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
+| `alhambra_services` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
+| `alhambra_api` | `>=3.0.0 <4.0.0` | Dart 3.0.0 | Dart stable |
 
 For every package/SDK pair, CI performs:
 
@@ -24,10 +29,10 @@ For every package/SDK pair, CI performs:
 2. Static analysis with `dart analyze`.
 3. Package tests with `dart test`.
 
-The matrix is intentionally explicit and does not infer coverage for packages
-that are not listed above. In particular, it does not establish Flutter SDK
-compatibility, application-host build compatibility, compatibility of every
-adapter, or compatibility of downstream consumers.
+The package list is intentionally explicit. These packages form a useful
+contract/platform layer and their path-dependency graph is exercised through
+normal package resolution, but the workflow does not establish compatibility
+for packages that are not listed.
 
 ## Interpreting results
 
@@ -50,5 +55,4 @@ can use a Dart SDK matrix. Flutter packages require a separate Flutter SDK
 matrix and Flutter-specific analysis/tests. Platform-specific application
 hosts require their own build/test evidence.
 
-Do not interpret this initial three-package matrix as repository-wide SDK
-support.
+Do not interpret this matrix as repository-wide SDK support.
