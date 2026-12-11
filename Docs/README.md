@@ -15,8 +15,10 @@ Start here:
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — manifest and source dependency validation, cycle detection and neutral UI boundaries.
 - [Foundation architecture baseline](FOUNDATION_ARCHITECTURE_BASELINE.md) — verified package inventory, ownership rules, dependency boundaries, API maturity and compatibility policy.
-- [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — repository-wide manifest inventory, local dependency graph, cycle detection and presentation-layer dependency boundaries.\n- [Package compatibility inventory](PACKAGE_COMPATIBILITY_INVENTORY.md) — generated Dart/Flutter constraints and publication metadata, kept distinct from tested SDK compatibility.
+- [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — repository-wide manifest inventory, local dependency graph, cycle detection and presentation-layer dependency boundaries.
+- [Package API and compatibility governance](PACKAGE_API_COMPATIBILITY_GOVERNANCE.md) — public API maturity, SemVer, deprecation windows, package-level Dart/Flutter compatibility evidence and release review checklist.
 - [Identity authorization security contract](IDENTITY_AUTHORIZATION_SECURITY.md) — fail-closed behavior, principal trust boundaries, audit sink semantics and production limitations.
 - [Identity SQLite adapters](../packages/alhambra_identity_sqlite/README.md) — durable single-host membership, role, and authorization-audit persistence.
 - [Jezaku host integration contract](JEZAKU_HOST_INTEGRATION_CONTRACT.md) — consumer responsibilities, dependency pinning, backend authority, plugin execution boundary and adoption gates.
