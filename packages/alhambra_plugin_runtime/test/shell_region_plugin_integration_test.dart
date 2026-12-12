@@ -46,6 +46,14 @@ class _InvalidProjectPlugin implements AlhambraPlugin {
   Future<void> activate(PluginContext context) async {
     context.ui.shellRegions.register(
       const ShellRegionContribution(
+        id: 'project.invalid.sidebar',
+        regionId: ShellRegions.primarySidebar,
+        kind: ShellRegionContentKind.widget,
+        owner: ContributionOwner(id: 'alhambra.project.invalid'),
+      ),
+    );
+    context.ui.shellRegions.register(
+      const ShellRegionContribution(
         id: 'project.invalid.main',
         regionId: ShellRegions.main,
         kind: ShellRegionContentKind.widget,
