@@ -25,9 +25,9 @@ void main() {
     },
   );
 
-  testWidgets('shows the empty catalog state without local demo charts', (
-    tester,
-  ) async {
+  testWidgets(
+    'shows the empty catalog state without local demo charts',
+    (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -39,8 +39,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No dashboard charts are available.'), findsOneWidget);
-  });
+      expect(find.text('No dashboard charts are available.'), findsOneWidget);
+    },
+  );
 }
 
 class _EmptyChartCatalog implements TenunChartCatalog {
