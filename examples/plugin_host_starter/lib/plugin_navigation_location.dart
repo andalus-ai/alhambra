@@ -1,4 +1,5 @@
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+import 'package:flutter/widgets.dart';
 
 /// Stable, shareable location for a host-composed plugin destination.
 ///
@@ -140,5 +141,37 @@ final class PluginNavigationLocationCodec {
       result[key] = entry.value;
     }
     return result;
+  }
+}
+
+
+/// Flutter Router adapter for hosts that want deep-link parsing and URL
+/// restoration without coupling alhambra_ui to plugin runtime.
+final class PluginNavigationRouteInformationParser
+    extends RouteInformationParser<PluginNavigationLocation> {
+  PluginNavigationRouteInformationParser({
+    PluginNavigationLocationCodec codec = const PluginNavigationLocationCodec(),
+  }) : _codec = codec;
+
+  final PluginNavigationLocationCodec _codec;
+
+  @override
+  Future<PluginNavigationLocation> parseRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
+    final location = _codec.tryParse(routeInformation.uri);
+    if (location == null) {
+      throw FormatException(
+        'Unsupported Alhambra plugin navigation route: ${routeInformation.uri}',
+      );
+    }
+    return location;
+  }
+
+  @override
+  RouteInformation restoreRouteInformation(
+    PluginNavigationLocation configuration,
+  ) {
+    return RouteInformation(uri: _codec.encode(configuration));
   }
 }
