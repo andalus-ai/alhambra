@@ -72,10 +72,20 @@ final class PluginNavigationController extends ChangeNotifier
       await action(contextProvider());
     }
 
-    if (contribution.viewId != null &&
-        runtime.views.get(contribution.viewId!)?.ownerId ==
-            contribution.ownerId) {
-      _selectedContributionId = contribution.id;
+    // An async action may have outlived its plugin. Re-read the contribution
+    // after awaiting it rather than trusting the captured object.
+    final current = runtime.navigation.get(item.id);
+    if (current == null ||
+        current.ownerId != contribution.ownerId ||
+        !current.contexts.contains(context)) {
+      _reconcileSelection();
+      return;
+    }
+
+    final viewId = current.viewId;
+    if (viewId != null &&
+        runtime.views.get(viewId)?.ownerId == current.ownerId) {
+      _selectedContributionId = current.id;
       _notifyIfAlive();
     }
   }
