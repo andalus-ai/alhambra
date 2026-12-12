@@ -6,17 +6,17 @@ modules/ is a transitional, heterogeneous source area. It contains legacy applic
 
 | Area | Classification | Local documentation |
 |---|---|---|
-| commerce/ | Commerce capability family; POS is a composition over shared capabilities | [Commerce module guide](commerce/README.md), [local rules](commerce/AGENTS.md) |
-| project/ | Project capability family with multiple independent packages | [Project module family guide](project/README.md), [Project architecture](../Docs/capabilities/project/README.md) |
-| finance/ | Optional Finance capability family; current source tree is mixed legacy/application code | [Finance module family guide](finance/README.md), [Finance architecture](../Docs/capabilities/finance/README.md), [local rules](finance/AGENTS.md) |
-| dashboard/ | Optional presentation contribution; not a mandatory shell | [Dashboard package guide](dashboard/ky_dashboard/README.md), [Dashboard architecture](../Docs/capabilities/dashboard/README.md) |
-| hardware/ | Legacy hardware source tree; not yet a reusable SDK/package | [Hardware module guide](hardware/README.md), [Hardware architecture](../Docs/capabilities/hardware/README.md) |
-| distribution/ | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
-| farmer/ | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
-| fnb/, coffee/ | Food and beverage vertical/application modules | [Capability documentation map](../Docs/capabilities/README.md) |
-| security/ | Security capability candidate | [Identity/security documentation](../Docs/capabilities/README.md) |
-| survey/ | Capability candidate | [Capability documentation map](../Docs/capabilities/README.md) |
-| gallery/, household/, job/, consul/, tools/, common/ | Legacy or shared areas requiring ownership review before extraction | [Module organization rules](AGENTS.md) |
+| `commerce/` | Commerce capability family; POS is a composition over shared capabilities | [Commerce module guide](commerce/README.md), [local rules](commerce/AGENTS.md) |
+| `project/` | Project capability family with multiple independent packages | [Project module family guide](project/README.md), [Project architecture](../Docs/capabilities/project/README.md) |
+| `finance/` | Transitional Finance capability family; Accounting is the primary system-of-record focus | [Finance module guide](finance/README.md), [Accounting domain contract](../Docs/ACCOUNTING_CORE_DOMAIN_CONTRACT_M2B.md), [local rules](finance/AGENTS.md) |
+| `dashboard/` | Optional presentation contribution; not a mandatory shell | [UI/Home/Admin documentation](../Docs/capabilities/README.md#ui-layouts-home-and-admin) |
+| `hardware/` | Optional device integration and legacy hardware sources | [Hardware ownership audit](../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
+| `distribution/` | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
+| `farmer/` | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
+| `fnb/`, `coffee/` | Food and beverage vertical/application modules | [Capability documentation map](../Docs/capabilities/README.md) |
+| `security/` | Security capability candidate | [Identity/security documentation](../Docs/capabilities/README.md#identity-security-and-authorization) |
+| `survey/` | Capability candidate | [Capability documentation map](../Docs/capabilities/README.md) |
+| `gallery/`, `household/`, `job/`, `consul/`, `tools/`, `common/` | Legacy or shared areas requiring ownership review before extraction | [Module organization rules](AGENTS.md) |
 
 This table is a navigation aid, not a claim that every listed folder is a standalone package, supported plugin or independently releasable product.
 
