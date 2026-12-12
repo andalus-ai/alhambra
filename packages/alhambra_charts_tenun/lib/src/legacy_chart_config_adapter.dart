@@ -5,8 +5,7 @@ import 'tenun_chart_definition.dart';
 abstract final class LegacyChartConfigAdapter {
   static const _supportedTypes = {'bar', 'line', 'area', 'pie'};
   static const _rootKeys = {
-    'type', 'title', 'tooltip', 'legend', 'grid', 'xAxis', 'yAxis',
-    'series', 'color',
+    'type', 'title', 'xAxis', 'series', 'color',
   };
   static const _seriesKeys = {'name', 'type', 'data', 'color'};
   static const _pointKeys = {'value', 'name'};
@@ -30,6 +29,13 @@ abstract final class LegacyChartConfigAdapter {
 
     final resolvedTitle = _readTitle(title, legacyConfig['title']);
     final xAxis = _asMap(legacyConfig['xAxis'], 'xAxis');
+    if (xAxis != null) {
+      _rejectUnknownKeys(xAxis, {'type', 'data'}, 'xAxis');
+      if (xAxis['type'] != null && xAxis['type'] != 'category') {
+        throw ArgumentError.value(xAxis['type'], 'xAxis.type',
+            'Only category axes are supported by this adapter.');
+      }
+    }
     final labels = _readLabels(xAxis?['data']);
     final rawSeries = legacyConfig['series'];
     if (rawSeries is! List || rawSeries.isEmpty) {
@@ -109,6 +115,7 @@ abstract final class LegacyChartConfigAdapter {
     if (value == null) return fallback;
     if (value is String && value.trim().isNotEmpty) return value.trim();
     final map = _asMap(value, 'title');
+    if (map != null) _rejectUnknownKeys(map, {'text'}, 'title');
     final text = map?['text'];
     if (text is String && text.trim().isNotEmpty) return text.trim();
     throw ArgumentError.value(value, 'title', 'Expected a title string or {text}.');
