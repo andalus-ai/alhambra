@@ -182,6 +182,8 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final hasDurableScheduleCommandHost =
         ref.watch(ky.ganttScheduleEditorProvider) != null &&
         ref.watch(ky.ganttScheduleOperationKeySourceProvider) != null;
+    final canCreateHostTask = hasDurableScheduleCommandHost &&
+        ref.watch(ky.ganttScheduleTaskIdSourceProvider) != null;
     final chartInteractionPreferences = interactionPreferences.copyWith(
       enableTaskBarDrag: hasDurableScheduleCommandHost,
       enableTaskBarResize: hasDurableScheduleCommandHost,
@@ -332,7 +334,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
                     ),
           ),
         ),
-        if (hasDurableScheduleCommandHost)
+        if (canCreateHostTask)
           Positioned(
             right: 24,
             bottom: 24,
