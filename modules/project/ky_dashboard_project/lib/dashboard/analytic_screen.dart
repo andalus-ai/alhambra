@@ -1,4 +1,5 @@
 import 'package:alhambra_charts_tenun/alhambra_charts_tenun.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../analytics/project_analytics_overview.dart';
@@ -198,80 +199,74 @@ class _AnalyticsOverview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (data.metrics.isNotEmpty)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 900
-                  ? 4
-                  : constraints.maxWidth >= 560
-                      ? 2
-                      : 1;
-              final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final metric in data.metrics)
-                    SizedBox(
-                      width: width,
-                      child: _MetricCard(metric: metric),
-                    ),
-                ],
-              );
-            },
+          DashboardMetricGrid(
+            metrics: [
+              for (final metric in data.metrics)
+                DashboardMetric(
+                  label: metric.label,
+                  value: _format(metric.value, metric.format),
+                  comparisonLabel: metric.comparisonValue == null
+                      ? null
+                      : '${_format(metric.comparisonValue!, metric.format)} · ${metric.comparisonLabel}',
+                  changeIsPositive: metric.changeIsPositive,
+                ),
+            ],
           ),
         if (data.topPages.isNotEmpty) ...[
           const SizedBox(height: 24),
-          Text('Top pages', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columns: const [
-                  DataColumn(label: Text('Page')),
-                  DataColumn(label: Text('Views'), numeric: true),
-                  DataColumn(label: Text('Unique visitors'), numeric: true),
-                ],
-                rows: [
-                  for (final page in data.topPages)
-                    DataRow(cells: [
-                      DataCell(Text(page.path)),
-                      DataCell(Text(page.views.toString())),
-                      DataCell(Text(page.uniqueVisitors.toString())),
-                    ]),
-                ],
+          DashboardSection(
+            title: 'Top pages',
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columns: const [
+                    DataColumn(label: Text('Page')),
+                    DataColumn(label: Text('Views'), numeric: true),
+                    DataColumn(label: Text('Unique visitors'), numeric: true),
+                  ],
+                  rows: [
+                    for (final page in data.topPages)
+                      DataRow(cells: [
+                        DataCell(Text(page.path)),
+                        DataCell(Text(page.views.toString())),
+                        DataCell(Text(page.uniqueVisitors.toString())),
+                      ]),
+                  ],
+                ),
               ),
             ),
           ),
         ],
         if (data.deviceBreakdown.isNotEmpty) ...[
           const SizedBox(height: 24),
-          Text('Devices', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  for (final device in data.deviceBreakdown)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(device.device)),
-                              Text('${(device.share * 100).toStringAsFixed(1)}%'),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          LinearProgressIndicator(value: device.share),
-                        ],
+          DashboardSection(
+            title: 'Devices',
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    for (final device in data.deviceBreakdown)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: Text(device.device)),
+                                Text('${(device.share * 100).toStringAsFixed(1)}%'),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            LinearProgressIndicator(value: device.share),
+                          ],
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -284,50 +279,6 @@ class _AnalyticsOverview extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.metric});
-
-  final ProjectAnalyticsMetric metric;
-
-  @override
-  Widget build(BuildContext context) {
-    final comparison = metric.comparisonValue == null
-        ? null
-        : '${_format(metric.comparisonValue!, metric.format)} · ${metric.comparisonLabel}';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(metric.label, style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: 8),
-            Text(
-              _format(metric.value, metric.format),
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            if (comparison != null) ...[
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  if (metric.changeIsPositive != null)
-                    Icon(
-                      metric.changeIsPositive! ? Icons.trending_up : Icons.trending_down,
-                      size: 16,
-                      color: metric.changeIsPositive! ? Colors.green : Colors.red,
-                    ),
-                  if (metric.changeIsPositive != null) const SizedBox(width: 4),
-                  Expanded(child: Text(comparison, style: Theme.of(context).textTheme.bodySmall)),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

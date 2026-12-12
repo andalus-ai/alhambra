@@ -8,6 +8,7 @@ import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import 'greeting_plugin.dart';
+import 'plugin_navigation_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,8 +44,7 @@ Future<void> main() async {
   );
 }
 
-/// Minimal host proving one runtime-resolved feature can appear in both
-/// reusable shell presets. Feature modules never import or depend on shells.
+/// Minimal host demonstrating runtime navigation projection and view lookup.
 class AlhambraPluginHostApp extends StatefulWidget {
   const AlhambraPluginHostApp({
     required this.pluginManager,
@@ -62,11 +62,40 @@ class AlhambraPluginHostApp extends StatefulWidget {
 class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     with WidgetsBindingObserver {
   bool _showAdmin = false;
+  late PluginNavigationController _navigation;
+  BuildContext? _hostBuildContext;
+
+  NavigationContext get _navigationContext =>
+      _showAdmin ? NavigationContext.admin : NavigationContext.home;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _navigation = _createNavigationController();
+  }
+
+  PluginNavigationController _createNavigationController() =>
+      PluginNavigationController(
+        runtime: widget.pluginManager.runtime,
+        context: _navigationContext,
+        buildContext: () {
+          final hostContext = _hostBuildContext;
+          if (hostContext == null) {
+            throw StateError('The host navigation context is not ready.');
+          }
+          return hostContext;
+        },
+      );
+
+  void _selectShell(int index) {
+    final showAdmin = index == 1;
+    if (_showAdmin == showAdmin) return;
+    setState(() {
+      _showAdmin = showAdmin;
+      _navigation.dispose();
+      _navigation = _createNavigationController();
+    });
   }
 
   @override
@@ -79,93 +108,87 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _navigation.dispose();
+    _hostBuildContext = null;
     unawaited(widget.lifecycle.shutdown());
     super.dispose();
   }
 
-  Widget _resolvedGreetingView(BuildContext context) {
-    final resolved = widget.pluginManager.runtime.shellRegionResolver.resolve(
-      ShellRegions.primarySidebar,
-    );
-    ShellRegionContribution? contribution;
-    for (final item in resolved.contributions) {
-      if (item.targetViewId == 'example.greeting.welcome') {
-        contribution = item;
-        break;
-      }
-    }
-    if (!resolved.visible || contribution == null) {
-      return const Center(child: Text('No plugin view contributed.'));
-    }
-
-    final view = widget.pluginManager.runtime.views.get(
-      contribution.targetViewId!,
-    );
-    if (view == null) {
-      return const Center(child: Text('The contributed view is unavailable.'));
-    }
-    return view.builder(context);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final shell = ShellConfig(
-      title: _showAdmin ? 'Alhambra Admin' : 'Alhambra Home',
-      enableSearch: true,
-    );
-    final feature = Builder(builder: _resolvedGreetingView);
+    return AnimatedBuilder(
+      animation: _navigation,
+      builder: (context, _) {
+        final shell = ShellConfig(
+          title: _showAdmin ? 'Alhambra Admin' : 'Alhambra Home',
+          enableSearch: true,
+          navigationSections: _navigation.sections,
+        );
+        final feature = Builder(builder: _navigation.buildSelectedView);
 
-    return MaterialApp(
-      title: 'Alhambra Plugin Host Starter',
-      home: Scaffold(
-        body: _showAdmin
-            ? AdminShell(
-                config: AdminShellConfig(
-                  shell: shell,
-                  overview: feature,
-                  moduleAdministration: const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('Plugin host: Greeting Plugin is active'),
+        return MaterialApp(
+          title: 'Alhambra Plugin Host Starter',
+          home: Builder(
+            builder: (hostContext) {
+              _hostBuildContext = hostContext;
+              return Scaffold(
+            body: _showAdmin
+                ? AdminShell(
+                    config: AdminShellConfig(
+                      shell: shell,
+                      overview: feature,
+                      moduleAdministration: const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('Plugin host: Greeting Plugin is active'),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              )
-            : HomeShell(
-                config: HomeShellConfig(
-                  shell: shell,
-                  welcome: const Text(
-                    'Welcome to the Alhambra plugin host',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                  ),
-                  primaryContent: feature,
-                  secondaryContent: const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('The same plugin view is reusable in Admin.'),
+                    navigationService: _navigation,
+                  )
+                : HomeShell(
+                    config: HomeShellConfig(
+                      shell: shell,
+                      welcome: const Text(
+                        'Welcome to the Alhambra plugin host',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      primaryContent: feature,
+                      secondaryContent: const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text(
+                            'The same plugin view is reusable in Admin.',
+                          ),
+                        ),
+                      ),
                     ),
+                    navigationService: _navigation,
                   ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _showAdmin ? 1 : 0,
+              onDestinationSelected: _selectShell,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home),
+                  label: 'Home',
                 ),
-              ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _showAdmin ? 1 : 0,
-          onDestinationSelected: (index) {
-            setState(() => _showAdmin = index == 1);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Home',
+                NavigationDestination(
+                  icon: Icon(Icons.admin_panel_settings_outlined),
+                  selectedIcon: Icon(Icons.admin_panel_settings),
+                  label: 'Admin',
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: Icon(Icons.admin_panel_settings_outlined),
-              selectedIcon: Icon(Icons.admin_panel_settings),
-              label: 'Admin',
-            ),
-          ],
-        ),
-      ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

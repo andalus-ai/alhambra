@@ -296,6 +296,57 @@ void main() {
     expect(editor.commands[0].idempotencyKey, 'gesture-44');
   });
 
+  test('inspector update operation preserves identity and observed revision', () {
+    final current = GanttTask(id: 'a', title: 'Old', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1', projectId: 'p');
+    final proposed = current.copyWith(title: 'New', progress: 0.75, revision: 'untrusted');
+    final operation = const GanttScheduleCommandFactory().updateTask(
+      currentTask: current, proposedTask: proposed, schedule: [current],
+      idempotencyKey: 'edit-a', projectId: 'p',
+    );
+    final command = operation.command as GanttScheduleUpdateTask;
+    expect(command.expectedRevision, 'r1');
+    expect(command.task.revision, 'r1');
+    expect(command.task.title, 'New');
+    expect(command.task.id, 'a');
+  });
+
+  test('inspector update rejects self, missing, and cyclic dependencies', () {
+    final current = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final b = GanttTask(id: 'b', title: 'B', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), dependsOn: 'a');
+    final factory = const GanttScheduleCommandFactory();
+    for (final dependency in ['a', 'missing', 'b']) {
+      expect(() => factory.updateTask(
+        currentTask: current, proposedTask: current.copyWith(dependsOn: dependency),
+        schedule: [current, b], idempotencyKey: 'edit-$dependency', projectId: null,
+      ), throwsArgumentError);
+    }
+  });
+
+  test('create operation rejects duplicate IDs and invalid progress', () {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 2), endDate: DateTime(2026, 12, 1));
+    final factory = const GanttScheduleCommandFactory();
+    expect(() => factory.createTask(task: task, schedule: [task], idempotencyKey: 'create-a', projectId: null), throwsArgumentError);
+    expect(() => factory.createTask(task: task.copyWith(id: 'b', progress: double.nan), schedule: [], idempotencyKey: 'create-b', projectId: null), throwsArgumentError);
+  });
+
+  test('create operation normalizes dates and does not invent revision', () {
+    final task = GanttTask(id: 'new', title: 'New task', startDate: DateTime(2026, 12, 1, 18), endDate: DateTime(2026, 12, 3, 9));
+    final operation = const GanttScheduleCommandFactory().createTask(task: task, schedule: [], idempotencyKey: 'create-new', projectId: 'p');
+    final command = operation.command as GanttScheduleCreateTask;
+    expect(command.task.startDate, DateTime(2026, 12, 1));
+    expect(command.task.endDate, DateTime(2026, 12, 3));
+    expect(command.task.revision, isNull);
+  });
+
+  test('delete operation carries exact snapshot revision and scope', () {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r9');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final command = operation.command as GanttScheduleDeleteTask;
+    expect(command.taskId, 'a');
+    expect(command.expectedRevision, 'r9');
+    expect(operation.projectId, 'p');
+  });
+
   test('command result exposes the authoritative host revision', () {
     const result = GanttScheduleCommandResult(revision: 'revision-9');
 
