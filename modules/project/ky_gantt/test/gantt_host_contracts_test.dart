@@ -13,6 +13,7 @@ void main() {
     expect(container.read(ganttHostNavigationProvider).openProject, isNull);
     expect(container.read(ganttScheduleReaderProvider), isNull);
     expect(container.read(ganttScheduleEditorProvider), isNull);
+    expect(container.read(ganttScheduleOperationKeySourceProvider), isNull);
   });
 
   test('task copyWith preserves the host revision', () {
@@ -102,6 +103,28 @@ void main() {
         projectId: 'project-9',
       ),
       throwsA(isA<StateError>()),
+    );
+
+    expect(invalidated, ['project-9']);
+  });
+
+  test('command dispatcher invalidates and propagates revision conflicts', () async {
+    final invalidated = <String?>[];
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: _ConflictingScheduleEditor(),
+      invalidateSnapshot: invalidated.add,
+    );
+
+    await expectLater(
+      dispatcher.execute(
+        command: GanttScheduleDeleteTask(
+          taskId: 'task-9',
+          expectedRevision: 'stale-rev',
+          idempotencyKey: 'delete-conflict',
+        ),
+        projectId: 'project-9',
+      ),
+      throwsA(isA<GanttScheduleRevisionConflictException>()),
     );
 
     expect(invalidated, ['project-9']);
@@ -312,5 +335,15 @@ class _FailingScheduleEditor implements GanttScheduleEditor {
     GanttScheduleCommand command,
   ) async {
     throw StateError('revision conflict');
+  }
+}
+
+
+class _ConflictingScheduleEditor implements GanttScheduleEditor {
+  @override
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommand command,
+  ) async {
+    throw const GanttScheduleRevisionConflictException();
   }
 }
