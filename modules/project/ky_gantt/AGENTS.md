@@ -116,3 +116,13 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Ambiguous failures retain the exact operation object and idempotency key; retry must call `retry`, never rebuild the command.
 - Definitive revision conflicts clear the stale operation after the dispatcher invalidates the snapshot; require a refreshed snapshot and a new user intent.
 - The session is in-memory only. Do not describe it as crash-safe or durable across route/process loss; durable recovery belongs to a host operation journal.
+
+
+## Inspector host-command integration M12
+
+- Inspector task-kind, date, milestone-date, dependency-assignment, and progress edits must be absent unless both the host schedule editor and host idempotency-key source are configured.
+- Build every inspector update from the exact selected task in the current host snapshot; use the validated command factory and its observed revision.
+- Route inspector commands through the shared `GanttScheduleOperationSession` and dispatcher. Never write to legacy `TasksNotifier` or mutate a host snapshot optimistically.
+- A new user intent receives one key; ambiguous retries reuse the exact operation. Revision conflicts discard the stale operation and require a refreshed snapshot.
+- Dependency clearing remains disabled until the task value object supports explicit nullable-field clearing without ambiguity.
+- Create/delete UI remains disabled until explicit create/delete affordances and corresponding widget-level confirmation/error states exist. Undo remains disabled until a host compensating-command contract exists.
