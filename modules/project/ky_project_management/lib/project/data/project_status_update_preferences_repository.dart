@@ -1,4 +1,4 @@
-import 'package:kaysir/services/local_database/local_storage_service.dart';
+import '../ports/project_snapshot_store.dart';
 
 import '../services/project_status_update_preferences_service.dart';
 
@@ -67,7 +67,7 @@ class MemoryProjectStatusUpdatePreferencesSnapshotStore
 class ProjectStatusUpdatePreferencesRepository {
   const ProjectStatusUpdatePreferencesRepository({required this.store});
 
-  final ProjectStatusUpdatePreferencesSnapshotStore store;
+  final ProjectSnapshotStore store;
 
   Future<ProjectStatusUpdatePreferences> load() async {
     final snapshot = await store.read();
