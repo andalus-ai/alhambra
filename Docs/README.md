@@ -91,6 +91,6 @@ Update this index whenever an architecture or developer document is added.
 - [Recovery provenance production readiness](RECOVERY_PROVENANCE_PRODUCTION_READINESS.md) — adapter conformance, externally signed checkpoints, and production deployment guidance.
 - [Recovery provenance operational observability](RECOVERY_PROVENANCE_OPERATIONAL_OBSERVABILITY.md) — read-only timeline queries, chain/anchor/key health summaries, incident classification, and JSON audit exports.
 - [Recovery audit cross-store snapshots](RECOVERY_AUDIT_CROSS_STORE_SNAPSHOTS.md) — independent store watermarks, explicit consistency levels, snapshot expiry and freshness validation.
-- [Snapshot-bound recovery audit reports](SNAPSHOT_BOUND_RECOVERY_AUDIT_REPORTS.md) — guarded report generation and exports carrying the exact snapshot identity.
+- [Snapshot-bound recovery audit reports](RECOVERY_SNAPSHOT_BOUND_AUDIT_REPORTS.md) — guarded report generation and exports carrying the exact snapshot identity.
 - [Recovery provenance host operations](RECOVERY_PROVENANCE_HOST_OPERATIONS.md) — startup/readiness, graceful shutdown, backup scheduling, restore verification, alerting, and deployment profiles.
 - [SQLite recovery provenance persistence](SQLITE_RECOVERY_PROVENANCE_PERSISTENCE.md) — durable SQLite adapters, atomic append semantics, schema migration, diagnostics, WAL maintenance, and host deployment boundaries.
