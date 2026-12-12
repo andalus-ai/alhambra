@@ -137,11 +137,36 @@ void main() {
       );
     });
 
+    test('Flutter Router parser restores and parses canonical locations', () async {
+      final parser = PluginNavigationRouteInformationParser();
+      final configuration = await parser.parseRouteInformation(
+        RouteInformation(
+          uri: Uri.parse('/home/plugins/plugin.example/plugin.example.orders?tab=open'),
+        ),
+      );
+      expect(configuration.context, NavigationContext.home);
+      expect(
+        parser.restoreRouteInformation(configuration)?.uri.toString(),
+        '/home/plugins/plugin.example/plugin.example.orders?tab=open',
+      );
+    });
+
     test('rejects unsupported and malformed routes', () {
       expect(codec.tryParse(Uri.parse('/unknown/plugins/a/b')), isNull);
       expect(codec.tryParse(Uri.parse('/home/plugins/a')), isNull);
       expect(codec.tryParse(Uri.parse('https://example.com/home/plugins/a/b')), isNull);
       expect(codec.tryParse(Uri.parse('/workspaces//plugins/a/b')), isNull);
+      expect(
+        () => codec.encode(
+          const PluginNavigationLocation(
+            context: NavigationContext.home,
+            pluginId: 'plugin.example',
+            contributionId: 'plugin.example.orders',
+            queryParameters: {'': 'invalid'},
+          ),
+        ),
+        throwsArgumentError,
+      );
     });
   });
 
