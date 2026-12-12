@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../utils/order_save_outbox_codec.dart';
+import '../utils/order_save_outbox_error_copy.dart';
 import 'order_save_outbox_repository.dart';
 
 export 'order_save_outbox_repository.dart';
@@ -36,5 +38,8 @@ final posOrderSaveOutboxRepositoryProvider =
     Provider<POSOrderSaveOutboxRepository>((ref) {
       return POSOrderSaveOutboxRepository(
         store: ref.watch(posOrderSaveOutboxSnapshotStoreProvider),
+        codec: const POSOrderSaveOutboxCodec(
+          errorMessagePolicy: KaysirPOSOrderSaveErrorMessagePolicy(),
+        ),
       );
     });
