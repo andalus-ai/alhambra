@@ -1,4 +1,42 @@
-import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+import
+    testWidgets('rejects a command owned by a different plugin',
+        (tester) async {
+      _CommandPlugin.executions = 0;
+      final manager = PluginManager();
+      await manager.activate(_CommandPlugin());
+      await manager.activate(_ForeignCommandNavigationPlugin());
+
+      late BuildContext hostContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              hostContext = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      final controller = PluginNavigationController(
+        runtime: manager.runtime,
+        context: NavigationContext.home,
+        buildContext: () => hostContext,
+      );
+      addTearDown(controller.dispose);
+
+      final foreignItem = controller.sections
+          .expand((section) => section.items)
+          .singleWhere(
+            (item) => item.id == 'example.foreign-navigation.destination',
+          );
+      await expectLater(
+        controller.navigateTo(foreignItem),
+        throwsStateError,
+      );
+      expect(_CommandPlugin.executions, 0);
+    });
+ 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,6 +114,39 @@ final class _CommandPlugin implements AlhambraPlugin {
         ownerId: pluginId,
         groupId: 'example.command.group',
         label: 'Run command',
+        commandId: 'example.command.run',
+      ),
+    );
+  }
+
+  @override
+  Future<void> deactivate(PluginContext context) async {}
+}
+
+final class _ForeignCommandNavigationPlugin implements AlhambraPlugin {
+  static const pluginId = 'example.foreign-navigation';
+
+  @override
+  PluginMetadata get metadata => const PluginMetadata(
+        id: pluginId,
+        name: 'Foreign navigation plugin',
+        version: '1.0.0',
+      );
+
+  @override
+  Future<void> activate(PluginContext context) async {
+    context.ui.navigation.registerGroup(
+      const NavigationGroup(
+        id: 'example.foreign-navigation.group',
+        title: 'FOREIGN',
+      ),
+    );
+    context.ui.navigation.register(
+      const NavigationContribution(
+        id: 'example.foreign-navigation.destination',
+        ownerId: pluginId,
+        groupId: 'example.foreign-navigation.group',
+        label: 'Foreign command',
         commandId: 'example.command.run',
       ),
     );
