@@ -170,6 +170,61 @@ void main() {
       );
     });
 
+    test('route aliases migrate one old identity without chaining', () {
+      final aliases = PluginNavigationRouteAliases([
+        const PluginNavigationRouteAlias(
+          context: NavigationContext.home,
+          oldPluginId: 'legacy.greeting',
+          oldContributionId: 'legacy.greeting.start',
+          newPluginId: 'example.greeting',
+          newContributionId: 'example.greeting.navigation',
+        ),
+      ]);
+      final oldLocation = PluginNavigationLocation(
+        context: NavigationContext.home,
+        pluginId: 'legacy.greeting',
+        contributionId: 'legacy.greeting.start',
+        queryParameters: const {'tab': 'recent'},
+      );
+
+      final migrated = aliases.resolve(oldLocation);
+      expect(migrated.pluginId, 'example.greeting');
+      expect(migrated.contributionId, 'example.greeting.navigation');
+      expect(migrated.queryParameters, {'tab': 'recent'});
+      expect(
+        aliases.resolve(migrated),
+        migrated,
+        reason: 'Aliases are one-step and never chain.',
+      );
+    });
+
+    test('route aliases reject duplicate sources and unbounded configuration',
+        () {
+      const alias = PluginNavigationRouteAlias(
+        context: NavigationContext.home,
+        oldPluginId: 'legacy.plugin',
+        oldContributionId: 'legacy.destination',
+        newPluginId: 'current.plugin',
+        newContributionId: 'current.destination',
+      );
+      expect(
+        () => PluginNavigationRouteAliases([alias, alias]),
+        throwsArgumentError,
+      );
+      expect(
+        () => PluginNavigationRouteAliases(
+          List.generate(129, (index) => PluginNavigationRouteAlias(
+            context: NavigationContext.home,
+            oldPluginId: 'legacy.plugin.$index',
+            oldContributionId: 'legacy.destination.$index',
+            newPluginId: 'current.plugin.$index',
+            newContributionId: 'current.destination.$index',
+          )),
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('Flutter Router parser restores and parses canonical locations',
         () async {
       final parser = PluginNavigationRouteInformationParser();
@@ -265,6 +320,72 @@ void main() {
           Uri.parse('/admin/plugins/example.greeting/example.greeting.navigation'),
         ),
         isFalse,
+      );
+    });
+
+    test('migrates a retired route then validates the new live owner',
+        () async {
+      final manager = PluginManager();
+      await manager.activate(GreetingPlugin());
+      final controller = PluginNavigationController(
+        runtime: manager.runtime,
+        context: NavigationContext.home,
+        routeAliases: PluginNavigationRouteAliases([
+          const PluginNavigationRouteAlias(
+            context: NavigationContext.home,
+            oldPluginId: 'legacy.greeting',
+            oldContributionId: 'legacy.greeting.start',
+            newPluginId: 'example.greeting',
+            newContributionId: 'example.greeting.navigation',
+          ),
+        ]),
+      );
+      addTearDown(controller.dispose);
+
+      expect(
+        controller.restoreLocation(
+          Uri.parse(
+            '/home/plugins/legacy.greeting/legacy.greeting.start?tab=recent',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        controller.currentUri.toString(),
+        '/home/plugins/example.greeting/example.greeting.navigation?tab=recent',
+      );
+      expect(
+        controller.restoreLocation(
+          Uri.parse(
+            '/home/plugins/legacy.greeting/legacy.greeting.start',
+          ),
+        ),
+        isTrue,
+        reason: 'The alias is not proof of ownership; the live target is.',
+      );
+
+      final forgedAliasController = PluginNavigationController(
+        runtime: manager.runtime,
+        context: NavigationContext.home,
+        routeAliases: PluginNavigationRouteAliases([
+          const PluginNavigationRouteAlias(
+            context: NavigationContext.home,
+            oldPluginId: 'legacy.greeting',
+            oldContributionId: 'legacy.greeting.start',
+            newPluginId: 'another.plugin',
+            newContributionId: 'example.greeting.navigation',
+          ),
+        ]),
+      );
+      addTearDown(forgedAliasController.dispose);
+      expect(
+        forgedAliasController.restoreLocation(
+          Uri.parse(
+            '/home/plugins/legacy.greeting/legacy.greeting.start',
+          ),
+        ),
+        isFalse,
+        reason: 'A host alias cannot spoof the live contribution owner.',
       );
     });
 
