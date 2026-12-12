@@ -104,6 +104,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   List<gantt.GanttTask> _hostTasks = const [];
   bool _initialTaskSelectionApplied = false;
   bool _recoveryBlocked = true;
+  bool _scheduleOperationPreparing = false;
   final ky.GanttScheduleOperationSession _scheduleOperationSession =
       ky.GanttScheduleOperationSession();
 
@@ -188,7 +189,8 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         ref.watch(ky.ganttScheduleOperationKeySourceProvider) != null &&
         ref.watch(ky.ganttScheduleOperationJournalProvider) != null &&
         ref.watch(ky.ganttScheduleOperationReconcilerProvider) != null &&
-        !_recoveryBlocked;
+        !_recoveryBlocked &&
+      !_scheduleOperationPreparing;
     final canCreateHostTask = hasDurableScheduleCommandHost &&
         ref.watch(ky.ganttScheduleTaskIdSourceProvider) != null;
     final chartInteractionPreferences = interactionPreferences.copyWith(
@@ -542,11 +544,17 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   Future<void> _submitScheduleOperation(
     ky.GanttScheduleCommandOperation operation,
   ) async {
-    if (mounted) setState(() {});
-    final outcome = await _operationRecoveryCoordinator.submit(operation);
-    if (!mounted) return;
-    setState(() {});
-    _showScheduleOperationOutcome(outcome);
+    if (_scheduleOperationPreparing) return;
+    setState(() => _scheduleOperationPreparing = true);
+    try {
+      final outcome = await _operationRecoveryCoordinator.submit(operation);
+      if (!mounted) return;
+      _showScheduleOperationOutcome(outcome);
+    } catch (error) {
+      if (mounted) _showScheduleCommandMessage('The operation could not be journaled and was not dispatched: $error');
+    } finally {
+      if (mounted) setState(() => _scheduleOperationPreparing = false);
+    }
   }
 
   Future<void> _retryPendingScheduleOperation() async {
