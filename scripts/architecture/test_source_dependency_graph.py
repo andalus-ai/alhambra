@@ -48,6 +48,29 @@ class SourceDependencyGraphTest(unittest.TestCase):
             self.assertTrue(any(e["to"] == "external-package:collection" for e in deps))
             self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
 
+    def test_resolves_package_root_entrypoint_and_records_directive_line(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dependency = root / "packages" / "sample"
+            consumer = root / "apps" / "consumer"
+            (dependency / "lib").mkdir(parents=True)
+            (consumer / "lib").mkdir(parents=True)
+            (dependency / "pubspec.yaml").write_text("name: sample\\n", encoding="utf-8")
+            (dependency / "lib" / "sample.dart").write_text("class Sample {}\\n", encoding="utf-8")
+            (consumer / "pubspec.yaml").write_text("name: consumer\\n", encoding="utf-8")
+            source = consumer / "lib" / "main.dart"
+            source.write_text(
+                "// package import is on line 2\\nimport 'package:sample';\\n",
+                encoding="utf-8",
+            )
+
+            graph = scan(root)
+            edge = next(e for e in graph["edges"] if e["uri"] == "package:sample")
+            self.assertEqual("file:packages/sample/lib/sample.dart", edge["to"])
+            self.assertEqual("resolved", edge["status"])
+            self.assertEqual(2, edge["line"])
+            self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
+
     def test_records_missing_local_uri_and_registration_markers(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
