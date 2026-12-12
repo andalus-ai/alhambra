@@ -134,7 +134,10 @@ class SourceDependencyGraphTest(unittest.TestCase):
                 "final db = await openDatabase(path, version: 2);\\n"
                 "final schema = DriftDatabase(tables: []);\\n"
                 "final secure = FlutterSecureStorage();\\n"
-                "await file.writeAsString(payload);\\n",
+                "await file.writeAsString(payload);\\n"
+                "final hive = await Hive.openBox('finance');\\n"
+                "final prefsAsync = SharedPreferencesAsync();\\n"
+                "await file.writeAsBytes(bytes);\\n",
                 encoding="utf-8",
             )
             graph = scan(root)
@@ -143,7 +146,7 @@ class SourceDependencyGraphTest(unittest.TestCase):
             for marker in (
                 "toJson", "jsonDecode", "TypeAdapter", "SharedPreferences",
                 "openDatabase", "DriftDatabase", "FlutterSecureStorage",
-                "writeAsString",
+                "writeAsString", "Hive.openBox", "SharedPreferencesAsync", "writeAsBytes",
             ):
                 self.assertIn(marker, markers)
             self.assertTrue(any(
