@@ -55,12 +55,12 @@ class SourceDependencyGraphTest(unittest.TestCase):
             consumer = root / "apps" / "consumer"
             (dependency / "lib").mkdir(parents=True)
             (consumer / "lib").mkdir(parents=True)
-            (dependency / "pubspec.yaml").write_text("name: sample\\n", encoding="utf-8")
-            (dependency / "lib" / "sample.dart").write_text("class Sample {}\\n", encoding="utf-8")
-            (consumer / "pubspec.yaml").write_text("name: consumer\\n", encoding="utf-8")
+            (dependency / "pubspec.yaml").write_text("name: sample\n", encoding="utf-8")
+            (dependency / "lib" / "sample.dart").write_text("class Sample {}\n", encoding="utf-8")
+            (consumer / "pubspec.yaml").write_text("name: consumer\n", encoding="utf-8")
             source = consumer / "lib" / "main.dart"
             source.write_text(
-                "// package import is on line 2\\nimport 'package:sample';\\n",
+                "// package import is on line 2\nimport 'package:sample';\n",
                 encoding="utf-8",
             )
 
