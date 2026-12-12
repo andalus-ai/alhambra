@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:flutter/material.dart';
 
