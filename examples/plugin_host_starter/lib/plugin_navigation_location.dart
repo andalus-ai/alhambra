@@ -1,0 +1,144 @@
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+
+/// Stable, shareable location for a host-composed plugin destination.
+///
+/// Workspace IDs are part of workspace routes so a URL cannot silently
+/// resolve the same plugin destination against a different workspace.
+final class PluginNavigationLocation {
+  const PluginNavigationLocation({
+    required this.context,
+    required this.pluginId,
+    required this.contributionId,
+    this.workspaceId,
+    this.queryParameters = const {},
+  });
+
+  final NavigationContext context;
+  final String? workspaceId;
+  final String pluginId;
+  final String contributionId;
+
+  /// Non-sensitive presentation state only. Never place credentials,
+  /// authorization claims, or private business payloads in a URL.
+  final Map<String, String> queryParameters;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PluginNavigationLocation &&
+      other.context == context &&
+      other.workspaceId == workspaceId &&
+      other.pluginId == pluginId &&
+      other.contributionId == contributionId &&
+      _sameQuery(queryParameters, other.queryParameters);
+
+  @override
+  int get hashCode => Object.hash(
+        context,
+        workspaceId,
+        pluginId,
+        contributionId,
+        Object.hashAll(
+          queryParameters.entries.map((entry) => Object.hash(entry.key, entry.value)),
+        ),
+      );
+
+  static bool _sameQuery(Map<String, String> a, Map<String, String> b) {
+    if (a.length != b.length) return false;
+    return a.entries.every((entry) => b[entry.key] == entry.value);
+  }
+}
+
+/// Encodes and parses the canonical plugin navigation URL contract.
+///
+/// /home/plugins/{pluginId}/{contributionId}
+/// /admin/plugins/{pluginId}/{contributionId}
+/// /workspaces/{workspaceId}/plugins/{pluginId}/{contributionId}
+final class PluginNavigationLocationCodec {
+  const PluginNavigationLocationCodec();
+
+  Uri encode(PluginNavigationLocation location) {
+    final pluginId = _requireSegment(location.pluginId, 'pluginId');
+    final contributionId =
+        _requireSegment(location.contributionId, 'contributionId');
+    final segments = switch (location.context) {
+      NavigationContext.home => ['home', 'plugins', pluginId, contributionId],
+      NavigationContext.admin => ['admin', 'plugins', pluginId, contributionId],
+      NavigationContext.workspace => [
+          'workspaces',
+          _requireSegment(location.workspaceId, 'workspaceId'),
+          'plugins',
+          pluginId,
+          contributionId,
+        ],
+    };
+
+    return Uri(pathSegments: segments, queryParameters: _normalizedQuery(location.queryParameters));
+  }
+
+  PluginNavigationLocation? tryParse(Uri uri) {
+    if (uri.hasScheme || uri.hasAuthority || uri.hasFragment) return null;
+    final segments = uri.pathSegments;
+    NavigationContext context;
+    String? workspaceId;
+    String pluginId;
+    String contributionId;
+
+    if (segments.length == 4 &&
+        segments[0] == 'home' &&
+        segments[1] == 'plugins') {
+      context = NavigationContext.home;
+      pluginId = segments[2];
+      contributionId = segments[3];
+    } else if (segments.length == 4 &&
+        segments[0] == 'admin' &&
+        segments[1] == 'plugins') {
+      context = NavigationContext.admin;
+      pluginId = segments[2];
+      contributionId = segments[3];
+    } else if (segments.length == 5 &&
+        segments[0] == 'workspaces' &&
+        segments[2] == 'plugins') {
+      context = NavigationContext.workspace;
+      workspaceId = segments[1];
+      pluginId = segments[3];
+      contributionId = segments[4];
+    } else {
+      return null;
+    }
+
+    if (pluginId.trim().isEmpty ||
+        contributionId.trim().isEmpty ||
+        (workspaceId != null && workspaceId.trim().isEmpty)) {
+      return null;
+    }
+
+    return PluginNavigationLocation(
+      context: context,
+      workspaceId: workspaceId,
+      pluginId: pluginId,
+      contributionId: contributionId,
+      queryParameters: Map.unmodifiable(uri.queryParameters),
+    );
+  }
+
+  String _requireSegment(String? value, String field) {
+    final normalized = value?.trim() ?? '';
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(value, field, 'Must not be empty.');
+    }
+    return normalized;
+  }
+
+  Map<String, String>? _normalizedQuery(Map<String, String> query) {
+    if (query.isEmpty) return null;
+    final result = <String, String>{};
+    for (final entry in query.entries) {
+      final key = entry.key.trim();
+      if (key.isEmpty) {
+        throw ArgumentError.value(entry.key, 'queryParameters', 'Keys must not be empty.');
+      }
+      result[key] = entry.value;
+    }
+    return result;
+  }
+}
