@@ -210,6 +210,145 @@ class GanttScheduleCommandOperation {
 class GanttScheduleCommandFactory {
   const GanttScheduleCommandFactory();
 
+  /// Creates an operation for inspector edits from a host-observed task.
+  /// Only editable fields may differ; identity, project scope, and revision
+  /// remain anchored to the original snapshot.
+  GanttScheduleCommandOperation updateTask({
+    required GanttTask currentTask,
+    required GanttTask proposedTask,
+    required List<GanttTask> schedule,
+    required String idempotencyKey,
+    required String? projectId,
+  }) {
+    final revision = _requireRevision(currentTask);
+    _requireKey(idempotencyKey);
+    if (proposedTask.id != currentTask.id ||
+        proposedTask.projectId != currentTask.projectId) {
+      throw ArgumentError('Task identity and project scope cannot be changed.');
+    }
+    _validateTask(proposedTask);
+    _validateDependency(proposedTask, schedule);
+    final normalizedStart = _dateOnly(proposedTask.startDate);
+    final normalizedEnd = _dateOnly(proposedTask.endDate);
+    if (normalizedEnd.isBefore(normalizedStart)) {
+      throw ArgumentError('Task end date cannot precede its start date.');
+    }
+    final normalizedTask = proposedTask.copyWith(
+      startDate: normalizedStart,
+      endDate: proposedTask.isMilestone ? normalizedStart : normalizedEnd,
+      revision: revision,
+    );
+    return GanttScheduleCommandOperation(
+      command: GanttScheduleUpdateTask(
+        idempotencyKey: idempotencyKey,
+        task: normalizedTask,
+        expectedRevision: revision,
+      ),
+      projectId: projectId,
+    );
+  }
+
+  /// Creates an operation for a new task. New tasks must not carry a host
+  /// revision; the host assigns it when the create transaction commits.
+  GanttScheduleCommandOperation createTask({
+    required GanttTask task,
+    required List<GanttTask> schedule,
+    required String idempotencyKey,
+    required String? projectId,
+  }) {
+    _requireKey(idempotencyKey);
+    if (task.revision != null) {
+      throw ArgumentError('A new task must not supply a host revision.');
+    }
+    if (schedule.any((existing) => existing.id == task.id)) {
+      throw ArgumentError.value(task.id, 'task.id', 'Task ID already exists.');
+    }
+    _validateTask(task);
+    _validateDependency(task, schedule);
+    final start = _dateOnly(task.startDate);
+    final end = _dateOnly(task.endDate);
+    if (end.isBefore(start)) {
+      throw ArgumentError('Task end date cannot precede its start date.');
+    }
+    final normalizedTask = task.copyWith(
+      startDate: start,
+      endDate: task.isMilestone ? start : end,
+    );
+    return GanttScheduleCommandOperation(
+      command: GanttScheduleCreateTask(
+        idempotencyKey: idempotencyKey,
+        task: normalizedTask,
+      ),
+      projectId: projectId,
+    );
+  }
+
+  /// Creates a revision-checked delete operation from the current snapshot.
+  GanttScheduleCommandOperation deleteTask({
+    required GanttTask task,
+    required String idempotencyKey,
+    required String? projectId,
+  }) {
+    final revision = _requireRevision(task);
+    _requireKey(idempotencyKey);
+    return GanttScheduleCommandOperation(
+      command: GanttScheduleDeleteTask(
+        idempotencyKey: idempotencyKey,
+        taskId: task.id,
+        expectedRevision: revision,
+      ),
+      projectId: projectId,
+    );
+  }
+
+  String _requireRevision(GanttTask task) {
+    final revision = task.revision;
+    if (revision == null || revision.trim().isEmpty) {
+      throw const GanttScheduleRevisionUnavailableException();
+    }
+    return revision;
+  }
+
+  void _requireKey(String key) {
+    if (key.trim().isEmpty) {
+      throw ArgumentError.value(key, 'idempotencyKey', 'Must be non-empty.');
+    }
+  }
+
+  void _validateTask(GanttTask task) {
+    if (task.id.trim().isEmpty || task.title.trim().isEmpty) {
+      throw ArgumentError('Task ID and title must be non-empty.');
+    }
+    if (!task.progress.isFinite || task.progress < 0 || task.progress > 1) {
+      throw ArgumentError.value(task.progress, 'progress', 'Must be between 0 and 1.');
+    }
+  }
+
+  void _validateDependency(GanttTask task, List<GanttTask> schedule) {
+    final dependencyId = task.dependsOn;
+    if (dependencyId == null || dependencyId.trim().isEmpty) return;
+    if (dependencyId == task.id) {
+      throw ArgumentError('A task cannot depend on itself.');
+    }
+    final byId = <String, GanttTask>{for (final item in schedule) item.id: item};
+    if (!byId.containsKey(dependencyId)) {
+      throw ArgumentError.value(dependencyId, 'dependsOn', 'Dependency does not exist.');
+    }
+    var cursor = dependencyId;
+    final visited = <String>{};
+    while (true) {
+      if (cursor == task.id) {
+        throw ArgumentError('Dependency would create a cycle.');
+      }
+      if (!visited.add(cursor)) return; // Existing malformed cycle; host must resolve it.
+      final next = byId[cursor]?.dependsOn;
+      if (next == null || next.isEmpty) return;
+      cursor = next;
+    }
+  }
+
+  DateTime _dateOnly(DateTime value) => DateTime(value.year, value.month, value.day);
+
   GanttScheduleCommandOperation updateTaskDateRange({
     required GanttTask task,
     required DateTime startDate,
