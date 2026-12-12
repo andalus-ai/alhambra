@@ -190,7 +190,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         ref.watch(ky.ganttScheduleOperationJournalProvider) != null &&
         ref.watch(ky.ganttScheduleOperationReconcilerProvider) != null &&
         !_recoveryBlocked &&
-      !_scheduleOperationPreparing;
+        !_scheduleOperationPreparing;
     final canCreateHostTask = hasDurableScheduleCommandHost &&
         ref.watch(ky.ganttScheduleTaskIdSourceProvider) != null;
     final chartInteractionPreferences = interactionPreferences.copyWith(
@@ -737,7 +737,8 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       ref.read(ky.ganttScheduleOperationKeySourceProvider) != null &&
       ref.read(ky.ganttScheduleOperationJournalProvider) != null &&
       ref.read(ky.ganttScheduleOperationReconcilerProvider) != null &&
-      !_recoveryBlocked;
+      !_recoveryBlocked &&
+      !_scheduleOperationPreparing;
 
   void _submitInspectorUpdate(gantt.GanttTask currentTask, gantt.GanttTask proposedTask) {
     if (!_canEditInspector) {
