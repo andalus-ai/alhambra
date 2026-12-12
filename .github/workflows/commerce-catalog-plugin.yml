@@ -12,6 +12,7 @@ on:
     paths:
       - "examples/commerce_catalog_plugin/**"
       - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_runtime/**"
       - "packages/alhambra_core/**"
       - ".github/workflows/commerce-catalog-plugin.yml"
   workflow_dispatch:
