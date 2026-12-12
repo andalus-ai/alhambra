@@ -11,17 +11,17 @@ Import `package:ky_project_management/ky_project_management.dart` for:
 - Project domain-pack templates and risk-rule definitions.
 - Project finance planning/ledger record types.
 - Project form focus/query contract.
+- Host-composed portfolio read records, ports, atomic context and providers.
 
-The barrel deliberately does not export screens, route registration, demo
-repositories, app-global providers or visual-only portfolio projections.
+The barrel deliberately does not export legacy screens, route registration,
+demo repositories, or app-global providers.
 
 ## Ownership
 
 This package owns project lifecycle, portfolio and governance workflows.
-Finance posting and accounting remain owned by the Finance capability; the
-project finance records here are workflow/planning projections, not a ledger
-of record. Schedule and board interaction remain owned by Gantt and
-Scrumboard respectively.
+Finance posting and accounting remain owned by the Finance capability; project
+finance records are workflow/planning projections, not a ledger of record.
+Schedule and board interaction remain owned by Gantt and Scrumboard.
 
 ## Migration boundary
 
@@ -30,12 +30,6 @@ locations. They are not all yet suitable as stable plugin APIs: some depend on
 application routing, demo data, Flutter presentation types or neighboring
 feature packages. New cross-plugin integrations must use core identifiers and
 host-injected ports rather than those implementation details.
-
-## Development
-
-Run package checks from this directory with `flutter test` and
-`flutter analyze`. The package is currently repository-local and is not
-published to pub.dev.
 
 ## Host-owned persistence
 
@@ -48,22 +42,23 @@ concurrency and transaction guarantees.
 
 ## Host portfolio reads
 
-Use `ProjectPortfolioReadPort` for host-composed portfolio queries and
-`ProjectPortfolioRecord` as the Flutter-independent read projection. The host
-must supply trusted tenant/workspace/principal scope and enforce authorization
-in its adapter. `ProjectPortfolioItem` remains a transitional Flutter-facing
-subtype.
+Use `ProjectPortfolioReadPort` and `ProjectPortfolioRecord` for host-composed
+portfolio queries. Override `projectPortfolioReadContextProvider` through
+`ProjectPortfolioReadHostScope`, pairing the authorized adapter with trusted
+tenant/workspace/principal scope from the same authenticated session.
 
-New Riverpod consumers can use
-`projectPortfolioRecordsProvider` and
-`projectPortfolioRecordProvider` from
-`project/states/project_portfolio_read_providers.dart`. The host must override
-both `projectPortfolioReadPortProvider` and
-`projectPortfolioReadScopeProvider` in its composition root. The defaults
-fail closed; they do not fall back to demo data. Invalidate
-`projectPortfolioReadSessionProvider` when the authenticated scope changes or
-when a new portfolio snapshot is required.
+Change the opaque `sessionRevision` whenever principal, tenant or workspace
+changes. This replaces the nested provider container so old cached records and
+in-flight provider state cannot be reused by the new context. The revision is
+not an identity or permission. The adapter must authorize every query.
 
-The legacy synchronous portfolio provider and screens still use demo/local
-records and have not yet been migrated. Do not treat this transitional UI path
-as production host data.
+The granular port/scope providers remain as a compatibility bridge. Defaults
+fail closed and do not fall back to demo data. The legacy synchronous
+portfolio provider and screens still use demo/local records and have not yet
+been migrated; do not treat this transitional UI path as production host data.
+
+## Development
+
+Run package checks from this directory with `flutter test` and
+`flutter analyze`. The package is currently repository-local and is not
+published to pub.dev.
