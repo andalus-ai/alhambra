@@ -23,6 +23,7 @@ README. Documentation is grouped by capability and ownership.
 
 ## Architecture and ownership
 - [Finance module inventory and consolidation M0](FINANCE_MODULE_CONSOLIDATION_M0.md) — inventories legacy finance families, records ownership/duplicate evidence, and defines safe accounting-core and plugin-consolidation milestones.
+- [Commerce POS package extraction map M15](COMMERCE_POS_PACKAGE_EXTRACTION_MAP_M15.md) — inventories the POS feature tree, identifies its real cross-capability dependencies, and sequences safe package extraction.
 - [Commerce POS host-owned outbox persistence M14](COMMERCE_POS_HOST_OWNED_OUTBOX_PERSISTENCE_M14.md) — removes the undeclared LocalDB dependency from the POS outbox and requires a durable host-injected persistence adapter.
 - [KY Gantt shared schedule operation lifecycle M11](GANTT_SHARED_OPERATION_LIFECYCLE_M11.md) — centralizes single-flight execution, exact-operation retry, and stale-revision conflict handling for all Gantt command surfaces.
 - [KY Gantt inspector command factories M10](GANTT_INSPECTOR_COMMAND_FACTORIES_M10.md) — validates revision-safe inspector updates, create/delete intents, progress/date constraints, and dependency integrity without prematurely enabling local-only UI writes.
