@@ -125,7 +125,7 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Route inspector commands through the shared `GanttScheduleOperationSession` and dispatcher. Never write to legacy `TasksNotifier` or mutate a host snapshot optimistically.
 - A new user intent receives one key; ambiguous retries reuse the exact operation. Revision conflicts discard the stale operation and require a refreshed snapshot.
 - Dependency clearing uses `GanttTask.copyWith(clearDependency: true)`; do not overload `dependsOn: null` to mean clear because null also means unchanged.
-- Create/delete UI remains disabled until explicit create/delete affordances and corresponding widget-level confirmation/error states exist. Undo remains disabled until a host compensating-command contract exists.
+- Task creation and confirmed deletion are enabled only through the M14 host-backed flows below. Undo remains disabled until a host compensating-command contract exists.
 
 
 ## Host-backed task creation and deletion M14
