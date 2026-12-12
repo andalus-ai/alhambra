@@ -1,0 +1,59 @@
+# Hardware Module Instructions
+
+These rules apply to `modules/hardware/**`. They supplement the root and
+`modules/AGENTS.md` guidance.
+
+## Current classification
+
+This directory is a legacy source tree, not an installable hardware package.
+The only nested package currently present is `ky_print_recipe/`, which is a
+starter placeholder (its public library currently exposes a calculator, not a
+printer integration). The host-composed reference seam is
+`examples/commerce_pos_hardware_plugin/`.
+
+## Ownership
+
+- Device-neutral contracts and lifecycle belong in a product-neutral hardware
+  capability only when they can be adopted independently by multiple hosts.
+- POS-specific settings, terminal workflows and presentation remain optional
+  POS contributions; they must not become dependencies of non-POS products.
+- Vendor SDKs, USB/Bluetooth/network transports, discovery, pairing, platform
+  permissions and credential storage belong in separately selected host/device
+  adapters.
+- Receipt business data and Product/Order/Payment ownership stay with their
+  domain capabilities. Hardware printing accepts already-rendered output; it
+  must not create a second receipt/order/product model.
+- Cash drawer open operations require host-issued authorization, validation
+  by the device adapter and an auditable operation. UI flags or caller-provided
+  strings are not authorization.
+- Scanner integrations require explicit start/stop and deterministic resource
+  release. Printer operations should be idempotent by host-issued job key.
+
+## Legacy duplicate safety
+
+- `modules/hardware/**` and `modules/commerce/hardware/**` contain identical
+  source blobs, but relative imports resolve against different parent trees.
+  Files that import `product`, `hris`, supervisor providers or persistence
+  must not be assumed equivalent.
+- Do not move, delete, or turn either tree into a forwarding facade until the
+  source dependency graph, route/deep-link references, provider registrations,
+  generated code, persisted settings and actual consumers have been traced.
+- Keep the legacy paths stable during the audit. Do not add new functionality
+  to both copies.
+- Prefer the existing host-injected ports in
+  `examples/commerce_pos_hardware_plugin/` over another hardware manager,
+  registry, manifest or service locator.
+- Do not claim the example plugin is a production device driver: it defines
+  vendor-neutral ports and a read-only status contribution; platform adapters
+  are not included.
+
+## Validation gates
+
+Before extracting a legacy slice:
+1. Identify the canonical domain owner and all consumers on both import paths.
+2. Separate portable primitives from POS UI and legacy app/provider wiring.
+3. Add compatibility tests for retained import paths and route identities.
+4. Verify cash drawer authorization, scanner lifecycle and print idempotency
+   at the host adapter boundary.
+5. Run formatter, analyzer and tests in each affected package and a host
+   composition test without legacy app/global providers.
