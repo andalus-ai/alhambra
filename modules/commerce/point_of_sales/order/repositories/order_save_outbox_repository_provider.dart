@@ -7,12 +7,15 @@ export 'order_save_outbox_repository.dart';
 
 /// Host override point for legacy encrypted-store integrations.
 ///
-/// This resolver is deliberately not consumed by the POS module's default
-/// repository. Only a host-owned persistence adapter should resolve secrets.
+/// The historical resolver remains available only for an explicitly approved
+/// migration adapter. The POS module never selects a hard-coded key by default.
 final posOrderSaveOutboxEncryptionKeyProvider =
     Provider<POSOrderSaveOutboxEncryptionKeyProvider>((ref) {
-      // ignore: deprecated_member_use
-      return const LegacyPOSOrderSaveOutboxEncryptionKeyProvider();
+      throw StateError(
+        'No POS outbox encryption-key resolver is configured. '
+        'Override posOrderSaveOutboxEncryptionKeyProvider with a host-managed '
+        'secure resolver before constructing an encrypted persistence adapter.',
+      );
     });
 
 /// Host composition point for durable POS outbox persistence.
