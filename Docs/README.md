@@ -112,6 +112,9 @@ Start here:
 - [Flutter UI and adapter SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md) — package-level Flutter/Dart compatibility evidence for the UI and initial adapter group.
 - [Flutter plugin native integration test strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md) — requirements and staged plan for validating real platform-plugin behavior on supported operating systems.
 
+
+- [Modular product composition and module organization M0](MODULAR_PRODUCT_COMPOSITION_M0.md) — classifies current module families, defines host-owned product profiles and dependency direction, and stages safe migration from legacy feature trees to optional capability plugins.
+
 ## Documentation conventions
 
 Distinguish implemented behavior from proposals and experimental work. State host
