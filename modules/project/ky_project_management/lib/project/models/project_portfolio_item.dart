@@ -1,95 +1,33 @@
 import 'package:flutter/material.dart';
 
-import 'project_custom_attribute.dart';
+import 'project_portfolio_record.dart';
 
-enum ProjectHealth { onTrack, atRisk, blocked }
+export 'project_portfolio_record.dart';
 
-class ProjectDeliveryRisk {
-  const ProjectDeliveryRisk({
-    required this.title,
-    required this.detail,
-    required this.severity,
-  });
-
-  final String title;
-  final String detail;
-  final ProjectHealth severity;
-}
-
-class ProjectMilestone {
-  const ProjectMilestone({
-    required this.label,
-    required this.dueDate,
-    required this.isComplete,
-  });
-
-  final String label;
-  final DateTime dueDate;
-  final bool isComplete;
-}
-
-class ProjectTeamMember {
-  const ProjectTeamMember({
-    required this.name,
-    required this.role,
-    required this.allocation,
-  });
-
-  final String name;
-  final String role;
-  final double allocation;
-}
-
-class ProjectPortfolioItem {
+/// Transitional Flutter-facing subtype retained for existing Project screens.
+///
+/// New host adapters and reusable services should depend on
+/// [ProjectPortfolioRecord] instead.
+class ProjectPortfolioItem extends ProjectPortfolioRecord {
   const ProjectPortfolioItem({
-    required this.id,
-    required this.name,
-    required this.owner,
-    required this.client,
-    required this.startDate,
-    required this.endDate,
-    required this.progress,
-    required this.budgetUsed,
-    required this.health,
-    required this.milestones,
-    this.businessDomain = 'General Business',
-    this.summary = '',
-    this.sponsor = '',
-    this.risks = const [],
-    this.team = const [],
-    this.timelineTaskIds = const [],
-    this.customAttributes = const [],
+    required super.id,
+    required super.name,
+    required super.owner,
+    required super.client,
+    required super.startDate,
+    required super.endDate,
+    required super.progress,
+    required super.budgetUsed,
+    required super.health,
+    required super.milestones,
+    super.businessDomain = 'General Business',
+    super.summary = '',
+    super.sponsor = '',
+    super.risks = const [],
+    super.team = const [],
+    super.timelineTaskIds = const [],
+    super.customAttributes = const [],
   });
-
-  final String id;
-  final String name;
-  final String owner;
-  final String client;
-  final String businessDomain;
-  final String summary;
-  final String sponsor;
-  final DateTime startDate;
-  final DateTime endDate;
-  final double progress;
-  final double budgetUsed;
-  final ProjectHealth health;
-  final List<ProjectMilestone> milestones;
-  final List<ProjectDeliveryRisk> risks;
-  final List<ProjectTeamMember> team;
-  final List<String> timelineTaskIds;
-  final List<ProjectCustomAttribute> customAttributes;
-
-  int get durationDays => endDate.difference(startDate).inDays + 1;
-  int get openMilestoneCount =>
-      milestones.where((milestone) => !milestone.isComplete).length;
-  int get riskCount =>
-      risks.where((risk) => risk.severity != ProjectHealth.onTrack).length;
-  int get customAttributeCount =>
-      customAttributes.where((attribute) => attribute.hasValue).length;
-  Iterable<ProjectCustomAttribute> get pinnedCustomAttributes =>
-      customAttributes.where(
-        (attribute) => attribute.isPinned && attribute.hasValue,
-      );
 }
 
 extension ProjectHealthPresentation on ProjectHealth {
