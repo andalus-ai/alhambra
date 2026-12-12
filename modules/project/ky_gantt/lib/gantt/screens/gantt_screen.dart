@@ -332,8 +332,106 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
                     ),
           ),
         ),
+        if (hasDurableScheduleCommandHost)
+          Positioned(
+            right: 24,
+            bottom: 24,
+            child: FloatingActionButton.extended(
+              key: const ValueKey('gantt-create-task-button'),
+              onPressed: _createTask,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('New task'),
+            ),
+          ),
       ],
     );
+  }
+
+  Future<void> _createTask() async {
+    if (!_canEditInspector || !_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage('Finish or retry the pending schedule operation before creating another task.', retry: _scheduleOperationSession.canRetry);
+      return;
+    }
+    final titleController = TextEditingController();
+    try {
+      final title = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Create task'),
+          content: TextField(
+            controller: titleController,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Task title'),
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(titleController.text.trim()), child: const Text('Create')),
+          ],
+        ),
+      );
+      if (!mounted || title == null || title.trim().isEmpty) return;
+      final idSource = ref.read(ky.ganttScheduleTaskIdSourceProvider);
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (idSource == null || keySource == null) {
+        _showScheduleCommandMessage('The host must configure task ID and operation-key sources before creating tasks.');
+        return;
+      }
+      final range = ref.read(gantt.dateRangeProvider);
+      final projectId = ref.read(ganttProjectFilterProvider);
+      final task = gantt.GanttTask(
+        id: idSource.nextTaskId(),
+        title: title.trim(),
+        startDate: range.start,
+        endDate: range.end,
+        projectId: projectId,
+      );
+      final operation = _scheduleCommandFactory.createTask(
+        task: task,
+        schedule: flattenGanttTaskTree(_hostTasks),
+        idempotencyKey: keySource.nextKey(),
+        projectId: projectId,
+      );
+      await _submitScheduleOperation(operation);
+    } catch (error) {
+      if (mounted) _showScheduleCommandMessage('Task creation was not submitted: $error');
+    } finally {
+      titleController.dispose();
+    }
+  }
+
+  Future<void> _deleteTask(gantt.GanttTask task) async {
+    if (!_canEditInspector || !_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage('Finish or retry the pending schedule operation before deleting a task.', retry: _scheduleOperationSession.canRetry);
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete task?'),
+        content: Text('Delete “${task.title}”? This change will be submitted to the project host.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton.tonal(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    try {
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (keySource == null) throw StateError('Host operation-key source is unavailable.');
+      final projectId = task.projectId ?? ref.read(ganttProjectFilterProvider);
+      final operation = _scheduleCommandFactory.deleteTask(
+        task: task,
+        idempotencyKey: keySource.nextKey(),
+        projectId: projectId,
+      );
+      await _submitScheduleOperation(operation);
+      if (_scheduleOperationSession.lastResult != null) _clearSelectedTask();
+    } catch (error) {
+      if (mounted) _showScheduleCommandMessage('Task deletion was not submitted: $error');
+    }
   }
 
   void _moveTaskDateRange(
@@ -606,6 +704,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       onPreviousTask: onPreviousTask,
       onNextTask: onNextTask,
       onFocusBranch: () => _focusTaskBranch(selectedTask.id),
+      onDeleteTask: _canEditInspector ? () => _deleteTask(selectedTask) : null,
       onTaskSelected: _openTaskInspector,
       onOpenProject:
           selectedTaskProjectId == null
