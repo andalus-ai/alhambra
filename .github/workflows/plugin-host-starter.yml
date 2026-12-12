@@ -23,6 +23,27 @@ permissions:
   contents: read
 
 jobs:
+  dashboard-adapter:
+    name: Analyze and test dashboard host adapter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_plugin_host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test host adapters and lifecycle
+        run: flutter test --reporter expanded
+
   validate:
     name: Analyze and test plugin host starter
     runs-on: ubuntu-latest
