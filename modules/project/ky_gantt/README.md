@@ -11,6 +11,7 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - `GanttScheduleReader` and `GanttScheduleEditor` — host-owned schedule ports.
 - `GanttScheduleCommand` and typed create/update/delete commands — durable host write envelopes with idempotency and revision metadata.
 - `ganttHostScheduleSnapshotProvider` — asynchronous, project-scoped immutable host snapshots; missing host readers are explicit errors.
+- `ganttScheduleCommandDispatcherProvider` — executes host-owned schedule commands and invalidates the affected snapshot after success or failure.
 - `GanttHostNavigation` and its provider — route-independent host callbacks.
 
 ## Ownership
