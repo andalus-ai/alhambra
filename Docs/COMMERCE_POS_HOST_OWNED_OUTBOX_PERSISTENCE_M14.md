@@ -20,9 +20,10 @@ decoding and corruption detection only.
   before outbox hydration or mutation.
 - `MemoryPOSOrderSaveOutboxSnapshotStore` remains available for tests and
   explicitly transient sessions; it is not a production offline-sales store.
-- The legacy encryption-key provider remains as a migration compatibility
-  contract for host adapters. The POS module no longer resolves a key or
-  initializes LocalDB itself.
+- The legacy encryption-key provider remains as an explicit migration
+  compatibility contract for host adapters. Its Riverpod provider now fails
+  closed until the host supplies a resolver; the POS module never selects the
+  historical hard-coded key by default and never initializes LocalDB itself.
 - Existing LocalDB databases are not opened, re-keyed, rewritten or cleared by
   this change. A host adapter must preserve the existing storage key and
   encryption behavior until the separate migration gate in M13 is satisfied.
