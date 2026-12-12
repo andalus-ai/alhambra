@@ -24,6 +24,7 @@ class SourceDependencyGraphTest(unittest.TestCase):
             graph = scan(root)
             self.assertTrue(any(e["directive"] == "export" and e["to"] == "file:packages/sample/lib/model.dart" for e in graph["edges"]))
             self.assertTrue(any(e["directive"] == "part" and e["to"] == "file:packages/sample/lib/part.dart" for e in graph["edges"]))
+            self.assertTrue(any(e["directive"] == "part_of" and e["to"] == "file:packages/sample/lib/sample.dart" for e in graph["edges"]))
             self.assertEqual(1, graph["summary"]["packageCount"])
             self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
 
