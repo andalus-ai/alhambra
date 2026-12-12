@@ -11,7 +11,7 @@
 
 ## Scope and limitations
 
-The session is an in-memory lifecycle, not a durable journal. It does not survive route disposal, app restart, or process failure. A host requiring crash recovery must persist operation intent/status and reconcile it against the host's idempotency store. Inspector command factories are now compatible with this session, but inspector widgets remain read-only until their callbacks are wired to this shared lifecycle with widget-level retry/conflict tests.
+The session is an in-memory lifecycle, not a durable journal. It does not survive route disposal, app restart, or process failure. A host requiring crash recovery must persist operation intent/status and reconcile it against the host's idempotency store. M12 connects supported inspector field edits to this session with revision-checked host commands. Create/delete UI, dependency clearing, and undo remain deferred pending dedicated affordances and contracts.
 
 ## Host responsibilities
 
