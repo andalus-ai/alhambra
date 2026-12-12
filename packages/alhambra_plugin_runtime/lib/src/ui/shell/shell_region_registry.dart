@@ -1,10 +1,12 @@
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 
-abstract interface class ShellRegionRegistry {
+abstract interface class ShellRegionRegistry implements OwnerCleanup {
   void define(ShellRegionDefinition definition);
   void register(ShellRegionContribution contribution);
   void unregister(String contributionId);
   void unregisterOwner(String ownerId);
+  @override
+  void unregisterAllForOwner(String ownerId);
   ShellRegionDefinition? definition(String regionId);
   Iterable<ShellRegionDefinition> get allDefinitions;
   Iterable<ShellRegionContribution> contributionsFor(String regionId);
@@ -120,8 +122,10 @@ class InMemoryShellRegionRegistry implements ShellRegionRegistry {
     _contributions.remove(contributionId);
   }
 
+  void unregisterOwner(String ownerId) => unregisterAllForOwner(ownerId);
+
   @override
-  void unregisterOwner(String ownerId) {
+  void unregisterAllForOwner(String ownerId) {
     _contributions.removeWhere((_, c) => c.owner.id == ownerId);
   }
 
