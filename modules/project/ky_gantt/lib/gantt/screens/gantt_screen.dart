@@ -95,6 +95,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   }
 
   List<gantt.GanttTask> _hostTasks = const [];
+  bool _initialTaskSelectionApplied = false;
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +143,12 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     String? projectId,
   ) {
     _hostTasks = allTasks;
+    if (!_initialTaskSelectionApplied && widget.initialTaskId != null) {
+      _initialTaskSelectionApplied = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyInitialTaskSelection();
+      });
+    }
     final tasks = filterGanttTasks(
       tasks: allTasks,
       dependencyTasks: allTasks,
