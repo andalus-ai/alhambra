@@ -18,8 +18,8 @@ EXCLUDED_DIRS = {".git", ".dart_tool", ".idea", "build", ".flutter-plugins"}
 DIRECTIVE_RE = re.compile(r"^[ \t]*(part\s+of|import|export|part)[ \t]+(.*?);", re.MULTILINE | re.DOTALL)
 URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
 REGISTRATION_PATTERNS = {
-    "routes": re.compile(r"\b(?:GoRoute|RouteBase|AutoRoute|RouterConfig|onGenerateRoute|routes\s*:)"),
-    "providers": re.compile(r"\b(?:ProviderScope|ProviderContainer|ChangeNotifierProvider|StateNotifierProvider|NotifierProvider|FutureProvider|StreamProvider|registerProvider|@riverpod)\b"),
+    "routes": re.compile(r"\b(?:GoRouter|GoRoute|ShellRoute|StatefulShellRoute|RouteBase|AutoRoute|RouterConfig|onGenerateRoute|onGenerateInitialRoutes|routes\s*:)"),
+    "providers": re.compile(r"\b(?:ProviderScope|ProviderContainer|ChangeNotifierProvider|StateNotifierProvider|NotifierProvider|FutureProvider|StreamProvider|Provider\.family|overrideWith(?:Value|Provider)?|registerProvider|@riverpod)\b"),
 }
 
 def is_excluded(path: Path) -> bool:
@@ -115,8 +115,20 @@ def scan(root: Path) -> dict[str, Any]:
         digest_paths[hashlib.sha256(content.encode("utf-8")).hexdigest()].append(relative)
         nodes.append({"id": source_id, "kind": "dart-source", "path": relative, "owner": owner})
         found = {category: sorted(set(pattern.findall(content))) for category, pattern in REGISTRATION_PATTERNS.items()}
+        occurrences = [
+            {
+                "category": category,
+                "marker": match.group(0).strip(),
+                "line": content.count("\n", 0, match.start()) + 1,
+            }
+            for category, pattern in REGISTRATION_PATTERNS.items()
+            for match in pattern.finditer(content)
+        ]
         if any(found.values()):
-            registrations.append({"path": relative, "owner": owner, **found})
+            registrations.append({
+                "path": relative, "owner": owner, **found,
+                "occurrences": sorted(occurrences, key=lambda item: (item["line"], item["category"], item["marker"])),
+            })
 
         for match in DIRECTIVE_RE.finditer(content):
             directive, declaration = match.groups()
@@ -130,12 +142,16 @@ def scan(root: Path) -> dict[str, Any]:
                     remainder = uri[len("package:"):]
                     package_name, _, suffix = remainder.partition("/")
                     if package_name in packages:
-                        candidate = (package_libs[package_name] / suffix).resolve()
+                        # Dart permits both package:name.dart and package:name/path.dart.
+                        # Resolve the package-root form to the conventional lib/name.dart
+                        # entry point instead of incorrectly reporting it as unresolved.
+                        relative_target = suffix or (package_name + ".dart")
+                        candidate = (package_libs[package_name] / relative_target).resolve()
                         if candidate in known_sources:
                             target_id = "file:" + candidate.relative_to(root).as_posix()
                         else:
                             target_id = "package:" + package_name
-                            status = "package-file-not-found" if suffix else "package-entrypoint"
+                            status = "package-file-not-found"
                     else:
                         target_id = "external-package:" + package_name
                 else:
@@ -149,7 +165,12 @@ def scan(root: Path) -> dict[str, Any]:
                             target_id = "file:" + candidate.relative_to(root).as_posix()
                         else:
                             target_id, status = "unresolved:" + candidate.relative_to(root).as_posix(), "local-file-not-found"
-                edges.append({"from": source_id, "to": target_id, "directive": directive.replace(" ", "_"), "uri": uri, "status": status})
+                edges.append({
+                    "from": source_id, "to": target_id,
+                    "directive": directive.replace(" ", "_"), "uri": uri,
+                    "line": content.count("\n", 0, match.start()) + 1,
+                    "status": status,
+                })
 
     for name, item in sorted(packages.items()):
         nodes.append({"id": "package:" + name, "kind": "dart-package", "name": name, "manifest": item["manifest"], "directory": item["directory"]})
