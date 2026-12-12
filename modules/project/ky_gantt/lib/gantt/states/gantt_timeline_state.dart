@@ -430,6 +430,7 @@ GanttTask _copyTaskWithDependency(GanttTask task, String? dependsOn) {
     subtasks: task.subtasks,
     dependsOn: dependsOn,
     projectId: task.projectId,
+    revision: task.revision,
   );
 }
 
