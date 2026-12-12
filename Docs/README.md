@@ -16,6 +16,7 @@ Start here:
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [KY Gantt chart host snapshot M8](GANTT_CHART_HOST_SNAPSHOT_M8.md) — migrates the full chart route to immutable host snapshots, preserves revisions through filtering, and removes local-only schedule edit affordances until durable UI command wiring is complete.
 - [KY Gantt dashboard host snapshot M7](GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md) — migrates portfolio dashboard reads to the host-owned immutable schedule snapshot with explicit loading and failure states.
 - [KY Gantt legacy mechanism removal M2](GANTT_HOST_DECOUPLING_M2.md) — removes seeded demo data and direct app routing/project/UI/storage dependencies; records the remaining durable schedule integration gate.
 - [KY Gantt host command dispatch M6](GANTT_HOST_COMMAND_DISPATCH_M6.md) — centralizes host schedule command execution, preserves caller idempotency keys, and refreshes scoped snapshots after outcomes.

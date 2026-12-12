@@ -29,13 +29,17 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - Replaced the dashboard's product-specific `kaysir` widgets with Flutter Material presentation.
 - Removed the hard-coded `kaysir` local database adapter and encryption password. Preference persistence is now a host-overridable store; the default is in-memory.
 
-## Important remaining boundary
+## Host-backed screen behavior
 
-The host snapshot provider is available, but chart/dashboard screens still consume the legacy in-memory task state. The reader/editor ports are not yet wired into every legacy timeline mutation path. The existing `TasksNotifier` still provides local in-memory interaction behavior (including undo) and is not a durable production repository. A host must not assume edits are saved merely because the chart state changed. Complete host reader/editor orchestration, read-only enforcement, and adapter lifecycle are the next integration gate.
+The full chart route now reads immutable host snapshots and renders explicit loading and unavailable/error states scoped by the selected project. Timeline filters preserve opaque host revisions. The portfolio dashboard migration is tracked separately in M7 PR #268 and is not included in this change.
 
-The package also needs a complete dependency/import audit and execution in the repository's real Flutter workspace before it can be called independently buildable or plugin-ready.
+The chart and inspector are intentionally read-only for schedule fields in this milestone. Drag-to-reschedule, task field edits, local undo, and recent-edit history are not presented as durable operations. The host command dispatcher exists, but M8 does not yet bind every interaction to it. The legacy `TasksNotifier` implementation remains in the package for migration compatibility; it is not the chart/dashboard source of truth.
 
-See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md), and [M5 host snapshot lifecycle](../../../Docs/GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md).
+A host must provide a tenant- and principal-scoped `GanttScheduleReader`. The host remains responsible for authorization and query bounds. The next milestone should add a safe host command adapter and stable operation identity before re-enabling edits.
+
+The package still requires full Flutter CI execution and a broader dependency/import audit before it can be called independently buildable or plugin-ready.
+
+See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md), [M5 host snapshot lifecycle](../../../Docs/GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md), [M6 command dispatch](../../../Docs/GANTT_HOST_COMMAND_DISPATCH_M6.md), and [M7 dashboard migration](../../../Docs/GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md).
 
 ## Development
 
