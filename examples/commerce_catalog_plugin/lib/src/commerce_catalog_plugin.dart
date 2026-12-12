@@ -49,3 +49,6 @@ final class CommerceCatalogPlugin implements AlhambraPlugin {
     );
   }
 }
+
+  @override
+  Future<void> deactivate(PluginContext context) async {}
