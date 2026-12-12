@@ -38,7 +38,7 @@ void main() {
 
   test('plans a retention sweep with an inclusive cutoff and checkpoint', () {
     final plan = planner.evaluate(
-      policy: const CompositionLifecycleStorageMaintenancePolicy(
+      policy: CompositionLifecycleStorageMaintenancePolicy(
         retentionAge: Duration(days: 30),
       ),
       health: health(),
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('triggers event count only when a known count exceeds the limit', () {
-    final policy = const CompositionLifecycleStorageMaintenancePolicy(
+    final policy = CompositionLifecycleStorageMaintenancePolicy(
       maxEvents: 5,
       checkpointPolicy: CompositionLifecycleStorageCheckpointPolicy.never,
     );
@@ -79,7 +79,7 @@ void main() {
 
   test('unknown measurements are not interpreted as zero', () {
     final plan = planner.evaluate(
-      policy: const CompositionLifecycleStorageMaintenancePolicy(
+      policy: CompositionLifecycleStorageMaintenancePolicy(
         maxEvents: 5,
         maxStorageBytes: 100,
       ),
@@ -96,7 +96,7 @@ void main() {
 
   test('storage threshold is evaluated from both reported footprints', () {
     final plan = planner.evaluate(
-      policy: const CompositionLifecycleStorageMaintenancePolicy(
+      policy: CompositionLifecycleStorageMaintenancePolicy(
         maxStorageBytes: 100,
       ),
       health: health(primaryBytes: 80, auxiliaryBytes: 30),
@@ -113,7 +113,7 @@ void main() {
 
   test('minimum interval blocks execution but preserves trigger reasons', () {
     final plan = planner.evaluate(
-      policy: const CompositionLifecycleStorageMaintenancePolicy(
+      policy: CompositionLifecycleStorageMaintenancePolicy(
         retentionAge: Duration(days: 7),
         minimumInterval: Duration(hours: 6),
       ),
@@ -133,7 +133,7 @@ void main() {
 
   test('disabled checkpointing can expose a due but non-actionable plan', () {
     final plan = planner.evaluate(
-      policy: const CompositionLifecycleStorageMaintenancePolicy(
+      policy: CompositionLifecycleStorageMaintenancePolicy(
         maxStorageBytes: 100,
         checkpointPolicy: CompositionLifecycleStorageCheckpointPolicy.never,
       ),
@@ -148,7 +148,7 @@ void main() {
 
   test('plan reason collections are immutable', () {
     final plan = planner.evaluate(
-      policy: const CompositionLifecycleStorageMaintenancePolicy(
+      policy: CompositionLifecycleStorageMaintenancePolicy(
         retentionAge: Duration(days: 1),
       ),
       health: health(),
