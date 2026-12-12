@@ -72,7 +72,7 @@ final zoomLevelProvider = StateProvider<double>((ref) => 1);
 final viewModeProvider = StateProvider<ViewMode>((ref) => ViewMode.week);
 
 class TasksNotifier extends StateNotifier<List<GanttTask>> {
-  TasksNotifier() : super(_generateSampleTasks());
+  TasksNotifier() : super(const <GanttTask>[]);
 
   static const _maxRecentEdits = 6;
 
@@ -393,80 +393,7 @@ class TasksNotifier extends StateNotifier<List<GanttTask>> {
     }
   }
 
-  static List<GanttTask> _generateSampleTasks() {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
 
-    return [
-      GanttTask(
-        id: '1',
-        title: 'Project Planning',
-        startDate: today.subtract(const Duration(days: 5)),
-        endDate: today.add(const Duration(days: 2)),
-        progress: 0.8,
-        color: Colors.blue,
-        projectId: 'retail-modernization',
-        subtasks: [
-          GanttTask(
-            id: '1.1',
-            title: 'Requirements Gathering',
-            startDate: today.subtract(const Duration(days: 5)),
-            endDate: today.subtract(const Duration(days: 2)),
-            progress: 1,
-            color: Colors.blueAccent,
-            projectId: 'retail-modernization',
-          ),
-          GanttTask(
-            id: '1.2',
-            title: 'Resource Allocation',
-            startDate: today.subtract(const Duration(days: 1)),
-            endDate: today.add(const Duration(days: 2)),
-            progress: 0.6,
-            color: Colors.lightBlue,
-            projectId: 'retail-modernization',
-          ),
-        ],
-      ),
-      GanttTask(
-        id: '2',
-        title: 'Design Phase',
-        startDate: today.add(const Duration(days: 3)),
-        endDate: today.add(const Duration(days: 10)),
-        progress: 0.2,
-        color: Colors.green,
-        dependsOn: '1',
-        projectId: 'warehouse-automation',
-      ),
-      GanttTask(
-        id: '3',
-        title: 'Development',
-        startDate: today.add(const Duration(days: 11)),
-        endDate: today.add(const Duration(days: 25)),
-        color: Colors.orange,
-        dependsOn: '2',
-        projectId: 'mobile-field-app',
-      ),
-      GanttTask(
-        id: '4',
-        title: 'Testing',
-        startDate: today.add(const Duration(days: 25)),
-        endDate: today.add(const Duration(days: 30)),
-        color: Colors.purple,
-        dependsOn: '3',
-        projectId: 'finance-close-suite',
-      ),
-      GanttTask(
-        id: '5',
-        title: 'Launch Readiness',
-        startDate: today.add(const Duration(days: 30)),
-        endDate: today.add(const Duration(days: 30)),
-        color: Colors.deepPurple,
-        kind: GanttTaskKind.milestone,
-        dependsOn: '4',
-        projectId: 'finance-close-suite',
-      ),
-    ];
-  }
 }
 
 List<GanttTask> _replaceTask(
