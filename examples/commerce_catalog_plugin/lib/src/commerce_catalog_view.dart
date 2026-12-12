@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'commerce_catalog_product.dart';
 import 'commerce_catalog_reader.dart';
@@ -47,7 +47,7 @@ class _CommerceCatalogViewState extends State<CommerceCatalogView> {
       future: _productsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: Text('Loading catalog…'));
         }
         if (snapshot.hasError) {
           return Center(
@@ -56,7 +56,13 @@ class _CommerceCatalogViewState extends State<CommerceCatalogView> {
               children: [
                 const Text('Unable to load catalog.'),
                 const SizedBox(height: 8),
-                TextButton(onPressed: _retry, child: const Text('Retry')),
+                GestureDetector(
+                  onTap: _retry,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Retry'),
+                  ),
+                ),
               ],
             ),
           );
@@ -68,23 +74,38 @@ class _CommerceCatalogViewState extends State<CommerceCatalogView> {
         return ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: products.length,
-          separatorBuilder: (_, _) => const Divider(height: 1),
+          separatorBuilder: (_, _) => const SizedBox(height: 1),
           itemBuilder: (context, index) {
             final product = products[index];
-            return ListTile(
-              key: ValueKey(product.id),
-              title: Text(product.name),
-              subtitle: Text([
-                if (product.sku case final sku?) 'SKU: $sku',
-                if (product.description case final description?)
-                  description,
-              ].join(' • ')),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
+            final subtitle = [
+              if (product.sku case final sku?) 'SKU: $sku',
+              if (product.description case final description?) description,
+            ].join(' • ');
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (product.priceLabel case final price?) Text(price),
-                  Text(product.isAvailable ? 'Available' : 'Unavailable'),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          product.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(subtitle),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(product.priceLabel ?? ''),
+                      Text(product.isAvailable ? 'Available' : 'Unavailable'),
+                    ],
+                  ),
                 ],
               ),
             );
