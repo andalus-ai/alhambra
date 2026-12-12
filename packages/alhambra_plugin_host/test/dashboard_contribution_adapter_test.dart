@@ -97,10 +97,10 @@ void main() {
       isEmpty,
     );
 
-    await registry.dispose();
+    registry.dispose();
   });
 
-  test('omits unresolved metadata and rejects unrelated surfaces', () async {
+  test('omits unresolved metadata and rejects unrelated surfaces', () {
     final registry = InMemoryUiContributionRegistry();
     registry.register(
       UiCustomWidgetContribution(
@@ -138,6 +138,6 @@ void main() {
       isEmpty,
     );
 
-    await registry.dispose();
+    registry.dispose();
   });
 }
