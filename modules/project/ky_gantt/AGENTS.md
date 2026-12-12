@@ -60,3 +60,12 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - A missing `GanttScheduleReader` is an explicit unavailable error, not an empty schedule.
 - Preserve each task's opaque host `revision` through every `copyWith` transformation. Never synthesize a revision.
 - Treat snapshots as read models. Do not mutate the returned list or claim a command is persisted until the host editor accepts it.
+
+
+## Host command dispatch
+
+- Use `ganttScheduleCommandDispatcherProvider` for host schedule writes; do not call the host editor directly from presentation widgets.
+- Every command must carry a caller-owned idempotency key that remains unchanged when retrying the same logical operation.
+- Updates and deletes must use the exact opaque revision from the latest host snapshot. If no revision is present, reject the edit rather than inventing one.
+- The dispatcher invalidates the scoped host snapshot after success and failure. A failure may represent a revision conflict or an ambiguous transport outcome; surface it and let the refreshed host snapshot become authoritative.
+- Do not optimistically mutate `TasksNotifier` and describe that as a saved host schedule change. Legacy screen migration remains incomplete.
