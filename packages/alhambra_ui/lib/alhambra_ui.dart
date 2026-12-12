@@ -27,6 +27,7 @@ export 'src/routing/route_guard.dart';
 export 'src/routing/route_registry.dart';
 
 // Shell
+export 'src/shell/admin_shell.dart';
 export 'src/shell/home_shell.dart';
 export 'src/shell/shell_state.dart';
 export 'src/shell/shell_config.dart';
