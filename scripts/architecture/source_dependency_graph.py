@@ -156,7 +156,7 @@ def scan(root: Path) -> dict[str, Any]:
                 edges.append({
                     "from": source_id, "to": target_id,
                     "directive": directive.replace(" ", "_"), "uri": uri,
-                    "line": content.count("\\n", 0, match.start()) + 1,
+                    "line": content.count("\n", 0, match.start()) + 1,
                     "status": status,
                 })
 
