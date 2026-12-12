@@ -408,12 +408,12 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   }
 
   GanttTaskInspectorActions _inspectorActionsFor({
+    required gantt.GanttTask selectedTask,
     required String? selectedTaskProjectId,
     required VoidCallback? onPreviousTask,
     required VoidCallback? onNextTask,
   }) {
     return _inspectorActionService.actionsFor(
-      selectedTask: selectedTask,
       onClearSelection: _clearSelectedTask,
       onPreviousTask: onPreviousTask,
       onNextTask: onNextTask,
