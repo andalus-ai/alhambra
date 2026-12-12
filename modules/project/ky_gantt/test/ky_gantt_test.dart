@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
+import '../lib/gantt/states/gantt_filter_provider.dart';
+
 void main() {
   group('GanttTask', () {
     final start = DateTime(2026, 12, 1);
@@ -51,6 +53,27 @@ void main() {
       expect(updated.color, Colors.teal);
       expect(updated.dependsOn, 'task-0');
       expect(updated.projectId, 'project-1');
+    });
+  });
+
+  group('host schedule snapshot filtering', () {
+    test('preserves opaque host revisions through filtered task copies', () {
+      final task = GanttTask(
+        id: 'task-1',
+        title: 'Planning',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 5),
+        revision: 'host-revision-17',
+      );
+
+      final visible = filterGanttTasks(
+        tasks: [task],
+        dependencyTasks: [task],
+        query: 'plan',
+      );
+
+      expect(visible, hasLength(1));
+      expect(visible.single.revision, 'host-revision-17');
     });
   });
 
