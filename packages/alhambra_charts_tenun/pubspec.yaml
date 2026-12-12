@@ -1,0 +1,22 @@
+name: alhambra_charts_tenun
+description: Optional Alhambra chart plugin backed by the Tenun Flutter charting library.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  alhambra_plugin_api:
+    path: ../alhambra_plugin_api
+  tenun: ^0.1.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  alhambra_plugin_test:
+    path: ../alhambra_plugin_test

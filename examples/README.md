@@ -11,3 +11,9 @@ runtime coordinators.
 
 It is a lifecycle/registration starter, not a complete workbench shell or
 dynamic plugin loader.
+
+## Commerce plugins
+
+[`commerce_catalog_plugin/`](commerce_catalog_plugin/README.md) demonstrates a host-injected read-only Catalog contribution.
+
+[`commerce_ordering_plugin/`](commerce_ordering_plugin/README.md) demonstrates Cart, Checkout and Order contributions with host-owned Payment and Fulfillment ports.
