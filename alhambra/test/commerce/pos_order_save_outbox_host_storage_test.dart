@@ -22,7 +22,6 @@ void main() {
       );
     });
 
-
     test('requires explicit host-managed encryption key composition', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -39,21 +38,23 @@ void main() {
       );
     });
 
-    test('uses the host-injected snapshot store for repository operations',
-        () async {
-      final store = MemoryPOSOrderSaveOutboxSnapshotStore();
-      final container = ProviderContainer(
-        overrides: [
-          posOrderSaveOutboxSnapshotStoreProvider.overrideWithValue(store),
-        ],
-      );
-      addTearDown(container.dispose);
+    test(
+      'uses the host-injected snapshot store for repository operations',
+      () async {
+        final store = MemoryPOSOrderSaveOutboxSnapshotStore();
+        final container = ProviderContainer(
+          overrides: [
+            posOrderSaveOutboxSnapshotStoreProvider.overrideWithValue(store),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final repository = container.read(posOrderSaveOutboxRepositoryProvider);
-      await repository.save(const POSOrderSaveOutbox.empty());
+        final repository = container.read(posOrderSaveOutboxRepositoryProvider);
+        await repository.save(const POSOrderSaveOutbox.empty());
 
-      expect(await repository.load(), isA<POSOrderSaveOutbox>());
-      expect(store.snapshot?['schemaVersion'], isNotNull);
-    });
+        expect(await repository.load(), isA<POSOrderSaveOutbox>());
+        expect(store.snapshot?['schemaVersion'], isNotNull);
+      },
+    );
   });
 }
