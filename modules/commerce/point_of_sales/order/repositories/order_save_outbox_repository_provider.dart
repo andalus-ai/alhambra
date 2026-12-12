@@ -13,6 +13,8 @@ export 'order_save_outbox_repository.dart';
 /// migration is available.
 final posOrderSaveOutboxEncryptionKeyProvider =
     Provider<POSOrderSaveOutboxEncryptionKeyProvider>((ref) {
+      // ignore: deprecated_member_use
+      // Transitional default retained until existing LocalDB data is re-keyed.
       return const LegacyPOSOrderSaveOutboxEncryptionKeyProvider();
     });
 
