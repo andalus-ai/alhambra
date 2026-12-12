@@ -5,12 +5,14 @@ on:
     paths:
       - "examples/commerce_catalog_plugin/**"
       - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_runtime/**"
       - "packages/alhambra_core/**"
       - ".github/workflows/commerce-catalog-plugin.yml"
   pull_request:
     paths:
       - "examples/commerce_catalog_plugin/**"
       - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_runtime/**"
       - "packages/alhambra_core/**"
       - ".github/workflows/commerce-catalog-plugin.yml"
   workflow_dispatch:
@@ -37,3 +39,8 @@ jobs:
         run: flutter analyze --fatal-infos
       - name: Test
         run: flutter test --reporter expanded
+      - name: Test shared plugin API contracts
+        working-directory: packages/alhambra_plugin_api
+        run: |
+          flutter pub get
+          flutter test --reporter expanded

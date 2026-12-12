@@ -16,6 +16,8 @@ Start here:
 
 ## Architecture and ownership
 - [Commerce plugin boundaries](COMMERCE_PLUGIN_BOUNDARIES.md) — commerce capability ownership, plugin composition rules, duplicate inventory and staged consolidation plan.
+- [Commerce plugin contracts M2](COMMERCE_PLUGIN_CONTRACTS_M2.md) — compiled Catalog plugin contract, stable IDs and host-injected read port.
+- [Commerce Catalog host integration M3](COMMERCE_PLUGIN_HOST_INTEGRATION_M3.md) — bounded host query adapter, runtime activation tests and lifecycle behavior.
 - [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — manifest and source dependency validation, cycle detection and neutral UI boundaries.
 - [Foundation architecture baseline](FOUNDATION_ARCHITECTURE_BASELINE.md) — verified package inventory, ownership rules, dependency boundaries, API maturity and compatibility policy.
 - [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — repository-wide manifest inventory, local dependency graph, cycle detection and presentation-layer dependency boundaries.

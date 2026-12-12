@@ -1,3 +1,6 @@
+import 'composition_lifecycle_storage_maintenance.dart';
+import 'composition_lifecycle_storage_health.dart';
+
 /// Backend-neutral policy and deterministic planning for lifecycle storage
 /// maintenance.
 ///
@@ -30,12 +33,12 @@ final class CompositionLifecycleStorageMaintenancePolicy {
   final Duration minimumInterval;
   final CompositionLifecycleStorageCheckpointPolicy checkpointPolicy;
 
-  const CompositionLifecycleStorageMaintenancePolicy({
-    this.retentionAge,
-    this.maxEvents,
-    this.maxStorageBytes,
-    this.minimumInterval = Duration.zero,
-    this.checkpointPolicy =
+  factory CompositionLifecycleStorageMaintenancePolicy({
+    Duration? retentionAge,
+    int? maxEvents,
+    int? maxStorageBytes,
+    Duration minimumInterval = Duration.zero,
+    CompositionLifecycleStorageCheckpointPolicy checkpointPolicy =
         CompositionLifecycleStorageCheckpointPolicy.whenMaintenanceIsDue,
   }) {
     if (retentionAge != null && retentionAge.inMicroseconds <= 0) {
@@ -45,10 +48,14 @@ final class CompositionLifecycleStorageMaintenancePolicy {
         'Must be greater than zero.',
       );
     }
-    if (maxEvents != null && maxEvents! < 1) {
-      throw ArgumentError.value(maxEvents, 'maxEvents', 'Must be greater than zero.');
+    if (maxEvents != null && maxEvents < 1) {
+      throw ArgumentError.value(
+        maxEvents,
+        'maxEvents',
+        'Must be greater than zero.',
+      );
     }
-    if (maxStorageBytes != null && maxStorageBytes! < 1) {
+    if (maxStorageBytes != null && maxStorageBytes < 1) {
       throw ArgumentError.value(
         maxStorageBytes,
         'maxStorageBytes',
@@ -67,7 +74,24 @@ final class CompositionLifecycleStorageMaintenancePolicy {
         'At least one maintenance threshold must be configured.',
       );
     }
+
+    return CompositionLifecycleStorageMaintenancePolicy._(
+      retentionAge: retentionAge,
+      maxEvents: maxEvents,
+      maxStorageBytes: maxStorageBytes,
+      minimumInterval: minimumInterval,
+      checkpointPolicy: checkpointPolicy,
+    );
   }
+
+  const CompositionLifecycleStorageMaintenancePolicy._({
+    this.retentionAge,
+    this.maxEvents,
+    this.maxStorageBytes,
+    this.minimumInterval = Duration.zero,
+    this.checkpointPolicy =
+        CompositionLifecycleStorageCheckpointPolicy.whenMaintenanceIsDue,
+  });
 }
 
 /// Reasons that caused a maintenance policy to become due.

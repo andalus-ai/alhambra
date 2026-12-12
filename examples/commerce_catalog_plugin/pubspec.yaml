@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   alhambra_plugin_api:
     path: ../../packages/alhambra_plugin_api
+  alhambra_plugin_runtime:
+    path: ../../packages/alhambra_plugin_runtime
 
 dev_dependencies:
   flutter_test:

@@ -15,7 +15,7 @@ final class CompositionLifecycleStorageMaintenanceRequest {
     if (retainFrom == null && maxEvents == null && !checkpoint) {
       throw ArgumentError('At least one maintenance action must be requested.');
     }
-    if (maxEvents != null && maxEvents < 1) {
+    if (maxEvents != null && maxEvents! < 1) {
       throw ArgumentError.value(maxEvents, 'maxEvents', 'Must be greater than zero.');
     }
   }

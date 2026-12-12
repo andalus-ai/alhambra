@@ -20,6 +20,12 @@ Construct the plugin in the host composition root and inject a
 service:
 
 ```dart
+final catalogReader = CommerceCatalogReaderAdapter(
+  query: ({required limit}) => productCatalogQueries.readVisibleProducts(
+    limit: limit,
+    access: hostAccessContext,
+  ),
+);
 final plugin = CommerceCatalogPlugin(reader: catalogReader);
 await pluginManager.activate(plugin);
 ```
