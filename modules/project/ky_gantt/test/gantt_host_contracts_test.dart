@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
@@ -113,7 +114,6 @@ void main() {
     expect(result.revision, 'revision-9');
   });
 }
-
 
 class _FakeScheduleReader implements GanttScheduleReader {
   _FakeScheduleReader(this.tasks);
