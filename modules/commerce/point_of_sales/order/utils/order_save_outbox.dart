@@ -1,6 +1,7 @@
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
+
 import 'order_payload_envelope.dart';
 import 'order_save_outbox_activity.dart';
-import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 
 enum POSOrderSaveOutboxStatus { pending, sending, sent, failed }
 
