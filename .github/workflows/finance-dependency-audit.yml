@@ -77,6 +77,10 @@ jobs:
           Path("build/finance-audit/finance-dependency-edges.json").write_text(
               json.dumps(report, indent=2, sort_keys=True) + "\n"
           )
+          finance_package_ids = {
+              "package:" + package["name"] for package in graph["packages"]
+              if package["manifest"].startswith(finance_prefix)
+          }
           persistence = [
               {"path": item["path"], "owner": item["owner"],
                "markers": item.get("persistence", []),
@@ -84,7 +88,7 @@ jobs:
                                if occurrence["category"] == "persistence"]}
               for item in graph["registrations"] if item.get("persistence")
               and (item["path"].startswith(finance_prefix)
-                   or item["owner"].startswith("package:"))
+                   or item["owner"] in finance_package_ids)
           ]
           Path("build/finance-audit/finance-persistence-candidates.json").write_text(
               json.dumps({
