@@ -1,3 +1,4 @@
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime_core.dart';
 import 'package:commerce_ordering_plugin/commerce_ordering_plugin.dart';
 import 'package:flutter_test/flutter_test.dart';
