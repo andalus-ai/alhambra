@@ -29,6 +29,23 @@ printer integration). The host-composed reference seam is
 - Scanner integrations require explicit start/stop and deterministic resource
   release. Printer operations should be idempotent by host-issued job key.
 
+## Cross-platform delivery order
+
+Follow [Hardware platform support strategy M2a](../../Docs/HARDWARE_PLATFORM_SUPPORT_M2A.md):
+1. Android and iOS mobile adapters first.
+2. Windows, macOS and Linux desktop adapters second.
+3. Browser-supported Web adapters third.
+
+This is a delivery sequence, not a claim of identical peripheral support.
+Validate every capability against OS, transport, device model, vendor SDK and
+permission constraints. Camera scanning, keyboard-wedge/HID input and managed
+Bluetooth/USB scanner integrations are distinct capabilities. Never report a
+capability as supported merely because the platform compiles.
+
+Platform implementations must remain optional host/device adapters. The
+contract package and generic plugin runtime must not acquire vendor SDK,
+transport or platform-permission dependencies.
+
 ## Legacy duplicate safety
 
 - `modules/hardware/**` and `modules/commerce/hardware/**` contain identical
@@ -64,3 +81,5 @@ Before extracting a legacy slice:
    at the host adapter boundary.
 5. Run formatter, analyzer and tests in each affected package and a host
    composition test without legacy app/global providers.
+6. Run platform-specific compile/analyzer checks and device-level smoke tests
+   before advertising support for a platform or peripheral.
