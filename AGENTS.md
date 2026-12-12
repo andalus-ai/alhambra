@@ -99,24 +99,20 @@ Plugin code may perform side effects. Changes in this area require explicit fail
 - Never persist credentials, tokens, arbitrary plugin payloads, raw exception messages or secrets
   in checkpoints, journals, audit events or diagnostics. Use sanitized summaries and stable codes.
 
-## Legacy module dependency boundaries
+## Modular product composition and legacy modules
 
-Code under `modules/**` that imports package APIs MUST belong to a declared
-Dart/Flutter package or to an explicitly documented host target. Every direct
-`package:` import must be declared by that package/host manifest and resolved
-in its lockfile where applicable. A directory name or source import is not
-evidence that a module is independently buildable or installable.
+Alhambra is a foundation for many independently composed products. A product host may select Commerce only, POS only, Project only, Project + Finance, or another explicit capability set. Never assume one universal product bundle.
 
-For legacy modules that call global database/storage singletons:
-- Identify the owning application, exact dependency/version and all consumers
-  before changing initialization or encryption behavior.
-- Keep host-specific persistence behind an injected adapter at the module
-  boundary; do not add undeclared dependencies or guess external APIs.
-- Never rotate encryption keys, rewrite databases or clear offline queues
-  without a verified backup, supported migration/restore contract and
-  interruption/recovery tests.
-- Document missing dependency/runtime evidence as a blocking integration gate;
-  do not describe an unverified migration as implemented or production-ready.
+- Treat `modules/**` as a heterogeneous legacy area: a folder may be a source-only feature, nested Dart package, standalone legacy app, vertical/product pack, UI contribution, or platform adapter. A `pubspec.yaml` alone does not make it an Alhambra plugin.
+- Read `modules/AGENTS.md` and the nearest package-specific guidance before editing a module.
+- Prefer existing `alhambra_plugin_api`, `alhambra_plugin_runtime`, `alhambra_plugin_host` and `alhambra_sdk` contracts. Do not introduce a parallel module manager, manifest schema, lifecycle coordinator or contribution registry.
+- Keep capability packages independently selectable. Product/vertical packs compose capabilities; they must not fork canonical domain models or make unrelated capabilities mandatory.
+- Keep POS as a terminal composition over shared Product/Catalog/Cart/Checkout/Order/Payment/Inventory contracts. Keep Dashboard optional within Home/Admin/Workspace shells.
+- Put device/platform integrations in optional adapter packages. A capability must remain usable without optional hardware where practical.
+- Before consolidation, compare exact content and semantic behavior separately; trace imports, exports, routes/deep links, provider registrations, serialization, persisted keys and downstream consumers. Identical files named `status` or generated metadata are not evidence of a shared domain concept.
+- Never bulk-move or delete legacy files based only on directory names, matching filenames or identical hashes. Preserve compatibility facades and document a deprecation window when consumers exist.
+- For each module migration, record owner, public API, required/optional capabilities, host ports, package dependencies, plugin readiness, tests, migration risks and retirement criteria.
+- Product composition and plugin visibility are not authorization. Hosts/backends establish trusted tenant/principal scope and authorize privileged operations.
 
 ## Dart and Flutter conventions
 
