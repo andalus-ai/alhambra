@@ -15,6 +15,7 @@ Start here:
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
 - [Component module consolidation baseline](COMPONENT_MODULE_CONSOLIDATION.md) — inventory of imported component groups, duplicate ownership candidates, plugin boundaries and staged migration.
 - [Legacy component plugin migration M1](COMPONENT_PLUGIN_MIGRATION_M1.md) — applies the existing Alhambra plugin pattern to the imported component tree and defines package, ownership, duplicate-removal and validation gates.
 - [Tenun chart integration M2](TENUN_CHART_INTEGRATION_M2.md) — makes Tenun the chart engine and defines the optional Alhambra plugin adapter, host data port, global registry lifecycle, and Pro/3D opt-in boundaries.
