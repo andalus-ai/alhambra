@@ -97,3 +97,13 @@ TenunDashboardView(
 
 See [Tenun Dashboard Composition M3](../../Docs/TENUN_DASHBOARD_COMPOSITION_M3.md)
 for the migration contract and legacy chart compatibility policy.
+
+## Legacy dashboard migration
+
+For transitional migration only, `LegacyChartConfigAdapter` converts the
+supported subset of old GChart maps into native `TenunChartDefinition`
+payloads. It rejects unknown/advanced options instead of silently dropping
+them. New code should construct Tenun JSON directly.
+
+See [Legacy Dashboard Chart Migration M4](../../Docs/LEGACY_DASHBOARD_CHART_MIGRATION_M4.md)
+for supported input shapes and the deferred legacy-removal policy.
