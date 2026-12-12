@@ -10,7 +10,10 @@ application that constructs a trusted compiled plugin and uses
 runtime coordinators.
 
 It is a lifecycle/registration starter, not a complete workbench shell or
-dynamic plugin loader.
+dynamic plugin loader. It also includes a host-side navigation adapter with
+canonical Home/Admin/Workspace deep-link parsing, route restoration and
+owner-checked command-backed destinations; hosts remain responsible for wiring
+the parser into their app router and persisting any allowed presentation state.
 
 ## Commerce plugins
 
