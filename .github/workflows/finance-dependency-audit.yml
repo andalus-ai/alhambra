@@ -1,0 +1,95 @@
+name: Finance dependency graph audit
+
+on:
+  pull_request:
+    paths:
+      - "modules/finance/**"
+      - "scripts/architecture/**"
+      - "Docs/FINANCE_*.md"
+      - ".github/workflows/finance-dependency-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-graph:
+    name: Build repository dependency evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install scanner dependency
+        run: python -m pip install --disable-pip-version-check pyyaml
+      - name: Test architecture scanners
+        run: python -m unittest discover -s scripts/architecture -p 'test_*.py' -v
+      - name: Generate repository-wide source graph
+        run: |
+          mkdir -p build/finance-audit
+          python scripts/architecture/source_dependency_graph.py \
+            --root . \
+            --json-output build/finance-audit/source-dependency-graph.json \
+            --markdown-output build/finance-audit/source-dependency-graph.md
+      - name: Generate Finance-focused edge index
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          graph = json.loads(Path("build/finance-audit/source-dependency-graph.json").read_text())
+          finance_prefix = "modules/finance/"
+          finance_files = {
+              node["id"] for node in graph["nodes"]
+              if node.get("kind") == "dart-source"
+              and node.get("path", "").startswith(finance_prefix)
+          }
+          finance_packages = {
+              node["id"] for node in graph["nodes"]
+              if node.get("kind") == "dart-package"
+              and node.get("manifest", "").startswith(finance_prefix)
+          }
+          selected = [
+              edge for edge in graph["edges"]
+              if edge["from"] in finance_files | finance_packages
+              or edge["to"] in finance_files | finance_packages
+          ]
+          report = {
+              "schemaVersion": 1,
+              "scope": "all literal import/export/part and pubspec edges touching modules/finance",
+              "scannerMode": graph["scannerMode"],
+              "sourceGraphSummary": graph["summary"],
+              "financeNodeCount": len(finance_files | finance_packages),
+              "financeEdgeCount": len(selected),
+              "edges": selected,
+              "limitations": [
+                  "Lexical URI scanner; not a Dart AST or runtime call graph.",
+                  "Conditional/dynamic imports, reflection, generated registrations and string routes need manual review.",
+                  "Persisted keys, database schemas, serialized payloads and external downstream consumers need separate review.",
+                  "A resolved edge is not proof that a package is used at runtime; an unresolved edge is a review candidate."
+              ]
+          }
+          Path("build/finance-audit/finance-dependency-edges.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\\n"
+          )
+          summary = graph["summary"]
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("## Finance dependency graph audit\\n\\n")
+              out.write(f"- Dart files scanned: **{summary['dartFileCount']}**\\n")
+              out.write(f"- Total literal edges: **{summary['edgeCount']}**\\n")
+              out.write(f"- Finance nodes: **{report['financeNodeCount']}**\\n")
+              out.write(f"- Edges touching Finance: **{report['financeEdgeCount']}**\\n")
+              out.write(f"- Unresolved edges (whole repo): **{summary['unresolvedEdgeCount']}**\\n\\n")
+              out.write("Artifacts are lexical evidence only; review the limitations in the JSON report.\\n")
+          PY
+      - name: Upload audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: finance-dependency-audit
+          path: build/finance-audit/
+          if-no-files-found: error
+          retention-days: 30
