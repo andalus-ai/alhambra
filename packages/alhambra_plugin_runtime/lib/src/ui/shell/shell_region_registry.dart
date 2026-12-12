@@ -114,6 +114,26 @@ class InMemoryShellRegionRegistry implements ShellRegionRegistry {
 
   @override
   void register(ShellRegionContribution contribution) {
+    final definition = _definitions[contribution.regionId];
+    if (definition == null) {
+      throw ArgumentError.value(
+        contribution.regionId,
+        'contribution.regionId',
+        'Shell region must be defined by the host before plugins contribute.',
+      );
+    }
+    if (!definition.allowContributions) {
+      throw StateError(
+        'Shell region "${contribution.regionId}" does not accept plugin contributions.',
+      );
+    }
+
+    final existing = _contributions[contribution.id];
+    if (existing != null && existing.owner.id != contribution.owner.id) {
+      throw StateError(
+        'Shell contribution id "${contribution.id}" is already owned by "${existing.owner.id}".',
+      );
+    }
     _contributions[contribution.id] = contribution;
   }
 
