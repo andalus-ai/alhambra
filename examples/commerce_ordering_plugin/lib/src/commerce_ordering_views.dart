@@ -149,6 +149,7 @@ class _CommerceCheckoutViewState extends State<CommerceCheckoutView> {
               final cart = await widget.cart.readCurrent();
               if (cart.isEmpty) throw StateError('Cart is empty.');
               final value = await widget.checkout.createDraft(cartId: cart.id);
+              if (!mounted) return;
               if (value.paymentOptions.isEmpty || value.fulfillmentOptions.isEmpty) {
                 throw StateError('No eligible payment or fulfillment options.');
               }
@@ -180,6 +181,7 @@ class _CommerceCheckoutViewState extends State<CommerceCheckoutView> {
                 checkoutId: draft.id,
                 paymentOptionId: _paymentOption!.id,
               );
+              if (!mounted) return;
               setState(() => _authorization = result);
             }),
             child: const Text('Authorize selected payment'),
@@ -203,6 +205,7 @@ class _CommerceCheckoutViewState extends State<CommerceCheckoutView> {
                 checkoutId: draft.id,
                 fulfillmentOptionId: _fulfillmentOption!.id,
               );
+              if (!mounted) return;
               setState(() => _quote = result);
             }),
             child: const Text('Get fulfillment quote'),
@@ -217,6 +220,7 @@ class _CommerceCheckoutViewState extends State<CommerceCheckoutView> {
                       paymentAuthorizationId: _authorization!.id,
                       fulfillmentQuoteId: _quote!.id,
                     );
+                    if (!mounted) return;
                     setState(() => _orderId = id);
                   }),
             child: const Text('Place order'),
@@ -243,6 +247,14 @@ class _CommerceOrdersViewState extends State<CommerceOrdersView> {
   void initState() {
     super.initState();
     _orders = widget.orders.readRecent();
+  }
+
+  @override
+  void didUpdateWidget(covariant CommerceOrdersView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.orders != widget.orders) {
+      _orders = widget.orders.readRecent();
+    }
   }
 
   @override
