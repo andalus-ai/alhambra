@@ -19,8 +19,10 @@ Run the tests:
 flutter test
 ```
 
-Use the bottom navigation to switch between Home and Admin. The same
-runtime-resolved Greeting Plugin view is mounted in both shells. The feature
+Use the bottom navigation to switch between Home and Admin. The Greeting
+Plugin contributes its own navigation entry; the host projects that entry into
+the active shell and resolves its view from the live runtime registry when
+selected. The same plugin contribution is available in both shells. The feature
 plugin itself imports neither shell package nor shell preset; only the host
 composition root depends on `alhambra_ui`.
 
@@ -32,9 +34,12 @@ composition root depends on `alhambra_ui`.
   contribution through `PluginContext`.
 - Startup through `PluginStartupCoordinator` delegated by
   `PluginHostLifecycle`.
-- Resolution of the shell contribution to its registered view, then
-  composition of that view into HomeShell and AdminShell.
-- Deactivation cleanup of plugin-owned contributions.
+- Registration of a grouped navigation contribution with Home/Admin context
+  visibility.
+- Host-side projection to shell navigation sections and fresh view lookup on
+  selection, including safe fallback after plugin deactivation.
+- Deactivation cleanup of plugin-owned navigation and view contributions.
+- Home/Admin/Workspace context filtering and stale navigation selection tests.
 - Graceful plugin deactivation before host resource disposal.
 
 ## Trust boundary

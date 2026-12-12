@@ -46,7 +46,24 @@ principal scope. This scope partitions storage; it is not an authorization
 grant. The host remains responsible for authorization, encryption, durability,
 concurrency and transaction guarantees.
 
-
 ## Host portfolio reads
 
-Use `ProjectPortfolioReadPort` for host-composed portfolio queries and `ProjectPortfolioRecord` as the Flutter-independent read projection. The host must supply trusted tenant/workspace/principal scope and enforce authorization in its adapter. `ProjectPortfolioItem` remains available as a transitional Flutter-facing subtype for existing screens; the legacy demo repository/provider is not yet replaced by this port.
+Use `ProjectPortfolioReadPort` for host-composed portfolio queries and
+`ProjectPortfolioRecord` as the Flutter-independent read projection. The host
+must supply trusted tenant/workspace/principal scope and enforce authorization
+in its adapter. `ProjectPortfolioItem` remains a transitional Flutter-facing
+subtype.
+
+New Riverpod consumers can use
+`projectPortfolioRecordsProvider` and
+`projectPortfolioRecordProvider` from
+`project/states/project_portfolio_read_providers.dart`. The host must override
+both `projectPortfolioReadPortProvider` and
+`projectPortfolioReadScopeProvider` in its composition root. The defaults
+fail closed; they do not fall back to demo data. Invalidate
+`projectPortfolioReadSessionProvider` when the authenticated scope changes or
+when a new portfolio snapshot is required.
+
+The legacy synchronous portfolio provider and screens still use demo/local
+records and have not yet been migrated. Do not treat this transitional UI path
+as production host data.
