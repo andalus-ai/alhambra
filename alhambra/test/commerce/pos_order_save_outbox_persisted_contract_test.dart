@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../modules/commerce/point_of_sales/order/utils/order_save_outbox.dart';
+import '../../../modules/commerce/point_of_sales/order/utils/order_save_outbox_activity.dart';
 import '../../../modules/commerce/point_of_sales/order/utils/order_save_outbox_codec.dart';
 
 void main() {
