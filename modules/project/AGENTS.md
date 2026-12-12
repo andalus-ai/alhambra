@@ -58,3 +58,17 @@ These rules apply to `modules/project/**` and supplement the repository root `AG
 ## Validation
 
 For each changed package inspect `pubspec.yaml`, public barrel, README, tests and all consumers. Run formatter, analyzer and package tests in the actual workspace. Report checks that could not run; never infer test success from source inspection.
+
+## Project snapshot migration
+
+- Preserve all four known legacy snapshot keys in
+  `ProjectLegacySnapshotKeys`; never silently rename or merge streams.
+- Migrate each key independently through `ProjectSnapshotMigrator`. Keep the
+  source read-only and retained; do not add automatic source deletion.
+- A target conflict is not permission to overwrite. Stop and require explicit
+  recovery/ownership resolution.
+- Verify target read-back before reporting migration success. Coordinate
+  concurrent migration workers in the host; the package helper is not a
+  distributed lock or compare-and-swap implementation.
+- Legacy keys are unscoped. Never copy them into a tenant/workspace/principal
+  until the host proves ownership of the old local data.
