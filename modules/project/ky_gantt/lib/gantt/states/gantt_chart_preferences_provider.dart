@@ -9,10 +9,15 @@ import '../services/gantt_timeline_range_preset_service.dart';
 import 'gantt_chart_display_provider.dart';
 import 'gantt_chart_interaction_provider.dart';
 
+final ganttChartWorkspacePreferencesSnapshotStoreProvider =
+    Provider<GanttChartWorkspacePreferencesSnapshotStore>(
+      (ref) => MemoryGanttChartWorkspacePreferencesSnapshotStore(),
+    );
+
 final ganttChartWorkspacePreferencesRepositoryProvider =
     Provider<GanttChartWorkspacePreferencesRepository>((ref) {
       return GanttChartWorkspacePreferencesRepository(
-        store: LocalDbGanttChartWorkspacePreferencesSnapshotStore(),
+        store: ref.watch(ganttChartWorkspacePreferencesSnapshotStoreProvider),
       );
     });
 
