@@ -10,10 +10,17 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Commerce and POS](commerce/README.md)
 - [Project](project/README.md)
 - [Gantt](gantt/README.md)
+- [Finance and Accounting](finance/README.md)
 - [Identity, security and authorization](identity-security/README.md)
 - [Platform adapters and SDK compatibility](platform-adapters/README.md)
 - [Hardware and device integration](hardware/README.md)
 - [Workspace, persistence and recovery](workspace-recovery/README.md)
+
+## Finance and Accounting
+
+- [Finance capability family guide](../../modules/finance/README.md)
+- [Accounting core domain contract M2-B](../ACCOUNTING_CORE_DOMAIN_CONTRACT_M2B.md)
+- [Finance module inventory and consolidation baseline M0](../FINANCE_MODULE_CONSOLIDATION_M0.md)
 
 ## Foundation and application composition
 
