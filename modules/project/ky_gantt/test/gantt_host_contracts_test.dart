@@ -496,6 +496,27 @@ void main() {
     expect(session.canStart, isTrue);
   });
 
+  test('occupied journal blocks a second operation without overwriting it', () async {
+    final firstTask = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final secondTask = GanttTask(id: 'b', title: 'B', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final existing = const GanttScheduleCommandFactory().deleteTask(task: firstTask, idempotencyKey: 'existing-delete-a', projectId: 'p');
+    final attempted = const GanttScheduleCommandFactory().deleteTask(task: secondTask, idempotencyKey: 'new-delete-b', projectId: 'p');
+    final journal = _FakeOperationJournal()..pending = GanttScheduleOperationJournalEntry(operation: existing);
+    final editor = _FakeScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: journal,
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.unknown)),
+      session: session,
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    await expectLater(coordinator.submit(attempted), throwsA(isA<GanttScheduleJournalOccupiedException>()));
+    expect(journal.pending?.idempotencyKey, 'existing-delete-a');
+    expect(editor.commands, isEmpty);
+    expect(session.canStart, isTrue);
+  });
+
   test('restart recovery reconciles and replays exact journaled operation', () async {
     final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
     final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'restart-delete-a', projectId: 'p');
