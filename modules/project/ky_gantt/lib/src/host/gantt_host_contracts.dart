@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/gantt_task.dart';
 
 /// Minimal project label data required by Gantt presentation.
-///
 /// This is deliberately not the host's project aggregate.
 class GanttProjectSummary {
   const GanttProjectSummary({required this.id, required this.name});
@@ -17,38 +16,69 @@ abstract interface class GanttScheduleReader {
   Future<List<GanttTask>> readTasks({String? projectId});
 }
 
-/// A durable schedule edit request.
+/// A durable, idempotent schedule command.
 ///
-/// [expectedRevision] allows the host to reject stale edits. [idempotencyKey]
-/// lets the host deduplicate retries across process/network boundaries.
-class GanttScheduleDateRangeChange {
-  const GanttScheduleDateRangeChange({
-    required this.taskId,
-    required this.startDate,
-    required this.endDate,
-    required this.expectedRevision,
+/// The host must validate [expectedRevision] for updates/deletes and deduplicate
+/// [idempotencyKey] across retries. Gantt does not infer either value.
+sealed class GanttScheduleCommand {
+  const GanttScheduleCommand({
     required this.idempotencyKey,
   });
 
-  final String taskId;
-  final DateTime startDate;
-  final DateTime endDate;
-  final String expectedRevision;
   final String idempotencyKey;
+}
+
+/// Creates a task in the host-owned schedule.
+final class GanttScheduleCreateTask extends GanttScheduleCommand {
+  const GanttScheduleCreateTask({
+    required super.idempotencyKey,
+    required this.task,
+  });
+
+  final GanttTask task;
+}
+
+/// Replaces the editable task fields using optimistic concurrency.
+final class GanttScheduleUpdateTask extends GanttScheduleCommand {
+  const GanttScheduleUpdateTask({
+    required super.idempotencyKey,
+    required this.task,
+    required this.expectedRevision,
+  });
+
+  final GanttTask task;
+  final String expectedRevision;
+}
+
+/// Deletes a task using optimistic concurrency.
+final class GanttScheduleDeleteTask extends GanttScheduleCommand {
+  const GanttScheduleDeleteTask({
+    required super.idempotencyKey,
+    required this.taskId,
+    required this.expectedRevision,
+  });
+
+  final String taskId;
+  final String expectedRevision;
+}
+
+/// Result returned after the host accepts a schedule command.
+class GanttScheduleCommandResult {
+  const GanttScheduleCommandResult({required this.revision});
+
+  /// New authoritative schedule revision returned by the host.
+  final String revision;
 }
 
 /// Durable schedule commands implemented by the host.
 ///
-/// Gantt's local interaction state is not a persistence mechanism. Hosts must
-/// implement this port to save edits and enforce authorization, tenancy,
-/// revision checks, and idempotency.
+/// Implementations enforce authorization, tenant scope, revision checks,
+/// idempotency, transactional persistence, and audit/outbox requirements.
 abstract interface class GanttScheduleEditor {
-  Future<void> updateDateRange(GanttScheduleDateRangeChange change);
+  Future<GanttScheduleCommandResult> execute(GanttScheduleCommand command);
 }
 
 /// Navigation actions supplied by the embedding application.
-///
-/// Gantt never assumes route names or imports a router implementation.
 class GanttHostNavigation {
   const GanttHostNavigation({
     this.openDashboard,
@@ -71,8 +101,8 @@ final ganttScheduleReaderProvider = Provider<GanttScheduleReader?>(
   (ref) => null,
 );
 
-/// Host-owned durable schedule editor. Null means the screen must be treated
-/// as read-only by the embedding application.
+/// Host-owned durable schedule editor. Null means no host command handler is
+/// configured; presentation must not treat local mutations as persisted.
 final ganttScheduleEditorProvider = Provider<GanttScheduleEditor?>(
   (ref) => null,
 );

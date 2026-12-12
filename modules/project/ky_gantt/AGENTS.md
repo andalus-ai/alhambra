@@ -44,3 +44,11 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Initial project focus must resolve against `ganttProjectSummariesProvider`, never an application-owned portfolio provider.
 - Route focus is presentation state only: an unknown project ID must not manufacture a project or widen the host query.
 - When adding a host integration, search the entire package for stale application providers and router/storage imports; a targeted screen fix is not a package-wide decoupling claim.
+
+## Durable schedule commands
+
+- All schedule writes belong to the host through `GanttScheduleEditor.execute`.
+- Use typed create/update/delete command envelopes; do not add direct persistence or local optimistic mutation as a substitute.
+- Update/delete commands must carry the host-observed expected revision and a stable idempotency key.
+- Treat the returned revision as authoritative. Never invent revisions or silently retry conflicts against stale task data.
+- Until UI callbacks are wired to the host command port, local task edits must not be described as saved or durable.

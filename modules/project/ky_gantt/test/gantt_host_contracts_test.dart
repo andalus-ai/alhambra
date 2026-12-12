@@ -15,17 +15,54 @@ void main() {
     expect(container.read(ganttScheduleEditorProvider), isNull);
   });
 
-  test('date range change carries revision and idempotency metadata', () {
-    final change = GanttScheduleDateRangeChange(
-      taskId: 'task-1',
+  test('create command carries its idempotency key and task', () {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Prepare site',
       startDate: DateTime(2026, 12, 1),
-      endDate: DateTime(2026, 12, 5),
-      expectedRevision: 'revision-7',
-      idempotencyKey: 'edit-123',
+      endDate: DateTime(2026, 12, 3),
+    );
+    final command = GanttScheduleCreateTask(
+      task: task,
+      idempotencyKey: 'create-1',
     );
 
-    expect(change.taskId, 'task-1');
-    expect(change.expectedRevision, 'revision-7');
-    expect(change.idempotencyKey, 'edit-123');
+    expect(command.task.id, 'task-1');
+    expect(command.idempotencyKey, 'create-1');
+  });
+
+  test('update command requires an expected revision', () {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Prepare site',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 3),
+    );
+    final command = GanttScheduleUpdateTask(
+      task: task,
+      expectedRevision: 'revision-7',
+      idempotencyKey: 'update-1',
+    );
+
+    expect(command.expectedRevision, 'revision-7');
+    expect(command.idempotencyKey, 'update-1');
+  });
+
+  test('delete command requires task identity, revision, and idempotency', () {
+    final command = GanttScheduleDeleteTask(
+      taskId: 'task-1',
+      expectedRevision: 'revision-8',
+      idempotencyKey: 'delete-1',
+    );
+
+    expect(command.taskId, 'task-1');
+    expect(command.expectedRevision, 'revision-8');
+    expect(command.idempotencyKey, 'delete-1');
+  });
+
+  test('command result exposes the authoritative host revision', () {
+    const result = GanttScheduleCommandResult(revision: 'revision-9');
+
+    expect(result.revision, 'revision-9');
   });
 }
