@@ -406,7 +406,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       );
       await _submitScheduleOperation(operation);
     } catch (error) {
-      if (mounted) _showScheduleCommandMessage('Task creation was not submitted: $error');
+      if (mounted) _showScheduleCommandMessage('Task creation could not be confirmed: $error');
     } finally {
       titleController.dispose();
     }
@@ -441,7 +441,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       final deleted = await _submitScheduleOperation(operation);
       if (deleted) _clearSelectedTask();
     } catch (error) {
-      if (mounted) _showScheduleCommandMessage('Task deletion was not submitted: $error');
+      if (mounted) _showScheduleCommandMessage('Task deletion could not be confirmed: $error');
     }
   }
 
@@ -552,7 +552,10 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       _showScheduleOperationOutcome(outcome);
       return outcome == ky.GanttScheduleOperationOutcome.succeeded;
     } catch (error) {
-      if (mounted) _showScheduleCommandMessage('The operation could not be journaled and was not dispatched: $error');
+      if (mounted) {
+        setState(() => _recoveryBlocked = true);
+        _showRecoveryCheckMessage('The schedule operation could not be finalized safely: $error. Reconcile the host journal before editing again.');
+      }
       return false;
     } finally {
       if (mounted) setState(() => _scheduleOperationPreparing = false);
@@ -560,10 +563,16 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   }
 
   Future<void> _retryPendingScheduleOperation() async {
-    final outcome = await _operationRecoveryCoordinator.retry();
-    if (!mounted) return;
-    setState(() {});
-    _showScheduleOperationOutcome(outcome);
+    try {
+      final outcome = await _operationRecoveryCoordinator.retry();
+      if (!mounted) return;
+      setState(() {});
+      _showScheduleOperationOutcome(outcome);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _recoveryBlocked = true);
+      _showRecoveryCheckMessage('The operation outcome could not be finalized: $error. Reconcile the host journal before editing again.');
+    }
   }
 
   void _showScheduleOperationOutcome(
