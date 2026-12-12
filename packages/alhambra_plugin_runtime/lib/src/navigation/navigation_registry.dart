@@ -84,9 +84,30 @@ class NavigationRegistry extends ContributionRegistry<NavigationContribution>
     return List.unmodifiable(list);
   }
 
-  /// Items for a group in stable contribution order.
-  List<NavigationContribution> itemsForGroup(String groupId) {
-    final items = getAll().where((item) => item.groupId == groupId).toList();
+  /// Groups that have at least one item visible in [context].
+  List<NavigationGroup> groupsForContext(NavigationContext context) {
+    final visibleGroupIds = getAll()
+        .where((item) => item.contexts.contains(context))
+        .map((item) => item.groupId)
+        .toSet();
+    return List.unmodifiable(
+      groups.where((group) => visibleGroupIds.contains(group.id)),
+    );
+  }
+
+  /// Items for a group in stable contribution order, optionally filtered by
+  /// the host shell surface.
+  List<NavigationContribution> itemsForGroup(
+    String groupId, {
+    NavigationContext? context,
+  }) {
+    final items = getAll()
+        .where(
+          (item) =>
+              item.groupId == groupId &&
+              (context == null || item.contexts.contains(context)),
+        )
+        .toList();
     items.sort((a, b) {
       final order = ContributionOrdering.compare(a, b);
       return order != 0 ? order : a.id.compareTo(b.id);
