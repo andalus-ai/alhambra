@@ -1,7 +1,10 @@
-/// Inclusive project date range.
+/// Inclusive calendar-date range for a project.
+///
+/// Time-of-day and UTC offset components are ignored. Project planning dates
+/// are calendar dates, not elapsed-time instants.
 final class ProjectDateRange {
   ProjectDateRange({required this.start, required this.end}) {
-    if (end.isBefore(start)) {
+    if (_calendarDate(end).isBefore(_calendarDate(start))) {
       throw ArgumentError.value(
         end,
         'end',
@@ -13,12 +16,17 @@ final class ProjectDateRange {
   final DateTime start;
   final DateTime end;
 
-  /// Number of calendar-day boundaries between the two values.
-  ///
-  /// This intentionally does not add one; callers can choose inclusive
-  /// duration semantics for their planning convention.
-  int get elapsedDays => end.difference(start).inDays;
+  /// Number of calendar-day boundaries between the two dates.
+  int get elapsedDays =>
+      _calendarDate(end).difference(_calendarDate(start)).inDays;
 
-  bool contains(DateTime date) =>
-      !date.isBefore(start) && !date.isAfter(end);
+  /// Whether [date] falls on or between the inclusive calendar dates.
+  bool contains(DateTime date) {
+    final candidate = _calendarDate(date);
+    return !candidate.isBefore(_calendarDate(start)) &&
+        !candidate.isAfter(_calendarDate(end));
+  }
+
+  static DateTime _calendarDate(DateTime value) =>
+      DateTime.utc(value.year, value.month, value.day);
 }

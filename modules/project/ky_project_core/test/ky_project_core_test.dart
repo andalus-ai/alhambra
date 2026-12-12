@@ -25,7 +25,15 @@ void main() {
       expect(ProjectDateRange(start: start, end: start).elapsedDays, 0);
       expect(ProjectDateRange(start: start, end: end).elapsedDays, 5);
     });
-    test('rejects an end before the start', () {
+    test('uses calendar dates and ignores time-of-day', () {
+      final range = ProjectDateRange(
+        start: DateTime(2026, 1, 10, 23, 59),
+        end: DateTime(2026, 1, 15, 0, 1),
+      );
+      expect(range.elapsedDays, 5);
+      expect(range.contains(DateTime(2026, 1, 15, 23, 59)), isTrue);
+    });
+    test('rejects an end before the start date', () {
       expect(() => ProjectDateRange(start: end, end: start), throwsArgumentError);
     });
     test('contains both endpoints', () {
