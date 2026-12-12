@@ -1,0 +1,44 @@
+name: Commerce Ordering Plugin
+
+on:
+  push:
+    paths:
+      - "examples/commerce_ordering_plugin/**"
+      - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_runtime/**"
+      - ".github/workflows/commerce-ordering-plugin.yml"
+  pull_request:
+    paths:
+      - "examples/commerce_ordering_plugin/**"
+      - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_runtime/**"
+      - ".github/workflows/commerce-ordering-plugin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Analyze and test Commerce Ordering plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/commerce_ordering_plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test
+        run: flutter test --reporter expanded
+      - name: Test shared plugin API contracts
+        working-directory: packages/alhambra_plugin_api
+        run: |
+          flutter pub get
+          flutter test --reporter expanded
