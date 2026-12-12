@@ -16,6 +16,7 @@ void main() {
     expect(container.read(ganttScheduleReaderProvider), isNull);
     expect(container.read(ganttScheduleEditorProvider), isNull);
     expect(container.read(ganttScheduleOperationKeySourceProvider), isNull);
+    expect(container.read(ganttScheduleTaskIdSourceProvider), isNull);
   });
 
   test('task copyWith can explicitly clear a dependency and preserve other fields', () {

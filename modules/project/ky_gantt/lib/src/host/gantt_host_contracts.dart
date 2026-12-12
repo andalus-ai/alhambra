@@ -171,6 +171,19 @@ class GanttScheduleCommandDispatcher {
   }
 }
 
+/// Host-approved task identity allocation for create operations.
+///
+/// IDs must be globally unique within the host's schedule identity domain.
+/// Gantt never creates IDs from timestamps, labels, or local counters.
+abstract interface class GanttScheduleTaskIdSource {
+  String nextTaskId();
+}
+
+/// Missing task identity allocation is an explicit integration limitation.
+final ganttScheduleTaskIdSourceProvider = Provider<GanttScheduleTaskIdSource?>(
+  (ref) => null,
+);
+
 /// Host-supplied source of unique operation keys for new user intents.
 ///
 /// The caller invokes this once when a new gesture begins. The resulting key

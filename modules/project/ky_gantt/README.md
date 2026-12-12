@@ -46,6 +46,10 @@ The package still requires full Flutter CI execution and a broader dependency/im
 
 See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md), [M5 host snapshot lifecycle](../../../Docs/GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md), [M6 command dispatch](../../../Docs/GANTT_HOST_COMMAND_DISPATCH_M6.md), and [M7 dashboard migration](../../../Docs/GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md), and [M9 durable command operations](../../../Docs/GANTT_DURABLE_COMMAND_OPERATIONS_M9.md).
 
+## Host-backed task lifecycle
+
+Task creation requires host-provided task-ID and idempotency-key sources in addition to the schedule editor. Deletion requires explicit confirmation and the exact task revision from the current host snapshot. Both commands use the shared retry/conflict lifecycle; the host remains authoritative for authorization, tenant/workspace scope, transactional persistence, dependency integrity, and idempotency. See [M14 task create/delete](../../../Docs/GANTT_TASK_CREATE_DELETE_M14.md).
+
 ## Development
 
 Run `dart format`, `flutter analyze`, and `flutter test` from the package in its resolved workspace. Do not report checks as passing unless they have actually run.
