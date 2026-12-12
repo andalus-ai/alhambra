@@ -90,6 +90,7 @@ Use the [Project capability index](project/README.md) and [Gantt capability inde
 
 - [Hardware ownership and consolidation M1b](../HARDWARE_MODULE_CONSOLIDATION_M1B.md)
 - [Hardware source trace M1c](../HARDWARE_SOURCE_TRACE_M1C.md)
+- [POS mobile barcode scanner M2](hardware/POS_MOBILE_BARCODE_SCANNER_M2.md)
 
 ## Workspace, storage, installation and recovery
 
