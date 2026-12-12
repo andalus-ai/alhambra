@@ -56,3 +56,16 @@ Do not publish placeholder packages as production finance capabilities. Derive d
 For each milestone, record ownership/package boundaries, consumer evidence, duplicate classification, compatibility strategy, exact formatter/analyzer/test/CI outcomes, limitations and next gate.
 
 The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`.
+
+
+## Monetary serialization migration gate
+
+The source-level JSON serializers for journal drafts and ledger postings currently expose legacy double-based numeric amounts. Treat their `toJson`/`fromJson` shapes as compatibility contracts until callers, repositories, storage adapters, event/API payloads, backups and downstream consumers are traced.
+
+- Do not change or remove legacy monetary JSON fields based only on model inspection.
+- Do not infer currency from locale, display symbol or a UI default.
+- Use versioned exact coefficient/scale serialization for new authoritative values.
+- Legacy numeric conversion requires an explicit, reviewed currency/scale/rounding rule; quarantine ambiguous records rather than guessing.
+- Keep compatibility readers and historical fixtures until storage and consumer migration is verified.
+
+See `Docs/FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md` for the targeted evidence and remaining acceptance gates.
