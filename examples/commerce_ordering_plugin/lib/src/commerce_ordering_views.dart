@@ -140,6 +140,8 @@ class _CommerceCheckoutViewState extends State<CommerceCheckoutView> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft;
+    final quote = _quote;
+    final quoteUsable = quote != null && isFulfillmentQuoteUsable(quote);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -212,15 +214,22 @@ class _CommerceCheckoutViewState extends State<CommerceCheckoutView> {
             }),
             child: const Text('Get fulfillment quote'),
           ),
-          if (_quote != null) Text('Fulfillment: ${_quote!.label}'),
+          if (quote != null) Text('Fulfillment: ${quote.label}'),
+          if (quote != null && !quoteUsable)
+            const Text('Fulfillment quote expired. Request a new quote before placing the order.'),
           FilledButton(
-            onPressed: _busy || _authorization == null || _quote == null || _orderId != null
+            onPressed: _busy || _authorization == null || !quoteUsable || _orderId != null
                 ? null
                 : () => _run(() async {
+                    final currentQuote = _quote;
+                    if (currentQuote == null ||
+                        !isFulfillmentQuoteUsable(currentQuote)) {
+                      throw StateError('Fulfillment quote has expired. Request a new quote.');
+                    }
                     final id = await widget.checkout.placeOrder(
                       checkoutId: draft.id,
                       paymentAuthorizationId: _authorization!.id,
-                      fulfillmentQuoteId: _quote!.id,
+                      fulfillmentQuoteId: currentQuote.id,
                     );
                     if (!mounted) return;
                     setState(() => _orderId = id);
