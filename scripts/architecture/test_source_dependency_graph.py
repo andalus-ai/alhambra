@@ -120,6 +120,40 @@ class SourceDependencyGraphTest(unittest.TestCase):
                 for item in registration["occurrences"]
             ))
 
+
+    def test_detects_persistence_and_serialization_compatibility_markers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "modules" / "finance" / "repository.dart"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "final json = model.toJson();\\n"
+                "final decoded = jsonDecode(payload);\\n"
+                "class InvoiceAdapter extends TypeAdapter<Invoice> {}\\n"
+                "final prefs = await SharedPreferences.getInstance();\\n"
+                "final db = await openDatabase(path, version: 2);\\n"
+                "final schema = DriftDatabase(tables: []);\\n"
+                "final secure = FlutterSecureStorage();\\n"
+                "await file.writeAsString(payload);\\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            registration = graph["registrations"][0]
+            markers = registration["persistence"]
+            for marker in (
+                "toJson", "jsonDecode", "TypeAdapter", "SharedPreferences",
+                "openDatabase", "DriftDatabase", "FlutterSecureStorage",
+                "writeAsString",
+            ):
+                self.assertIn(marker, markers)
+            self.assertTrue(any(
+                item["marker"] == "SharedPreferences" and item["line"] == 4
+                for item in registration["occurrences"]
+            ))
+            report = markdown_report(graph)
+            self.assertIn("Persistence and serialization candidates", report)
+            self.assertIn("modules/finance/repository.dart", report)
+
     def test_exact_duplicates_are_candidates_not_semantic_claims(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
