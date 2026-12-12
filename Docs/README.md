@@ -116,6 +116,8 @@ Start here:
 
 - [Modular product composition and module organization M0](MODULAR_PRODUCT_COMPOSITION_M0.md) — classifies current module families, defines host-owned product profiles and dependency direction, and stages safe migration from legacy feature trees to optional capability plugins.
 
+- [Module inventory and dependency audit M1](MODULE_INVENTORY_DEPENDENCY_AUDIT_M1.md) — records the 17 legacy module families, nested package boundaries, plugin examples, exact-blob duplicate candidates and source-tracing gates.
+
 ## Documentation conventions
 
 Distinguish implemented behavior from proposals and experimental work. State host
