@@ -57,4 +57,4 @@ in-flight operations before shutdown. Flutter's detached callback is
 best-effort; service hosts should use their process supervisor and enforce a
 termination deadline.
 
-See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) for the route contract, host integration boundary and security limitations.
+See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md), [M13 navigation state lifecycle](../../Docs/PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) and [M14 Router integration](../../Docs/PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) for the route contract, host integration boundary and security limitations.
