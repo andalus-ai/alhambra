@@ -43,6 +43,8 @@ Do not infer installability from a pubspec.yaml. Verify imports, public exports,
 
 ## Documentation and next gate
 
+- [M1 source and consumer audit](../../Docs/capabilities/finance/M1_SOURCE_AND_CONSUMER_AUDIT.md) — initial source evidence; repository-wide consumer tracing remains incomplete.
+
 - [Finance capability architecture](../../Docs/capabilities/finance/README.md)
 - [M0 inventory and staged consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [Finance-specific rules](AGENTS.md)
