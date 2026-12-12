@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented on the chart route. Together with M7, both Gantt schedule screens read host-owned snapshots. This milestone deliberately makes the chart and inspector read-only for schedule fields until all edits can be dispatched as durable host commands.
+Implemented on the full chart route. The portfolio dashboard host-snapshot migration is a separate M7 change (PR #268). This milestone deliberately makes the chart and inspector read-only for schedule fields until all edits can be dispatched as durable host commands.
 
 ## Changes
 
