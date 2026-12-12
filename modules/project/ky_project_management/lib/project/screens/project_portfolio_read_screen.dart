@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/project_portfolio_record.dart';
 import '../states/project_portfolio_read_providers.dart';
-import '../services/project_portfolio_read_session.dart';
 
 /// Host-composed portfolio view backed only by the asynchronous read contract.
 ///
