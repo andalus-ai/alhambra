@@ -1,5 +1,5 @@
 import 'package:commerce_catalog_plugin/commerce_catalog_plugin.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _FakeCatalogReader implements CommerceCatalogReader {
@@ -36,7 +36,7 @@ void main() {
     ]);
 
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: CommerceCatalogView(reader: reader))),
+      Directionality(\n        textDirection: TextDirection.ltr,\n        child: CommerceCatalogView(reader: reader),\n      ),
     );
     await tester.pumpAndSettle();
 
