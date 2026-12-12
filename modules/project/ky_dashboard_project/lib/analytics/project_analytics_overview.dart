@@ -86,19 +86,23 @@ final class ProjectAnalyticsOverview {
     required this.generatedAtUtc,
     required this.metrics,
     required this.topPages,
-    required this.deviceBreakdown,
-  }) {
+    required List<ProjectAnalyticsMetric> metrics,
+    required List<ProjectAnalyticsPageRow> topPages,
+    required List<ProjectAnalyticsDeviceShare> deviceBreakdown,
+  }) : metrics = List.unmodifiable(metrics),
+       topPages = List.unmodifiable(topPages),
+       deviceBreakdown = List.unmodifiable(deviceBreakdown) {
     if (!generatedAtUtc.isUtc) {
       throw ArgumentError('generatedAtUtc must be UTC.');
     }
-    final metricIds = metrics.map((metric) => metric.id).toSet();
-    if (metricIds.length != metrics.length) {
+    final metricIds = this.metrics.map((metric) => metric.id).toSet();
+    if (metricIds.length != this.metrics.length) {
       throw ArgumentError('Metric IDs must be unique.');
     }
-    if (topPages.length > 100) {
+    if (this.topPages.length > 100) {
       throw ArgumentError('Top pages must not exceed 100 rows.');
     }
-    if (deviceBreakdown.fold<double>(0, (sum, item) => sum + item.share) >
+    if (this.deviceBreakdown.fold<double>(0, (sum, item) => sum + item.share) >
         1.000001) {
       throw ArgumentError('Device shares must not sum to more than 1.');
     }
