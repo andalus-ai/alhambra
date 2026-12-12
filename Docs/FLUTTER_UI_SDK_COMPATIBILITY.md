@@ -1,4 +1,4 @@
-# Flutter UI SDK Compatibility
+# Flutter UI and Adapter SDK Compatibility
 
 ## Purpose
 
@@ -6,18 +6,24 @@ This document records executable Flutter compatibility evidence separately
 from SDK constraints declared in package manifests. A manifest lower bound is
 not proof that dependency resolution, analysis, or tests work on that SDK.
 
-## Initial coverage
+## Current package-level coverage
 
-The Flutter UI SDK Compatibility workflow covers the foundational Flutter
+The Flutter SDK compatibility workflow covers the foundational Flutter
 presentation package and the first reusable Flutter-backed adapter group.
 
-| Package | Role | Minimum Flutter job | Stable job |
-|---|---|---|---|
-| `alhambra_ui` | UI foundation | 3.32.0 | stable |
-| `alhambra_data_file_local` | Local filesystem adapter | 3.32.0 | stable |
-| `alhambra_data_prefs` | Shared preferences adapter | 3.32.0 | stable |
-| `alhambra_data_secure` | Secure storage adapter | 3.32.0 | stable |
-| `alhambra_network_connectivity` | Device connectivity adapter | 3.32.0 | stable |
+| Package | Role | Flutter 3.32.0 | Latest stable |
+|---|---|---:|---:|
+| `alhambra_ui` | UI foundation | CI job | CI job |
+| `alhambra_data_file_local` | Local filesystem adapter | CI job | CI job |
+| `alhambra_data_prefs` | Shared preferences adapter | CI job | CI job |
+| `alhambra_data_secure` | Secure storage adapter | CI job | CI job |
+| `alhambra_network_connectivity` | Device connectivity adapter | CI job | CI job |
+
+The workflow is triggered by changes to any of the five package directories,
+this document, its native integration strategy, the workflow itself, or
+repository agent guidance. Keep these path filters aligned with the matrix:
+adding a package to the matrix without adding its directory to both trigger
+lists can silently skip validation for package-only changes.
 
 Flutter 3.32.0 is an executable lower-bound candidate, not a claim that
 Flutter 3.0.0 is supported. Each matrix cell validates its resolved dependency
@@ -32,9 +38,11 @@ For each package and Flutter version, CI performs:
    do not fail the job; analyzer warnings and errors remain fatal.
 4. Package tests with `flutter test`.
 
-These jobs validate package-level resolution, analysis, and Dart/Flutter tests.
-They do not replace native Android, iOS, macOS, Windows, or Linux integration
-tests for plugins that bridge platform APIs.
+These jobs prove package-level resolution, analysis, and Dart/Flutter test
+behavior only. They do not prove native plugin registration, platform-channel
+behavior, OS storage behavior, secure-keystore integration, or actual device
+connectivity. See the separate
+[Flutter plugin native integration test strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md).
 
 ## Interpreting results
 
@@ -47,13 +55,15 @@ tests for plugins that bridge platform APIs.
   Investigate dependency constraints and source compatibility first.
 - Record the workflow run and exact bundled Dart version when making a release
   compatibility claim.
+- A platform without a device-backed job remains an explicit coverage gap.
 
 ## Expansion policy
 
 Expand Flutter coverage package by package after reviewing each manifest,
-platform requirements, transitive dependencies, and test suite. Flutter
-plugins and application hosts may require platform-specific jobs and should
-not be inferred compatible from this UI package matrix.
+upstream plugin platform declarations, transitive dependencies, and test
+suite. Do not add a platform to a support matrix merely because the Dart
+package compiles on it. Native support must be verified against upstream
+plugin support and the adapter's own integration tests.
 
 The pure-Dart compatibility evidence is maintained separately in
 [Minimum Dart SDK Compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md).

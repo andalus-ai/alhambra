@@ -4,13 +4,25 @@ on:
   push:
     paths:
       - "packages/alhambra_ui/**"
+      - "packages/alhambra_data_file_local/**"
+      - "packages/alhambra_data_prefs/**"
+      - "packages/alhambra_data_secure/**"
+      - "packages/alhambra_network_connectivity/**"
       - ".github/workflows/flutter-ui-sdk-compatibility.yml"
       - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
+      - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
+      - "AGENTS.md"
   pull_request:
     paths:
       - "packages/alhambra_ui/**"
+      - "packages/alhambra_data_file_local/**"
+      - "packages/alhambra_data_prefs/**"
+      - "packages/alhambra_data_secure/**"
+      - "packages/alhambra_network_connectivity/**"
       - ".github/workflows/flutter-ui-sdk-compatibility.yml"
       - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
+      - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
+      - "AGENTS.md"
   workflow_dispatch:
 
 permissions:

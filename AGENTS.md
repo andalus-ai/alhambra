@@ -122,6 +122,25 @@ Tests verify behavior and contracts, not merely implementation details.
 - Outbox: atomic completion/enqueue, duplicate events, lease expiry/reclaim, stale-token rejection,
   bounded attempts, dead letters and publish-success/ack-failure redelivery.
 
+### Flutter platform adapter testing
+- Every Flutter plugin adapter MUST have unit tests for its own mapping, validation,
+  error translation and resource lifecycle. A type-only assertion or test of an in-memory
+  fallback does not prove the platform adapter works.
+- Prefer injecting a narrow plugin port or using the plugin's supported platform-interface
+  test seam. Do not make unit tests depend on a developer's physical device or live network.
+- Where a package invokes native platform APIs, add device/emulator integration coverage
+  for each platform the package claims to support. Exercise the real plugin registration
+  and platform channel, not only a mocked MethodChannel.
+- Keep native integration tests separate from fast package unit tests. Use deterministic
+  setup and cleanup, isolated app data, bounded timeouts and explicit platform capability
+  checks; never infer support on an OS from a successful Dart-only test.
+- Connectivity tests MUST control the platform/plugin event source and MUST NOT depend on
+  public internet availability. File and preference tests MUST verify persistence through
+  the real platform implementation. Secure-storage tests MUST verify round-trip and deletion
+  without printing or asserting on secret values in logs.
+- Record platform, OS/runner, Flutter and Dart versions in compatibility evidence. A missing
+  runner or unsupported upstream plugin platform is an explicit coverage gap, not a pass.
+
 Use fake clocks and deterministic IDs instead of sleeps. Do not use real network services in unit tests.
 In-memory fakes cannot prove database transaction or cross-process locking semantics; add adapter
 integration tests for those guarantees.
