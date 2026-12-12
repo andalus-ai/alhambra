@@ -2,6 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/gantt_task.dart';
 
+/// Raised when a Gantt host has not configured schedule reading.
+class GanttScheduleUnavailableException implements Exception {
+  const GanttScheduleUnavailableException();
+
+  @override
+  String toString() => 'Gantt schedule reader is not configured by the host.';
+}
+
 /// Minimal project label data required by Gantt presentation.
 /// This is deliberately not the host's project aggregate.
 class GanttProjectSummary {
@@ -100,6 +108,19 @@ final ganttProjectSummariesProvider = Provider<List<GanttProjectSummary>>(
 final ganttScheduleReaderProvider = Provider<GanttScheduleReader?>(
   (ref) => null,
 );
+
+/// Loads an immutable host snapshot for a project (or the host-wide schedule
+/// when [projectId] is null). Missing host configuration is an explicit error,
+/// never an empty schedule that could be mistaken for a valid result.
+final ganttHostScheduleSnapshotProvider =
+    FutureProvider.family<List<GanttTask>, String?>((ref, projectId) async {
+      final reader = ref.watch(ganttScheduleReaderProvider);
+      if (reader == null) {
+        throw const GanttScheduleUnavailableException();
+      }
+      final tasks = await reader.readTasks(projectId: projectId);
+      return List<GanttTask>.unmodifiable(tasks);
+    });
 
 /// Host-owned durable schedule editor. Null means no host command handler is
 /// configured; presentation must not treat local mutations as persisted.
