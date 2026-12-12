@@ -479,6 +479,23 @@ void main() {
     expect(identical(editor.commands[0], editor.commands[1]), isTrue);
   });
 
+  test('journal write failure prevents dispatch and releases reservation', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'journal-failure-a', projectId: 'p');
+    final editor = _FakeScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: _FailingOperationJournal(),
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.notCommitted)),
+      session: session,
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    await expectLater(coordinator.submit(operation), throwsStateError);
+    expect(editor.commands, isEmpty);
+    expect(session.canStart, isTrue);
+  });
+
   test('restart recovery reconciles and replays exact journaled operation', () async {
     final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
     final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'restart-delete-a', projectId: 'p');
@@ -634,4 +651,17 @@ class _FakeOperationReconciler implements GanttScheduleOperationReconciler {
   Future<GanttScheduleReconciliationResult> reconcile(
     GanttScheduleCommandOperation operation,
   ) async => result;
+}
+
+class _FailingOperationJournal implements GanttScheduleOperationJournal {
+  @override
+  Future<GanttScheduleOperationJournalEntry?> readPending() async => null;
+
+  @override
+  Future<void> writePending(GanttScheduleOperationJournalEntry entry) async {
+    throw StateError('journal unavailable');
+  }
+
+  @override
+  Future<void> clearPending(String idempotencyKey) async {}
 }
