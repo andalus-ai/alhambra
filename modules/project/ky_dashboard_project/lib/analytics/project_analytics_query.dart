@@ -29,6 +29,7 @@ final class ProjectAnalyticsQuery {
 
   final DateTime startUtc;
   final DateTime endExclusiveUtc;
+
   /// IANA timezone identifier used for calendar grouping, e.g. Asia/Jakarta.
   final String timeZone;
   final int topPagesLimit;
