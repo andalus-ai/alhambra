@@ -77,10 +77,12 @@ class _CommerceCatalogViewState extends State<CommerceCatalogView> {
           separatorBuilder: (_, _) => const SizedBox(height: 1),
           itemBuilder: (context, index) {
             final product = products[index];
+            final skuLabel =
+                product.sku == null ? '' : 'SKU: ${product.sku}';
             final subtitle = [
-              if (product.sku case final sku?) 'SKU: $sku',
-              if (product.description case final description?) description,
-            ].join(' • ');
+              skuLabel,
+              product.description ?? '',
+            ].where((part) => part.isNotEmpty).join(' • ');
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
