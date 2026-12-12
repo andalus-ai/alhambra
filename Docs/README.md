@@ -18,6 +18,7 @@ Start here:
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Commerce POS host-owned outbox persistence M14](COMMERCE_POS_HOST_OWNED_OUTBOX_PERSISTENCE_M14.md) — removes the undeclared LocalDB dependency from the POS outbox and requires a durable host-injected persistence adapter.
 - [KY Gantt inspector command factories M10](GANTT_INSPECTOR_COMMAND_FACTORIES_M10.md) — validates revision-safe inspector updates, create/delete intents, progress/date constraints, and dependency integrity without prematurely enabling local-only UI writes.
 - [Hardware module ownership and consolidation M1b](HARDWARE_MODULE_CONSOLIDATION_M1B.md) — traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
 - [Hardware module ownership and consolidation M1b](HARDWARE_MODULE_CONSOLIDATION_M1B.md)
