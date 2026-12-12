@@ -12,6 +12,7 @@ class GanttTaskInspectorActions {
     this.onFocusBranch,
     this.onOpenProject,
     this.onUndoLastEdit,
+    this.onDeleteTask,
     this.onTaskKindChanged,
     this.onStartDateChanged,
     this.onEndDateChanged,
@@ -31,6 +32,7 @@ class GanttTaskInspectorActions {
     VoidCallback? onFocusBranch,
     VoidCallback? onOpenProject,
     VoidCallback? onUndoLastEdit,
+    VoidCallback? onDeleteTask,
     ValueChanged<gantt.GanttTaskKind>? onTaskKindChanged,
     ValueChanged<DateTime>? onStartDateChanged,
     ValueChanged<DateTime>? onEndDateChanged,
@@ -48,6 +50,7 @@ class GanttTaskInspectorActions {
       onFocusBranch: onFocusBranch,
       onOpenProject: onOpenProject,
       onUndoLastEdit: onUndoLastEdit,
+      onDeleteTask: onDeleteTask,
       onTaskKindChanged: onTaskKindChanged,
       onStartDateChanged: onStartDateChanged,
       onEndDateChanged: onEndDateChanged,
@@ -109,6 +112,7 @@ class GanttTaskInspectorActions {
   final VoidCallback? onFocusBranch;
   final VoidCallback? onOpenProject;
   final VoidCallback? onUndoLastEdit;
+  final VoidCallback? onDeleteTask;
   final ValueChanged<gantt.GanttTaskKind>? onTaskKindChanged;
   final ValueChanged<DateTime>? onStartDateChanged;
   final ValueChanged<DateTime>? onEndDateChanged;
