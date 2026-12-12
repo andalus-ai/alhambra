@@ -31,7 +31,7 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 
 ## Host-backed screen behavior
 
-Both the portfolio dashboard and full chart route now read immutable host snapshots. The chart renders explicit loading and unavailable/error states and scopes its read by the selected project. Timeline filters preserve opaque host revisions.
+The full chart route now reads immutable host snapshots and renders explicit loading and unavailable/error states scoped by the selected project. Timeline filters preserve opaque host revisions. The portfolio dashboard migration is tracked separately in M7 PR #268 and is not included in this change.
 
 The chart and inspector are intentionally read-only for schedule fields in this milestone. Drag-to-reschedule, task field edits, local undo, and recent-edit history are not presented as durable operations. The host command dispatcher exists, but M8 does not yet bind every interaction to it. The legacy `TasksNotifier` implementation remains in the package for migration compatibility; it is not the chart/dashboard source of truth.
 
