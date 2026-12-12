@@ -16,6 +16,8 @@ README. Documentation is grouped by capability and ownership.
 - [Adaptive plugin navigation presentation M10](ADAPTIVE_PLUGIN_NAVIGATION_PRESENTATION_M10.md) — responsive grouped navigation, stable active destination identity, plugin-removal reconciliation and empty-navigation handling.
 - [Runtime-driven plugin navigation and view integration M11](PLUGIN_RUNTIME_NAVIGATION_VIEW_INTEGRATION_M11.md) — host-side projection from lifecycle-aware runtime contributions to Home/Admin/Workspace shell navigation, live view resolution and safe deactivation fallback.
 - [Deep-link and workspace-aware plugin navigation M12](PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) — canonical Home/Admin/Workspace URLs, Flutter Router parsing, workspace-bound restoration and owner-checked command dispatch.
+- [Plugin navigation route migration and recovery M15](PLUGIN_NAVIGATION_ROUTE_MIGRATION_M15.md) — bounded host-owned aliases for renamed destinations, one-step migration and mandatory live-owner/workspace validation.
+- [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
 
@@ -24,12 +26,29 @@ README. Documentation is grouped by capability and ownership.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Finance monetary serialization and persistence boundary audit M1-C](FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md) — records confirmed legacy JSON amount shapes and separates source evidence from the still-unverified storage, event, export and downstream-consumer inventory.
+- [Project snapshot migration safety M2.12](PROJECT_SNAPSHOT_MIGRATION_SAFETY_M2_12.md) — adds a non-destructive, verified migration primitive and scoped stores for all four known legacy snapshot streams; leaves provider cutover gated on host ownership proof.
+- [Finance persistence and integration trace M1-D](FINANCE_PERSISTENCE_INTEGRATION_TRACE_M1D.md) — traces the current LocalDB snapshot paths, confirms hard-coded key defaults and unscoped whole-snapshot storage risks, and gates exact-money migration on host persistence, tenant isolation and transactional posting evidence.
+- [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.
+- [Finance dependency and consumer audit M1](FINANCE_DEPENDENCY_CONSUMER_AUDIT_M1.md) — records package/API defects, confirmed Project/POS/Commerce/host consumers, ownership dispositions and the remaining checkout-backed reference-graph gate.
 - [Finance module inventory and consolidation M0](FINANCE_MODULE_CONSOLIDATION_M0.md) — inventories legacy finance families, records ownership/duplicate evidence, and defines safe accounting-core and plugin-consolidation milestones.
+- [Commerce POS outbox error policy M17](COMMERCE_POS_OUTBOX_ERROR_POLICY_M17.md)
+- [Commerce POS outbox persisted contract M18](COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md) — captures the legacy outbox v1 golden fixture and recovery/serialization invariants before domain extraction. — introduces a host-owned error-message policy and removes Kaysir/Dio dependencies from outbox state/codec behavior.
+- [Commerce POS payload envelope domain M16](COMMERCE_POS_PAYLOAD_ENVELOPE_DOMAIN_M16.md) — extracts the stable POS order payload value object into a pure Dart package while preserving the legacy mapper/import path.
 - [Commerce POS host-owned outbox persistence M14](COMMERCE_POS_HOST_OWNED_OUTBOX_PERSISTENCE_M14.md) — removes the undeclared LocalDB dependency from the POS outbox and requires a durable host-injected persistence adapter.
+- [KY Gantt task create/delete lifecycle M14](GANTT_TASK_CREATE_DELETE_M14.md) — adds host-allocated task identities, a host-backed create affordance, and revision-checked confirmed deletion through the shared operation lifecycle.
+- [KY Gantt dependency clearing semantics M13](GANTT_DEPENDENCY_CLEAR_M13.md) — adds an explicit nullable dependency-clear intent and routes it through the existing revision-checked inspector command flow.
+- [KY Gantt inspector host command integration M12](GANTT_INSPECTOR_HOST_COMMANDS_M12.md) — routes supported inspector edits through revision-checked host commands and the shared retry/conflict lifecycle.
+- [KY Gantt shared schedule operation lifecycle M11](GANTT_SHARED_OPERATION_LIFECYCLE_M11.md) — centralizes single-flight execution, exact-operation retry, and stale-revision conflict handling for all Gantt command surfaces.
 - [KY Gantt inspector command factories M10](GANTT_INSPECTOR_COMMAND_FACTORIES_M10.md) — validates revision-safe inspector updates, create/delete intents, progress/date constraints, and dependency integrity without prematurely enabling local-only UI writes.
 - [Hardware module ownership and consolidation M1b](HARDWARE_MODULE_CONSOLIDATION_M1B.md) — traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
+- [Hardware platform support strategy M2a](HARDWARE_PLATFORM_SUPPORT_M2A.md) — establishes mobile-first (Android/iOS), desktop-second and Web-third delivery, platform capability limits and validation gates.
 - [Hardware module ownership and consolidation M1b](HARDWARE_MODULE_CONSOLIDATION_M1B.md)
-- [Hardware source trace M1c](HARDWARE_SOURCE_TRACE_M1C.md) — inventories both hardware source trees, records the 25 paired paths and makes the pending full graph/consumer-trace evidence boundary explicit. — traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
+- [Hardware source trace M1c](HARDWARE_SOURCE_TRACE_M1C.md) — inventories both hardware source trees, records the 24 paired paths and makes the pending full graph/consumer-trace evidence boundary explicit.
+- [Hardware compatibility and consumer trace M1d](HARDWARE_COMPATIBILITY_TRACE_M1D.md) — records generated-source, settings-persistence, route and selected consumer findings, plus the existing host-injected plugin seam.
+- [POS mobile barcode scanner M2](capabilities/hardware/POS_MOBILE_BARCODE_SCANNER_M2.md) — implements an optional Android/iOS camera adapter for the existing POS scanner port.
+- [POS mobile host validation M2c](capabilities/hardware/POS_MOBILE_HOST_VALIDATION_M2C.md) — adds a host composition example and Android/iOS native compile smoke gates.
+— traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
 - [KY Gantt durable command operations M9](GANTT_DURABLE_COMMAND_OPERATIONS_M9.md) — wires date-range edits to host commands with observed revisions, host-supplied idempotency keys, retry reuse, and explicit revision-conflict handling.
 - [KY Gantt chart host snapshot M8](GANTT_CHART_HOST_SNAPSHOT_M8.md) — migrates the full chart route to immutable host snapshots, preserves revisions through filtering, and removes local-only schedule edit affordances until durable UI command wiring is complete.
 - [KY Gantt dashboard host snapshot M7](GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md) — migrates portfolio dashboard reads to the host-owned immutable schedule snapshot with explicit loading and failure states.
@@ -46,11 +65,14 @@ README. Documentation is grouped by capability and ownership.
 - [Project portfolio read boundary M2.5](PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md) — adds a Flutter-independent portfolio record and scoped host-injected read port while preserving the legacy UI model and provider.
 - [Project portfolio read session M2.6](PROJECT_PORTFOLIO_READ_SESSION_M2_6.md) — adds an async, scope-bound read lifecycle with refresh, stale-response protection and failure-state retention.
 - [Project portfolio async provider M2.7](PROJECT_PORTFOLIO_ASYNC_PROVIDER_M2_7.md) — adds fail-closed host-injected Riverpod providers for asynchronous portfolio and single-project reads; legacy synchronous screens remain explicitly unmigrated.
+- [Project atomic host read binding M2.9](PROJECT_ATOMIC_HOST_READ_BINDING_M2_9.md) — pairs the authorized read adapter and trusted tenant/workspace/principal scope in one immutable host override, preserving granular-provider compatibility.
+- [Project portfolio host-composed read UI M2.8](PROJECT_PORTFOLIO_READ_UI_M2_8.md) — adds an embeddable async portfolio screen with loading, error/retry, empty, search and health-filter states.
 - [Project legacy application extraction M2.4](PROJECT_LEGACY_EXTRACTION_M2_4.md) — records the failing guard's 134-file Project Management diagnostic set, classifies host/UI versus reusable code, and defines the safe portfolio read-path extraction sequence.
 - [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
 - [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.
 - [Component module consolidation baseline](COMPONENT_MODULE_CONSOLIDATION.md) — inventory of imported component groups, duplicate ownership candidates, plugin boundaries and staged migration.
 - [Legacy component plugin migration M1](COMPONENT_PLUGIN_MIGRATION_M1.md) — applies the existing Alhambra plugin pattern to the imported component tree and defines package, ownership, duplicate-removal and validation gates.
+- [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — host-owned tenant/user/workspace-scoped layout preferences with schema migration and optimistic concurrency.
 - [Reusable dashboard presentation primitives M9](REUSABLE_DASHBOARD_PRESENTATION_M9.md) — adds neutral metric cards/grids and section composition to alhambra_ui, reusing shared async states.
 - [Project Analytics provider UI M8](PROJECT_ANALYTICS_PROVIDER_UI_M8.md) — binds the typed host provider to visitor analytics with real metrics, top pages, device shares and timezone-aware date-range selection.
 - [Project Analytics read model contract M7](PROJECT_ANALYTICS_READ_MODEL_M7.md) — typed analytics query, metric, page and device-share contracts with host-owned authorization.

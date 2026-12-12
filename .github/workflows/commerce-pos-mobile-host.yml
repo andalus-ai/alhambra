@@ -1,0 +1,146 @@
+name: Commerce POS Mobile Host
+
+on:
+  push:
+    paths:
+      - "examples/commerce_pos_mobile_host/**"
+      - "examples/commerce_pos_hardware_mobile_adapter/**"
+      - "examples/commerce_pos_hardware_plugin/**"
+      - ".github/workflows/commerce-pos-mobile-host.yml"
+  pull_request:
+    paths:
+      - "examples/commerce_pos_mobile_host/**"
+      - "examples/commerce_pos_hardware_mobile_adapter/**"
+      - "examples/commerce_pos_hardware_plugin/**"
+      - ".github/workflows/commerce-pos-mobile-host.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Analyze and test POS mobile host composition
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/commerce_pos_mobile_host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test host composition and lifecycle
+        run: flutter test --reporter expanded
+
+  android-host-build:
+    name: Compile Android POS host and camera plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate temporary Android host
+        run: flutter create --platforms=android --org com.andalus.alhambra --project-name pos_mobile_smoke "$RUNNER_TEMP/pos_mobile_smoke"
+      - name: Add local POS host dependency and camera permission
+        working-directory: ${{ runner.temp }}/pos_mobile_smoke
+        env:
+          HOST_PACKAGE: ${{ github.workspace }}/examples/commerce_pos_mobile_host
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("pubspec.yaml")
+          content = path.read_text()
+          content = content.replace(
+              "dev_dependencies:\n",
+              f"  commerce_pos_mobile_host:\n    path: {os.environ['HOST_PACKAGE']}\n\ndev_dependencies:\n",
+              1,
+          )
+          path.write_text(content)
+          Path("lib/main.dart").write_text(
+              Path(os.environ["HOST_PACKAGE"], "tool/smoke_host_main.dart").read_text()
+          )
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          marker = "    <application"
+          xml = xml.replace(
+              marker,
+              '    <uses-permission android:name="android.permission.CAMERA"/>\n' + marker,
+              1,
+          )
+          manifest.write_text(xml)
+          for gradle in (Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")):
+              if gradle.exists():
+                  text = gradle.read_text()
+                  text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+                  text = text.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
+                  gradle.write_text(text)
+          PY
+      - name: Resolve dependencies
+        working-directory: ${{ runner.temp }}/pos_mobile_smoke
+        run: flutter pub get
+      - name: Build Android debug APK
+        working-directory: ${{ runner.temp }}/pos_mobile_smoke
+        run: flutter build apk --debug
+
+  ios-simulator-build:
+    name: Compile iOS POS host and camera plugin
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate temporary iOS host
+        run: flutter create --platforms=ios --org com.andalus.alhambra --project-name pos_mobile_smoke "$RUNNER_TEMP/pos_mobile_smoke"
+      - name: Add local POS host dependency and camera usage description
+        working-directory: ${{ runner.temp }}/pos_mobile_smoke
+        env:
+          HOST_PACKAGE: ${{ github.workspace }}/examples/commerce_pos_mobile_host
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("pubspec.yaml")
+          content = path.read_text()
+          content = content.replace(
+              "dev_dependencies:\n",
+              f"  commerce_pos_mobile_host:\n    path: {os.environ['HOST_PACKAGE']}\n\ndev_dependencies:\n",
+              1,
+          )
+          path.write_text(content)
+          Path("lib/main.dart").write_text(
+              Path(os.environ["HOST_PACKAGE"], "tool/smoke_host_main.dart").read_text()
+          )
+          podfile = Path("ios/Podfile")
+          podfile_text = podfile.read_text()
+          podfile_text = podfile_text.replace(
+              "# platform :ios, '13.0'", "platform :ios, '15.5'"
+          )
+          podfile.write_text(podfile_text)
+          project = Path("ios/Runner.xcodeproj/project.pbxproj")
+          project.write_text(
+              project.read_text().replace(
+                  "IPHONEOS_DEPLOYMENT_TARGET = 13.0;",
+                  "IPHONEOS_DEPLOYMENT_TARGET = 15.5;",
+              )
+          )
+          PY
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string POS uses the camera to scan product barcodes." ios/Runner/Info.plist
+      - name: Resolve dependencies
+        working-directory: ${{ runner.temp }}/pos_mobile_smoke
+        run: flutter pub get
+      - name: Build iOS simulator app
+        working-directory: ${{ runner.temp }}/pos_mobile_smoke
+        run: flutter build ios --simulator --no-codesign

@@ -11,7 +11,7 @@ These rules apply to `modules/project/**` and supplement the repository root `AG
 
 ## Domain boundaries
 
-- `ky_project_core` is the candidate owner of neutral project contracts and stable project value types; confirm actual consumers before moving existing types.
+- `ky_project_core` owns neutral project contracts and stable project value types.
 - Project Management owns project lifecycle/portfolio/governance workflows.
 - Gantt owns schedule visualization and planning interaction; Scrumboard owns board/sprint interaction.
 - Dashboard owns projections only. Proposal and Meeting retain their own lifecycles and link to projects through stable references.
@@ -44,21 +44,46 @@ These rules apply to `modules/project/**` and supplement the repository root `AG
 - Preserve compatibility with adapters and a documented deprecation window where needed.
 - Avoid splitting packages solely by screen or file count. Split only where ownership, dependency direction and release lifecycle are independently meaningful.
 
+## Portfolio host integration and lifecycle
+
+- New portfolio consumers use `ProjectPortfolioReadPort`, immutable records and host-owned authenticated context.
+- Prefer one `ProjectPortfolioReadContext` override; the adapter and trusted tenant/workspace/principal scope must come from the same authenticated host session.
+- Use `ProjectPortfolioReadHostScope` to isolate the Riverpod container for a session. Change its opaque `sessionRevision` on every principal, tenant or workspace transition.
+- Never derive trusted scope or session revision from route parameters, query strings or editable UI state.
+- The revision is a lifecycle key, not an identity or authorization grant. The adapter must authorize every operation.
+- Keep old provider containers and cached state out of the new authenticated subtree. Do not share provider caches across contexts.
+- Retain granular provider overrides only as a compatibility bridge.
+- Do not claim legacy synchronous screens are migrated until every consumer, loading/empty/error/retry state, saved view and create/edit workflow has been traced and tested.
+
 ## Validation
 
 For each changed package inspect `pubspec.yaml`, public barrel, README, tests and all consumers. Run formatter, analyzer and package tests in the actual workspace. Report checks that could not run; never infer test success from source inspection.
-
-## Portfolio read lifecycle
-
-- New portfolio consumers should use `ProjectPortfolioReadPort` and a host-owned `ProjectPortfolioReadSession`; do not use `demoProjectPortfolio` as a production repository.
-- Construct the read port and session in the host composition root with trusted tenant/workspace/principal scope. Never derive authorization from scope or UI capability flags.
-- Replace the session when its authenticated scope changes; never reuse cached portfolio records across tenant/workspace/principal boundaries.
-- Migrate synchronous legacy providers and screens incrementally; do not silently replace their data source or break saved-view/persisted behavior.
-
-## Async portfolio UI integration
 
 - New UI consumers should use the host-injected async providers in `project/states/project_portfolio_read_providers.dart`.
 - The host must override both `projectPortfolioReadPortProvider` and `projectPortfolioReadScopeProvider`; their defaults intentionally fail closed.
 - Never use route/query values or editable UI state to construct trusted scope.
 - Invalidate/recreate `projectPortfolioReadSessionProvider` when the authenticated tenant, workspace or principal changes, and when a fresh portfolio snapshot is required.
 - Do not claim legacy synchronous screens are migrated until every consumer, loading/empty/error/retry state, saved view and create/edit workflow has been traced and tested.
+
+
+## Atomic portfolio host binding
+
+- Prefer overriding `projectPortfolioReadContextProvider` with one immutable `ProjectPortfolioReadContext` pairing the adapter and trusted scope.
+- Build both values from the same authenticated host session; never derive scope from route/query/form values.
+- On principal, tenant or workspace changes, replace the host ProviderScope/container or invalidate the context and all dependent portfolio providers before rendering the new context.
+- The adapter must authorize each operation independently. Scope is a storage/query partition, not an authorization grant.
+- Do not share provider containers or cached read sessions across authenticated contexts without full-scope cache partitioning.
+- Keep the legacy granular providers only as a compatibility bridge; new host integrations should use the atomic context.
+## Project snapshot migration
+
+- Preserve all four known legacy snapshot keys in
+  `ProjectLegacySnapshotKeys`; never silently rename or merge streams.
+- Migrate each key independently through `ProjectSnapshotMigrator`. Keep the
+  source read-only and retained; do not add automatic source deletion.
+- A target conflict is not permission to overwrite. Stop and require explicit
+  recovery/ownership resolution.
+- Verify target read-back before reporting migration success. Coordinate
+  concurrent migration workers in the host; the package helper is not a
+  distributed lock or compare-and-swap implementation.
+- Legacy keys are unscoped. Never copy them into a tenant/workspace/principal
+  until the host proves ownership of the old local data.
