@@ -20,6 +20,7 @@ URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
 REGISTRATION_PATTERNS = {
     "routes": re.compile(r"\b(?:GoRouter|GoRoute|ShellRoute|StatefulShellRoute|RouteBase|AutoRoute|RouterConfig|onGenerateRoute|onGenerateInitialRoutes|routes\s*:)"),
     "providers": re.compile(r"\b(?:ProviderScope|ProviderContainer|ChangeNotifierProvider|StateNotifierProvider|NotifierProvider|FutureProvider|StreamProvider|Provider\.family|overrideWith(?:Value|Provider)?|registerProvider|@riverpod)\b"),
+    "persistence": re.compile(r"\b(?:toJson|fromJson|jsonEncode|jsonDecode|JsonSerializable|JsonKey|TypeAdapter|HiveType|HiveField|Hive\.box|SharedPreferences|FlutterSecureStorage|SecureStorage|openDatabase|sqflite|DriftDatabase|DriftAccessor|MigrationStrategy|schemaVersion|IsarCollection|Isar\.open|ObjectBox|writeAsString|readAsString|File\(|Directory\(|Database\.open|onUpgrade|onCreate|Migration)\b"),
 }
 
 def is_excluded(path: Path) -> bool:
@@ -202,13 +203,14 @@ def markdown_report(graph: dict[str, Any]) -> str:
         f"- Packages: **{summary['packageCount']}**",
         f"- Dart files: **{summary['dartFileCount']}**",
         f"- Import/export/part edges: **{summary['edgeCount']}**",
-        f"- Files with route/provider markers: **{summary['registrationFileCount']}**",
+        f"- Files with route/provider/persistence markers: **{summary['registrationFileCount']}**",
         f"- Exact-content duplicate groups: **{summary['exactDuplicateGroupCount']}**",
         f"- Non-resolved edges: **{summary['unresolvedEdgeCount']}**", "",
         "## Review requirements", "",
         "- Resolve local-file-not-found, escapes-repository and package-file-not-found edges.",
         "- Inspect conditional imports, generated sources, reflection, string-based route names,",
-        "  dynamic provider registration and persisted keys manually.",
+        "  dynamic provider registration, persisted keys and storage lifecycle manually.",
+        "- Persistence markers are lexical candidates; they do not prove an active store, complete schema inventory or migration coverage.",
         "- Exact-content groups are candidates only; they do not establish semantic equivalence.",
         "- Registration markers are lexical hints, not a complete registry or call graph.", "",
         "## Route/provider registration candidates", "",
@@ -221,6 +223,12 @@ def markdown_report(graph: dict[str, Any]) -> str:
             markers.append("providers: " + ", ".join(item["providers"]))
         lines.append(f"- {item['path']} ({item['owner']}): " + "; ".join(markers))
     if not graph["registrations"]:
+        lines.append("- None detected.")
+    lines.extend(["", "## Persistence and serialization candidates", ""])
+    for item in graph["registrations"]:
+        if item.get("persistence"):
+            lines.append(f"- {item['path']} ({item['owner']}): " + ", ".join(item["persistence"]))
+    if not any(item.get("persistence") for item in graph["registrations"]):
         lines.append("- None detected.")
     lines.extend(["", "## Exact-content duplicate candidates", ""])
     for group in graph["exactDuplicateCandidates"]:
