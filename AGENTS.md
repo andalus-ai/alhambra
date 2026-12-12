@@ -66,6 +66,9 @@ neighboring implementation and tests. Do not assume a directory name proves curr
   newly recorded failures and decoding of previously persisted snapshots.
 - Do not move state/codec code into a reusable package until golden fixtures
   cover the current serialized schema and recovery semantics.
+- Keep persisted-format fixtures and compatibility tests with the owning host
+  until the extracted package can run them without importing host frameworks;
+  retain a host integration test for legacy import paths and storage composition.
 
 ### Host composition
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
