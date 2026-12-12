@@ -1,25 +1,21 @@
-import 'package:kaysir/services/local_database/local_storage_service.dart';
-
 import '../utils/order_save_outbox.dart';
 import '../utils/order_save_outbox_codec.dart';
 
-/// Resolves the password used by the shared LocalDB instance.
+/// Resolves the password used by a host-owned encrypted persistence adapter.
 ///
-/// Hosts should provide this from their platform secure-storage adapter. The
-/// resolver is asynchronous so a keychain/keystore lookup completes before
-/// LocalDB is initialized.
+/// The POS module never initializes a database or chooses a storage engine.
+/// A host adapter may use this port when its existing database contract
+/// requires an encryption password.
 abstract interface class POSOrderSaveOutboxEncryptionKeyProvider {
   Future<String> resolvePassword();
 }
 
 /// Transitional resolver for installations that still use the historical
-/// LocalDB password.
+/// LocalDB password. This is not a secure key-management implementation.
 ///
-/// Keep this only while migrating existing LocalDB databases. It is not a
-/// secure key-management implementation: the value is known to the application
-/// and must be replaced by a host-provided secure resolver after a verified
-/// database re-key migration.
-@Deprecated('Override the host key provider with platform secure storage.')
+/// Keep this compatibility value only in the host adapter/migration path
+/// until existing LocalDB installations have completed a verified re-key.
+@Deprecated('Use a host-managed secure key resolver.')
 final class LegacyPOSOrderSaveOutboxEncryptionKeyProvider
     implements POSOrderSaveOutboxEncryptionKeyProvider {
   static const legacyPassword = 'kaysir-pos-outbox-local';
@@ -30,54 +26,21 @@ final class LegacyPOSOrderSaveOutboxEncryptionKeyProvider
   Future<String> resolvePassword() async => legacyPassword;
 }
 
+/// Host-owned persistence port for a single serialized POS outbox snapshot.
+///
+/// Implementations must preserve the last successfully written snapshot when
+/// a write fails. The POS module does not assume atomicity, encryption,
+/// transaction semantics or durability beyond the implementation's contract.
 abstract class POSOrderSaveOutboxSnapshotStore {
   Future<Map<String, Object?>?> read();
 
   Future<void> write(Map<String, Object?> snapshot);
 }
 
-class LocalDbPOSOrderSaveOutboxSnapshotStore
-    implements POSOrderSaveOutboxSnapshotStore {
-  static const defaultStorageKey = 'pos.order_save_outbox.snapshot.v1';
-
-  final String storageKey;
-  final POSOrderSaveOutboxEncryptionKeyProvider keyProvider;
-  Future<void>? _initialization;
-
-  LocalDbPOSOrderSaveOutboxSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    required this.keyProvider,
-  });
-
-  @override
-  Future<Map<String, Object?>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    return _asJsonMap(stored);
-  }
-
-  @override
-  Future<void> write(Map<String, Object?> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= _initialize();
-  }
-
-  Future<void> _initialize() async {
-    final password = await keyProvider.resolvePassword();
-    if (password.isEmpty) {
-      throw StateError(
-        'POS outbox encryption key provider returned an empty password.',
-      );
-    }
-
-    await LocalDBService.initialize(encryptionPassword: password);
-  }
-}
-
+/// In-memory store for tests and explicitly transient sessions only.
+///
+/// This implementation is not suitable for production offline sales because
+/// its contents are lost when the process exits.
 class MemoryPOSOrderSaveOutboxSnapshotStore
     implements POSOrderSaveOutboxSnapshotStore {
   Map<String, Object?>? _snapshot;
@@ -90,9 +53,7 @@ class MemoryPOSOrderSaveOutboxSnapshotStore
   }
 
   @override
-  Future<Map<String, Object?>?> read() async {
-    return snapshot;
-  }
+  Future<Map<String, Object?>?> read() async => snapshot;
 
   @override
   Future<void> write(Map<String, Object?> snapshot) async {
@@ -153,17 +114,4 @@ class POSOrderSaveOutboxRepository {
   Future<void> clear() async {
     await save(const POSOrderSaveOutbox.empty());
   }
-}
-
-Map<String, Object?>? _asJsonMap(Object? value) {
-  if (value == null) return null;
-  if (value is Map<String, Object?>) return value;
-  if (value is Map) {
-    return Map<String, Object?>.from(value);
-  }
-
-  throw FormatException(
-    'Stored POS order save outbox snapshot must be a map; '
-    'found ${value.runtimeType}.',
-  );
 }
