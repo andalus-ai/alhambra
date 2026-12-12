@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// A product-owned dashboard preset describing the ordered sections to show.
 ///
