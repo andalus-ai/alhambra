@@ -36,11 +36,13 @@ class ShellController extends ChangeNotifier {
     final currentIndex = currentId == null
         ? -1
         : items.indexWhere((item) => item.id == currentId);
-    final nextIndex = currentIndex >= 0
-        ? currentIndex
+    final nextIndex = currentId != null
+        ? currentIndex >= 0
+            ? currentIndex
+            : 0
         : items.isEmpty
             ? 0
-            : _state.selectedIndex.clamp(0, items.length - 1);
+            : _state.selectedIndex.clamp(0, items.length - 1).toInt();
     final nextId = items.isEmpty ? null : items[nextIndex].id;
 
     if (_state.selectedIndex == nextIndex &&
