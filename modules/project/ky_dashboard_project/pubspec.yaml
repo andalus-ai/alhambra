@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   alhambra_charts_tenun:
     path: ../../../packages/alhambra_charts_tenun
+  alhambra_ui:
+    path: ../../../packages/alhambra_ui
 
 dev_dependencies:
   flutter_test:
