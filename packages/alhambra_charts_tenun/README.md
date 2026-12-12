@@ -78,3 +78,22 @@ flutter test
 ```
 
 The host workspace must also run the repository package-architecture checks.
+
+## Dashboard composition
+
+Use `TenunDashboardView` when the host wants a curated responsive chart grid
+inside its own dashboard route or workspace. It reuses the same
+`TenunChartCatalog` as the chart browser; the host remains responsible for
+tenant/principal authorization and for returning the chart definitions relevant
+to that dashboard.
+
+```dart
+TenunDashboardView(
+  catalog: dashboardCharts,
+  limit: 9,
+  chartHeight: 220,
+)
+```
+
+See [Tenun Dashboard Composition M3](../../Docs/TENUN_DASHBOARD_COMPOSITION_M3.md)
+for the migration contract and legacy chart compatibility policy.
