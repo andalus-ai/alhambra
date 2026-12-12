@@ -37,6 +37,7 @@ abstract final class LegacyChartConfigAdapter {
     }
 
     List<String>? inferredLabels;
+    int? expectedDataLength;
     final series = <Map<String, dynamic>>[];
     for (var index = 0; index < rawSeries.length; index++) {
       final item = _asMap(rawSeries[index], 'series[$index]')!;
@@ -51,10 +52,21 @@ abstract final class LegacyChartConfigAdapter {
         throw ArgumentError.value(name, 'series[$index].name');
       }
       final data = _readData(item['data'], index);
-      inferredLabels ??= data.labels;
-      if (data.labels != null && inferredLabels != data.labels) {
-        throw ArgumentError.value(data.labels, 'series[$index].data',
-            'Point labels must match across series.');
+      expectedDataLength ??= data.values.length;
+      if (data.values.length != expectedDataLength) {
+        throw ArgumentError.value(data.values.length, 'series[$index].data',
+            'All series must have the same number of points.');
+      }
+      if (data.labels != null) {
+        if (labels != null && !_sameLabels(data.labels!, labels)) {
+          throw ArgumentError.value(data.labels, 'series[$index].data',
+              'Point labels must match xAxis.data.');
+        }
+        if (inferredLabels != null && !_sameLabels(data.labels!, inferredLabels!)) {
+          throw ArgumentError.value(data.labels, 'series[$index].data',
+              'Point labels must match across series.');
+        }
+        inferredLabels ??= data.labels;
       }
       if (labels != null && data.values.length != labels.length) {
         throw ArgumentError.value(data.values.length, 'series[$index].data',
@@ -150,6 +162,14 @@ abstract final class LegacyChartConfigAdapter {
       throw ArgumentError('Point labels must be supplied for every point.');
     }
     return (values: List<double>.unmodifiable(values), labels: labels);
+  }
+
+  static bool _sameLabels(List<String> left, List<String> right) {
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
   }
 
   static Map<dynamic, dynamic>? _asMap(dynamic value, String path) {
