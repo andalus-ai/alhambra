@@ -69,7 +69,7 @@ The nested package is not mirrored under Commerce. Its public API was previously
 ## Validation
 
 - GitHub recursive tree inventory: **completed**; 50 Dart files identified (25 per legacy path).
-- Same-relative-path inventory: **completed**; 25 path pairs identified.
+- Same-relative-path inventory: **completed**; 24 path pairs identified.
 - M1a scanner execution/artifact: **not available**; the checked workflow run was queued and exposed no artifacts.
 - Runtime route/provider/persistence consumer trace: **not completed**.
 - Production source migration: **intentionally not performed**.
