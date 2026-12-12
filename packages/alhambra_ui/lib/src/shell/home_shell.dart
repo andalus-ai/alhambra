@@ -114,8 +114,8 @@ class HomeContentLayout extends StatelessWidget {
                 config.secondaryContent != null ||
                 config.notifications != null);
 
-        final mainColumn = _buildMainColumn();
-        final supportingColumn = _buildSupportingColumn();
+        final mainColumn = _spaced(_mainColumnChildren());
+        final supportingColumn = _spaced(_supportingColumnChildren());
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -126,31 +126,24 @@ class HomeContentLayout extends StatelessWidget {
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          flex: 2,
-                          child: mainColumn,
-                        ),
+                        Expanded(flex: 2, child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: mainColumn,
+                        )),
                         SizedBox(width: config.sectionSpacing),
-                        Expanded(
-                          child: supportingColumn,
-                        ),
+                        Expanded(child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: supportingColumn,
+                        )),
                       ],
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (config.welcome case final welcome?) welcome,
-                        if (config.quickActions.isNotEmpty) ...[
-                          _QuickActions(items: config.quickActions),
-                        ],
-                        if (config.primaryContent case final primary?)
-                          primary,
-                        if (config.secondaryContent case final secondary?)
-                          secondary,
-                        if (config.activity case final activity?) activity,
-                        if (config.notifications case final notifications?)
-                          notifications,
-                      ].expand(_withSpacing).toList(),
+                      children: _spaced([
+                        ..._mainColumnChildren(),
+                        ..._supportingColumnChildren(),
+                      ]),
+                    ),
             ),
           ),
         );
@@ -158,36 +151,25 @@ class HomeContentLayout extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildMainColumn() => [
+  List<Widget> _mainColumnChildren() => [
     if (config.welcome case final welcome?) welcome,
     if (config.quickActions.isNotEmpty)
       _QuickActions(items: config.quickActions),
     if (config.primaryContent case final primary?) primary,
     if (config.activity case final activity?) activity,
-  ].expand(_withSpacing).toList();
+  ];
 
-  List<Widget> _buildSupportingColumn() => [
+  List<Widget> _supportingColumnChildren() => [
     if (config.secondaryContent case final secondary?) secondary,
     if (config.notifications case final notifications?) notifications,
-  ].expand(_withSpacing).toList();
+  ];
 
-  Iterable<Widget> _withSpacing(Widget child) sync* {
-    if (child != _firstVisibleChild) {
-      yield SizedBox(height: config.sectionSpacing);
-    }
-    yield child;
-  }
-
-  Widget? get _firstVisibleChild {
-    if (config.welcome != null) return config.welcome;
-    if (config.quickActions.isNotEmpty) {
-      return _QuickActions(items: config.quickActions);
-    }
-    return config.primaryContent ??
-        config.secondaryContent ??
-        config.activity ??
-        config.notifications;
-  }
+  List<Widget> _spaced(List<Widget> children) => [
+    for (var index = 0; index < children.length; index++) ...[
+      if (index > 0) SizedBox(height: config.sectionSpacing),
+      children[index],
+    ],
+  ];
 }
 
 class _QuickActions extends StatelessWidget {
