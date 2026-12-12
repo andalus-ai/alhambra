@@ -176,7 +176,9 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final selectedTask = selectedTaskId == null
         ? null
         : findGanttTaskById(flattenGanttTaskTree(allTasks), selectedTaskId);
-    final taskTitlesById = ref.watch(ganttTaskTitlesByIdProvider);
+    final taskTitlesById = {
+      for (final task in flattenGanttTaskTree(allTasks)) task.id: task.title,
+    };
     final presentation = _presentationService.modelFor(
       allTasks: allTasks,
       visibleTasks: tasks,
@@ -272,8 +274,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
                 selectedTask == null
                     ? null
                     : _inspectorActionsFor(
-                      selectedTask: selectedTask,
-                       selectedTaskProjectId: selectedTaskProjectId,
+                      selectedTaskProjectId: selectedTaskProjectId,
                       onPreviousTask: taskNavigationActions.onPreviousTask,
                       onNextTask: taskNavigationActions.onNextTask,
                     ),
