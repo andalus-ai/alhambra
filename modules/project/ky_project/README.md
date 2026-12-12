@@ -1,39 +1,29 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# ky_project
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+The Alhambra Project feature package. This package is the integration-facing
+facade for project features; canonical, framework-neutral project value types
+are owned by [ky_project_core](../ky_project_core/README.md).
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Stable public API
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+Import `package:ky_project/ky_project.dart` for the canonical project core
+types, including `ProjectId`, `ProjectReference`, `ProjectStatus`,
+`ProjectDateRange`, and `ProjectMemberReference`.
 
-## Features
+## Migration boundary
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+The older files under `lib/project/` are retained for compatibility while
+their application state, demo data, widgets and dependencies are extracted.
+They are not re-exported from the package barrel. In particular, the legacy
+`Project` and `Task` declarations are not canonical domain contracts.
+Do not persist or exchange those presentation models as cross-plugin APIs.
 
-## Getting started
+New integrations should use the stable core types and host-injected ports.
+Do not introduce global providers, app routes, or a Project-specific plugin
+manager into the shared plugin runtime.
 
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
+## Development
 
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
-
-```dart
-const like = 'sample';
-```
-
-## Additional information
-
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+Run package checks from this directory with `flutter test` and
+`flutter analyze`. The package is currently repository-local and is not
+published to pub.dev.

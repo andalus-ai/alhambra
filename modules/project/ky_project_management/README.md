@@ -1,39 +1,38 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# ky_project_management
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Project portfolio, governance and management capabilities for Alhambra.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Public API
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+Import `package:ky_project_management/ky_project_management.dart` for:
 
-## Features
+- Canonical Project Core identifiers, references, status and date ranges.
+- Project custom attribute definitions, normalization and value parsing.
+- Project domain-pack templates and risk-rule definitions.
+- Project finance planning/ledger record types.
+- Project form focus/query contract.
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+The barrel deliberately does not export screens, route registration, demo
+repositories, app-global providers or visual-only portfolio projections.
 
-## Getting started
+## Ownership
 
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
+This package owns project lifecycle, portfolio and governance workflows.
+Finance posting and accounting remain owned by the Finance capability; the
+project finance records here are workflow/planning projections, not a ledger
+of record. Schedule and board interaction remain owned by Gantt and
+Scrumboard respectively.
 
-## Usage
+## Migration boundary
 
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
+Existing screens, services and repositories remain in their original
+locations. They are not all yet suitable as stable plugin APIs: some depend on
+application routing, demo data, Flutter presentation types or neighboring
+feature packages. New cross-plugin integrations must use core identifiers and
+host-injected ports rather than those implementation details.
 
-```dart
-const like = 'sample';
-```
+## Development
 
-## Additional information
-
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+Run package checks from this directory with `flutter test` and
+`flutter analyze`. The package is currently repository-local and is not
+published to pub.dev.
