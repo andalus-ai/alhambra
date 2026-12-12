@@ -310,6 +310,16 @@ void main() {
       );
       addTearDown(controller.dispose);
 
+      expect(
+        controller.restoreLocation(
+          Uri.parse(
+            '/home/plugins/example.command/example.command.destination',
+          ),
+        ),
+        isTrue,
+      );
+      expect(_CommandPlugin.executions, 0);
+
       await controller.navigateTo(controller.sections.single.items.single);
       expect(_CommandPlugin.executions, 1);
       expect(controller.selectedContributionId, 'example.command.destination');
