@@ -15,6 +15,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin-driven navigation M9](PLUGIN_DRIVEN_NAVIGATION_M9.md) — lifecycle-aware navigation contributions, owner-safe groups/items, live registry notifications and host composition guidance.
 - [Adaptive plugin navigation presentation M10](ADAPTIVE_PLUGIN_NAVIGATION_PRESENTATION_M10.md) — responsive grouped navigation, stable active destination identity, plugin-removal reconciliation and empty-navigation handling.
 - [Runtime-driven plugin navigation and view integration M11](PLUGIN_RUNTIME_NAVIGATION_VIEW_INTEGRATION_M11.md) — host-side projection from lifecycle-aware runtime contributions to Home/Admin/Workspace shell navigation, live view resolution and safe deactivation fallback.
+- [Deep-link and workspace-aware plugin navigation M12](PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) — canonical Home/Admin/Workspace URLs, Flutter Router parsing, workspace-bound restoration and owner-checked command dispatch.
 - [Repository overview](../README.md)
 
 ## Examples
@@ -22,13 +23,21 @@ README. Documentation is grouped by capability and ownership.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.
+- [Finance dependency and consumer audit M1](FINANCE_DEPENDENCY_CONSUMER_AUDIT_M1.md) — records package/API defects, confirmed Project/POS/Commerce/host consumers, ownership dispositions and the remaining checkout-backed reference-graph gate.
 - [Finance module inventory and consolidation M0](FINANCE_MODULE_CONSOLIDATION_M0.md) — inventories legacy finance families, records ownership/duplicate evidence, and defines safe accounting-core and plugin-consolidation milestones.
+- [Commerce POS package extraction map M15](COMMERCE_POS_PACKAGE_EXTRACTION_MAP_M15.md) — inventories the POS feature tree, identifies its real cross-capability dependencies, and sequences safe package extraction.
 - [Commerce POS host-owned outbox persistence M14](COMMERCE_POS_HOST_OWNED_OUTBOX_PERSISTENCE_M14.md) — removes the undeclared LocalDB dependency from the POS outbox and requires a durable host-injected persistence adapter.
+- [KY Gantt inspector host command integration M12](GANTT_INSPECTOR_HOST_COMMANDS_M12.md) — routes supported inspector edits through revision-checked host commands and the shared retry/conflict lifecycle.
+- [KY Gantt shared schedule operation lifecycle M11](GANTT_SHARED_OPERATION_LIFECYCLE_M11.md) — centralizes single-flight execution, exact-operation retry, and stale-revision conflict handling for all Gantt command surfaces.
 - [KY Gantt inspector command factories M10](GANTT_INSPECTOR_COMMAND_FACTORIES_M10.md) — validates revision-safe inspector updates, create/delete intents, progress/date constraints, and dependency integrity without prematurely enabling local-only UI writes.
 - [Hardware module ownership and consolidation M1b](HARDWARE_MODULE_CONSOLIDATION_M1B.md) — traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
+- [Hardware platform support strategy M2a](HARDWARE_PLATFORM_SUPPORT_M2A.md) — establishes mobile-first (Android/iOS), desktop-second and Web-third delivery, platform capability limits and validation gates.
 - [Hardware module ownership and consolidation M1b](HARDWARE_MODULE_CONSOLIDATION_M1B.md)
-- [Hardware source trace M1c](HARDWARE_SOURCE_TRACE_M1C.md)
-- [Hardware source graph findings M1c2](HARDWARE_SOURCE_GRAPH_M1C2.md) — records the scoped source reads, 24 byte-identical path pairs, 22 relative imports, six unresolved targets, and provider/route marker evidence. — inventories both hardware source trees, records the 25 paired paths and makes the pending full graph/consumer-trace evidence boundary explicit. — traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
+- [Hardware source trace M1c](HARDWARE_SOURCE_TRACE_M1C.md) — inventories both hardware source trees, records the 24 paired paths and makes the pending full graph/consumer-trace evidence boundary explicit.
+- [Hardware compatibility and consumer trace M1d](HARDWARE_COMPATIBILITY_TRACE_M1D.md) — records generated-source, settings-persistence, route and selected consumer findings, plus the existing host-injected plugin seam.
+- [POS mobile barcode scanner M2](capabilities/hardware/POS_MOBILE_BARCODE_SCANNER_M2.md) — implements an optional Android/iOS camera adapter for the existing POS scanner port.
+— traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
 - [KY Gantt durable command operations M9](GANTT_DURABLE_COMMAND_OPERATIONS_M9.md) — wires date-range edits to host commands with observed revisions, host-supplied idempotency keys, retry reuse, and explicit revision-conflict handling.
 - [KY Gantt chart host snapshot M8](GANTT_CHART_HOST_SNAPSHOT_M8.md) — migrates the full chart route to immutable host snapshots, preserves revisions through filtering, and removes local-only schedule edit affordances until durable UI command wiring is complete.
 - [KY Gantt dashboard host snapshot M7](GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md) — migrates portfolio dashboard reads to the host-owned immutable schedule snapshot with explicit loading and failure states.
@@ -45,6 +54,7 @@ README. Documentation is grouped by capability and ownership.
 - [Project portfolio read boundary M2.5](PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md) — adds a Flutter-independent portfolio record and scoped host-injected read port while preserving the legacy UI model and provider.
 - [Project portfolio read session M2.6](PROJECT_PORTFOLIO_READ_SESSION_M2_6.md) — adds an async, scope-bound read lifecycle with refresh, stale-response protection and failure-state retention.
 - [Project portfolio async provider M2.7](PROJECT_PORTFOLIO_ASYNC_PROVIDER_M2_7.md) — adds fail-closed host-injected Riverpod providers for asynchronous portfolio and single-project reads; legacy synchronous screens remain explicitly unmigrated.
+- [Project portfolio host-composed read UI M2.8](PROJECT_PORTFOLIO_READ_UI_M2_8.md) — adds an embeddable async portfolio screen with loading, error/retry, empty, search and health-filter states.
 - [Project legacy application extraction M2.4](PROJECT_LEGACY_EXTRACTION_M2_4.md) — records the failing guard's 134-file Project Management diagnostic set, classifies host/UI versus reusable code, and defines the safe portfolio read-path extraction sequence.
 - [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
 - [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.

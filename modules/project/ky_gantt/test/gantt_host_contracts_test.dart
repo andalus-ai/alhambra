@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
@@ -347,6 +349,46 @@ void main() {
     expect(operation.projectId, 'p');
   });
 
+  test('operation session retains exact operation after ambiguous failure', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final editor = _FailOnceScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final dispatcher = GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {});
+    expect(await session.submit(operation: operation, dispatcher: dispatcher), GanttScheduleOperationOutcome.retryableFailure);
+    expect(session.pendingOperation, same(operation));
+    expect(session.canRetry, isTrue);
+    expect(await session.retry(dispatcher), GanttScheduleOperationOutcome.succeeded);
+    expect(editor.commands, hasLength(2));
+    expect(identical(editor.commands[0], editor.commands[1]), isTrue);
+    expect(editor.commands.map((command) => command.idempotencyKey), everyElement('delete-a'));
+    expect(session.pendingOperation, isNull);
+  });
+
+  test('operation session clears stale operation after revision conflict', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final session = GanttScheduleOperationSession();
+    final dispatcher = GanttScheduleCommandDispatcher(editor: _ConflictingScheduleEditor(), invalidateSnapshot: (_) {});
+    expect(await session.submit(operation: operation, dispatcher: dispatcher), GanttScheduleOperationOutcome.revisionConflict);
+    expect(session.pendingOperation, isNull);
+    expect(session.canStart, isTrue);
+  });
+
+  test('operation session rejects a second logical operation while pending', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final first = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final second = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-b', projectId: 'p');
+    final session = GanttScheduleOperationSession();
+    final editor = _BlockingScheduleEditor();
+    final dispatcher = GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {});
+    final firstAttempt = session.submit(operation: first, dispatcher: dispatcher);
+    expect(session.inFlight, isTrue);
+    expect(await session.submit(operation: second, dispatcher: dispatcher), GanttScheduleOperationOutcome.busy);
+    editor.complete();
+    expect(await firstAttempt, GanttScheduleOperationOutcome.succeeded);
+    expect(editor.commands, hasLength(1));
+  });
   test('command result exposes the authoritative host revision', () {
     const result = GanttScheduleCommandResult(revision: 'revision-9');
 
@@ -396,5 +438,27 @@ class _ConflictingScheduleEditor implements GanttScheduleEditor {
     GanttScheduleCommand command,
   ) async {
     throw const GanttScheduleRevisionConflictException();
+  }
+}
+
+class _FailOnceScheduleEditor implements GanttScheduleEditor {
+  final commands = <GanttScheduleCommand>[];
+  var _failed = false;
+  @override
+  Future<GanttScheduleCommandResult> execute(GanttScheduleCommand command) async {
+    commands.add(command);
+    if (!_failed) { _failed = true; throw StateError('ambiguous transport failure'); }
+    return const GanttScheduleCommandResult(revision: 'r2');
+  }
+}
+
+class _BlockingScheduleEditor implements GanttScheduleEditor {
+  final commands = <GanttScheduleCommand>[];
+  final _completer = Completer<GanttScheduleCommandResult>();
+  void complete() => _completer.complete(const GanttScheduleCommandResult(revision: 'r2'));
+  @override
+  Future<GanttScheduleCommandResult> execute(GanttScheduleCommand command) {
+    commands.add(command);
+    return _completer.future;
   }
 }

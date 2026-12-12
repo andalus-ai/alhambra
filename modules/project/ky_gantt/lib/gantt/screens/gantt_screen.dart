@@ -100,8 +100,8 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
 
   List<gantt.GanttTask> _hostTasks = const [];
   bool _initialTaskSelectionApplied = false;
-  ky.GanttScheduleCommandOperation? _pendingScheduleOperation;
-  bool _scheduleCommandInFlight = false;
+  final ky.GanttScheduleOperationSession _scheduleOperationSession =
+      ky.GanttScheduleOperationSession();
 
   @override
   Widget build(BuildContext context) {
@@ -341,10 +341,10 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     DateTime startDate,
     DateTime endDate,
   ) {
-    if (_pendingScheduleOperation != null || _scheduleCommandInFlight) {
+    if (!_scheduleOperationSession.canStart) {
       _showScheduleCommandMessage(
         'A schedule update is awaiting confirmation. Retry it before making another change.',
-        retry: _pendingScheduleOperation != null,
+        retry: _scheduleOperationSession.canRetry,
       );
       return;
     }
@@ -357,49 +357,67 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         );
         return;
       }
-      _pendingScheduleOperation = _scheduleCommandFactory.updateTaskDateRange(
+      final operation = _scheduleCommandFactory.updateTaskDateRange(
         task: task,
         startDate: startDate,
         endDate: endDate,
         idempotencyKey: keySource.nextKey(),
         projectId: task.projectId ?? ref.read(ganttProjectFilterProvider),
       );
-      unawaited(_executePendingScheduleOperation());
+      unawaited(_submitScheduleOperation(operation));
     } catch (error) {
       _showScheduleCommandMessage('Schedule update was not submitted: $error');
     }
   }
 
-  Future<void> _executePendingScheduleOperation() async {
-    final operation = _pendingScheduleOperation;
-    if (operation == null || _scheduleCommandInFlight) return;
+  Future<void> _submitScheduleOperation(
+    ky.GanttScheduleCommandOperation operation,
+  ) async {
+    if (mounted) setState(() {});
+    final outcome = await _scheduleOperationSession.submit(
+      operation: operation,
+      dispatcher: ref.read(ky.ganttScheduleCommandDispatcherProvider),
+    );
+    if (!mounted) return;
+    setState(() {});
+    _showScheduleOperationOutcome(outcome);
+  }
 
-    setState(() => _scheduleCommandInFlight = true);
-    try {
-      await operation.execute(
-        ref.read(ky.ganttScheduleCommandDispatcherProvider),
-      );
-      if (!mounted) return;
-      setState(() => _pendingScheduleOperation = null);
-      _showScheduleCommandMessage('Schedule updated.');
-    } catch (error) {
-      if (!mounted) return;
-      if (error is ky.GanttScheduleRevisionConflictException) {
-        setState(() => _pendingScheduleOperation = null);
+  Future<void> _retryPendingScheduleOperation() async {
+    final outcome = await _scheduleOperationSession.retry(
+      ref.read(ky.ganttScheduleCommandDispatcherProvider),
+    );
+    if (!mounted) return;
+    setState(() {});
+    _showScheduleOperationOutcome(outcome);
+  }
+
+  void _showScheduleOperationOutcome(
+    ky.GanttScheduleOperationOutcome outcome,
+  ) {
+    switch (outcome) {
+      case ky.GanttScheduleOperationOutcome.succeeded:
+        _showScheduleCommandMessage('Schedule updated.');
+        break;
+      case ky.GanttScheduleOperationOutcome.revisionConflict:
         _showScheduleCommandMessage(
           'The schedule changed elsewhere. The latest snapshot is being refreshed; review it before editing again.',
         );
-      } else {
+        break;
+      case ky.GanttScheduleOperationOutcome.retryableFailure:
         _showScheduleCommandMessage(
-          'Schedule update could not be confirmed: $error',
+          'Schedule update could not be confirmed: ${_scheduleOperationSession.lastError}',
           retry: true,
         );
-      }
-    } finally {
-      if (mounted) setState(() => _scheduleCommandInFlight = false);
+        break;
+      case ky.GanttScheduleOperationOutcome.busy:
+        _showScheduleCommandMessage(
+          'Another schedule operation is already awaiting confirmation.',
+          retry: _scheduleOperationSession.canRetry,
+        );
+        break;
     }
   }
-
   void _showScheduleCommandMessage(String message, {bool retry = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -410,7 +428,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
           action: retry
               ? SnackBarAction(
                   label: 'Retry',
-                  onPressed: () => unawaited(_executePendingScheduleOperation()),
+                  onPressed: () => unawaited(_retryPendingScheduleOperation()),
                 )
               : null,
         ),
@@ -540,6 +558,43 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     );
   }
 
+  bool get _canEditInspector =>
+      ref.read(ky.ganttScheduleEditorProvider) != null &&
+      ref.read(ky.ganttScheduleOperationKeySourceProvider) != null;
+
+  void _submitInspectorUpdate(gantt.GanttTask currentTask, gantt.GanttTask proposedTask) {
+    if (!_canEditInspector) {
+      _showScheduleCommandMessage('Inspector editing is unavailable because the host has not configured durable schedule commands.');
+      return;
+    }
+    if (!_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage(
+        'A schedule update is awaiting confirmation. Retry it before making another change.',
+        retry: _scheduleOperationSession.canRetry,
+      );
+      return;
+    }
+    try {
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (keySource == null) {
+        _showScheduleCommandMessage(
+          'Schedule editing is unavailable because the host has not configured operation keys.',
+        );
+        return;
+      }
+      final operation = _scheduleCommandFactory.updateTask(
+        currentTask: currentTask,
+        proposedTask: proposedTask,
+        schedule: flattenGanttTaskTree(_hostTasks),
+        idempotencyKey: keySource.nextKey(),
+        projectId: currentTask.projectId ?? ref.read(ganttProjectFilterProvider),
+      );
+      unawaited(_submitScheduleOperation(operation));
+    } catch (error) {
+      _showScheduleCommandMessage('Inspector update was not submitted: $error');
+    }
+  }
+
   GanttTaskInspectorActions _inspectorActionsFor({
     required gantt.GanttTask selectedTask,
     required String? selectedTaskProjectId,
@@ -556,6 +611,54 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
           selectedTaskProjectId == null
               ? null
               : () => ref.read(ky.ganttHostNavigationProvider).openProject?.(selectedTaskProjectId),
+      onTaskKindChanged: _canEditInspector
+          ? (kind) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(kind: kind),
+              )
+          : null,
+      onStartDateChanged: _canEditInspector
+          ? (date) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(startDate: date),
+              )
+          : null,
+      onEndDateChanged: _canEditInspector
+          ? (date) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(endDate: date),
+              )
+          : null,
+      onMilestoneDateChanged: _canEditInspector
+          ? (date) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(
+                  startDate: date,
+                  endDate: date,
+                  kind: gantt.GanttTaskKind.milestone,
+                ),
+              )
+          : null,
+      onDependencyChanged: _canEditInspector
+          ? (dependencyId) {
+              if (dependencyId == null) {
+                _showScheduleCommandMessage(
+                  'Clearing a task dependency is not supported by the current task update contract.',
+                );
+                return;
+              }
+              _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(dependsOn: dependencyId),
+              );
+            }
+          : null,
+      onProgressChanged: _canEditInspector
+          ? (progress) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(progress: progress),
+              )
+          : null,
     );
   }
 

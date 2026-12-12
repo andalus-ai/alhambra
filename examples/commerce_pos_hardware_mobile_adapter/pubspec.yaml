@@ -1,0 +1,20 @@
+name: commerce_pos_hardware_mobile_adapter
+description: Optional Android and iOS camera barcode scanner adapter for Alhambra POS.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.2
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  commerce_pos_hardware_plugin:
+    path: ../commerce_pos_hardware_plugin
+  mobile_scanner: ^7.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

@@ -39,7 +39,9 @@ final class POSBarcodeScan {
     required this.symbology,
     required this.scannedAt,
   }) {
-    _requireText(value, 'value');
+    if (value.trim().isEmpty) {
+      throw ArgumentError.value(value, 'value', 'Must not be empty.');
+    }
     _requireText(symbology, 'symbology');
   }
 
