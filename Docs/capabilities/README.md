@@ -1,8 +1,6 @@
 # Capability documentation map
 
-This index organizes Alhambra documentation by capability and ownership.
-Detailed files remain at their existing paths during the incremental
-reorganization; use the capability landing pages as the first stop.
+This index organizes Alhambra documentation by capability and ownership. Detailed milestone records remain at their existing paths during the incremental reorganization; use the capability landing pages as the first stop.
 
 ## Capability landing pages
 
@@ -68,22 +66,7 @@ reorganization; use the capability landing pages as the first stop.
 
 ## Project and Gantt
 
-- [Project module inventory M0](../PROJECT_MODULE_PLUGIN_INVENTORY_M0.md)
-- [Project plugin contracts M1](../PROJECT_PLUGIN_CONTRACTS_M1.md)
-- [Project domain consolidation M2](../PROJECT_DOMAIN_CONSOLIDATION_M2.md)
-- [Project legacy model migration M2.1](../PROJECT_LEGACY_MODEL_MIGRATION_M2_1.md)
-- [Project package public API M2.2](../PROJECT_PACKAGE_PUBLIC_API_M2_2.md)
-- [Project storage port isolation M2.3](../PROJECT_STORAGE_PORT_ISOLATION_M2_3.md)
-- [Project legacy extraction M2.4](../PROJECT_LEGACY_EXTRACTION_M2_4.md)
-- [Project portfolio read boundaries M2.5–M2.6](../PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md)
-- [Gantt plugin boundary M0](../GANTT_PLUGIN_BOUNDARY_M0.md)
-- [Gantt public API M1](../GANTT_PUBLIC_API_M1.md)
-- [Gantt host decoupling M2](../GANTT_HOST_DECOUPLING_M2.md)
-- [Gantt host snapshot lifecycle M5](../GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md)
-- [Gantt command dispatch M6](../GANTT_HOST_COMMAND_DISPATCH_M6.md)
-- [Gantt dashboard snapshot M7](../GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md)
-- [Gantt chart snapshot M8](../GANTT_CHART_HOST_SNAPSHOT_M8.md)
-- [Gantt durable command operations M9](../GANTT_DURABLE_COMMAND_OPERATIONS_M9.md)
+Use the [Project capability index](project/README.md) and [Gantt capability index](gantt/README.md) for ownership, composition guidance and the full milestone history. Their module-family overview is [modules/project](../../modules/project/README.md).
 
 ## Identity, security and authorization
 
