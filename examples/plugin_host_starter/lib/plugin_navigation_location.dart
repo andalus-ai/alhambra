@@ -33,15 +33,18 @@ final class PluginNavigationLocation {
       _sameQuery(queryParameters, other.queryParameters);
 
   @override
-  int get hashCode => Object.hash(
-        context,
-        workspaceId,
-        pluginId,
-        contributionId,
-        Object.hashAll(
-          queryParameters.entries.map((entry) => Object.hash(entry.key, entry.value)),
-        ),
-      );
+  int get hashCode {
+    final keys = queryParameters.keys.toList()..sort();
+    return Object.hash(
+      context,
+      workspaceId,
+      pluginId,
+      contributionId,
+      Object.hashAll(
+        keys.map((key) => Object.hash(key, queryParameters[key])),
+      ),
+    );
+  }
 
   static bool _sameQuery(Map<String, String> a, Map<String, String> b) {
     if (a.length != b.length) return false;
@@ -107,9 +110,17 @@ final class PluginNavigationLocationCodec {
       return null;
     }
 
+    final query = uri.queryParameters;
     if (pluginId.trim().isEmpty ||
         contributionId.trim().isEmpty ||
-        (workspaceId != null && workspaceId.trim().isEmpty)) {
+        (workspaceId != null && workspaceId.trim().isEmpty) ||
+        query.length > 32 ||
+        query.entries.any(
+          (entry) =>
+              entry.key.trim().isEmpty ||
+              entry.key.length > 64 ||
+              entry.value.length > 512,
+        )) {
       return null;
     }
 
@@ -118,7 +129,7 @@ final class PluginNavigationLocationCodec {
       workspaceId: workspaceId,
       pluginId: pluginId,
       contributionId: contributionId,
-      queryParameters: Map.unmodifiable(uri.queryParameters),
+      queryParameters: Map.unmodifiable(query),
     );
   }
 
@@ -135,10 +146,21 @@ final class PluginNavigationLocationCodec {
     final result = <String, String>{};
     for (final entry in query.entries) {
       final key = entry.key.trim();
-      if (key.isEmpty) {
-        throw ArgumentError.value(entry.key, 'queryParameters', 'Keys must not be empty.');
+      if (key.isEmpty || key.length > 64 || entry.value.length > 512) {
+        throw ArgumentError.value(
+          entry.key,
+          'queryParameters',
+          'Keys must be 1-64 characters and values at most 512 characters.',
+        );
       }
       result[key] = entry.value;
+      if (result.length > 32) {
+        throw ArgumentError.value(
+          query,
+          'queryParameters',
+          'At most 32 query parameters are supported.',
+        );
+      }
     }
     return result;
   }
