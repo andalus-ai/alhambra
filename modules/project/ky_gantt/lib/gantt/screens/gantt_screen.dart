@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ky_gantt/ky_gantt.dart' as ky;
 
-import '../../project/states/project_portfolio_provider.dart';
 import '../gantt_dashboard.dart' as gantt;
 import '../services/gantt_chart_control_intent_service.dart';
 import '../services/gantt_chart_route_focus_intent_service.dart';
@@ -114,7 +112,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final dateRange = ref.watch(gantt.dateRangeProvider);
     final selectedTaskId = ref.watch(gantt.selectedTaskProvider);
     final viewMode = ref.watch(gantt.viewModeProvider);
-    final projects = ref.watch(projectPortfolioProvider);
+    final projects = ref.watch(ky.ganttProjectSummariesProvider);
     final selectedProjectId = ref.watch(ganttProjectFilterProvider);
     final statusFilter = ref.watch(ganttTaskStatusFilterProvider);
     final searchQuery = ref.watch(gantt.searchQueryProvider);
@@ -197,7 +195,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         actions: GanttChartScreenWorkspaceActions(
           onToggleControls: _toggleControls,
           onOpenViewSettings: _openViewSettings,
-          onOpenDashboard: () => context.go('/gantt'),
+          onOpenDashboard: () => ref.read(ky.ganttHostNavigationProvider).openDashboard?.(),
           onUndoLastEdit: _undoLastTaskEdit,
           onClearProjectFilter: _clearProjectFilter,
           onClearBranchFocus: _clearBranchFocus,
@@ -435,7 +433,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       onOpenProject:
           selectedTaskProjectId == null
               ? null
-              : () => context.go('/projects/$selectedTaskProjectId'),
+              : () => ref.read(ky.ganttHostNavigationProvider).openProject?.(selectedTaskProjectId),
     );
   }
 
