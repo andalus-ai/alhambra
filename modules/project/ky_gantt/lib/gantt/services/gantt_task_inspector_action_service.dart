@@ -1,12 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../gantt_dashboard.dart' as gantt;
+
 import '../widgets/gantt_task_inspector_actions.dart';
 
-/// Builds navigation-only inspector actions while schedule writes are host-only.
+/// Builds inspector actions; edit callbacks are supplied only by a host-backed command flow.
 ///
-/// The inspector remains useful for selection and navigation, but edit
-/// callbacks are deliberately absent until they can dispatch durable host
-/// commands with stable idempotency keys and observed revisions.
 class GanttTaskInspectorActionService {
   const GanttTaskInspectorActionService();
 
