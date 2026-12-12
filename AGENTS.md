@@ -99,6 +99,25 @@ Plugin code may perform side effects. Changes in this area require explicit fail
 - Never persist credentials, tokens, arbitrary plugin payloads, raw exception messages or secrets
   in checkpoints, journals, audit events or diagnostics. Use sanitized summaries and stable codes.
 
+## Legacy module dependency boundaries
+
+Code under `modules/**` that imports package APIs MUST belong to a declared
+Dart/Flutter package or to an explicitly documented host target. Every direct
+`package:` import must be declared by that package/host manifest and resolved
+in its lockfile where applicable. A directory name or source import is not
+evidence that a module is independently buildable or installable.
+
+For legacy modules that call global database/storage singletons:
+- Identify the owning application, exact dependency/version and all consumers
+  before changing initialization or encryption behavior.
+- Keep host-specific persistence behind an injected adapter at the module
+  boundary; do not add undeclared dependencies or guess external APIs.
+- Never rotate encryption keys, rewrite databases or clear offline queues
+  without a verified backup, supported migration/restore contract and
+  interruption/recovery tests.
+- Document missing dependency/runtime evidence as a blocking integration gate;
+  do not describe an unverified migration as implemented or production-ready.
+
 ## Dart and Flutter conventions
 
 - Follow dart format and the package's lint configuration.
