@@ -34,6 +34,14 @@ class CommandRegistry implements OwnerCleanup {
   /// It is called by the command service to check if a command exists.
   bool contains(String id) => _commands.containsKey(id);
 
+  /// Returns the registered owner for a command, or null when it is absent.
+  String? ownerOf(String id) {
+    for (final entry in _commandsByOwner.entries) {
+      if (entry.value.contains(id)) return entry.key;
+    }
+    return null;
+  }
+
   /// Returns all commands.
   List<AppCommand> get all => List.unmodifiable(_commands.values.toList());
 
