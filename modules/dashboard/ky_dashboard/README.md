@@ -31,4 +31,4 @@ Dashboard content may be composed inside Home, Admin, a workspace, a vertical pr
 5. Test responsive constraints, loading/empty/error states, filtering and host authorization integration.
 6. Correct the package barrel, manifest and tests together, then run formatting, analysis and focused package/host tests.
 
-See [Dashboard capability architecture](../../Docs/capabilities/dashboard/README.md), [reusable dashboard presentation M9](../../Docs/REUSABLE_DASHBOARD_PRESENTATION_M9.md), [Tenun dashboard composition M3](../../Docs/TENUN_DASHBOARD_COMPOSITION_M3.md), [legacy chart migration M4](../../Docs/LEGACY_DASHBOARD_CHART_MIGRATION_M4.md) and [module catalog](../../README.md).
+See [Dashboard capability architecture](../../../Docs/capabilities/dashboard/README.md), [reusable dashboard presentation M9](../../../Docs/REUSABLE_DASHBOARD_PRESENTATION_M9.md), [Tenun dashboard composition M3](../../../Docs/TENUN_DASHBOARD_COMPOSITION_M3.md), [legacy chart migration M4](../../../Docs/LEGACY_DASHBOARD_CHART_MIGRATION_M4.md) and [module catalog](../../README.md).
