@@ -52,6 +52,98 @@ final class PluginNavigationLocation {
   }
 }
 
+
+/// A host-approved one-step migration from a retired destination identity.
+///
+/// Aliases are configuration owned by the application host. They are never
+/// discovered from plugin input and are applied only before resolving the
+/// destination against the live runtime registry.
+final class PluginNavigationRouteAlias {
+  const PluginNavigationRouteAlias({
+    required this.context,
+    required this.oldPluginId,
+    required this.oldContributionId,
+    required this.newPluginId,
+    required this.newContributionId,
+  });
+
+  final NavigationContext context;
+  final String oldPluginId;
+  final String oldContributionId;
+  final String newPluginId;
+  final String newContributionId;
+}
+
+/// Bounded, deterministic route migration configuration for a host.
+///
+/// Migrations are deliberately one-step: aliases are not chained. This makes
+/// cycles impossible and prevents an old plugin from claiming another
+/// plugin's namespace through a sequence of redirects.
+final class PluginNavigationRouteAliases {
+  PluginNavigationRouteAliases(Iterable<PluginNavigationRouteAlias> aliases)
+      : aliases = List.unmodifiable(aliases) {
+    if (this.aliases.length > 128) {
+      throw ArgumentError.value(
+        this.aliases.length,
+        'aliases',
+        'At most 128 route aliases are supported.',
+      );
+    }
+    for (var i = 0; i < this.aliases.length; i++) {
+      final alias = this.aliases[i];
+      _validateId(alias.oldPluginId, 'oldPluginId');
+      _validateId(alias.oldContributionId, 'oldContributionId');
+      _validateId(alias.newPluginId, 'newPluginId');
+      _validateId(alias.newContributionId, 'newContributionId');
+      for (var j = 0; j < i; j++) {
+        final previous = this.aliases[j];
+        if (previous.context == alias.context &&
+            previous.oldPluginId == alias.oldPluginId &&
+            previous.oldContributionId == alias.oldContributionId) {
+          throw ArgumentError.value(
+            alias.oldContributionId,
+            'aliases',
+            'A source destination may have only one migration.',
+          );
+        }
+      }
+    }
+  }
+
+  const PluginNavigationRouteAliases.empty() : aliases = const [];
+
+  final List<PluginNavigationRouteAlias> aliases;
+
+  /// Returns the canonical destination, preserving context, workspace and
+  /// presentation query state. The caller must still validate it live.
+  PluginNavigationLocation resolve(PluginNavigationLocation location) {
+    for (final alias in aliases) {
+      if (alias.context == location.context &&
+          alias.oldPluginId == location.pluginId &&
+          alias.oldContributionId == location.contributionId) {
+        return PluginNavigationLocation(
+          context: location.context,
+          workspaceId: location.workspaceId,
+          pluginId: alias.newPluginId,
+          contributionId: alias.newContributionId,
+          queryParameters: location.queryParameters,
+        );
+      }
+    }
+    return location;
+  }
+
+  static void _validateId(String value, String field) {
+    if (value.trim().isEmpty || value.length > 128) {
+      throw ArgumentError.value(
+        value,
+        field,
+        'IDs must contain 1-128 characters.',
+      );
+    }
+  }
+}
+
 /// Encodes and parses the canonical plugin navigation URL contract.
 ///
 /// /home/plugins/{pluginId}/{contributionId}
