@@ -22,14 +22,16 @@ final class ProjectAnalyticsMetric {
     }
     switch (format) {
       case ProjectAnalyticsMetricFormat.count:
-        if (value < 0 || value != value.roundToDouble() ||
+        if (value < 0 ||
+            value != value.roundToDouble() ||
             (comparisonValue != null &&
                 (comparisonValue! < 0 ||
                     comparisonValue != comparisonValue!.roundToDouble()))) {
           throw ArgumentError('Count metrics must be non-negative integers.');
         }
       case ProjectAnalyticsMetricFormat.percentage:
-        if (value < 0 || value > 1 ||
+        if (value < 0 ||
+            value > 1 ||
             (comparisonValue != null &&
                 (comparisonValue! < 0 || comparisonValue! > 1))) {
           throw ArgumentError('Percentage metrics must be ratios from 0 to 1.');
@@ -83,6 +85,7 @@ final class ProjectAnalyticsPageRow {
   final String path;
   final int views;
   final int uniqueVisitors;
+
   /// Ratio from 0 to 1, not a percentage number from 0 to 100.
   final double? bounceRate;
   final Duration? averageDuration;
@@ -96,6 +99,7 @@ final class ProjectAnalyticsDeviceShare {
   }
 
   final String device;
+
   /// Ratio from 0 to 1. The host is responsible for normalization.
   final double share;
 }
