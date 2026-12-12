@@ -62,6 +62,13 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Layout capabilities express compatibility, not authorization, licensing or security.
 - Preserve explicit user choices while compatible; use deterministic fallback behavior.
 
+### Optional hardware integrations
+- Device integrations are optional host/device adapters, never mandatory dependencies of neutral foundations or non-POS product profiles.
+- Keep vendor SDKs, transport, discovery, pairing, platform permissions and credential storage outside generic UI/plugin contracts.
+- Cash drawer operations require trusted host authorization validated by the adapter and an auditable operation; UI flags and caller-supplied strings are not authorization.
+- Scanner adapters expose explicit lifecycle and resource release; printer adapters use host-issued idempotency keys.
+- Do not consolidate identical legacy files until relative imports, owning domains, routes, providers, generated code, persisted settings and consumers are traced.
+
 ### Public API stability
 - Treat exports, constructors, enum values, serialized fields, callbacks and lifecycle
   semantics as public API.
