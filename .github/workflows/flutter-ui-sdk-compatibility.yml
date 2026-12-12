@@ -48,6 +48,8 @@ jobs:
         flutter:
           - label: "3.32.0"
             version: "3.32.0"
+          - label: "3.50.1"
+            version: "3.50.1"
           - label: "stable"
             version: ""
     defaults:
@@ -77,14 +79,14 @@ jobs:
         run: flutter test
 
       - name: Set up Java for Android integration
-        if: (matrix.package == 'alhambra_data_prefs' || matrix.package == 'alhambra_data_file_local') && matrix.flutter.label == 'stable'
+        if: (matrix.package == 'alhambra_data_prefs' || matrix.package == 'alhambra_data_file_local') && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Generate isolated Android host for SharedPreferences
-        if: matrix.package == 'alhambra_data_prefs' && matrix.flutter.label == 'stable'
+        if: matrix.package == 'alhambra_data_prefs' && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
         env:
           HOST_DIR: ${{ runner.temp }}/alhambra_data_prefs_android_host
         run: |
@@ -123,7 +125,7 @@ jobs:
           flutter pub deps --style=compact
 
       - name: Generate isolated Android host for local files
-        if: matrix.package == 'alhambra_data_file_local' && matrix.flutter.label == 'stable'
+        if: matrix.package == 'alhambra_data_file_local' && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
         env:
           HOST_DIR: ${{ runner.temp }}/alhambra_data_file_local_android_host
         run: |
@@ -162,7 +164,7 @@ jobs:
           flutter pub deps --style=compact
 
       - name: Run SharedPreferences on Android emulator
-        if: matrix.package == 'alhambra_data_prefs' && matrix.flutter.label == 'stable'
+        if: matrix.package == 'alhambra_data_prefs' && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
         env:
           HOST_DIR: ${{ runner.temp }}/alhambra_data_prefs_android_host
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -177,7 +179,7 @@ jobs:
           script: cd "$HOST_DIR" && flutter test integration_test/shared_prefs_android_test.dart -d emulator-5554
 
       - name: Run local files on Android emulator
-        if: matrix.package == 'alhambra_data_file_local' && matrix.flutter.label == 'stable'
+        if: matrix.package == 'alhambra_data_file_local' && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
         env:
           HOST_DIR: ${{ runner.temp }}/alhambra_data_file_local_android_host
           ANDROID_I_WANT_MY_TCG: "yes"
