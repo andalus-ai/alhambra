@@ -18,6 +18,8 @@ README. Documentation is grouped by capability and ownership.
 - [Deep-link and workspace-aware plugin navigation M12](PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) — canonical Home/Admin/Workspace URLs, Flutter Router parsing, workspace-bound restoration and owner-checked command dispatch.
 - [Plugin navigation route migration and recovery M15](PLUGIN_NAVIGATION_ROUTE_MIGRATION_M15.md) — bounded host-owned aliases for renamed destinations, one-step migration and mandatory live-owner/workspace validation.
 - [Repository overview](../README.md)
+- [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
+- [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md) — runnable Flutter host demonstrating plugin activation and contribution registration.

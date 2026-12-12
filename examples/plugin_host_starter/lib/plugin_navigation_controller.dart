@@ -5,6 +5,7 @@ import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import 'plugin_navigation_location.dart';
+import 'plugin_navigation_preference_store.dart';
 
 /// Projects runtime-owned plugin navigation into Alhambra UI shell models.
 ///
@@ -15,7 +16,7 @@ final class PluginNavigationController extends ChangeNotifier
   PluginNavigationController({
     required this.runtime,
     required this.context,
-    this.workspaceId,
+    String? workspaceId,
     this.buildContext,
     this.routeAliases = const PluginNavigationRouteAliases.empty(),
   }) {
@@ -25,7 +26,8 @@ final class PluginNavigationController extends ChangeNotifier
 
   final ExtensionRuntime runtime;
   final NavigationContext context;
-  final String? workspaceId;
+  String? _workspaceId;
+  String? get workspaceId => _workspaceId;
   final BuildContext Function()? buildContext;
   final PluginNavigationRouteAliases routeAliases;
   static const _locationCodec = PluginNavigationLocationCodec();
@@ -36,19 +38,75 @@ final class PluginNavigationController extends ChangeNotifier
 
   String? get selectedContributionId => _selectedContributionId;
 
+  /// Changes the trusted host workspace scope and clears the old selection.
+  ///
+  /// A route URL must never call this method: the host changes workspace only
+  /// after its authenticated session/membership layer has accepted the switch.
+  void switchWorkspace(String? nextWorkspaceId) {
+    if (context != NavigationContext.workspace) {
+      throw StateError('Workspace scope can only change in Workspace context.');
+    }
+    final normalized = nextWorkspaceId?.trim();
+    if (normalized != null && normalized.isEmpty) {
+      throw ArgumentError.value(nextWorkspaceId, 'nextWorkspaceId',
+          'Workspace ID must be null or non-empty.');
+    }
+    if (_workspaceId == normalized) return;
+    _workspaceId = normalized;
+    _selectedContributionId = null;
+    _selectedQueryParameters = const {};
+    _notifyIfAlive();
+  }
+
+  /// Persists only the selected destination identity, never query state.
+  Future<void> persistSelection(PluginNavigationPreferenceStore store) async {
+    final uri = currentUri;
+    final key = _preferenceKey;
+    if (key == null) return;
+    if (uri == null) {
+      await store.remove(key);
+      return;
+    }
+    await store.write(key, uri.replace(queryParameters: {}).toString());
+  }
+
+  /// Restores a saved destination only within the already trusted host scope.
+  Future<bool> restoreSavedSelection(
+    PluginNavigationPreferenceStore store,
+  ) async {
+    final key = _preferenceKey;
+    if (key == null) return false;
+    final saved = await store.read(key);
+    if (_disposed || saved == null) return false;
+    final uri = Uri.tryParse(saved);
+    if (uri == null || uri.hasQuery || uri.hasFragment) return false;
+    return restoreLocation(uri);
+  }
+
+  String? get _preferenceKey {
+    if (context == NavigationContext.workspace &&
+        (_workspaceId == null || _workspaceId!.isEmpty)) {
+      return null;
+    }
+    final scope = context == NavigationContext.workspace
+        ? Uri.encodeComponent(_workspaceId!)
+        : 'global';
+    return 'alhambra.plugin-navigation.v1/${context.name}/$scope';
+  }
+
   Uri? get currentUri {
     final id = _selectedContributionId;
     if (id == null) return null;
     final contribution = runtime.navigation.get(id);
     if (contribution == null) return null;
     if (context == NavigationContext.workspace &&
-        (workspaceId == null || workspaceId!.trim().isEmpty)) {
+        (_workspaceId == null || _workspaceId!.trim().isEmpty)) {
       return null;
     }
     return _locationCodec.encode(
       PluginNavigationLocation(
         context: context,
-        workspaceId: workspaceId,
+        workspaceId: _workspaceId,
         pluginId: contribution.ownerId,
         contributionId: contribution.id,
         queryParameters: _selectedQueryParameters,
@@ -65,7 +123,7 @@ final class PluginNavigationController extends ChangeNotifier
     // is still checked against the active scope and live plugin owner below.
     final location = routeAliases.resolve(parsed);
     if (context == NavigationContext.workspace &&
-        location.workspaceId != workspaceId) {
+        location.workspaceId != _workspaceId) {
       return false;
     }
     final contribution = runtime.navigation.get(location.contributionId);
@@ -114,7 +172,7 @@ final class PluginNavigationController extends ChangeNotifier
         .encode(
           PluginNavigationLocation(
             context: context,
-            workspaceId: workspaceId,
+            workspaceId: _workspaceId,
             pluginId: contribution.ownerId,
             contributionId: contribution.id,
           ),
