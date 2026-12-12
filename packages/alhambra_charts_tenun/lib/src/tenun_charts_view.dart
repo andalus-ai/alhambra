@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:tenun/tenun.dart';
 
 import 'tenun_chart_catalog.dart';
@@ -6,10 +6,7 @@ import 'tenun_chart_definition.dart';
 
 /// Dashboard-neutral chart browser backed by a host-authorized catalog.
 class TenunChartsView extends StatefulWidget {
-  const TenunChartsView({
-    required this.catalog,
-    super.key,
-  });
+  const TenunChartsView({required this.catalog, super.key});
 
   final TenunChartCatalog catalog;
 
@@ -48,7 +45,7 @@ class _TenunChartsViewState extends State<TenunChartsView> {
       future: _chartsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: Text('Loading charts…'));
         }
         if (snapshot.hasError) {
           return Center(
@@ -57,7 +54,13 @@ class _TenunChartsViewState extends State<TenunChartsView> {
               children: [
                 const Text('Unable to load charts.'),
                 const SizedBox(height: 8),
-                TextButton(onPressed: _retry, child: const Text('Retry')),
+                GestureDetector(
+                  onTap: _retry,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Retry'),
+                  ),
+                ),
               ],
             ),
           );
@@ -74,8 +77,11 @@ class _TenunChartsViewState extends State<TenunChartsView> {
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final chart = charts[index];
-            return Card(
-              clipBehavior: Clip.antiAlias,
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFE1E5EA)),
+                borderRadius: BorderRadius.circular(8),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -83,7 +89,8 @@ class _TenunChartsViewState extends State<TenunChartsView> {
                   children: [
                     Text(
                       chart.title,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: DefaultTextStyle.of(context).style
+                          .copyWith(fontSize: 18, fontWeight: FontWeight.w600),
                     ),
                     if (chart.description case final description?)
                       Padding(
@@ -108,4 +115,3 @@ class _TenunChartsViewState extends State<TenunChartsView> {
     );
   }
 }
-
