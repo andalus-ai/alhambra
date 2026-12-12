@@ -21,6 +21,7 @@ Start here:
 - [Project plugin contracts M1](PROJECT_PLUGIN_CONTRACTS_M1.md) — reuses existing Alhambra plugin contracts, defines project capability IDs, injected ports, package ownership and migration gates.
 - [Project domain consolidation M2](PROJECT_DOMAIN_CONSOLIDATION_M2.md) — canonical Project Core primitives and domain ownership decisions.
 - [Project legacy model migration audit M2.1](PROJECT_LEGACY_MODEL_MIGRATION_M2_1.md) — verified legacy model overlap, package manifest/public API gaps and safe migration sequence.
+- [Project package public API recovery M2.2](PROJECT_PACKAGE_PUBLIC_API_M2_2.md) — replaces generated package barrels with stable, deliberately bounded public APIs and documents remaining legacy migration blockers.
 - [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
 - [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.
 - [Component module consolidation baseline](COMPONENT_MODULE_CONSOLIDATION.md) — inventory of imported component groups, duplicate ownership candidates, plugin boundaries and staged migration.
