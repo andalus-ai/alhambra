@@ -78,3 +78,12 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Host-wide reads are still subject to host-enforced tenant, workspace, and principal authorization. Gantt presentation is not an authorization boundary.
 - Keep the dashboard read-only until durable command flows are explicitly wired; do not expose local-only edit or undo controls as persisted operations.
 - The full chart workspace remains a separate migration gate until all reads and writes have been moved off `TasksNotifier`.
+
+
+## Chart host snapshot migration M8
+
+- The full chart route reads through `ganttHostScheduleSnapshotProvider(projectId)`; never source its schedule from `TasksNotifier`.
+- Filtered task copies must preserve the opaque host revision and every identity/dependency field.
+- Until each edit maps to a typed host command with stable idempotency and the latest observed revision, keep chart and inspector schedule mutation callbacks absent. Do not expose local undo as a saved operation.
+- Loading, missing-reader, and host-error states must be explicit and retryable.
+- Keep selection, filters, viewport, and navigation as presentation state; do not persist them as project schedule mutations.
