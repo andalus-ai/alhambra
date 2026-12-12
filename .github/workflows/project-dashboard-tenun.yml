@@ -36,14 +36,28 @@ jobs:
           dart format --output=none --set-exit-if-changed
           lib/dashboard/chart_section.dart
           lib/dashboard/analytic_screen.dart
+          lib/analytics/project_analytics_query.dart
+          lib/analytics/project_analytics_overview.dart
+          lib/analytics/project_analytics_provider.dart
+          lib/ky_dashboard_project.dart
           test/chart_section_test.dart
           test/analytic_screen_test.dart
+          test/analytics/project_analytics_contract_test.dart
       - name: Analyze migrated chart consumers and tests
         run: >-
           flutter analyze --fatal-infos
           lib/dashboard/chart_section.dart
           lib/dashboard/analytic_screen.dart
+          lib/analytics/project_analytics_query.dart
+          lib/analytics/project_analytics_overview.dart
+          lib/analytics/project_analytics_provider.dart
+          lib/ky_dashboard_project.dart
           test/chart_section_test.dart
           test/analytic_screen_test.dart
+          test/analytics/project_analytics_contract_test.dart
       - name: Test migrated chart consumers
-        run: flutter test --reporter expanded test/chart_section_test.dart test/analytic_screen_test.dart
+        run: >-
+          flutter test --reporter expanded
+          test/chart_section_test.dart
+          test/analytic_screen_test.dart
+          test/analytics/project_analytics_contract_test.dart

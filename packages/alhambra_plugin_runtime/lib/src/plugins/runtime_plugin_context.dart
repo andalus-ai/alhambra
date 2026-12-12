@@ -81,7 +81,7 @@ class _NavigationRegistrar implements NavigationRegistrar {
   void register(NavigationContribution item) => _ctx.registerNavigation(item);
   @override
   void registerGroup(NavigationGroup group) =>
-      _ctx.runtime.navigation.registerGroup(group);
+      _ctx.runtime.navigation.registerGroup(group, ownerId: _ctx.pluginId);
 }
 
 class _SettingsRegistrar implements SettingsRegistrar {

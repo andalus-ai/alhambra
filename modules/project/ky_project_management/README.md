@@ -45,3 +45,8 @@ application-specific database package. The host supplies a
 principal scope. This scope partitions storage; it is not an authorization
 grant. The host remains responsible for authorization, encryption, durability,
 concurrency and transaction guarantees.
+
+
+## Host portfolio reads
+
+Use `ProjectPortfolioReadPort` for host-composed portfolio queries and `ProjectPortfolioRecord` as the Flutter-independent read projection. The host must supply trusted tenant/workspace/principal scope and enforce authorization in its adapter. `ProjectPortfolioItem` remains available as a transitional Flutter-facing subtype for existing screens; the legacy demo repository/provider is not yet replaced by this port.
