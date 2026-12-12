@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ky_admin/states/dashboard_provider.dart';
 
 import '../analytics/project_analytics_provider.dart';
+import 'analytic_screen.dart' show ProjectAnalyticsQueryFactory;
 import '../ecommerce/order/order_screen_table.dart';
 import '../../app/widgets/default_section.dart';
 import '../../app/widgets/recent_activity.dart';
@@ -16,6 +17,7 @@ class DashboardContentWidget extends ConsumerWidget {
     this.chartCatalog,
     this.analyticsProvider,
     this.analyticsTimeZone = 'UTC',
+    this.analyticsQueryFactory,
     super.key,
   });
 
@@ -27,6 +29,7 @@ class DashboardContentWidget extends ConsumerWidget {
 
   /// IANA timezone used for calendar boundaries and grouping.
   final String analyticsTimeZone;
+  final ProjectAnalyticsQueryFactory? analyticsQueryFactory;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,6 +60,7 @@ class DashboardContentWidget extends ConsumerWidget {
               catalog: chartCatalog,
               analyticsProvider: analyticsProvider,
               timeZone: analyticsTimeZone,
+              queryFactory: analyticsQueryFactory,
             ),
           if (currentPage == 'Orders') const OrderScreen(),
           if (currentPage != 'Dashboard' &&
