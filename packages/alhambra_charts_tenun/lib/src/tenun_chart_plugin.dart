@@ -19,12 +19,12 @@ final class TenunChartsPlugin implements AlhambraPlugin {
 
   @override
   PluginMetadata get metadata => const PluginMetadata(
-        id: pluginId,
-        name: 'Tenun Charts',
-        version: '0.1.0',
-        description: 'Optional chart presentation backed by Tenun.',
-        capabilities: [capabilityChartRead],
-      );
+    id: pluginId,
+    name: 'Tenun Charts',
+    version: '0.1.0',
+    description: 'Optional chart presentation backed by Tenun.',
+    capabilities: [capabilityChartRead],
+  );
 
   @override
   Future<void> activate(PluginContext context) async {

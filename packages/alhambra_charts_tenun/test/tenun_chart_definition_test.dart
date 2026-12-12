@@ -7,7 +7,10 @@ void main() {
       final source = <String, dynamic>{
         'type': 'bar',
         'series': [
-          {'name': 'Revenue', 'data': [10, 20]},
+          {
+            'name': 'Revenue',
+            'data': [10, 20],
+          },
         ],
       };
 
@@ -44,7 +47,9 @@ void main() {
           jsonConfig: const {
             'type': 'line',
             'series': [
-              {'data': [double.infinity]},
+              {
+                'data': [double.infinity],
+              },
             ],
           },
         ),

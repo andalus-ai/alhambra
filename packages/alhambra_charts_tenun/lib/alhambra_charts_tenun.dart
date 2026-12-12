@@ -1,5 +1,3 @@
-library alhambra_charts_tenun;
-
 export 'src/tenun_chart_catalog.dart';
 export 'src/tenun_chart_definition.dart';
 export 'src/tenun_chart_plugin.dart';
