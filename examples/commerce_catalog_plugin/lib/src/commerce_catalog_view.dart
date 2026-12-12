@@ -27,10 +27,6 @@ class CommerceCatalogView extends StatelessWidget {
               children: [
                 const Text('Unable to load catalog.'),
                 const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => (context as Element).markNeedsBuild(),
-                  child: const Text('Retry'),
-                ),
               ],
             ),
           );
