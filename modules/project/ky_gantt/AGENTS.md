@@ -107,3 +107,31 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Create operations must not invent a revision; delete/update operations require the exact non-empty snapshot revision.
 - Allocate one host-supplied idempotency key per new user intent and retain the same operation envelope for retries.
 - These factories do not enable inspector UI callbacks by themselves. Keep the inspector read-only until an operation lifecycle, conflict/retry feedback, and host capability gate are wired and tested.
+
+
+## Shared schedule operation lifecycle M11
+
+- All schedule command surfaces must use `GanttScheduleOperationSession` rather than implementing independent pending/retry state.
+- A new intent is accepted only when the session is idle. While an operation is in flight or awaiting confirmation, reject additional edits.
+- Ambiguous failures retain the exact operation object and idempotency key; retry must call `retry`, never rebuild the command.
+- Definitive revision conflicts clear the stale operation after the dispatcher invalidates the snapshot; require a refreshed snapshot and a new user intent.
+- The session is in-memory only. Do not describe it as crash-safe or durable across route/process loss; durable recovery belongs to a host operation journal.
+
+
+## Inspector host-command integration M12
+
+- Inspector task-kind, date, milestone-date, dependency-assignment, and progress edits must be absent unless both the host schedule editor and host idempotency-key source are configured.
+- Build every inspector update from the exact selected task in the current host snapshot; use the validated command factory and its observed revision.
+- Route inspector commands through the shared `GanttScheduleOperationSession` and dispatcher. Never write to legacy `TasksNotifier` or mutate a host snapshot optimistically.
+- A new user intent receives one key; ambiguous retries reuse the exact operation. Revision conflicts discard the stale operation and require a refreshed snapshot.
+- Dependency clearing uses `GanttTask.copyWith(clearDependency: true)`; do not overload `dependsOn: null` to mean clear because null also means unchanged.
+- Task creation and confirmed deletion are enabled only through the M14 host-backed flows below. Undo remains disabled until a host compensating-command contract exists.
+
+
+## Host-backed task creation and deletion M14
+
+- Task creation is available only when the host supplies a schedule editor, operation-key source, and task-ID source. The host ID source must allocate IDs unique in the host's identity domain; never derive IDs from labels, timestamps, or process-local counters.
+- Create commands carry a new task with no revision and use the host-supplied operation key. The host assigns the authoritative revision and enforces authorization, scope, dependency integrity, and idempotency transactionally.
+- Task deletion requires explicit user confirmation and the exact opaque revision from the current host snapshot. Do not delete by ID alone or locally remove tasks optimistically.
+- Both create and delete use the shared operation session and dispatcher. Ambiguous retries replay the exact operation; revision conflicts require a refreshed snapshot and a new user decision.
+- A successful command invalidates the host snapshot. The UI must not claim the task is visible/removed until the refreshed host snapshot confirms it.

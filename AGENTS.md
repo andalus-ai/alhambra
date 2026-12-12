@@ -106,6 +106,12 @@ Plugin code may perform side effects. Changes in this area require explicit fail
 - Never persist credentials, tokens, arbitrary plugin payloads, raw exception messages or secrets
   in checkpoints, journals, audit events or diagnostics. Use sanitized summaries and stable codes.
 
+### Plugin navigation compatibility
+- Route aliases are explicit host-owned compatibility configuration, never plugin-controlled metadata or URL input.
+- Keep aliases exact, context-scoped, bounded and one-step; reject duplicate sources and never chain aliases.
+- After any route migration, revalidate the canonical destination against the live contribution owner and trusted active context/workspace. An alias is not authorization or proof of plugin ownership.
+- Preserve the unavailable/not-found state for unresolved routes; do not silently redirect to an unrelated destination.
+
 ## Documentation ownership
 
 - Keep the root `README.md` as a concise repository entry point. Do not append capability-specific implementation details, milestone reports, API specifications or operational runbooks there.
