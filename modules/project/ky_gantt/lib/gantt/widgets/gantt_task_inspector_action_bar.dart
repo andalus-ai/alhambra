@@ -7,12 +7,14 @@ class GanttTaskInspectorActionBar extends StatelessWidget {
     this.projectName,
     this.onOpenProject,
     this.onUndoLastEdit,
+    this.onDeleteTask,
     super.key,
   });
 
   static const undoLastEditButtonKey = ValueKey(
     'gantt-task-inspector-undo-last-edit-button',
   );
+  static const deleteTaskButtonKey = ValueKey('gantt-task-inspector-delete-task-button');
   static const openProjectButtonKey = ValueKey(
     'gantt-task-inspector-open-project-button',
   );
@@ -23,6 +25,7 @@ class GanttTaskInspectorActionBar extends StatelessWidget {
   final String? projectName;
   final VoidCallback? onOpenProject;
   final VoidCallback? onUndoLastEdit;
+  final VoidCallback? onDeleteTask;
   final VoidCallback onClearSelection;
 
   @override
@@ -35,6 +38,14 @@ class GanttTaskInspectorActionBar extends StatelessWidget {
           icon: Icons.undo_rounded,
           variant: AppActionButtonVariant.secondary,
           onPressed: onUndoLastEdit!,
+        ),
+      if (onDeleteTask != null)
+        _InspectorAction(
+          key: deleteTaskButtonKey,
+          label: 'Delete Task',
+          icon: Icons.delete_outline_rounded,
+          variant: AppActionButtonVariant.secondary,
+          onPressed: onDeleteTask!,
         ),
       if (projectName != null && onOpenProject != null)
         _InspectorAction(

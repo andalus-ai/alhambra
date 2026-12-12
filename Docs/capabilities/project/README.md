@@ -33,6 +33,10 @@ Workspace, tenant, identity, authorization, generic files, navigation and plugin
 
 - [M2.5 portfolio read boundary](../../PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md)
 - [M2.6 portfolio read lifecycle](../../PROJECT_PORTFOLIO_READ_SESSION_M2_6.md)
+- [M2.7 async portfolio provider](../../PROJECT_PORTFOLIO_ASYNC_PROVIDER_M2_7.md)
+- [M2.8 async portfolio UI](../../PROJECT_PORTFOLIO_READ_UI_M2_8.md)
+- [M2.9 atomic host binding](../../PROJECT_ATOMIC_HOST_READ_BINDING_M2_9.md)
+- [M2.10 authenticated host-context lifecycle](../../PROJECT_AUTH_CONTEXT_LIFECYCLE_M2_10.md)
 - [M5 Project Dashboard Tenun chart migration](../../PROJECT_DASHBOARD_TENUN_M5.md)
 - [M6 Visitor Analytics Tenun migration](../../PROJECT_ANALYTICS_TENUN_M6.md)
 - [M7 typed analytics read model](../../PROJECT_ANALYTICS_READ_MODEL_M7.md)

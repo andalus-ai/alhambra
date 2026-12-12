@@ -53,10 +53,27 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Avoid foundational dependencies when an injected interface, DTO or callback suffices.
 - Keep package dependencies acyclic.
 
+### Domain policy and application adapters
+- Keep domain packages independent of product-app frameworks, transport clients,
+  persistence engines and service utilities. Express cross-boundary behavior as
+  narrow contracts or policies owned by the domain.
+- Implement transport-specific error classification, localization and safe
+  user-facing copy in the application/adapter layer; inject the policy at the
+  composition boundary.
+- Default domain error handling must fail closed and must never expose raw
+  exception text, credentials, request payloads or infrastructure diagnostics.
+- Preserve existing persisted error fields during policy extraction; test both
+  newly recorded failures and decoding of previously persisted snapshots.
+- Do not move state/codec code into a reusable package until golden fixtures
+  cover the current serialized schema and recovery semantics.
+- Keep persisted-format fixtures and compatibility tests with the owning host
+  until the extracted package can run them without importing host frameworks;
+  retain a host integration test for legacy import paths and storage composition.
+
 ### Host composition
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
 - Register only compiled plugin/layout contributions the host intends to ship.
-- Keep product plugin bundles out of generic Alhambra loaders.
+- Keep product plugin bundles out of generic Alhambra loaders.\n- Persisted navigation preferences are host-owned convenience state only: partition them by trusted workspace scope, exclude query/private payloads, and revalidate restored destinations against the live plugin registry. Never let a URL or preference establish workspace membership or authorization.\n- Keep RouterDelegate, RouteInformationParser, browser-history policy and route-to-runtime resolution in the application host. `alhambra_ui` must not depend on Flutter Router policy or plugin runtime. Restore routes read-only; render unknown/deactivated destinations as unavailable rather than dispatching actions or silently selecting an unrelated feature.
 - Runtime plugin registration selects compiled implementations; it is NOT a mechanism
   for downloading and executing arbitrary Dart code.
 - Layout capabilities express compatibility, not authorization, licensing or security.
@@ -105,6 +122,12 @@ Plugin code may perform side effects. Changes in this area require explicit fail
 - Fence leased worker acknowledgements with unique lease tokens and reject stale tokens.
 - Never persist credentials, tokens, arbitrary plugin payloads, raw exception messages or secrets
   in checkpoints, journals, audit events or diagnostics. Use sanitized summaries and stable codes.
+
+### Plugin navigation compatibility
+- Route aliases are explicit host-owned compatibility configuration, never plugin-controlled metadata or URL input.
+- Keep aliases exact, context-scoped, bounded and one-step; reject duplicate sources and never chain aliases.
+- After any route migration, revalidate the canonical destination against the live contribution owner and trusted active context/workspace. An alias is not authorization or proof of plugin ownership.
+- Preserve the unavailable/not-found state for unresolved routes; do not silently redirect to an unrelated destination.
 
 ## Documentation ownership
 
