@@ -1,0 +1,21 @@
+name: commerce_pos_hardware_plugin
+description: Optional host-composed POS hardware plugin contracts for Alhambra.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.2
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  alhambra_plugin_api:
+    path: ../../packages/alhambra_plugin_api
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  alhambra_plugin_runtime:
+    path: ../../packages/alhambra_plugin_runtime
