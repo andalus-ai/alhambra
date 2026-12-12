@@ -63,6 +63,7 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     with WidgetsBindingObserver {
   bool _showAdmin = false;
   late PluginNavigationController _navigation;
+  BuildContext? _hostBuildContext;
 
   NavigationContext get _navigationContext =>
       _showAdmin ? NavigationContext.admin : NavigationContext.home;
@@ -78,7 +79,13 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
       PluginNavigationController(
         runtime: widget.pluginManager.runtime,
         context: _navigationContext,
-        buildContext: () => context,
+        buildContext: () {
+          final hostContext = _hostBuildContext;
+          if (hostContext == null) {
+            throw StateError('The host navigation context is not ready.');
+          }
+          return hostContext;
+        },
       );
 
   void _selectShell(int index) {
@@ -102,6 +109,7 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _navigation.dispose();
+    _hostBuildContext = null;
     unawaited(widget.lifecycle.shutdown());
     super.dispose();
   }
@@ -120,7 +128,10 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
 
         return MaterialApp(
           title: 'Alhambra Plugin Host Starter',
-          home: Scaffold(
+          home: Builder(
+            builder: (hostContext) {
+              _hostBuildContext = hostContext;
+              return Scaffold(
             body: _showAdmin
                 ? AdminShell(
                     config: AdminShellConfig(
@@ -173,6 +184,8 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
                 ),
               ],
             ),
+              );
+            },
           ),
         );
       },
