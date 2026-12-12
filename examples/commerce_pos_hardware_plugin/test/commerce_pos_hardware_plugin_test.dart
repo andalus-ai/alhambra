@@ -18,6 +18,16 @@ void main() {
       );
     });
 
+    test('preserves whitespace in barcode payloads', () {
+      final scan = POSBarcodeScan(
+        value: '  payload with spaces  ',
+        symbology: 'qrCode',
+        scannedAt: DateTime.utc(2026),
+      );
+
+      expect(scan.value, '  payload with spaces  ');
+    });
+
     test('requires idempotent, non-empty receipt print content', () {
       expect(
         () => POSReceiptPrintJob(idempotencyKey: 'job-1', lines: ['']),

@@ -12,4 +12,5 @@ UI packages own neutral presentation and shell primitives. Dashboard and busines
 - [Home/Admin plugin composition](../../HOME_ADMIN_PLUGIN_HOST_COMPOSITION_M8.md)
 - [Reusable dashboard presentation M9](../../REUSABLE_DASHBOARD_PRESENTATION_M9.md)
 - [Dashboard capability](../dashboard/README.md)
+- [Dashboard composition profiles M10](../../DASHBOARD_COMPOSITION_PROFILES_M10.md) — product-selected ordered dashboard sections over compiled plugin contributions, without a second registry or shell dependency.
 - [Capability map](../README.md)

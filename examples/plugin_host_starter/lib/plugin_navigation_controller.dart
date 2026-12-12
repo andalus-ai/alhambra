@@ -4,6 +4,8 @@ import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
+import 'plugin_navigation_location.dart';
+
 /// Projects runtime-owned plugin navigation into Alhambra UI shell models.
 ///
 /// This adapter belongs to the application host, not alhambra_ui: the UI
@@ -13,6 +15,7 @@ final class PluginNavigationController extends ChangeNotifier
   PluginNavigationController({
     required this.runtime,
     required this.context,
+    this.workspaceId,
     this.buildContext,
   }) {
     runtime.navigation.addListener(_onNavigationChanged);
@@ -21,12 +24,56 @@ final class PluginNavigationController extends ChangeNotifier
 
   final ExtensionRuntime runtime;
   final NavigationContext context;
+  final String? workspaceId;
   final BuildContext Function()? buildContext;
+  static const _locationCodec = PluginNavigationLocationCodec();
+  Map<String, String> _selectedQueryParameters = const {};
 
   String? _selectedContributionId;
   bool _disposed = false;
 
   String? get selectedContributionId => _selectedContributionId;
+
+  Uri? get currentUri {
+    final id = _selectedContributionId;
+    if (id == null) return null;
+    final contribution = runtime.navigation.get(id);
+    if (contribution == null) return null;
+    if (context == NavigationContext.workspace &&
+        (workspaceId == null || workspaceId!.trim().isEmpty)) {
+      return null;
+    }
+    return _locationCodec.encode(
+      PluginNavigationLocation(
+        context: context,
+        workspaceId: workspaceId,
+        pluginId: contribution.ownerId,
+        contributionId: contribution.id,
+        queryParameters: _selectedQueryParameters,
+      ),
+    );
+  }
+
+  /// Restores a destination from a deep link without executing plugin actions.
+  /// The live registry and active shell/workspace must match the URL.
+  bool restoreLocation(Uri uri) {
+    final location = _locationCodec.tryParse(uri);
+    if (location == null || location.context != context) return false;
+    if (context == NavigationContext.workspace &&
+        location.workspaceId != workspaceId) {
+      return false;
+    }
+    final contribution = runtime.navigation.get(location.contributionId);
+    if (contribution == null ||
+        contribution.ownerId != location.pluginId ||
+        !contribution.contexts.contains(context)) {
+      return false;
+    }
+    _selectedContributionId = contribution.id;
+    _selectedQueryParameters = location.queryParameters;
+    _notifyIfAlive();
+    return true;
+  }
 
   List<NavigationSection> get sections {
     return runtime.navigation.groupsForContext(context).map((group) {
@@ -37,6 +84,7 @@ final class PluginNavigationController extends ChangeNotifier
               id: contribution.id,
               label: contribution.label,
               icon: contribution.icon,
+              route: _routeFor(contribution),
               metadata: {
                 'pluginId': contribution.ownerId,
                 'pluginNavigation': true,
@@ -52,6 +100,23 @@ final class PluginNavigationController extends ChangeNotifier
     }).where((section) => section.items.isNotEmpty).toList(growable: false);
   }
 
+  String? _routeFor(NavigationContribution contribution) {
+    if (context == NavigationContext.workspace &&
+        (workspaceId == null || workspaceId!.trim().isEmpty)) {
+      return null;
+    }
+    return _locationCodec
+        .encode(
+          PluginNavigationLocation(
+            context: context,
+            workspaceId: workspaceId,
+            pluginId: contribution.ownerId,
+            contributionId: contribution.id,
+          ),
+        )
+        .toString();
+  }
+
   Future<void> navigateTo(NavigationItem item) async {
     // Always resolve against the live registry. A menu item may have become
     // stale between rendering and the click callback.
@@ -62,15 +127,35 @@ final class PluginNavigationController extends ChangeNotifier
       return;
     }
 
+    final commandId = contribution.commandId;
     final action = contribution.action;
-    if (action != null) {
+    if (commandId != null && action != null) {
+      throw StateError(
+        'Navigation contribution "${contribution.id}" has ambiguous dispatch.',
+      );
+    }
+    if (commandId != null || action != null) {
       final contextProvider = buildContext;
       if (contextProvider == null) {
         throw StateError(
           'A host BuildContext provider is required for navigation actions.',
         );
       }
-      await action(contextProvider());
+      final hostContext = contextProvider();
+      if (commandId != null) {
+        if (runtime.commands.ownerOf(commandId) != contribution.ownerId ||
+            !runtime.commands.contains(commandId)) {
+          throw StateError(
+            'Navigation command "$commandId" is missing or owned by another plugin.',
+          );
+        }
+        await runtime.commands.execute(
+          commandId,
+          CommandContext(context: hostContext),
+        );
+      } else {
+        await action!(hostContext);
+      }
     }
 
     // An async action may have outlived its plugin. Re-read the contribution
@@ -78,12 +163,15 @@ final class PluginNavigationController extends ChangeNotifier
     final current = runtime.navigation.get(item.id);
     if (current == null ||
         current.ownerId != contribution.ownerId ||
-        !current.contexts.contains(context)) {
+        !current.contexts.contains(context) ||
+        (commandId != null &&
+            runtime.commands.ownerOf(commandId) != contribution.ownerId)) {
       _reconcileSelection();
       return;
     }
 
     _selectedContributionId = current.id;
+    _selectedQueryParameters = const {};
     _notifyIfAlive();
   }
 
@@ -156,6 +244,7 @@ final class PluginNavigationController extends ChangeNotifier
         : next.id;
     if (_selectedContributionId == nextId) return;
     _selectedContributionId = nextId;
+    _selectedQueryParameters = const {};
     _notifyIfAlive();
   }
 

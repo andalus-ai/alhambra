@@ -40,6 +40,8 @@ composition root depends on `alhambra_ui`.
   selection, including safe fallback after plugin deactivation.
 - Deactivation cleanup of plugin-owned navigation and view contributions.
 - Home/Admin/Workspace context filtering and stale navigation selection tests.
+- Canonical deep-link URLs, Flutter Router parsing/restoration and active-workspace route fencing.
+- Owner-checked command-backed navigation; restoring a deep link never executes plugin commands or actions.
 - Graceful plugin deactivation before host resource disposal.
 
 ## Trust boundary
@@ -54,3 +56,5 @@ access control. Production hosts should stop accepting new work and drain
 in-flight operations before shutdown. Flutter's detached callback is
 best-effort; service hosts should use their process supervisor and enforce a
 termination deadline.
+
+See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) for the route contract, host integration boundary and security limitations.
