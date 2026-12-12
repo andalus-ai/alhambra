@@ -192,15 +192,24 @@ final class PluginNavigationRouteInformationParser
     extends RouteInformationParser<PluginNavigationLocation> {
   PluginNavigationRouteInformationParser({
     PluginNavigationLocationCodec codec = const PluginNavigationLocationCodec(),
+    this.initialLocation,
   }) : _codec = codec;
 
   final PluginNavigationLocationCodec _codec;
+  final PluginNavigationLocation? initialLocation;
 
   @override
   Future<PluginNavigationLocation> parseRouteInformation(
     RouteInformation routeInformation,
   ) async {
-    final location = _codec.tryParse(routeInformation.uri);
+    final uri = routeInformation.uri;
+    if ((uri.path.isEmpty || uri.path == '/') &&
+        uri.queryParameters.isEmpty &&
+        !uri.hasFragment &&
+        initialLocation != null) {
+      return initialLocation!;
+    }
+    final location = _codec.tryParse(uri);
     if (location == null) {
       throw FormatException(
         'Unsupported Alhambra plugin navigation route: '
