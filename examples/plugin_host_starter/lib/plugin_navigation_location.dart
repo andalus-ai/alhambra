@@ -66,7 +66,12 @@ final class PluginNavigationLocationCodec {
         _requireSegment(location.contributionId, 'contributionId');
     final segments = switch (location.context) {
       NavigationContext.home => ['home', 'plugins', pluginId, contributionId],
-      NavigationContext.admin => ['admin', 'plugins', pluginId, contributionId],
+      NavigationContext.admin => [
+          'admin',
+          'plugins',
+          pluginId,
+          contributionId,
+        ],
       NavigationContext.workspace => [
           'workspaces',
           _requireSegment(location.workspaceId, 'workspaceId'),
@@ -76,7 +81,10 @@ final class PluginNavigationLocationCodec {
         ],
     };
 
-    return Uri(pathSegments: segments, queryParameters: _normalizedQuery(location.queryParameters));
+    return Uri(
+      pathSegments: segments,
+      queryParameters: _normalizedQuery(location.queryParameters),
+    );
   }
 
   PluginNavigationLocation? tryParse(Uri uri) {
@@ -117,8 +125,11 @@ final class PluginNavigationLocationCodec {
 
     final query = uri.queryParameters;
     if (pluginId.trim().isEmpty ||
+        pluginId.length > 128 ||
         contributionId.trim().isEmpty ||
-        (workspaceId != null && workspaceId.trim().isEmpty) ||
+        contributionId.length > 128 ||
+        (workspaceId != null &&
+            (workspaceId.trim().isEmpty || workspaceId.length > 128)) ||
         query.length > 32 ||
         query.entries.any(
           (entry) =>
@@ -142,6 +153,9 @@ final class PluginNavigationLocationCodec {
     final normalized = value?.trim() ?? '';
     if (normalized.isEmpty) {
       throw ArgumentError.value(value, field, 'Must not be empty.');
+    }
+    if (normalized.length > 128) {
+      throw ArgumentError.value(value, field, 'Must not exceed 128 characters.');
     }
     return normalized;
   }
@@ -171,7 +185,6 @@ final class PluginNavigationLocationCodec {
   }
 }
 
-
 /// Flutter Router adapter for hosts that want deep-link parsing and URL
 /// restoration without coupling alhambra_ui to plugin runtime.
 final class PluginNavigationRouteInformationParser
@@ -189,7 +202,8 @@ final class PluginNavigationRouteInformationParser
     final location = _codec.tryParse(routeInformation.uri);
     if (location == null) {
       throw FormatException(
-        'Unsupported Alhambra plugin navigation route: ${routeInformation.uri}',
+        'Unsupported Alhambra plugin navigation route: '
+        '${routeInformation.uri}',
       );
     }
     return location;
