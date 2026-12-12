@@ -55,4 +55,4 @@ Do not publish placeholder packages as production finance capabilities. Derive d
 
 For each milestone, record ownership/package boundaries, consumer evidence, duplicate classification, compatibility strategy, exact formatter/analyzer/test/CI outcomes, limitations and next gate.
 
-The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`.
+The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`. The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_CONTRACT_M2A.md`; implementation must follow the migration gates in that document.
