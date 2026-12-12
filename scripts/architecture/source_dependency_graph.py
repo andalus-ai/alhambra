@@ -20,7 +20,7 @@ URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
 REGISTRATION_PATTERNS = {
     "routes": re.compile(r"\b(?:GoRouter|GoRoute|ShellRoute|StatefulShellRoute|RouteBase|AutoRoute|RouterConfig|onGenerateRoute|onGenerateInitialRoutes|routes\s*:)"),
     "providers": re.compile(r"\b(?:ProviderScope|ProviderContainer|ChangeNotifierProvider|StateNotifierProvider|NotifierProvider|FutureProvider|StreamProvider|Provider\.family|overrideWith(?:Value|Provider)?|registerProvider|@riverpod)\b"),
-    "persistence": re.compile(r"\b(?:toJson|fromJson|jsonEncode|jsonDecode|JsonSerializable|JsonKey|TypeAdapter|HiveType|HiveField|Hive\.box|SharedPreferences|FlutterSecureStorage|SecureStorage|openDatabase|sqflite|DriftDatabase|DriftAccessor|MigrationStrategy|schemaVersion|IsarCollection|Isar\.open|ObjectBox|writeAsString|readAsString|File\(|Directory\(|Database\.open|onUpgrade|onCreate|Migration)\b"),
+    "persistence": re.compile(r"\b(?:toJson|fromJson|jsonEncode|jsonDecode|JsonSerializable|JsonKey|TypeAdapter|HiveType|HiveField|Hive\.box|Hive\.openBox|SharedPreferencesAsync|SharedPreferencesWithCache|SharedPreferences|FlutterSecureStorage|SecureStorage|openDatabase|sqflite|DriftDatabase|DriftAccessor|MigrationStrategy|schemaVersion|IsarCollection|Isar\.open|ObjectBox|writeAsString|readAsString|writeAsBytes|readAsBytes|File\(|Directory\(|Database\.open|onUpgrade|onCreate|Migration)\b"),
 }
 
 def is_excluded(path: Path) -> bool:
