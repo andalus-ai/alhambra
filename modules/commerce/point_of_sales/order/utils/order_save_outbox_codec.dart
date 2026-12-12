@@ -98,7 +98,10 @@ class POSOrderSaveOutboxCodec {
       queuedAt: _requiredDateTime(json, 'queuedAt'),
       lastAttemptAt: _optionalDateTime(json, 'lastAttemptAt'),
       sentAt: _optionalDateTime(json, 'sentAt'),
-      lastError: _sanitizeSaveError(_optionalString(json, 'lastError')),
+      lastError: _sanitizeSaveError(
+        _optionalString(json, 'lastError'),
+        errorMessagePolicy,
+      ),
     );
   }
 
@@ -127,13 +130,16 @@ class POSOrderSaveOutboxCodec {
       occurredAt: activity.occurredAt,
       idempotencyKey: activity.idempotencyKey,
       orderId: activity.orderId,
-      message: _sanitizeSaveError(activity.message),
+      message: _sanitizeSaveError(activity.message, errorMessagePolicy),
       count: activity.count,
     );
   }
 }
 
-String? _sanitizeSaveError(String? error) {
+String? _sanitizeSaveError(
+  String? error,
+  POSOrderSaveErrorMessagePolicy errorMessagePolicy,
+) {
   if (error == null || error.trim().isEmpty) return null;
   return errorMessagePolicy.messageFor(
     error,
