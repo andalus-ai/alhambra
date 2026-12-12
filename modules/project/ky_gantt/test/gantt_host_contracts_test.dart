@@ -63,6 +63,74 @@ void main() {
     expect(() => snapshot.add(expected.single), throwsUnsupportedError);
   });
 
+  test('command dispatcher invalidates the scoped snapshot after success', () async {
+    final editor = _FakeScheduleEditor();
+    final invalidated = <String?>[];
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: editor,
+      invalidateSnapshot: invalidated.add,
+    );
+    final command = GanttScheduleDeleteTask(
+      taskId: 'task-9',
+      expectedRevision: 'rev-2',
+      idempotencyKey: 'delete-retry-stable',
+    );
+
+    final result = await dispatcher.execute(
+      command: command,
+      projectId: 'project-9',
+    );
+
+    expect(result.revision, 'rev-3');
+    expect(editor.commands, [same(command)]);
+    expect(invalidated, ['project-9']);
+  });
+
+  test('command dispatcher invalidates snapshot after a host failure', () async {
+    final invalidated = <String?>[];
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: _FailingScheduleEditor(),
+      invalidateSnapshot: invalidated.add,
+    );
+
+    await expectLater(
+      dispatcher.execute(
+        command: GanttScheduleDeleteTask(
+          taskId: 'task-9',
+          expectedRevision: 'stale-rev',
+          idempotencyKey: 'delete-retry-stable',
+        ),
+        projectId: 'project-9',
+      ),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(invalidated, ['project-9']);
+  });
+
+  test('command dispatcher rejects missing host editor', () async {
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: null,
+      invalidateSnapshot: (_) {},
+    );
+
+    await expectLater(
+      dispatcher.execute(
+        command: GanttScheduleCreateTask(
+          task: GanttTask(
+            id: 'task-1',
+            title: 'Create',
+            startDate: DateTime(2026, 12, 1),
+            endDate: DateTime(2026, 12, 2),
+          ),
+          idempotencyKey: 'create-1',
+        ),
+        projectId: null,
+      ),
+      throwsA(isA<GanttScheduleEditorUnavailableException>()),
+    );
+  });
+
   test('create command carries its idempotency key and task', () {
     final task = GanttTask(
       id: 'task-1',
@@ -125,5 +193,27 @@ class _FakeScheduleReader implements GanttScheduleReader {
   Future<List<GanttTask>> readTasks({String? projectId}) async {
     requestedProjectId = projectId;
     return tasks;
+  }
+}
+
+
+class _FakeScheduleEditor implements GanttScheduleEditor {
+  final commands = <GanttScheduleCommand>[];
+
+  @override
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommand command,
+  ) async {
+    commands.add(command);
+    return const GanttScheduleCommandResult(revision: 'rev-3');
+  }
+}
+
+class _FailingScheduleEditor implements GanttScheduleEditor {
+  @override
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommand command,
+  ) async {
+    throw StateError('revision conflict');
   }
 }

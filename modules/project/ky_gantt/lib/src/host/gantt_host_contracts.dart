@@ -122,11 +122,65 @@ final ganttHostScheduleSnapshotProvider =
       return List<GanttTask>.unmodifiable(tasks);
     });
 
+/// Raised when a Gantt host has not configured durable schedule commands.
+class GanttScheduleEditorUnavailableException implements Exception {
+  const GanttScheduleEditorUnavailableException();
+
+  @override
+  String toString() => 'Gantt schedule editor is not configured by the host.';
+}
+
 /// Host-owned durable schedule editor. Null means no host command handler is
 /// configured; presentation must not treat local mutations as persisted.
 final ganttScheduleEditorProvider = Provider<GanttScheduleEditor?>(
   (ref) => null,
 );
+
+/// Executes durable schedule commands and refreshes the corresponding host
+/// snapshot. The caller supplies a stable idempotency key and project scope.
+///
+/// The snapshot is invalidated after both success and failure: a failed request
+/// can be ambiguous (for example, a transport failure after the host committed),
+/// while a revision conflict must refresh the view before another edit.
+class GanttScheduleCommandDispatcher {
+  const GanttScheduleCommandDispatcher({
+    required this.editor,
+    required this.invalidateSnapshot,
+  });
+
+  final GanttScheduleEditor? editor;
+  final void Function(String? projectId) invalidateSnapshot;
+
+  Future<GanttScheduleCommandResult> execute({
+    required GanttScheduleCommand command,
+    required String? projectId,
+  }) async {
+    final hostEditor = editor;
+    if (hostEditor == null) {
+      throw const GanttScheduleEditorUnavailableException();
+    }
+
+    try {
+      final result = await hostEditor.execute(command);
+      invalidateSnapshot(projectId);
+      return result;
+    } catch (_) {
+      invalidateSnapshot(projectId);
+      rethrow;
+    }
+  }
+}
+
+/// Command dispatcher bound to the host editor and snapshot cache lifecycle.
+final ganttScheduleCommandDispatcherProvider =
+    Provider<GanttScheduleCommandDispatcher>((ref) {
+      return GanttScheduleCommandDispatcher(
+        editor: ref.watch(ganttScheduleEditorProvider),
+        invalidateSnapshot: (projectId) {
+          ref.invalidate(ganttHostScheduleSnapshotProvider(projectId));
+        },
+      );
+    });
 
 /// Host-owned navigation callbacks. A host can override this provider when
 /// composing Gantt into its route tree.
