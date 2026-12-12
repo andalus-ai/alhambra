@@ -7,6 +7,8 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
+  alhambra_commerce_pos_domain:
+    path: ../packages/alhambra_commerce_pos_domain
   alhambra_plugin_api:
     path: ../packages/alhambra_plugin_api
   alhambra_plugin_runtime:
