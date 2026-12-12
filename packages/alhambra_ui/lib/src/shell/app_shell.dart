@@ -35,6 +35,16 @@ class _AppShellState extends State<AppShell> {
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? ShellController();
     _controller.addListener(_onControllerUpdate);
+    _controller.reconcileDestinations(_flattenedItems);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.config.navigationSections,
+        widget.config.navigationSections)) {
+      _controller.reconcileDestinations(_flattenedItems);
+    }
   }
 
   @override
@@ -54,20 +64,30 @@ class _AppShellState extends State<AppShell> {
       widget.config.navigationSections.expand((s) => s.items).toList();
 
   void _onDestinationSelected(int index) {
-    _controller.selectIndex(index);
     final items = _flattenedItems;
-    if (index >= 0 && index < items.length) {
-      widget.navigationService?.navigateTo(items[index]);
-    }
+    if (index < 0 || index >= items.length) return;
+    final item = items[index];
+    _controller.selectDestination(item, index);
+    widget.navigationService?.navigateTo(item);
   }
 
   @override
   Widget build(BuildContext context) {
     final items = _flattenedItems;
+    final selectedId = _controller.state.selectedNavigationId;
+    final selectedById = selectedId == null
+        ? -1
+        : items.indexWhere((item) => item.id == selectedId);
+    final selectedIndex = selectedById >= 0
+        ? selectedById
+        : items.isEmpty
+            ? 0
+            : _controller.state.selectedIndex.clamp(0, items.length - 1);
 
     return AdaptiveScaffold(
       items: items,
-      selectedIndex: _controller.state.selectedIndex.clamp(0, items.isEmpty ? 0 : items.length - 1),
+      sections: widget.config.navigationSections,
+      selectedIndex: selectedIndex,
       onDestinationSelected: _onDestinationSelected,
       appBar: AppBar(
         title: Row(
