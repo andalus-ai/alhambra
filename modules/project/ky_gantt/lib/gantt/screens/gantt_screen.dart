@@ -558,6 +558,41 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     );
   }
 
+  bool get _canEditInspector =>
+      ref.read(ky.ganttScheduleEditorProvider) != null &&
+      ref.read(ky.ganttScheduleOperationKeySourceProvider) != null;
+
+  void _submitInspectorUpdate(gantt.GanttTask currentTask, gantt.GanttTask proposedTask) {
+    if (!_canEditInspector) {
+      _showScheduleCommandMessage('Inspector editing is unavailable because the host has not configured durable schedule commands.');
+      return;
+    }
+    if (!_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage(
+        'A schedule update is awaiting confirmation. Retry it before making another change.',
+        retry: _scheduleOperationSession.canRetry,
+      );
+      return;
+    }
+    try {
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (keySource == null) {
+        _showScheduleCommandMessage('Schedule editing is unavailable because the host has not configured operation keys.');
+        return;
+      }
+      final operation = _scheduleCommandFactory.updateTask(
+        currentTask: currentTask,
+        proposedTask: proposedTask,
+        schedule: flattenGanttTaskTree(_hostTasks),
+        idempotencyKey: keySource.nextKey(),
+        projectId: currentTask.projectId ?? ref.read(ganttProjectFilterProvider),
+      );
+      unawaited(_submitScheduleOperation(operation));
+    } catch (error) {
+      _showScheduleCommandMessage('Inspector update was not submitted: $error');
+    }
+  }
+
   GanttTaskInspectorActions _inspectorActionsFor({
     required gantt.GanttTask selectedTask,
     required String? selectedTaskProjectId,
@@ -574,6 +609,14 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
           selectedTaskProjectId == null
               ? null
               : () => ref.read(ky.ganttHostNavigationProvider).openProject?.(selectedTaskProjectId),
+      onTaskKindChanged: _canEditInspector ? (kind) => _submitInspectorUpdate(selectedTask, selectedTask.copyWith(kind: kind)) : null,
+      onStartDateChanged: _canEditInspector ? (date) => _submitInspectorUpdate(selectedTask, selectedTask.copyWith(startDate: date)) : null,
+      onEndDateChanged: _canEditInspector ? (date) => _submitInspectorUpdate(selectedTask, selectedTask.copyWith(endDate: date)) : null,
+      onMilestoneDateChanged: _canEditInspector ? (date) => _submitInspectorUpdate(selectedTask, selectedTask.copyWith(startDate: date, endDate: date, kind: gantt.GanttTaskKind.milestone)) : null,
+      onDependencyChanged: _canEditInspector ? (dependencyId) {
+        if (dependencyId != null) _submitInspectorUpdate(selectedTask, selectedTask.copyWith(dependsOn: dependencyId));
+      } : null,
+      onProgressChanged: _canEditInspector ? (progress) => _submitInspectorUpdate(selectedTask, selectedTask.copyWith(progress: progress)) : null,
     );
   }
 
