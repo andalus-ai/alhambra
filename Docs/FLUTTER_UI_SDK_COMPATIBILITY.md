@@ -8,25 +8,33 @@ not proof that dependency resolution, analysis, or tests work on that SDK.
 
 ## Initial coverage
 
-The `Flutter UI SDK Compatibility` workflow initially covers only
-`alhambra_ui`, the foundational Flutter presentation package.
+The Flutter UI SDK Compatibility workflow covers the foundational Flutter
+presentation package and the first reusable Flutter-backed adapter group.
 
-| Package | Declared Dart constraint | Declared Flutter constraint | Minimum Flutter job | Current stable job |
-|---|---|---|---|---|
-| `alhambra_ui` | `>=3.0.0 <4.0.0` | `>=3.0.0` | Flutter 3.32.0 (bundled Dart 3.8.0) | Flutter stable |
+| Package | Role | Minimum Flutter job | Stable job |
+|---|---|---|---|
+| `alhambra_ui` | UI foundation | 3.32.0 | stable |
+| `alhambra_data_file_local` | Local filesystem adapter | 3.32.0 | stable |
+| `alhambra_data_prefs` | Shared preferences adapter | 3.32.0 | stable |
+| `alhambra_data_secure` | Secure storage adapter | 3.32.0 | stable |
+| `alhambra_network_connectivity` | Device connectivity adapter | 3.32.0 | stable |
 
-Flutter 3.32.0 is selected as the initial executable lower-bound candidate
-because the package's development dependency on `flutter_lints ^6.0.0`
-requires a newer Dart SDK than the package's broad Dart 3.0.0 declaration.
-The workflow validates the actual resolved dependency graph rather than
-treating the manifest's Flutter lower bound as tested support.
+Flutter 3.32.0 is an executable lower-bound candidate, not a claim that
+Flutter 3.0.0 is supported. Each matrix cell validates its resolved dependency
+graph on the selected SDK.
 
-For each Flutter version, CI performs:
+For each package and Flutter version, CI performs:
 
 1. Flutter/Dart version reporting.
 2. Dependency resolution with `flutter pub get`.
-3. Static analysis with `flutter analyze`.
+3. Static analysis with `flutter analyze --no-fatal-infos`. Informational
+   findings (including upstream SDK deprecation notices) remain visible but
+   do not fail the job; analyzer warnings and errors remain fatal.
 4. Package tests with `flutter test`.
+
+These jobs validate package-level resolution, analysis, and Dart/Flutter tests.
+They do not replace native Android, iOS, macOS, Windows, or Linux integration
+tests for plugins that bridge platform APIs.
 
 ## Interpreting results
 

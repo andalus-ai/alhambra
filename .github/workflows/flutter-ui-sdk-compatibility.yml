@@ -18,19 +18,25 @@ permissions:
 
 jobs:
   flutter-package:
-    name: alhambra_ui / Flutter ${{ matrix.label }}
+    name: ${{ matrix.package }} / Flutter ${{ matrix.flutter.label }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
+        package:
+          - alhambra_ui
+          - alhambra_data_file_local
+          - alhambra_data_prefs
+          - alhambra_data_secure
+          - alhambra_network_connectivity
+        flutter:
           - label: "3.32.0"
-            flutter-version: "3.32.0"
+            version: "3.32.0"
           - label: "stable"
-            flutter-version: ""
+            version: ""
     defaults:
       run:
-        working-directory: packages/alhambra_ui
+        working-directory: packages/${{ matrix.package }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -38,7 +44,7 @@ jobs:
       - name: Set up Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ matrix.flutter-version }}
+          flutter-version: ${{ matrix.flutter.version }}
           channel: stable
           cache: true
 
