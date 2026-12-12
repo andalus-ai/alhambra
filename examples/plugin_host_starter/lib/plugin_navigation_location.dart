@@ -80,7 +80,12 @@ final class PluginNavigationLocationCodec {
   }
 
   PluginNavigationLocation? tryParse(Uri uri) {
-    if (uri.hasScheme || uri.hasAuthority || uri.hasFragment) return null;
+    final scheme = uri.scheme.toLowerCase();
+    if (uri.hasFragment ||
+        (uri.hasScheme && scheme != 'http' && scheme != 'https') ||
+        (uri.hasAuthority && !uri.hasScheme)) {
+      return null;
+    }
     final segments = uri.pathSegments;
     NavigationContext context;
     String? workspaceId;
