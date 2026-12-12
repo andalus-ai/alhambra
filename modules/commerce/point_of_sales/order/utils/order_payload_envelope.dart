@@ -1,6 +1,7 @@
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
+
 import '../models/order.dart';
 import 'order_payload_mapper.dart';
-import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 
 export 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 
