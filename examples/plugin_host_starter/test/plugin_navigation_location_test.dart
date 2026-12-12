@@ -203,6 +203,13 @@ void main() {
         codec.tryParse(Uri.parse('javascript:/home/plugins/a/b')),
         isNull,
       );
+      expect(
+        codec.tryParse(
+          Uri.parse('https://user:secret@example.com/home/plugins/a/b'),
+        ),
+        isNull,
+      );
+      expect(codec.tryParse(Uri.parse('https:/home/plugins/a/b')), isNull);
       expect(codec.tryParse(Uri.parse('/workspaces//plugins/a/b')), isNull);
       expect(codec.tryParse(Uri.parse('/home/plugins/a/b?=invalid')), isNull);
       expect(
