@@ -101,12 +101,12 @@ class SourceDependencyGraphTest(unittest.TestCase):
             source = root / "apps" / "host" / "lib" / "app.dart"
             source.parent.mkdir(parents=True)
             source.write_text(
-                "final router = GoRouter(routes: [\\n"
-                "  ShellRoute(routes: []),\\n"
-                "]);\\n"
-                "final scope = ProviderScope(overrides: [\\n"
-                "  repositoryProvider.overrideWithValue(FakeRepository()),\\n"
-                "]);\\n",
+                "final router = GoRouter(routes: [\n"
+                "  ShellRoute(routes: []),\n"
+                "]);\n"
+                "final scope = ProviderScope(overrides: [\n"
+                "  repositoryProvider.overrideWithValue(FakeRepository()),\n"
+                "]);\n",
                 encoding="utf-8",
             )
             graph = scan(root)
