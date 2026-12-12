@@ -56,6 +56,52 @@ void main() {
       expect(notifications, greaterThan(1));
     });
 
+
+    test('filters navigation groups and items by shell context', () {
+      final registry = NavigationRegistry();
+      registry.registerGroup(
+        const NavigationGroup(id: 'shared.group', title: 'SHARED'),
+        ownerId: 'plugin.shared',
+      );
+      registry.register(
+        const NavigationContribution(
+          id: 'shared.home',
+          ownerId: 'plugin.shared',
+          groupId: 'shared.group',
+          label: 'Home entry',
+          contexts: {NavigationContext.home},
+        ),
+      );
+      registry.register(
+        const NavigationContribution(
+          id: 'shared.admin',
+          ownerId: 'plugin.shared',
+          groupId: 'shared.group',
+          label: 'Admin entry',
+          contexts: {NavigationContext.admin},
+        ),
+      );
+
+      expect(
+        registry.itemsForGroup(
+          'shared.group',
+          context: NavigationContext.home,
+        ).map((item) => item.id),
+        ['shared.home'],
+      );
+      expect(
+        registry.itemsForGroup(
+          'shared.group',
+          context: NavigationContext.admin,
+        ).map((item) => item.id),
+        ['shared.admin'],
+      );
+      expect(
+        registry.groupsForContext(NavigationContext.workspace),
+        isEmpty,
+      );
+    });
+
     test('rejects cross-plugin takeover of a navigation group', () {
       final registry = NavigationRegistry();
       registry.registerGroup(
