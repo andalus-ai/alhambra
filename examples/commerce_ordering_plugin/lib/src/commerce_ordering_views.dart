@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: deprecated_member_use\n\nimport 'package:flutter/material.dart';
 
 import 'commerce_ordering_contracts.dart';
 
