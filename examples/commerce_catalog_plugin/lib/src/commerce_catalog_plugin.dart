@@ -38,9 +38,9 @@ final class CommerceCatalogPlugin implements AlhambraPlugin {
       ),
     );
     context.ui.navigation.register(
-      const NavigationContribution(
+      NavigationContribution(
         id: 'andalus.commerce.catalog.navigation',
-        ownerId: pluginId,
+        ownerId: context.pluginId,
         groupId: BuiltInNavigationGroups.management.id,
         label: 'Catalog',
         viewId: viewId,
