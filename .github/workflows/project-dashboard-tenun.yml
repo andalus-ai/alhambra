@@ -44,6 +44,7 @@ jobs:
           test/analytic_screen_test.dart
           test/analytics/project_analytics_contract_test.dart
           test/analytics/analytic_screen_provider_test.dart
+          test/analytics/analytic_screen_provider_test.dart
       - name: Analyze migrated chart consumers and tests
         run: >-
           flutter analyze
