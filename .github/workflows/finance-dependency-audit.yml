@@ -6,6 +6,7 @@ on:
       - "modules/finance/**"
       - "scripts/architecture/**"
       - "Docs/FINANCE_*.md"
+      - "Docs/capabilities/finance/**"
       - ".github/workflows/finance-dependency-audit.yml"
   workflow_dispatch:
 
@@ -75,6 +76,30 @@ jobs:
           }
           Path("build/finance-audit/finance-dependency-edges.json").write_text(
               json.dumps(report, indent=2, sort_keys=True) + "\n"
+          )
+          persistence = [
+              {"path": item["path"], "owner": item["owner"],
+               "markers": item.get("persistence", []),
+               "occurrences": [occurrence for occurrence in item["occurrences"]
+                               if occurrence["category"] == "persistence"]}
+              for item in graph["registrations"] if item.get("persistence")
+              and (item["path"].startswith(finance_prefix)
+                   or item["owner"].startswith("package:"))
+          ]
+          Path("build/finance-audit/finance-persistence-candidates.json").write_text(
+              json.dumps({
+                  "schemaVersion": 1,
+                  "scope": "Finance source files and package-owned source candidates",
+                  "scannerMode": graph["scannerMode"],
+                  "candidateFileCount": len(persistence),
+                  "candidates": persistence,
+                  "limitations": [
+                      "Lexical candidates only; comments and strings can produce false positives.",
+                      "Does not enumerate actual database schemas, dynamic keys, native storage or remote persistence.",
+                      "Does not prove runtime reachability, active storage or migration completeness.",
+                      "Manual review and compatibility fixtures are required before changing persisted formats."
+                  ]
+              }, indent=2, sort_keys=True) + "\\n"
           )
           summary = graph["summary"]
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as out:
