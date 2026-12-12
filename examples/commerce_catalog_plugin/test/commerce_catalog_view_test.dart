@@ -67,7 +67,6 @@ void main() {
   test('reader adapter enforces bounded pages and immutable results', () async {
     var receivedLimit = 0;
     final adapter = CommerceCatalogReaderAdapter(
-      maxPageSize: 20,
       query: ({required limit}) async {
         receivedLimit = limit;
         return [
@@ -84,7 +83,7 @@ void main() {
       () => products.add(const CommerceCatalogProduct(id: 'p-2', name: 'Tea')),
       throwsUnsupportedError,
     );
-    await expectLater(adapter.readProducts(limit: 21), throwsArgumentError);
+    await expectLater(adapter.readProducts(limit: 101), throwsArgumentError);
     await expectLater(adapter.readProducts(limit: 0), throwsArgumentError);
   });
 
