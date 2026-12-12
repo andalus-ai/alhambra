@@ -15,6 +15,53 @@ void main() {
     expect(container.read(ganttScheduleEditorProvider), isNull);
   });
 
+  test('task copyWith preserves the host revision', () {
+    final task = GanttTask(
+      id: 'task-revision',
+      title: 'Revisioned task',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      revision: 'host-rev-12',
+    );
+
+    expect(task.copyWith(title: 'Renamed').revision, 'host-rev-12');
+  });
+
+  test('schedule snapshot fails explicitly when no host reader is configured', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await expectLater(
+      container.read(ganttHostScheduleSnapshotProvider(null).future),
+      throwsA(isA<GanttScheduleUnavailableException>()),
+    );
+  });
+
+  test('schedule snapshot is project-scoped and immutable', () async {
+    final expected = <GanttTask>[
+      GanttTask(
+        id: 'task-1',
+        title: 'Host task',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 2),
+        revision: 'r-4',
+      ),
+    ];
+    final reader = _FakeScheduleReader(expected);
+    final container = ProviderContainer(
+      overrides: [ganttScheduleReaderProvider.overrideWithValue(reader)],
+    );
+    addTearDown(container.dispose);
+
+    final snapshot = await container.read(
+      ganttHostScheduleSnapshotProvider('project-7').future,
+    );
+
+    expect(reader.requestedProjectId, 'project-7');
+    expect(snapshot.single.revision, 'r-4');
+    expect(() => snapshot.add(expected.single), throwsUnsupportedError);
+  });
+
   test('create command carries its idempotency key and task', () {
     final task = GanttTask(
       id: 'task-1',
@@ -65,4 +112,18 @@ void main() {
 
     expect(result.revision, 'revision-9');
   });
+}
+
+
+class _FakeScheduleReader implements GanttScheduleReader {
+  _FakeScheduleReader(this.tasks);
+
+  final List<GanttTask> tasks;
+  String? requestedProjectId;
+
+  @override
+  Future<List<GanttTask>> readTasks({String? projectId}) async {
+    requestedProjectId = projectId;
+    return tasks;
+  }
 }
