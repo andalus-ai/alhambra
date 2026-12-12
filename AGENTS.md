@@ -106,6 +106,17 @@ Plugin code may perform side effects. Changes in this area require explicit fail
 - Never persist credentials, tokens, arbitrary plugin payloads, raw exception messages or secrets
   in checkpoints, journals, audit events or diagnostics. Use sanitized summaries and stable codes.
 
+## Documentation ownership
+
+- Keep the root `README.md` as a concise repository entry point. Do not append capability-specific implementation details, milestone reports, API specifications or operational runbooks there.
+- Use `Docs/README.md` as the short documentation navigation page and `Docs/capabilities/README.md` as the capability-oriented map.
+- Keep module inventory and links in `modules/README.md`; keep current ownership, adoption and usage guidance beside the owning module/package in its `README.md`.
+- Put durable capability contracts under `Docs/capabilities/<capability>/`, cross-cutting architecture under `Docs/architecture/`, operations/SDK/release guidance under `Docs/operations/`, and historical migration evidence under `Docs/migrations/<capability>/`.
+- Existing `Docs/*.md` milestone records are not to be bulk-moved. Migrate incrementally, update inbound relative links in the same change, and preserve compatibility links when old paths may be referenced externally.
+- Do not duplicate a contract across root README, module README, package README and architecture documents. Keep concise summaries with links to one canonical detailed source.
+- A module README should state maturity, ownership/non-ownership, public entry point, required/optional dependencies, host composition, validation and links to detailed docs.
+- Update both the capability index and local module/package documentation when adding a durable capability contract.
+
 ## Modular product composition and legacy modules
 
 Alhambra is a foundation for many independently composed products. A product host may select Commerce only, POS only, Project only, Project + Finance, or another explicit capability set. Never assume one universal product bundle.
