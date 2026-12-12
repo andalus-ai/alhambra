@@ -124,6 +124,9 @@ jobs:
         if: matrix.package == 'alhambra_data_prefs' && matrix.flutter.label == 'stable'
         env:
           HOST_DIR: ${{ runner.temp }}/alhambra_data_prefs_android_host
+          # The current GitHub-hosted Linux runner has no KVM acceleration.
+          # Recent Android Emulator releases require this explicit opt-in for TCG.
+          ANDROID_I_WANT_MY_TCG: "yes"
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -131,4 +134,5 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-boot-timeout: 900
           script: cd "$HOST_DIR" && flutter test integration_test/shared_prefs_android_test.dart -d emulator-5554

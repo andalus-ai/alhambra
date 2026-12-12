@@ -1,8 +1,9 @@
 # Flutter Plugin Native Integration Test Strategy
 
 **Status:** First native vertical slice implemented for SharedPreferences on
-Android; its emulator CI result is pending. Other adapters and platforms remain
-unverified by device-backed integration tests.
+Android. Initial emulator CI exposed a runner configuration issue (software CPU
+emulation was not explicitly enabled); the workflow fix is under validation.
+Other adapters and platforms remain unverified by device-backed integration tests.
 
 ## Purpose and scope
 
@@ -62,7 +63,9 @@ matrix cell of `.github/workflows/flutter-ui-sdk-compatibility.yml`:
 - pins `shared_preferences` to 2.5.5 and
   `shared_preferences_android` to 2.4.28, matching the adapter package's
   inspected lockfile at implementation time;
-- starts an Android API 35 Google APIs x86_64 emulator; and
+- starts an Android API 35 Google APIs x86_64 emulator; enables the emulator's
+  TCG software CPU backend explicitly on GitHub-hosted Linux runners without
+  KVM acceleration; and
 - runs the integration test against the emulator rather than a mocked
   MethodChannel or `SharedPreferences.setMockInitialValues()`.
 
@@ -168,5 +171,7 @@ A native integration milestone is complete only when:
 - unsupported or untested platforms remain explicitly listed as gaps.
 
 Until the Android emulator workflow passes, describe this SharedPreferences
-slice as implemented but not yet validated. The other adapters remain outside
-native integration coverage.
+slice as implemented but not yet validated. The initial run failed before test
+execution because the emulator reported that software CPU emulation required
+`ANDROID_I_WANT_MY_TCG=yes`; the workflow now sets that opt-in and increases the
+boot timeout. The other adapters remain outside native integration coverage.
