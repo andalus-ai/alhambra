@@ -1,0 +1,47 @@
+name: Commerce POS Mobile Host
+
+on:
+  push:
+    paths:
+      - "examples/commerce_pos_mobile_host/**"
+      - "examples/commerce_pos_hardware_mobile_adapter/**"
+      - "examples/commerce_pos_hardware_plugin/**"
+      - ".github/workflows/commerce-pos-mobile-host.yml"
+  pull_request:
+    paths:
+      - "examples/commerce_pos_mobile_host/**"
+      - "examples/commerce_pos_hardware_mobile_adapter/**"
+      - "examples/commerce_pos_hardware_plugin/**"
+      - ".github/workflows/commerce-pos-mobile-host.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Analyze and test POS mobile host composition
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/commerce_pos_mobile_host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test host composition and lifecycle
+        run: flutter test --reporter expanded
+      - name: Test adapter contract
+        working-directory: examples/commerce_pos_hardware_mobile_adapter
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos
+          flutter test --reporter expanded

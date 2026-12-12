@@ -1,0 +1,21 @@
+name: commerce_pos_mobile_host
+description: POS host composition example for the optional Android/iOS camera scanner.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.2
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  commerce_pos_hardware_plugin:
+    path: ../commerce_pos_hardware_plugin
+  commerce_pos_hardware_mobile_adapter:
+    path: ../commerce_pos_hardware_mobile_adapter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
