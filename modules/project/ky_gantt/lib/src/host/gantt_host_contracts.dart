@@ -171,6 +171,19 @@ class GanttScheduleCommandDispatcher {
   }
 }
 
+/// Host-approved task identity allocation for create operations.
+///
+/// IDs must be globally unique within the host's schedule identity domain.
+/// Gantt never creates IDs from timestamps, labels, or local counters.
+abstract interface class GanttScheduleTaskIdSource {
+  String nextTaskId();
+}
+
+/// Missing task identity allocation is an explicit integration limitation.
+final ganttScheduleTaskIdSourceProvider = Provider<GanttScheduleTaskIdSource?>(
+  (ref) => null,
+);
+
 /// Host-supplied source of unique operation keys for new user intents.
 ///
 /// The caller invokes this once when a new gesture begins. The resulting key
@@ -200,6 +213,79 @@ class GanttScheduleCommandOperation {
     GanttScheduleCommandDispatcher dispatcher,
   ) {
     return dispatcher.execute(command: command, projectId: projectId);
+  }
+}
+
+/// Result of one attempt to execute a logical schedule operation.
+enum GanttScheduleOperationOutcome {
+  succeeded,
+  retryableFailure,
+  revisionConflict,
+  busy,
+}
+
+/// Shared in-memory lifecycle for all Gantt schedule command surfaces.
+///
+/// A failed/ambiguous attempt retains the exact operation so retry cannot
+/// accidentally allocate a new idempotency key or change its payload. A
+/// definitive revision conflict clears it because the snapshot is stale.
+/// This session is intentionally not crash-safe; hosts needing recovery across
+/// route/process loss must persist an operation journal outside Gantt.
+class GanttScheduleOperationSession {
+  GanttScheduleCommandOperation? _pendingOperation;
+  bool _inFlight = false;
+  Object? _lastError;
+  GanttScheduleCommandResult? _lastResult;
+
+  GanttScheduleCommandOperation? get pendingOperation => _pendingOperation;
+  bool get inFlight => _inFlight;
+  Object? get lastError => _lastError;
+  GanttScheduleCommandResult? get lastResult => _lastResult;
+  bool get canStart => !_inFlight && _pendingOperation == null;
+  bool get canRetry => !_inFlight && _pendingOperation != null;
+
+  Future<GanttScheduleOperationOutcome> submit({
+    required GanttScheduleCommandOperation operation,
+    required GanttScheduleCommandDispatcher dispatcher,
+  }) async {
+    if (!canStart) return GanttScheduleOperationOutcome.busy;
+    _pendingOperation = operation;
+    _lastError = null;
+    _lastResult = null;
+    return _attempt(dispatcher);
+  }
+
+  Future<GanttScheduleOperationOutcome> retry(
+    GanttScheduleCommandDispatcher dispatcher,
+  ) async {
+    if (!canRetry) return GanttScheduleOperationOutcome.busy;
+    return _attempt(dispatcher);
+  }
+
+  Future<GanttScheduleOperationOutcome> _attempt(
+    GanttScheduleCommandDispatcher dispatcher,
+  ) async {
+    final operation = _pendingOperation;
+    if (operation == null || _inFlight) {
+      return GanttScheduleOperationOutcome.busy;
+    }
+    _inFlight = true;
+    _lastError = null;
+    try {
+      _lastResult = await operation.execute(dispatcher);
+      _pendingOperation = null;
+      return GanttScheduleOperationOutcome.succeeded;
+    } on GanttScheduleRevisionConflictException catch (error) {
+      _lastError = error;
+      _pendingOperation = null;
+      return GanttScheduleOperationOutcome.revisionConflict;
+    } catch (error) {
+      _lastError = error;
+      // Keep the exact operation for an ambiguous failure/retry.
+      return GanttScheduleOperationOutcome.retryableFailure;
+    } finally {
+      _inFlight = false;
+    }
   }
 }
 
