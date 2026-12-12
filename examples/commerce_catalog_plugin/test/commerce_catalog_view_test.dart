@@ -1,7 +1,7 @@
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:commerce_catalog_plugin/commerce_catalog_plugin.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _FakeCatalogReader implements CommerceCatalogReader {
@@ -111,7 +111,10 @@ void main() {
     ]);
 
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: CommerceCatalogView(reader: reader))),
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CommerceCatalogView(reader: reader),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -125,23 +128,31 @@ void main() {
     final reader = _FakeCatalogReader([
       const CommerceCatalogProduct(id: 'product-1', name: 'Arabica Coffee'),
     ]);
-    final view = MaterialApp(
-      home: Scaffold(body: CommerceCatalogView(reader: reader)),
+    late StateSetter rebuildParent;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            rebuildParent = setState;
+            return CommerceCatalogView(reader: reader);
+          },
+        ),
+      ),
     );
-
-    await tester.pumpWidget(view);
     await tester.pumpAndSettle();
-    await tester.pumpWidget(view);
+
+    rebuildParent(() {});
+    await tester.pump();
 
     expect(reader.calls, 1);
   });
 
   testWidgets('catalog view renders an empty state', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: CommerceCatalogView(reader: _FakeCatalogReader([])),
-        ),
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CommerceCatalogView(reader: _FakeCatalogReader([])),
       ),
     );
     await tester.pumpAndSettle();
