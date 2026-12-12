@@ -363,6 +363,30 @@ void main() {
         isTrue,
         reason: 'The alias is not proof of ownership; the live target is.',
       );
+
+      final forgedAliasController = PluginNavigationController(
+        runtime: manager.runtime,
+        context: NavigationContext.home,
+        routeAliases: PluginNavigationRouteAliases([
+          const PluginNavigationRouteAlias(
+            context: NavigationContext.home,
+            oldPluginId: 'legacy.greeting',
+            oldContributionId: 'legacy.greeting.start',
+            newPluginId: 'another.plugin',
+            newContributionId: 'example.greeting.navigation',
+          ),
+        ]),
+      );
+      addTearDown(forgedAliasController.dispose);
+      expect(
+        forgedAliasController.restoreLocation(
+          Uri.parse(
+            '/home/plugins/legacy.greeting/legacy.greeting.start',
+          ),
+        ),
+        isFalse,
+        reason: 'A host alias cannot spoof the live contribution owner.',
+      );
     });
 
     test('workspace deep links are fenced to the active workspace', () async {
