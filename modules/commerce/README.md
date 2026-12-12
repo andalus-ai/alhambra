@@ -61,14 +61,15 @@ architecture document.
 
 - M1: inventory, ownership matrix, duplicate register and compatibility rules.
 - M2: define versioned commerce capability contracts and a host adapter seam.
-- M3: extract the first vertical slice (Catalog + Product read presentation)
-  behind injected contracts; prove it can be composed without the legacy
-  feature router.
-- M4: extract Cart + Checkout + Order with explicit Payment/Fulfillment ports.
-- M5: POS pack, hardware adapters and Omnichannel contributions.
-- M6: split Inventory to its Supply Chain owner; retire duplicate/legacy paths
-  only after consumer migration.
-- M7: packaging, compatibility matrix, example host composition and CI gates.
+- M3: extract and runtime-integrate the read-only Catalog plugin example.
+- M4: audit the legacy Product/Catalog seam and establish trusted host query
+  requirements; implementation is gated on an owning tenant-scoped service.
+- M5: Cart + Checkout + Order with explicit Payment/Fulfillment ports.
+- M6: audit Cart/Checkout/Order host-service readiness and consolidate exact duplicates; keep route migration gated on real tenant-scoped services.
+- M7: compose the M5 ports with real host-owned Cart, Checkout, Payment, Fulfillment and Order services; migrate one route slice with scope/idempotency tests.
+- M8: extract POS and optional hardware adapters; keep POS as a composition of shared capabilities.
+- M9: split Inventory to its Supply Chain owner and retire legacy paths only after consumer migration.
+- M10: packaging, compatibility matrix, example host composition and CI gates.
 
 No module is considered an installable plugin until it has a stable plugin ID,
 versioned capability requirements, explicit host contributions, lifecycle

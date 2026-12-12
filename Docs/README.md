@@ -15,16 +15,29 @@ Start here:
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [KY Gantt legacy mechanism removal M2](GANTT_HOST_DECOUPLING_M2.md) — removes seeded demo data and direct app routing/project/UI/storage dependencies; records the remaining durable schedule integration gate.
+- [KY Gantt public API recovery M1](GANTT_PUBLIC_API_M1.md) — restores the missing schedule value types and documents remaining host-only dependency extraction.
+- [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged migration.
+- [Project plugin contracts M1](PROJECT_PLUGIN_CONTRACTS_M1.md) — reuses existing Alhambra plugin contracts, defines project capability IDs, injected ports, package ownership and migration gates.
+- [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
+- [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.
+- [Component module consolidation baseline](COMPONENT_MODULE_CONSOLIDATION.md) — inventory of imported component groups, duplicate ownership candidates, plugin boundaries and staged migration.
+- [Legacy component plugin migration M1](COMPONENT_PLUGIN_MIGRATION_M1.md) — applies the existing Alhambra plugin pattern to the imported component tree and defines package, ownership, duplicate-removal and validation gates.
+- [Tenun dashboard composition M3](TENUN_DASHBOARD_COMPOSITION_M3.md) — responsive host-composed dashboard chart grid, shared catalog port, and incremental migration policy for legacy dashboard charts.\n- [Tenun chart integration M2](TENUN_CHART_INTEGRATION_M2.md) — makes Tenun the chart engine and defines the optional Alhambra plugin adapter, host data port, global registry lifecycle, and Pro/3D opt-in boundaries.
 - [Commerce plugin boundaries](COMMERCE_PLUGIN_BOUNDARIES.md) — commerce capability ownership, plugin composition rules, duplicate inventory and staged consolidation plan.
+- [Commerce plugin contracts M2](COMMERCE_PLUGIN_CONTRACTS_M2.md) — compiled Catalog plugin contract, stable IDs and host-injected read port.
+- [Commerce Catalog host integration M3](COMMERCE_PLUGIN_HOST_INTEGRATION_M3.md) — bounded host query adapter, runtime activation tests and lifecycle behavior.
+- [Commerce Catalog legacy integration M4](COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md) — Product/Catalog service audit, trusted-scope requirements and the explicit gate before legacy provider migration.
+- [Commerce Ordering plugin M5](COMMERCE_ORDERING_PLUGIN_M5.md) — host-composed Cart, Checkout and Order ports, explicit Payment authorization and Fulfillment quote flow.\n- [Commerce Ordering host integration M6](COMMERCE_ORDERING_HOST_INTEGRATION_M6.md) — audited legacy provider behavior, consolidated the duplicate Checkout import path, and records the tenant-scoped host-service gate before route migration.
 - [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — manifest and source dependency validation, cycle detection and neutral UI boundaries.
 - [Foundation architecture baseline](FOUNDATION_ARCHITECTURE_BASELINE.md) — verified package inventory, ownership rules, dependency boundaries, API maturity and compatibility policy.
-- [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — repository-wide manifest inventory, local dependency graph, cycle detection and presentation-layer dependency boundaries.
 - [Package API and compatibility governance](PACKAGE_API_COMPATIBILITY_GOVERNANCE.md) — public API maturity, SemVer, deprecation windows, package-level Dart/Flutter compatibility evidence and release review checklist.
 - [Identity authorization security contract](IDENTITY_AUTHORIZATION_SECURITY.md) — fail-closed behavior, principal trust boundaries, audit sink semantics and production limitations.
 - [Identity SQLite adapters](../packages/alhambra_identity_sqlite/README.md) — durable single-host membership, role, and authorization-audit persistence.
 - [Jezaku host integration contract](JEZAKU_HOST_INTEGRATION_CONTRACT.md) — consumer responsibilities, dependency pinning, backend authority, plugin execution boundary and adoption gates.
 - [UI package boundaries](ALHAMBRA_UI_PACKAGE_BOUNDARIES.md) — dependency direction and presentation-only rules.
 - [Application host composition](APPLICATION_HOST_COMPOSITION.md) — product ownership, profiles, layout selection and composition roots.
+- [Reusable Home and Admin shell composition M4](REUSABLE_HOME_ADMIN_SHELL_COMPOSITION_M4.md) — shell-independent modules, distinct Home/Admin experiences, shared layouts, authorization boundaries and staged implementation milestones.
 - [Explicit plugin bundle composition](PLUGIN_BUNDLE_COMPOSITION.md) — compiled host-supplied bundles and activation failures.
 - [Layout plugin extensibility](LAYOUT_PLUGIN_EXTENSIBILITY.md) — layout extension contracts and compatibility.
 

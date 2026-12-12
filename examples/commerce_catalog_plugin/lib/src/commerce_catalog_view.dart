@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'commerce_catalog_product.dart';
 import 'commerce_catalog_reader.dart';
 
-/// Presentation-only catalog view. All data access is injected through [reader].
-class CommerceCatalogView extends StatelessWidget {
+/// Catalog presentation backed by an injected, host-authorized read port.
+class CommerceCatalogView extends StatefulWidget {
   const CommerceCatalogView({
     required this.reader,
     super.key,
@@ -13,15 +13,59 @@ class CommerceCatalogView extends StatelessWidget {
   final CommerceCatalogReader reader;
 
   @override
+  State<CommerceCatalogView> createState() => _CommerceCatalogViewState();
+}
+
+class _CommerceCatalogViewState extends State<CommerceCatalogView> {
+  late Future<List<CommerceCatalogProduct>> _productsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant CommerceCatalogView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.reader, widget.reader)) {
+      _load();
+    }
+  }
+
+  void _load() {
+    _productsFuture = widget.reader.readProducts();
+  }
+
+  void _retry() {
+    setState(_load);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<CommerceCatalogProduct>>(
-      future: reader.readProducts(),
+      future: _productsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: Text('Loading catalog…'));
         }
         if (snapshot.hasError) {
-          return const Center(child: Text('Unable to load catalog.'));
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Unable to load catalog.'),
+                const SizedBox(height: 8),
+                GestureDetector(
+                  onTap: _retry,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Retry'),
+                  ),
+                ),
+              ],
+            ),
+          );
         }
         final products = snapshot.data ?? const <CommerceCatalogProduct>[];
         if (products.isEmpty) {
@@ -33,6 +77,12 @@ class CommerceCatalogView extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 1),
           itemBuilder: (context, index) {
             final product = products[index];
+            final skuLabel =
+                product.sku == null ? '' : 'SKU: ${product.sku}';
+            final subtitle = [
+              skuLabel,
+              product.description ?? '',
+            ].where((part) => part.isNotEmpty).join(' • ');
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
@@ -42,10 +92,11 @@ class CommerceCatalogView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(product.name),
-                        if (product.sku case final sku?) Text('SKU: $sku'),
-                        if (product.description case final description?)
-                          Text(description),
+                        Text(
+                          product.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(subtitle),
                       ],
                     ),
                   ),

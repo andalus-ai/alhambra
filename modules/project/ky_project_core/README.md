@@ -1,39 +1,52 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# ky_project_core
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Framework-neutral domain primitives shared by Alhambra Project feature plugins.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Scope
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+This package is the narrow shared contract layer for project identity and
+references. It intentionally does not provide Flutter UI, persistence,
+network clients, authentication, authorization, workspace membership, finance
+ledger behavior, task execution, scheduling or plugin lifecycle.
 
-## Features
+## Current primitives
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+- `ProjectId`: opaque, non-empty identifier; no UUID assumption or ID generation.
+- `ProjectReference`: stable project reference with an optional display hint.
+- `ProjectStatus`: generic lifecycle state, separate from delivery health.
+- `ProjectDateRange`: validated date range with endpoint-inclusive containment.
+- `ProjectMemberReference`: reference to a host identity principal plus optional
+  project-local role and allocation percentage.
 
-## Getting started
-
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
+Identity profile fields remain owned by Alhambra Identity. Workspace and tenant
+scope are supplied by the host and are not inferred from a project identifier.
+Project membership is not an authorization grant.
 
 ## Usage
 
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
-
 ```dart
-const like = 'sample';
+import 'package:ky_project_core/ky_project_core.dart';
+
+final projectId = ProjectId('project-123');
+final project = ProjectReference(
+  id: projectId,
+  displayName: 'Regional warehouse rollout',
+);
+final dates = ProjectDateRange(
+  start: DateTime.utc(2026, 1, 1),
+  end: DateTime.utc(2026, 6, 30),
+);
+final member = ProjectMemberReference(
+  principalId: 'identity-principal-42',
+  role: 'Project Lead',
+  allocationPercent: 50,
+);
 ```
 
-## Additional information
+## Migration policy
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+Existing `ky_project`, `ky_project_management`, Gantt, Scrumboard and
+Construction models are not aliases for these primitives. Migrate only after
+their persistence formats, consumers and behavior are characterized. Use
+adapters at package boundaries; do not change stored identifiers or serialized
+enum values as part of this foundational addition.
