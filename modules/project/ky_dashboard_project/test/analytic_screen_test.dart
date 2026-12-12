@@ -4,25 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_dashboard_project/dashboard/analytic_screen.dart';
 
 void main() {
-  testWidgets(
-    'prompts the host to connect visitor analytics',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: AnalyticScreen()),
-          ),
-        ),
-      );
+  testWidgets('prompts the host to connect visitor analytics', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: AnalyticScreen())),
+      ),
+    );
 
-      expect(
-        find.text(
-          'Connect the host analytics capability to display visitor analytics.',
-        ),
-        findsOneWidget,
-      );
-    },
-  );
+    expect(
+      find.text(
+        'Connect the host analytics capability to display visitor analytics.',
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('renders the empty Tenun catalog state', (tester) async {
     await tester.pumpWidget(
