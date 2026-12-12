@@ -14,7 +14,6 @@ class GanttTaskInspectorActionService {
     required VoidCallback onClearSelection,
     required VoidCallback onFocusBranch,
     required ValueChanged<String> onTaskSelected,
-    required ValueChanged<Object> onRecentEditSelected,
     VoidCallback? onPreviousTask,
     VoidCallback? onNextTask,
     VoidCallback? onOpenProject,
