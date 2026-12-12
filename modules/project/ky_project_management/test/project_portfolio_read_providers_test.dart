@@ -19,14 +19,14 @@ void main() {
     milestones: const [],
   );
 
-  final scope = ProjectStorageScope(
-    tenantId: 'tenant-a',
-    workspaceId: 'workspace-a',
-    principalId: 'principal-a',
+  ProjectStorageScope scope(String tenant) => ProjectStorageScope(
+    tenantId: tenant,
+    workspaceId: 'workspace-$tenant',
+    principalId: 'principal-$tenant',
   );
 
-  test('host overrides produce an asynchronous portfolio snapshot', () async {
-    var receivedScope;
+  test('atomic host binding supplies port and trusted scope together', () async {
+    ProjectStorageScope? receivedScope;
     final port = CallbackProjectPortfolioReadPort(
       read: (value) async {
         receivedScope = value;
@@ -34,18 +34,41 @@ void main() {
       },
       readOne: (_, __) async => null,
     );
+    final context = ProjectPortfolioReadContext(port: port, scope: scope('a'));
+    final container = ProviderContainer(
+      overrides: [projectPortfolioReadContextProvider.overrideWithValue(context)],
+    );
+    addTearDown(container.dispose);
+
+    final records = await container.read(projectPortfolioRecordsProvider.future);
+
+    expect(container.read(projectPortfolioReadContextProvider), same(context));
+    expect(receivedScope, same(context.scope));
+    expect(records.single.id, 'project-a');
+  });
+
+  test('legacy granular host overrides remain compatible', () async {
+    ProjectStorageScope? receivedScope;
+    final hostScope = scope('legacy');
+    final port = CallbackProjectPortfolioReadPort(
+      read: (value) async {
+        receivedScope = value;
+        return [record('legacy-project')];
+      },
+      readOne: (_, __) async => null,
+    );
     final container = ProviderContainer(
       overrides: [
         projectPortfolioReadPortProvider.overrideWithValue(port),
-        projectPortfolioReadScopeProvider.overrideWithValue(scope),
+        projectPortfolioReadScopeProvider.overrideWithValue(hostScope),
       ],
     );
     addTearDown(container.dispose);
 
     final records = await container.read(projectPortfolioRecordsProvider.future);
 
-    expect(receivedScope, same(scope));
-    expect(records.single.id, 'project-a');
+    expect(receivedScope, same(hostScope));
+    expect(records.single.id, 'legacy-project');
   });
 
   test('missing host composition fails closed', () async {
@@ -58,9 +81,10 @@ void main() {
     );
   });
 
-  test('single record lookup is asynchronous and scoped', () async {
-    var receivedScope;
+  test('single record lookup uses the atomic scope and validates identity', () async {
+    ProjectStorageScope? receivedScope;
     String? receivedId;
+    final hostScope = scope('single');
     final port = CallbackProjectPortfolioReadPort(
       read: (_) async => const [],
       readOne: (value, id) async {
@@ -71,8 +95,9 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
-        projectPortfolioReadPortProvider.overrideWithValue(port),
-        projectPortfolioReadScopeProvider.overrideWithValue(scope),
+        projectPortfolioReadContextProvider.overrideWithValue(
+          ProjectPortfolioReadContext(port: port, scope: hostScope),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -81,8 +106,47 @@ void main() {
       projectPortfolioRecordProvider('project-b').future,
     );
 
-    expect(receivedScope, same(scope));
+    expect(receivedScope, same(hostScope));
     expect(receivedId, 'project-b');
     expect(found?.id, 'project-b');
+  });
+
+  test('separate host containers do not share portfolio sessions or records', () async {
+    final firstPort = CallbackProjectPortfolioReadPort(
+      read: (_) async => [record('tenant-a-record')],
+      readOne: (_, __) async => null,
+    );
+    final secondPort = CallbackProjectPortfolioReadPort(
+      read: (_) async => [record('tenant-b-record')],
+      readOne: (_, __) async => null,
+    );
+    final first = ProviderContainer(
+      overrides: [
+        projectPortfolioReadContextProvider.overrideWithValue(
+          ProjectPortfolioReadContext(port: firstPort, scope: scope('a')),
+        ),
+      ],
+    );
+    final second = ProviderContainer(
+      overrides: [
+        projectPortfolioReadContextProvider.overrideWithValue(
+          ProjectPortfolioReadContext(port: secondPort, scope: scope('b')),
+        ),
+      ],
+    );
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+
+    final results = await Future.wait([
+      first.read(projectPortfolioRecordsProvider.future),
+      second.read(projectPortfolioRecordsProvider.future),
+    ]);
+
+    expect(results[0].single.id, 'tenant-a-record');
+    expect(results[1].single.id, 'tenant-b-record');
+    expect(
+      first.read(projectPortfolioReadSessionProvider),
+      isNot(same(second.read(projectPortfolioReadSessionProvider))),
+    );
   });
 }
