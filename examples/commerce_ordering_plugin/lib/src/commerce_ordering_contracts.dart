@@ -172,7 +172,7 @@ void _requireUniqueOptions(List<CheckoutOption> options, String kind) {
   }
 }
 
-/// Returns whether a fulfillment quote is still valid at [now].
+/// Returns whether a fulfillment quote is still valid at the supplied instant.
 ///
 /// This is a presentation guard only. The host service MUST independently
 /// validate quote ownership, checkout association and expiry when placing an
