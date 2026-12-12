@@ -1,7 +1,4 @@
 /// Public API for Alhambra Project Management capabilities.
-///
-/// This barrel exports reusable domain contracts and the host-composed
-/// portfolio read boundary, not legacy routes, demo repositories or screens.
 library;
 
 export 'package:ky_project_core/ky_project_core.dart';
@@ -14,6 +11,7 @@ export 'project/models/project_portfolio_record.dart';
 
 export 'project/ports/project_snapshot_store.dart';
 export 'project/ports/project_portfolio_read_port.dart';
+export 'project/services/project_portfolio_legacy_storage_context.dart';
 export 'project/states/project_portfolio_read_providers.dart'
     show
         ProjectPortfolioReadContext,

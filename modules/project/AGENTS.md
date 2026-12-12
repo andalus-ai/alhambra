@@ -58,3 +58,12 @@ These rules apply to `modules/project/**` and supplement the repository root `AG
 ## Validation
 
 For each changed package inspect `pubspec.yaml`, public barrel, README, tests and all consumers. Run formatter, analyzer and package tests in the actual workspace. Report checks that could not run; never infer test success from source inspection.
+
+
+## Legacy portfolio storage bridge
+
+- Preserve the legacy created-project and portfolio-view snapshot keys and JSON contracts during migration.
+- Use `ProjectPortfolioLegacyStorageContext` to bind both repositories to one trusted tenant/workspace/principal scope and host callbacks.
+- Treat the bridge as opt-in until the actual legacy Riverpod providers are wired to it. Do not claim multi-tenant safety for legacy screens based only on the existence of this context.
+- The host callbacks must authorize access and partition by all scope fields; the scope object itself is not authorization.
+- Plan and test migration from existing local storage before replacing its adapter. Do not silently reset saved views or created projects.

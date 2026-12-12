@@ -37,6 +37,7 @@ Workspace, tenant, identity, authorization, generic files, navigation and plugin
 - [M2.8 async portfolio UI](../../PROJECT_PORTFOLIO_READ_UI_M2_8.md)
 - [M2.9 atomic host binding](../../PROJECT_ATOMIC_HOST_READ_BINDING_M2_9.md)
 - [M2.10 authenticated host-context lifecycle](../../PROJECT_AUTH_CONTEXT_LIFECYCLE_M2_10.md)
+- [M2.11 legacy portfolio storage bridge](../../PROJECT_LEGACY_PORTFOLIO_STORAGE_BRIDGE_M2_11.md)
 - [M5 Project Dashboard Tenun chart migration](../../PROJECT_DASHBOARD_TENUN_M5.md)
 - [M6 Visitor Analytics Tenun migration](../../PROJECT_ANALYTICS_TENUN_M6.md)
 - [M7 typed analytics read model](../../PROJECT_ANALYTICS_READ_MODEL_M7.md)
