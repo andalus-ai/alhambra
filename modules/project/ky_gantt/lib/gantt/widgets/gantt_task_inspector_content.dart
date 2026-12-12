@@ -144,6 +144,7 @@ class GanttTaskInspectorContent extends StatelessWidget {
           child: GanttTaskInspectorActionBar(
             projectName: projectName,
             onUndoLastEdit: actions.onUndoLastEdit,
+            onDeleteTask: actions.onDeleteTask,
             onOpenProject: actions.onOpenProject,
             onClearSelection: actions.onClearSelection,
           ),
