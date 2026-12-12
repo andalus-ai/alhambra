@@ -18,12 +18,11 @@ typedef CommerceCatalogProductQuery = Future<List<CommerceCatalogProduct>>
 /// schemas, tenant identity or authorization. Those concerns stay inside the
 /// injected query implementation.
 final class CommerceCatalogReaderAdapter implements CommerceCatalogReader {
-  CommerceCatalogReaderAdapter({required CommerceCatalogProductQuery query})
-      : _query = query;
+  CommerceCatalogReaderAdapter({required this.query});
 
   static const maximumPageSize = 100;
 
-  final CommerceCatalogProductQuery _query;
+  final CommerceCatalogProductQuery query;
 
   @override
   Future<List<CommerceCatalogProduct>> readProducts({int limit = 50}) async {
@@ -34,7 +33,7 @@ final class CommerceCatalogReaderAdapter implements CommerceCatalogReader {
         'Must be between 1 and $maximumPageSize.',
       );
     }
-    final products = await _query(limit: limit);
+    final products = await query(limit: limit);
     final ids = <String>{};
     for (final product in products) {
       if (product.id.trim().isEmpty || !ids.add(product.id)) {
