@@ -8,6 +8,7 @@ Start here:
 - [Contributing](../CONTRIBUTING.md)
 - [Developer guidelines](DEVELOPER_GUIDELINES.md)
 - [Plugin developer guide](PLUGIN_DEVELOPER_GUIDE.md)
+- [Plugin-driven navigation M9](PLUGIN_DRIVEN_NAVIGATION_M9.md) — lifecycle-aware navigation contributions, owner-safe groups/items, live registry notifications and host composition guidance.
 - [Repository overview](../README.md)
 
 ## Examples
@@ -27,16 +28,22 @@ Start here:
 - [Project legacy model migration audit M2.1](PROJECT_LEGACY_MODEL_MIGRATION_M2_1.md) — verified legacy model overlap, package manifest/public API gaps and safe migration sequence.
 - [Project package public API recovery M2.2](PROJECT_PACKAGE_PUBLIC_API_M2_2.md) — replaces generated package barrels with stable, deliberately bounded public APIs and documents remaining legacy migration blockers.
 - [Project storage port isolation M2.3](PROJECT_STORAGE_PORT_ISOLATION_M2_3.md) — removes application database coupling and adds tenant/workspace/principal-scoped host persistence ports.
+- [Project portfolio read boundary M2.5](PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md) — adds a Flutter-independent portfolio record and scoped host-injected read port while preserving the legacy UI model and provider.
+- [Project legacy application extraction M2.4](PROJECT_LEGACY_EXTRACTION_M2_4.md) — records the failing guard's 134-file Project Management diagnostic set, classifies host/UI versus reusable code, and defines the safe portfolio read-path extraction sequence.
 - [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
 - [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.
 - [Component module consolidation baseline](COMPONENT_MODULE_CONSOLIDATION.md) — inventory of imported component groups, duplicate ownership candidates, plugin boundaries and staged migration.
 - [Legacy component plugin migration M1](COMPONENT_PLUGIN_MIGRATION_M1.md) — applies the existing Alhambra plugin pattern to the imported component tree and defines package, ownership, duplicate-removal and validation gates.
+- [Project Analytics read model contract M7](PROJECT_ANALYTICS_READ_MODEL_M7.md) — typed analytics query, metric, page and device-share contracts with host-owned authorization.
 - [Project Analytics Tenun migration M6](PROJECT_ANALYTICS_TENUN_M6.md) — removes the remaining sample-driven Visitor Analytics screen and routes analytics charts through the host-provided Tenun catalog.
 - [Project Dashboard Tenun migration M5](PROJECT_DASHBOARD_TENUN_M5.md) — migrates the Performance Overview charts to the host-provided Tenun catalog and records the remaining Visitor Analytics consumer.
 - [Legacy dashboard chart migration M4](LEGACY_DASHBOARD_CHART_MIGRATION_M4.md) — strict conversion of the supported legacy GChart data subset to native Tenun JSON; rejects unsupported options instead of losing behavior.
 - [Tenun dashboard composition M3](TENUN_DASHBOARD_COMPOSITION_M3.md) — responsive host-composed dashboard chart grid, shared catalog port, and incremental migration policy for legacy dashboard charts.
 - [Tenun chart integration M2](TENUN_CHART_INTEGRATION_M2.md) — makes Tenun the chart engine and defines the optional Alhambra plugin adapter, host data port, global registry lifecycle, and Pro/3D opt-in boundaries.
 - [Commerce POS legacy audit and hardware boundary M9](COMMERCE_POS_LEGACY_AUDIT_M9.md) — consolidates POS data-contract ownership, records legacy hardware and outbox risks, and introduces optional vendor-neutral host ports.
+- [Commerce POS outbox corruption safety M11](COMMERCE_POS_OUTBOX_CORRUPTION_SAFETY_M11.md) — fails closed on corrupt or incompatible offline-order snapshots, preserves the original data, and defines the host recovery and encryption migration gates.
+- [Commerce POS secure key injection M12](COMMERCE_POS_SECURE_KEY_INJECTION_M12.md) — introduces a host-overridable asynchronous encryption-key provider while preserving the legacy database key until a verified re-key migration is available.
+- [Commerce Catalog duplicate consolidation M10](COMMERCE_CATALOG_DUPLICATE_CONSOLIDATION_M10.md) — keeps one canonical legacy Catalog provider implementation while preserving the former import path as a deprecated forwarding export.
 - [Commerce POS plugin boundary M8](COMMERCE_POS_PLUGIN_M8.md) — host-composed POS terminal shell, capability ownership and the legacy migration gate.
 - [Commerce plugin boundaries](COMMERCE_PLUGIN_BOUNDARIES.md) — commerce capability ownership, plugin composition rules, duplicate inventory and staged consolidation plan.
 - [Commerce plugin contracts M2](COMMERCE_PLUGIN_CONTRACTS_M2.md) — compiled Catalog plugin contract, stable IDs and host-injected read port.
@@ -57,6 +64,7 @@ Start here:
 - [Home experience implementation M5](HOME_EXPERIENCE_M5.md) — reusable HomeShell API, host-composed content slots, adaptive layouts, ownership and security boundaries.
 - [Admin experience implementation M6](ADMIN_EXPERIENCE_M6.md) — reusable AdminShell API, organization/identity/module/audit/operations slots, responsive layouts and authorization boundaries.
 - [Plugin shell-region activation and host composition M7](PLUGIN_SHELL_REGION_ACTIVATION_M7.md) — exposes plugin-owned shell-region registration through PluginContext, validates host regions, and verifies lifecycle cleanup.
+- [Home and Admin plugin host composition M8](HOME_ADMIN_PLUGIN_HOST_COMPOSITION_M8.md) — demonstrates one runtime-activated feature view rendered in both HomeShell and AdminShell, with host-level integration tests.
 - [Explicit plugin bundle composition](PLUGIN_BUNDLE_COMPOSITION.md) — compiled host-supplied bundles and activation failures.
 - [Layout plugin extensibility](LAYOUT_PLUGIN_EXTENSIBILITY.md) — layout extension contracts and compatibility.
 

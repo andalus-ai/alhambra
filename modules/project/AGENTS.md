@@ -28,6 +28,15 @@ These rules apply to `modules/project/**` and supplement the repository root `AG
 - Compose only compiled plugin implementations; never imply arbitrary downloaded Dart code can execute.
 - Activation owns registration; deactivation must clean up plugin-owned contributions/resources.
 
+## Legacy application extraction
+
+- Keep reusable Project domain contracts and policy separate from host routes, Riverpod application state, demo fixtures, widgets and concrete persistence adapters.
+- A package may contain transitional legacy files, but do not expose them through the reusable public barrel or claim the package is host-independent while those files still require private app dependencies.
+- Before moving a screen/provider/service, trace all repository imports, route registrations, tests, serialization and public exports. A failed code-search query is not proof that a symbol has no consumers.
+- Prefer a separately composed UI integration package or host-owned UI layer for app-specific screens and state. Do not introduce a second plugin manager or runtime.
+- Do not add Kaysir or another application package as a runtime dependency merely to silence the architecture guard. Put concrete adapters in the host and inject narrow ports.
+- Preserve persisted keys, JSON fields, enum names and workflow behavior; use compatibility adapters and a deprecation window before removing used APIs.
+
 ## Consolidation safety
 
 - Similar names are audit candidates, not proof of duplicate behavior.
