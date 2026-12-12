@@ -121,3 +121,8 @@ Finance remains optional. Project-only must not transitively require Finance; Pr
 - Compared Git blob SHAs for exact-content groups; semantic duplication remains unproven.
 - Read module/root guidance, package manifests, selected barrels, journal model/posting service, cash transaction model and Syirkah entry point.
 - Formatter/analyzer/tests were not run: documentation-only milestone.
+
+
+## Follow-up audit milestones
+
+- [M1c — Persistence and compatibility audit](capabilities/finance/M1_PERSISTENCE_COMPATIBILITY_AUDIT.md) defines the serialization, storage, migration and historical-data review required before any Finance source retirement.
