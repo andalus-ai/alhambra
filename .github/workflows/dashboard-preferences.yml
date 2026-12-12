@@ -1,0 +1,37 @@
+name: Dashboard Preferences
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_plugin_host/**"
+      - ".github/workflows/dashboard-preferences.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_plugin_host/**"
+      - ".github/workflows/dashboard-preferences.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-preferences:
+    name: Analyze and test dashboard preference contracts
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_plugin_host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test dashboard preference contract
+        run: flutter test test/dashboard_preferences_test.dart --reporter expanded

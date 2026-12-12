@@ -1,41 +1,54 @@
 # Finance module family
 
-**Status:** Transitional capability family; not yet a verified standalone plugin or production accounting package.
+modules/finance is a mixed legacy/application source tree and package-candidate area. It is not one package and is not yet a single installable Finance plugin.
 
-## Purpose
+## Capability ownership
 
-The Finance family contains legacy accounting, general-ledger, billing, cash, wallet, closing, currency and financial-core implementations. Its target is an independently selectable financial capability family. Accounting is the system of record for journals, ledger balances, accounting periods and financial statements.
+Finance owns financial truth: monetary contracts, accounting policy, journals and ledger postings, AR/AP, billing/settlement, cash/bank balances, stored-value wallets, tax, budgeting, closing and financial reporting.
 
-## Ownership
+Commerce/POS, Project, Workforce and Inventory/Supply Chain integrate through explicit contracts. They must not create duplicate ledgers or silently make Finance a transitive dependency. Inventory owns stock quantities and movements; Finance consumes approved valuation facts.
 
-- Accounting owns chart of accounts, journal lifecycle, general ledger, trial balance, accounting periods, closing and financial statements.
-- Receivables and payables own their operational subledgers and expose accounting events/journal drafts through explicit contracts.
-- Billing owns invoice lifecycle; it does not directly mutate the general ledger.
-- Treasury/cash management owns bank and cash operational workflows and reconciliation; approved results enter Accounting through controlled posting.
-- Tax owns jurisdiction-specific tax calculation/configuration; Accounting records tax liabilities/assets and disclosures.
-- Fixed assets owns asset lifecycle and depreciation schedules; Accounting records approved acquisition, depreciation and disposal journals.
-- Inventory/Supply Chain owns stock, warehouses, quantities and movements. Finance consumes approved valuation events; `modules/finance/inventory` is legacy ownership leakage pending consumer-safe migration.
-- Syirkah is a specialized finance policy pack, not a second general ledger.
-- POS, Commerce and Project remain independently selectable. They integrate through host-injected source adapters and must not own duplicate ledgers or money types.
+## Current source map
 
-## Current structure
+| Path | Observed role | Current assessment |
+|---|---|---|
+| ky_accounting/ | Accounting candidate with accounting-core models/services and legacy UI | Best starting point for accounting consolidation; public barrel empty and manifest work remains |
+| ky_financial_core/ | Legacy Finance UI/providers: AP, AR, journal, payment, tax, budget, bank, assets and trial balance | Split by ownership before extraction; not canonical domain core |
+| accounting/ | Legacy GL, ledger and statement screens/providers | Overlaps ky_accounting; trace consumers before migration |
+| billing/ | Legacy billing UI/source | Trace against AR/AP and ky_billing |
+| ky_billing/ | Nested package with placeholder Calculator entry point | Not a usable billing SDK yet |
+| cash/ | Cashbook, cash-flow and transaction UI/providers | Cash management presentation; distinct from GL |
+| ewallet/ | Minimal wallet source area | Stored-value semantics and ownership require audit |
+| financial_closing/ | Closing reports and Syirkah report app | Closing belongs to Accounting; Syirkah remains specialized |
+| inventory/ | Product, warehouse, stock movement and inventory screens | Domain leakage; migrate to Inventory/Supply Chain after consumer audit |
+| ky_currency/ | Nested placeholder plus legacy currency UI | No canonical currency contract established |
+| acc_core/, acc_gl/ | Nested Calculator starter packages | Not Finance Core or GL; do not depend on or publish as such |
 
-The family is transitional and heterogeneous. See [Finance consolidation baseline](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md) for the audited inventory, risks and migration plan. Do not infer package/plugin readiness from folder names.
+## Nested package readiness
 
-## Accounting architecture
+The six current nested package candidates are acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
 
-See [Accounting core domain contract](../../Docs/ACCOUNTING_CORE_DOMAIN_CONTRACT_M2B.md) for canonical concepts, posting invariants, package boundaries, workflows and implementation gates.
+Do not infer installability from a pubspec.yaml. Verify imports, public exports, tests, generated files, path dependencies and downstream consumers.
 
-## Required safeguards
+## Required engineering rules
 
-- Use the shared exact Money/Currency contract; never use `double` for authoritative amounts.
-- Require trusted tenant/company scope, permissions and an open accounting period.
-- Balance every journal by currency and ledger policy before posting.
-- Persist journal header, lines, idempotency identity, audit and outbox atomically.
+- Use exact decimal/minor-unit money with explicit currency; no authoritative double arithmetic.
+- Keep domain contracts Flutter-independent.
+- Keep screens, providers, routing, persistence and provider SDKs outside domain core.
+- Validate company/tenant scope, permission, period, account state, balanced journal lines and idempotent source identity before posting.
 - Posted entries are immutable; correct them with reversal/adjustment entries.
-- Use stable source identities and at-least-once outbox delivery with consumer deduplication.
-- Keep domain contracts Flutter-independent and persistence/UI/provider implementations behind injected ports.
+- Durable posting, audit, idempotency and outbox semantics require explicit transactional guarantees.
+- Preserve old import paths with tested compatibility facades during migration.
+- Never delete based only on matching hashes or missing code-search results.
 
-## Verification
+## Documentation and next gate
 
-Before changing a family, inspect its package manifest, public exports, tests, imports, route/provider registrations and persisted-data consumers. Run the repository dependency graph scanner and manually review dynamic registrations, generated code and serialized keys. No source migration or deletion is authorized by this README.
+- [M1 source and consumer audit](../../Docs/capabilities/finance/M1_SOURCE_AND_CONSUMER_AUDIT.md) — initial source evidence; repository-wide consumer tracing remains incomplete.
+- [M1d ownership and migration disposition](../../Docs/capabilities/finance/M1D_OWNERSHIP_AND_MIGRATION_DISPOSITION.md) — family-level keep/canonicalize/migrate/forward/freeze/retire guidance and persistence safety gates.
+
+- [Finance capability architecture](../../Docs/capabilities/finance/README.md)
+- [M0 inventory and staged consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
+- [Finance-specific rules](AGENTS.md)
+- [Repository module catalog](../README.md)
+
+The next source milestone should produce a checkout-backed import/export/route/provider/persistence consumer graph and a per-file keep/migrate/forward/deprecate/retire matrix. No source deletion is authorized by this guide.

@@ -38,13 +38,17 @@ Both the portfolio dashboard and full chart route read immutable host snapshots.
 
 M9 wires chart date-range drag/resize to the host command dispatcher when both a host editor and operation-key source are configured. The operation captures the exact host revision, normalized date range, project scope, and idempotency key. A failed/ambiguous attempt retains the same operation in `GanttScheduleOperationSession` and offers retry with the same key. M11 centralizes single-flight, retry, success, and revision-conflict outcomes for schedule command surfaces. M12 routes supported inspector field edits through that same lifecycle. The session is in-memory only; it is not a crash-safe journal. A typed revision conflict clears the stale pending operation and requires the user to review the refreshed snapshot before making a new edit.
 
-M10 adds validated inspector update, create, and delete command factories with revision, identity, progress, date, and dependency checks. M12 connects supported inspector update fields (kind, dates, milestone date, dependency assignment, and progress) to the validated host command factory and shared operation session. Create/delete UI, dependency clearing, and undo remain disabled pending dedicated UX/contract work. Local undo and recent-edit history remain unavailable. The legacy `TasksNotifier` implementation remains for migration compatibility, but it is not the chart/dashboard schedule source of truth.
+M10 adds validated inspector update, create, and delete command factories with revision, identity, progress, date, and dependency checks. M12 connects supported inspector update fields (kind, dates, milestone date, dependency assignment, and progress) to the validated host command factory and shared operation session. Create/delete UI and undo remain disabled pending dedicated UX/contract work. Dependency clearing is supported through an explicit `clearDependency` task-copy intent and revision-checked host update. Local undo and recent-edit history remain unavailable. The legacy `TasksNotifier` implementation remains for migration compatibility, but it is not the chart/dashboard schedule source of truth.
 
 A host must provide a tenant- and principal-scoped `GanttScheduleReader`, a `GanttScheduleEditor`, and a collision-resistant `GanttScheduleOperationKeySource` before enabling chart date-range edits. The host remains responsible for authorization, idempotency persistence, revision checks, and query bounds.
 
 The package still requires full Flutter CI execution and a broader dependency/import audit before it can be called independently buildable or plugin-ready.
 
 See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md), [M5 host snapshot lifecycle](../../../Docs/GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md), [M6 command dispatch](../../../Docs/GANTT_HOST_COMMAND_DISPATCH_M6.md), and [M7 dashboard migration](../../../Docs/GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md), and [M9 durable command operations](../../../Docs/GANTT_DURABLE_COMMAND_OPERATIONS_M9.md).
+
+## Host-backed task lifecycle
+
+Task creation requires host-provided task-ID and idempotency-key sources in addition to the schedule editor. Deletion requires explicit confirmation and the exact task revision from the current host snapshot. Both commands use the shared retry/conflict lifecycle; the host remains authoritative for authorization, tenant/workspace scope, transactional persistence, dependency integrity, and idempotency. See [M14 task create/delete](../../../Docs/GANTT_TASK_CREATE_DELETE_M14.md).
 
 ## Development
 

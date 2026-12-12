@@ -17,6 +17,7 @@ final class PluginNavigationController extends ChangeNotifier
     required this.context,
     this.workspaceId,
     this.buildContext,
+    this.routeAliases = const PluginNavigationRouteAliases.empty(),
   }) {
     runtime.navigation.addListener(_onNavigationChanged);
     _reconcileSelection();
@@ -26,6 +27,7 @@ final class PluginNavigationController extends ChangeNotifier
   final NavigationContext context;
   final String? workspaceId;
   final BuildContext Function()? buildContext;
+  final PluginNavigationRouteAliases routeAliases;
   static const _locationCodec = PluginNavigationLocationCodec();
   Map<String, String> _selectedQueryParameters = const {};
 
@@ -57,8 +59,11 @@ final class PluginNavigationController extends ChangeNotifier
   /// Restores a destination from a deep link without executing plugin actions.
   /// The live registry and active shell/workspace must match the URL.
   bool restoreLocation(Uri uri) {
-    final location = _locationCodec.tryParse(uri);
-    if (location == null || location.context != context) return false;
+    final parsed = _locationCodec.tryParse(uri);
+    if (parsed == null || parsed.context != context) return false;
+    // Alias resolution is host-configured and one-step. The resulting identity
+    // is still checked against the active scope and live plugin owner below.
+    final location = routeAliases.resolve(parsed);
     if (context == NavigationContext.workspace &&
         location.workspaceId != workspaceId) {
       return false;

@@ -16,6 +16,13 @@ packages:
       relative: true
     source: path
     version: "0.0.1"
+  alhambra_commerce_pos_domain:
+    dependency: "direct main"
+    description:
+      path: "../packages/alhambra_commerce_pos_domain"
+      relative: true
+    source: path
+    version: "0.1.0"
   alhambra_extension:
     dependency: "direct main"
     description:
