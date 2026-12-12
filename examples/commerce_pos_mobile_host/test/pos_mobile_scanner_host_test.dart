@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('mounts preview before explicit start and stops on pause',
+  testWidgets('mounts preview before explicit user start and stops on pause',
       (tester) async {
     final driver = _FakeDriver();
     final composition = POSMobileHardwareComposition(
@@ -25,14 +25,18 @@ void main() {
 
     await tester.tap(find.text('Start scanning'));
     await tester.pumpAndSettle();
+
     expect(driver.startCalls, 1);
     expect(find.text('Stop scanning'), findsOneWidget);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pumpAndSettle();
+
     expect(driver.stopCalls, 1);
+    expect(find.text('Start scanning'), findsOneWidget);
     expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
 
+    // Returning to foreground must not restart the camera.
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(driver.startCalls, 1);

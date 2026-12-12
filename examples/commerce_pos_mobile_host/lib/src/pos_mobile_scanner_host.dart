@@ -11,14 +11,18 @@ final class POSMobileHardwareComposition {
 
   final MobilePOSBarcodeScanner scanner;
 
+  /// Inject this into the existing POS/plugin composition root.
   POSHardwareAdapters get adapters =>
       POSHardwareAdapters(barcodeScanner: scanner);
 
   Future<void> dispose() => scanner.dispose();
 }
 
-/// Demonstrates permission timing, preview mounting and host lifecycle control.
-/// This view owns and disposes [composition].
+/// A focused host view demonstrating permission timing and lifecycle ownership.
+///
+/// The preview is always mounted before the user can start scanning. Camera
+/// capture begins only from the explicit button action. Resuming the app never
+/// resumes capture automatically.
 final class POSMobileScannerHostView extends StatefulWidget {
   const POSMobileScannerHostView({
     required this.composition,
@@ -42,7 +46,6 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   bool _starting = false;
   bool _scanning = false;
   String? _status;
-
   MobilePOSBarcodeScanner get _scanner => widget.composition.scanner;
 
   @override
@@ -82,7 +85,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         state == AppLifecycleState.detached) {
       unawaited(_stopForLifecycle());
     }
-    // Resume deliberately never starts capture automatically.
+    // App resume deliberately does not start the camera.
   }
 
   Future<void> _startFromUserAction() async {
@@ -93,8 +96,10 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     });
     try {
       await _scanner.start();
-      // If removed during startup, dispose() owns the queued camera cleanup.
-      if (!mounted) return;
+      if (!mounted) {
+        await _scanner.stop();
+        return;
+      }
       setState(() {
         _starting = false;
         _scanning = true;
@@ -189,6 +194,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_scanSubscription?.cancel());
+    // The host view owns this composition and releases camera resources.
     unawaited(widget.composition.dispose());
     super.dispose();
   }

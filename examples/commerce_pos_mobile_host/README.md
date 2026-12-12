@@ -16,7 +16,7 @@ final adapters = mobileHardware.adapters;
 // Other devices remain absent unless the host explicitly supplies them.
 ```
 
-The composition implements only the existing barcode-scanner port.
+The composition implements only the existing `POSBarcodeScannerPort`.
 Receipt-printer and cash-drawer ports remain null; no new device registry or
 plugin lifecycle system is introduced.
 
@@ -24,8 +24,10 @@ plugin lifecycle system is introduced.
 
 - The host view mounts exactly one preview before the user can start scanning.
 - Camera permission is requested only after the user taps **Start scanning**.
-- The host view stops capture when the app becomes inactive, hidden, paused or
-  detached. Returning to the foreground does not automatically resume capture.
+- The host view observes Flutter app lifecycle and stops capture when the app
+  becomes inactive, hidden, paused or detached.
+- Returning to the foreground does not automatically resume capture. The user
+  must explicitly start another scan session.
 - Permission denial and device errors are mapped to actionable, sanitized UI
   messages; native error strings and barcode payloads are not displayed.
 - Removing the host view cancels the scan subscription and disposes the camera
