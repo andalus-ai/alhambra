@@ -80,6 +80,9 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     );
     _searchFocusNode = FocusNode(debugLabel: 'Gantt timeline search');
     _applyInitialRouteFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_recoverPendingScheduleOperation());
+    });
   }
 
   @override
@@ -181,7 +184,9 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     );
     final hasDurableScheduleCommandHost =
         ref.watch(ky.ganttScheduleEditorProvider) != null &&
-        ref.watch(ky.ganttScheduleOperationKeySourceProvider) != null;
+        ref.watch(ky.ganttScheduleOperationKeySourceProvider) != null &&
+        ref.watch(ky.ganttScheduleOperationJournalProvider) != null &&
+        ref.watch(ky.ganttScheduleOperationReconcilerProvider) != null;
     final canCreateHostTask = hasDurableScheduleCommandHost &&
         ref.watch(ky.ganttScheduleTaskIdSourceProvider) != null;
     final chartInteractionPreferences = interactionPreferences.copyWith(
@@ -470,23 +475,55 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     }
   }
 
+  ky.GanttScheduleOperationRecoveryCoordinator get _operationRecoveryCoordinator =>
+      ky.GanttScheduleOperationRecoveryCoordinator(
+        journal: ref.read(ky.ganttScheduleOperationJournalProvider),
+        reconciler: ref.read(ky.ganttScheduleOperationReconcilerProvider),
+        session: _scheduleOperationSession,
+        dispatcher: ref.read(ky.ganttScheduleCommandDispatcherProvider),
+      );
+
+  Future<void> _recoverPendingScheduleOperation() async {
+    final result = await _operationRecoveryCoordinator.recover();
+    if (!mounted) return;
+    setState(() {});
+    switch (result) {
+      case ky.GanttScheduleRecoveryOutcome.noPendingOperation:
+      case ky.GanttScheduleRecoveryOutcome.alreadyCommitted:
+        if (result == ky.GanttScheduleRecoveryOutcome.alreadyCommitted) {
+          _showScheduleCommandMessage('A previous schedule operation was confirmed by the host.');
+        }
+        break;
+      case ky.GanttScheduleRecoveryOutcome.replayed:
+        _showScheduleCommandMessage('A pending schedule operation was safely replayed.');
+        break;
+      case ky.GanttScheduleRecoveryOutcome.revisionConflict:
+        _showScheduleCommandMessage('A previous schedule operation conflicted with a newer revision. Review the refreshed schedule.');
+        break;
+      case ky.GanttScheduleRecoveryOutcome.inProgress:
+        _showScheduleCommandMessage('A previous schedule operation is still being processed by the host.');
+        break;
+      case ky.GanttScheduleRecoveryOutcome.unknown:
+        _showScheduleCommandMessage('The outcome of a previous schedule operation is unknown. It remains journaled; reconcile again before editing.');
+        break;
+      case ky.GanttScheduleRecoveryOutcome.unavailable:
+        _showScheduleCommandMessage('Crash-safe schedule editing is unavailable until the host configures its operation journal and reconciler.');
+        break;
+    }
+  }
+
   Future<void> _submitScheduleOperation(
     ky.GanttScheduleCommandOperation operation,
   ) async {
     if (mounted) setState(() {});
-    final outcome = await _scheduleOperationSession.submit(
-      operation: operation,
-      dispatcher: ref.read(ky.ganttScheduleCommandDispatcherProvider),
-    );
+    final outcome = await _operationRecoveryCoordinator.submit(operation);
     if (!mounted) return;
     setState(() {});
     _showScheduleOperationOutcome(outcome);
   }
 
   Future<void> _retryPendingScheduleOperation() async {
-    final outcome = await _scheduleOperationSession.retry(
-      ref.read(ky.ganttScheduleCommandDispatcherProvider),
-    );
+    final outcome = await _operationRecoveryCoordinator.retry();
     if (!mounted) return;
     setState(() {});
     _showScheduleOperationOutcome(outcome);
@@ -660,7 +697,9 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
 
   bool get _canEditInspector =>
       ref.read(ky.ganttScheduleEditorProvider) != null &&
-      ref.read(ky.ganttScheduleOperationKeySourceProvider) != null;
+      ref.read(ky.ganttScheduleOperationKeySourceProvider) != null &&
+      ref.read(ky.ganttScheduleOperationJournalProvider) != null &&
+      ref.read(ky.ganttScheduleOperationReconcilerProvider) != null;
 
   void _submitInspectorUpdate(gantt.GanttTask currentTask, gantt.GanttTask proposedTask) {
     if (!_canEditInspector) {
