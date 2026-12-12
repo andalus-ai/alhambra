@@ -438,8 +438,8 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         idempotencyKey: keySource.nextKey(),
         projectId: projectId,
       );
-      await _submitScheduleOperation(operation);
-      if (_scheduleOperationSession.lastResult != null) _clearSelectedTask();
+      final deleted = await _submitScheduleOperation(operation);
+      if (deleted) _clearSelectedTask();
     } catch (error) {
       if (mounted) _showScheduleCommandMessage('Task deletion was not submitted: $error');
     }
@@ -541,17 +541,19 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       ));
   }
 
-  Future<void> _submitScheduleOperation(
+  Future<bool> _submitScheduleOperation(
     ky.GanttScheduleCommandOperation operation,
   ) async {
-    if (_scheduleOperationPreparing) return;
+    if (_scheduleOperationPreparing) return false;
     setState(() => _scheduleOperationPreparing = true);
     try {
       final outcome = await _operationRecoveryCoordinator.submit(operation);
       if (!mounted) return;
       _showScheduleOperationOutcome(outcome);
+      return outcome == ky.GanttScheduleOperationOutcome.succeeded;
     } catch (error) {
       if (mounted) _showScheduleCommandMessage('The operation could not be journaled and was not dispatched: $error');
+      return false;
     } finally {
       if (mounted) setState(() => _scheduleOperationPreparing = false);
     }
