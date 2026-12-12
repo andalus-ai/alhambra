@@ -90,8 +90,9 @@ final class PluginNavigationLocationCodec {
   PluginNavigationLocation? tryParse(Uri uri) {
     final scheme = uri.scheme.toLowerCase();
     if (uri.hasFragment ||
-        (uri.hasScheme && scheme != 'http' && scheme != 'https') ||
-        (uri.hasAuthority && !uri.hasScheme)) {
+        (uri.hasScheme &&
+            ((scheme != 'http' && scheme != 'https') || !uri.hasAuthority)) ||
+        (uri.hasAuthority && (!uri.hasScheme || uri.userInfo.isNotEmpty))) {
       return null;
     }
     final segments = uri.pathSegments;
