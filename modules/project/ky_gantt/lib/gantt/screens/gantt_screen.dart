@@ -398,20 +398,24 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     switch (outcome) {
       case ky.GanttScheduleOperationOutcome.succeeded:
         _showScheduleCommandMessage('Schedule updated.');
+        break;
       case ky.GanttScheduleOperationOutcome.revisionConflict:
         _showScheduleCommandMessage(
           'The schedule changed elsewhere. The latest snapshot is being refreshed; review it before editing again.',
         );
+        break;
       case ky.GanttScheduleOperationOutcome.retryableFailure:
         _showScheduleCommandMessage(
           'Schedule update could not be confirmed: ${_scheduleOperationSession.lastError}',
           retry: true,
         );
+        break;
       case ky.GanttScheduleOperationOutcome.busy:
         _showScheduleCommandMessage(
           'Another schedule operation is already awaiting confirmation.',
           retry: _scheduleOperationSession.canRetry,
         );
+        break;
     }
   }
   void _showScheduleCommandMessage(String message, {bool retry = false}) {
