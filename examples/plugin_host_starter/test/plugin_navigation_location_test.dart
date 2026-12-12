@@ -1,42 +1,4 @@
-import
-    testWidgets('rejects a command owned by a different plugin',
-        (tester) async {
-      _CommandPlugin.executions = 0;
-      final manager = PluginManager();
-      await manager.activate(_CommandPlugin());
-      await manager.activate(_ForeignCommandNavigationPlugin());
-
-      late BuildContext hostContext;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) {
-              hostContext = context;
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-
-      final controller = PluginNavigationController(
-        runtime: manager.runtime,
-        context: NavigationContext.home,
-        buildContext: () => hostContext,
-      );
-      addTearDown(controller.dispose);
-
-      final foreignItem = controller.sections
-          .expand((section) => section.items)
-          .singleWhere(
-            (item) => item.id == 'example.foreign-navigation.destination',
-          );
-      await expectLater(
-        controller.navigateTo(foreignItem),
-        throwsStateError,
-      );
-      expect(_CommandPlugin.executions, 0);
-    });
- 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -208,11 +170,14 @@ void main() {
       );
     });
 
-    test('Flutter Router parser restores and parses canonical locations', () async {
+    test('Flutter Router parser restores and parses canonical locations',
+        () async {
       final parser = PluginNavigationRouteInformationParser();
       final configuration = await parser.parseRouteInformation(
         RouteInformation(
-          uri: Uri.parse('/home/plugins/plugin.example/plugin.example.orders?tab=open'),
+          uri: Uri.parse(
+            '/home/plugins/plugin.example/plugin.example.orders?tab=open',
+          ),
         ),
       );
       expect(configuration.context, NavigationContext.home);
@@ -222,14 +187,20 @@ void main() {
       );
     });
 
-    test('rejects unsupported and malformed routes', () {
+    test('rejects unsupported, malformed and unbounded routes', () {
+      final oversizedValue = List.filled(513, 'x').join();
       expect(codec.tryParse(Uri.parse('/unknown/plugins/a/b')), isNull);
       expect(codec.tryParse(Uri.parse('/home/plugins/a')), isNull);
-      expect(codec.tryParse(Uri.parse('https://example.com/home/plugins/a/b')), isNull);
+      expect(
+        codec.tryParse(Uri.parse('https://example.com/home/plugins/a/b')),
+        isNull,
+      );
       expect(codec.tryParse(Uri.parse('/workspaces//plugins/a/b')), isNull);
       expect(codec.tryParse(Uri.parse('/home/plugins/a/b?=invalid')), isNull);
       expect(
-        codec.tryParse(Uri.parse('/home/plugins/a/b?tab=${List.filled(513, 'x').join()}')),
+        codec.tryParse(
+          Uri.parse('/home/plugins/a/b?tab=$oversizedValue'),
+        ),
         isNull,
       );
       expect(
@@ -383,4 +354,3 @@ void main() {
     });
   });
 }
-
