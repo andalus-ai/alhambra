@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+import 'package:alhambra_plugin_api/plugin_api/di/service_graph_contracts.dart'
+    as service_graph;
 
 /// Default workspace manager handling multi-workspace lifecycle and scoped service isolation.
 class DefaultWorkspaceManager implements WorkspaceManager {
@@ -62,10 +64,12 @@ class DefaultWorkspaceManager implements WorkspaceManager {
 
 /// Composition root building standard application services per edition profile.
 class ApplicationBuilder {
-  final ApplicationProfile profile;
+  final service_graph.ApplicationProfile profile;
 
   const ApplicationBuilder({
-    this.profile = const ApplicationProfile(edition: ProductEdition.community),
+    this.profile = const service_graph.ApplicationProfile(
+      edition: service_graph.ProductEdition.community,
+    ),
   });
 
   WorkspaceManager buildWorkspaceManager() {
