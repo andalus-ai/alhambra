@@ -1,12 +1,16 @@
 import 'order_payload_envelope.dart';
 import 'order_save_outbox.dart';
 import 'order_save_outbox_activity.dart';
-import 'order_save_outbox_error_copy.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 
 const posOrderSaveOutboxSchemaVersion = 'kaysir.pos.order_outbox.v1';
 
 class POSOrderSaveOutboxCodec {
-  const POSOrderSaveOutboxCodec();
+  final POSOrderSaveErrorMessagePolicy errorMessagePolicy;
+
+  const POSOrderSaveOutboxCodec({
+    this.errorMessagePolicy = const FallbackPOSOrderSaveErrorMessagePolicy(),
+  });
 
   Map<String, Object?> encode(
     POSOrderSaveOutbox outbox, {
@@ -131,7 +135,10 @@ class POSOrderSaveOutboxCodec {
 
 String? _sanitizeSaveError(String? error) {
   if (error == null || error.trim().isEmpty) return null;
-  return friendlyPOSOrderSaveFailureMessage(error);
+  return errorMessagePolicy.messageFor(
+    error,
+    fallbackMessage: posOrderSaveFailureFallback,
+  );
 }
 
 String _requiredString(Map<String, Object?> json, String field) {
