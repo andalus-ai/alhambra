@@ -128,5 +128,33 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('rejects mismatched categories across series', () {
+      expect(
+        () => LegacyChartConfigAdapter.toDefinition(
+          id: 'mismatch',
+          title: 'Mismatch',
+          chartType: 'line',
+          legacyConfig: {
+            'series': [
+              {
+                'data': [
+                  {'name': 'A', 'value': 1},
+                  {'name': 'B', 'value': 2},
+                ],
+              },
+              {
+                'data': [
+                  {'name': 'A', 'value': 3},
+                  {'name': 'C', 'value': 4},
+                ],
+              },
+            ],
+          },
+        ),
+        throwsArgumentError,
+      );
+    });
+
   });
 }
