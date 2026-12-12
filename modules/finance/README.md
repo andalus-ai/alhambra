@@ -44,6 +44,7 @@ Do not infer installability from a pubspec.yaml. Verify imports, public exports,
 ## Documentation and next gate
 
 - [M1 source and consumer audit](../../Docs/capabilities/finance/M1_SOURCE_AND_CONSUMER_AUDIT.md) — initial source evidence; repository-wide consumer tracing remains incomplete.
+- [M1d ownership and migration disposition](../../Docs/capabilities/finance/M1D_OWNERSHIP_AND_MIGRATION_DISPOSITION.md) — family-level keep/canonicalize/migrate/forward/freeze/retire guidance and persistence safety gates.
 
 - [Finance capability architecture](../../Docs/capabilities/finance/README.md)
 - [M0 inventory and staged consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
