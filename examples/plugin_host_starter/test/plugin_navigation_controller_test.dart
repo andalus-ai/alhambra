@@ -19,9 +19,14 @@ void main() {
       addTearDown(controller.dispose);
 
       expect(controller.sections, hasLength(1));
-      expect(controller.sections.single.items.single.id,
-          'example.greeting.navigation');
-      expect(controller.selectedContributionId, 'example.greeting.navigation');
+      expect(
+        controller.sections.single.items.single.id,
+        'example.greeting.navigation',
+      );
+      expect(
+        controller.selectedContributionId,
+        'example.greeting.navigation',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
@@ -80,7 +85,10 @@ void main() {
           home: Builder(builder: controller.buildSelectedView),
         ),
       );
-      expect(find.text('The contributed view is unavailable.'), findsOneWidget);
+      expect(
+        find.text('The contributed view is unavailable.'),
+        findsOneWidget,
+      );
     });
   });
 }
