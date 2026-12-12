@@ -1,138 +1,81 @@
-# Alhambra — Neutral Flutter UI and Extension Foundation
+# Alhambra
 
-Alhambra is a reusable, application-agnostic UI foundation for building
-responsive Flutter applications with shared design primitives, adaptive
-layouts, plugin contributions, and declarative UI surfaces.
+Alhambra is a neutral, reusable Flutter UI and extension foundation. It provides
+presentation primitives, responsive layouts, application shells, plugin
+contracts/runtime, and optional infrastructure adapters. Product applications
+compose only the capabilities they need; Alhambra does not prescribe a
+universal product bundle.
 
-It is intended to support multiple products rather than define one product's
-workflow. Examples include Wayang's low-code studio and console, operational
-admin applications, analytics dashboards, and other Flutter applications.
+## Start here
 
-**Alhambra is not the coding-agent product.** The coding-agent experience and
-its product-specific composition belong in
-[ Cifr UI ](https://github.com/andalus-ai/cifr-ui).
+- [Documentation map](Docs/README.md) — capability and module documentation.
+- [Documentation structure and ownership](Docs/DOCUMENTATION_STRUCTURE.md) — where new guidance belongs.
+- [Contributor instructions](AGENTS.md) and [contribution guide](CONTRIBUTING.md).
+- [Developer guidelines](Docs/DEVELOPER_GUIDELINES.md).
+- [Plugin developer guide](Docs/PLUGIN_DEVELOPER_GUIDE.md).
 
-## Repository structure
+## Repository map
 
-| Path | Responsibility |
+| Area | Purpose |
 |---|---|
-| `packages/alhambra_core` | Small, UI-independent foundation types and utilities |
-| `packages/alhambra_ui` | Design tokens, reusable widgets, responsive layouts, shells, and UI presentation models |
-| `packages/alhambra_plugin_api` | Stable contracts for application and UI contributions |
-| `packages/alhambra_plugin_runtime` | Plugin lifecycle, registries, composition, and runtime services |
-| `packages/alhambra_sdk` | Developer-facing SDK for Alhambra extensions |
-| `packages/alhambra_identity` | Optional identity and authorization contracts/reference service (see security contract before production use) |
-| `packages/alhambra_identity_sqlite` | Optional SQLite membership, role, and authorization-audit adapters |
-| `packages/alhambra_workspace` | Optional generic workspace domain services |
-| `packages/alhambra_services` | Optional application services |
-| `packages/alhambra_data*` | Optional persistence adapters |
-| `packages/alhambra_network*` | Optional networking adapters |
+| `packages/alhambra_core` | UI-independent primitives |
+| `packages/alhambra_ui` | Design system, widgets, layouts and shells |
+| `packages/alhambra_plugin_api`, `alhambra_plugin_runtime`, `alhambra_plugin_host` | Plugin contracts, lifecycle and host composition |
+| `packages/alhambra_sdk` | Extension-author API |
+| `packages/alhambra_identity*`, `alhambra_workspace`, `alhambra_services` | Optional capabilities |
+| `packages/alhambra_data*`, `packages/alhambra_network*` | Optional infrastructure adapters |
 | `packages/alhambra_intelligence` | Optional AI/intelligence integration |
-| `alhambra/` | Transitional standalone host application; not the reusable package boundary |
+| `modules/` | Transitional legacy capabilities, UI contributions and vertical/product packs |
+| `examples/` | Runnable host and integration examples |
+| `alhambra/` | Transitional standalone host; not the reusable package boundary |
 
-Optional packages are composed by adopters as needed. The base UI package
-should not force consumers to adopt Alhambra identity, workspace persistence,
-search services, or intelligence integrations.
+Optional packages and modules must remain independently selectable. A host may
+compose Commerce only, POS only, Project only, Project + Finance, or another
+explicit capability set. The base UI must not force identity, workspace,
+persistence, search, intelligence, or unrelated business capabilities.
 
-## Product ownership
+## Ownership and composition
 
-- **Alhambra** owns neutral presentation infrastructure and extension
-  contracts.
-- **Cifr UI** owns coding-agent screens, editor workflows, agent execution
-  presentation, and coding-specific workspace models.
-- **Wayang** owns low-code/workflow authoring semantics and product-specific
-  studio/console composition.
-- **Andalus** owns agent runtime and backend execution capabilities.
+- **Alhambra** owns neutral presentation infrastructure, extension contracts,
+  plugin lifecycle and generic adapters.
+- **Downstream products** own their workflows and domain policy. Product code
+  may depend on Alhambra; Alhambra must not depend on downstream products.
+- **Hosts** select compiled plugins, supply services/ports, routing, trusted
+  identity and authorization. Plugin visibility is not authorization.
+- Plugins are trusted compiled Dart code selected by the host; this is not
+  arbitrary downloaded-code execution or a sandbox.
 
-Product-specific packages may depend on Alhambra's public contracts. Alhambra
-must not depend on Cifr UI, Wayang, or another downstream product.
-
-## Identity and authorization security
-
-The optional `alhambra_identity` package includes identity/organization contracts and a deny-by-default reference authorization service. Its in-memory repositories are test/reference implementations. The separate `alhambra_identity_sqlite` package supplies SQLite membership, role, and authorization-audit adapters for suitable single-host deployments; clustered deployments need a shared database adapter. Hosts remain responsible for trusted authentication boundaries, migration/backup, and operational hardening. See [Identity authorization security contract](Docs/IDENTITY_AUTHORIZATION_SECURITY.md) before adopting it for privileged operations.
-
-## Architecture principles
-
-### 1. Presentation does not own application services
-
-Reusable widgets accept application-provided data and callbacks. Search
-widgets, for example, use UI-facing result DTOs and an injected search handler
-rather than requiring a particular search backend.
-
-Workspace presentation uses opaque identifiers and presentation lifecycle
-labels. Applications map their own domain state into these UI models.
-
-### 2. Open application profiles
-
-Hosts describe their identity, capabilities, and layout preferences through
-`ApplicationProfile`. Layout requirements distinguish hard capability
-constraints from advisory preference hints. New integrations should not add
-product names to a closed application-kind enum.
-
-### 3. Explicit plugin composition
-
-The plugin API and runtime do not select a universal product feature set.
-Each deployable application imports and supplies its own compiled plugin
-bundle. This allows Flutter's tree shaker to omit unused implementations.
-
-This is compile-time composition; it does not imply arbitrary downloaded Dart
-code can be executed dynamically.
-
-### 4. Responsive behavior follows constraints
-
-Layouts respond to available width and host capabilities rather than assuming
-that a device category always determines the UI. Layouts are opt-in
-contributions and can be selected by application profile.
-
-## Current migration status
-
-The reusable package boundaries are being separated from the transitional
-standalone host application in stages.
-
-- The generic layout host no longer registers coding-agent layout
-  contributions by default.
-- Capability-aware layout metadata and selection are in place.
-- The UI package is being decoupled from mandatory identity, workspace, and
-  service dependencies.
-- The old unused coding-agent layout implementation is being removed from
-  this repository.
-- The standalone `alhambra/` host still contains legacy application wiring.
-  It will be simplified or retired only after the corresponding Cifr UI
-  workflows are verified; it is not the definition of Alhambra's public
-  foundation API.
-
-See [`Docs/README.md`](Docs/README.md) for the architecture and developer documentation index.
-Start with [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) before changing code.
+See [application host composition](Docs/APPLICATION_HOST_COMPOSITION.md),
+[package boundaries](Docs/FOUNDATION_ARCHITECTURE_BASELINE.md), and
+[modular product composition](Docs/MODULAR_PRODUCT_COMPOSITION_M0.md).
 
 ## Development
 
-Read [`AGENTS.md`](AGENTS.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), and
-[`Docs/DEVELOPER_GUIDELINES.md`](Docs/DEVELOPER_GUIDELINES.md) before contributing.
+This repository contains multiple Dart/Flutter packages. Work from the package
+being changed and use its local workspace/path dependencies. Run formatter,
+analyzer, unit/widget tests, and relevant host/native integration tests for
+each affected package. A successful package test does not prove every
+standalone app or platform target is buildable.
 
-This repository contains multiple Dart/Flutter packages. Work from the
-package directory being changed and resolve its local path dependencies in the
-expected workspace layout.
-
-Typical package checks:
+Typical checks:
 
 ```bash
-cd packages/alhambra_core
-dart test
-
-cd ../alhambra_plugin_api
-flutter test
-
-cd ../alhambra_plugin_runtime
-flutter test
-
-cd ../alhambra_ui
-flutter test
+cd packages/alhambra_core && dart test
+cd ../alhambra_plugin_api && flutter test
+cd ../alhambra_plugin_runtime && flutter test
+cd ../alhambra_ui && flutter test
 ```
 
-The transitional app may have additional workspace/path dependencies. Do not
-treat a successful package test as proof that every standalone app target is
-buildable; run the app's analyzer and target-platform build in its complete
-workspace before release.
+See [Flutter SDK compatibility](Docs/FLUTTER_UI_SDK_COMPATIBILITY.md) and
+[package compatibility governance](Docs/PACKAGE_API_COMPATIBILITY_GOVERNANCE.md)
+for the executable support matrix and release evidence.
+
+## Product boundaries
+
+Alhambra is not the coding-agent product. Coding-agent screens and workflows
+belong in [Cifr UI](https://github.com/andalus-ai/cifr-ui). Low-code/workflow
+authoring semantics belong in Wayang; agent runtime and backend execution
+belong in Andalus.
 
 ## License
 

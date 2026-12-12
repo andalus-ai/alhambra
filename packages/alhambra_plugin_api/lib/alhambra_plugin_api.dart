@@ -31,6 +31,7 @@ export 'plugin_api/events/core_events.dart';
 export 'plugin_api/events/event_bus.dart';
 
 export 'plugin_api/navigation/navigation_group.dart';
+export 'plugin_api/navigation/navigation_context.dart';
 export 'plugin_api/navigation/navigation_contribution.dart';
 export 'plugin_api/navigation/navigation_contracts.dart';
 

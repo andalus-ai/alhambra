@@ -9,7 +9,12 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - `GanttTask`, `GanttTaskKind`, and `KyGanttTaskDateRangeValidation` — presentation/schedule snapshot contracts.
 - `GanttProjectSummary` — minimal project labels; not a project aggregate.
 - `GanttScheduleReader` and `GanttScheduleEditor` — host-owned schedule ports.
-- `GanttScheduleDateRangeChange` — a durable edit request carrying expected revision and idempotency metadata.
+- `GanttScheduleCommand` and typed create/update/delete commands — durable host write envelopes with idempotency and revision metadata.
+- `GanttScheduleCommandFactory` and `GanttScheduleCommandOperation` — validated create/update/delete and date-range operations that retain the exact command/key for retries.
+- `GanttScheduleOperationKeySource` — host-supplied unique operation key source; no timestamp/counter fallback is generated.
+- `ganttHostScheduleSnapshotProvider` — asynchronous, project-scoped immutable host snapshots; missing host readers are explicit errors.
+- `ganttScheduleCommandDispatcherProvider` — executes host-owned schedule commands and invalidates the affected snapshot after success or failure.
+- `GanttScheduleOperationSession` — shared single-flight, retry-preserving operation lifecycle for chart and inspector command surfaces.
 - `GanttHostNavigation` and its provider — route-independent host callbacks.
 
 ## Ownership
@@ -17,6 +22,7 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - Gantt owns timeline visualization, viewport, filters, selection, task-bar presentation, dependency visualization, and edit intent.
 - The host owns project/task aggregates, tenant scope, authorization, persistence, durable mutations, project labels, and navigation.
 - Gantt UI visibility and capability declarations are not authorization.
+- `GanttTask.revision` is opaque host metadata and must be preserved; Gantt never creates revisions.
 
 ## M2 legacy-mechanism removal
 
@@ -26,13 +32,23 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - Replaced the dashboard's product-specific `kaysir` widgets with Flutter Material presentation.
 - Removed the hard-coded `kaysir` local database adapter and encryption password. Preference persistence is now a host-overridable store; the default is in-memory.
 
-## Important remaining boundary
+## Host-backed screen behavior
 
-The reader/editor ports are contracts, not yet wired into every legacy timeline mutation path. The existing `TasksNotifier` still provides local in-memory interaction behavior (including undo) and is not a durable production repository. A host must not assume edits are saved merely because the chart state changed. Complete host reader/editor orchestration, read-only enforcement, and adapter lifecycle are the next integration gate.
+Both the portfolio dashboard and full chart route read immutable host snapshots. The chart renders explicit loading and unavailable/error states and scopes its read by the selected project. Timeline filters preserve opaque host revisions.
 
-The package also needs a complete dependency/import audit and execution in the repository's real Flutter workspace before it can be called independently buildable or plugin-ready.
+M9 wires chart date-range drag/resize to the host command dispatcher when both a host editor and operation-key source are configured. The operation captures the exact host revision, normalized date range, project scope, and idempotency key. A failed/ambiguous attempt retains the same operation in `GanttScheduleOperationSession` and offers retry with the same key. M11 centralizes single-flight, retry, success, and revision-conflict outcomes for schedule command surfaces. M12 routes supported inspector field edits through that same lifecycle. The session is in-memory only; it is not a crash-safe journal. A typed revision conflict clears the stale pending operation and requires the user to review the refreshed snapshot before making a new edit.
 
-See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), and [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md).
+M10 adds validated inspector update, create, and delete command factories with revision, identity, progress, date, and dependency checks. M12 connects supported inspector update fields (kind, dates, milestone date, dependency assignment, and progress) to the validated host command factory and shared operation session. Create/delete UI and undo remain disabled pending dedicated UX/contract work. Dependency clearing is supported through an explicit `clearDependency` task-copy intent and revision-checked host update. Local undo and recent-edit history remain unavailable. The legacy `TasksNotifier` implementation remains for migration compatibility, but it is not the chart/dashboard schedule source of truth.
+
+A host must provide a tenant- and principal-scoped `GanttScheduleReader`, a `GanttScheduleEditor`, and a collision-resistant `GanttScheduleOperationKeySource` before enabling chart date-range edits. The host remains responsible for authorization, idempotency persistence, revision checks, and query bounds.
+
+The package still requires full Flutter CI execution and a broader dependency/import audit before it can be called independently buildable or plugin-ready.
+
+See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md), [M5 host snapshot lifecycle](../../../Docs/GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md), [M6 command dispatch](../../../Docs/GANTT_HOST_COMMAND_DISPATCH_M6.md), and [M7 dashboard migration](../../../Docs/GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md), and [M9 durable command operations](../../../Docs/GANTT_DURABLE_COMMAND_OPERATIONS_M9.md).
+
+## Host-backed task lifecycle
+
+Task creation requires host-provided task-ID and idempotency-key sources in addition to the schedule editor. Deletion requires explicit confirmation and the exact task revision from the current host snapshot. Both commands use the shared retry/conflict lifecycle; the host remains authoritative for authorization, tenant/workspace scope, transactional persistence, dependency integrity, and idempotency. See [M14 task create/delete](../../../Docs/GANTT_TASK_CREATE_DELETE_M14.md).
 
 ## Development
 

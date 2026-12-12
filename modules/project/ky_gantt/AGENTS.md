@@ -52,3 +52,86 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Update/delete commands must carry the host-observed expected revision and a stable idempotency key.
 - Treat the returned revision as authoritative. Never invent revisions or silently retry conflicts against stale task data.
 - Until UI callbacks are wired to the host command port, local task edits must not be described as saved or durable.
+
+
+## Host schedule snapshots
+
+- Read schedule data through `ganttHostScheduleSnapshotProvider`; it returns an immutable snapshot scoped by the optional project ID.
+- A missing `GanttScheduleReader` is an explicit unavailable error, not an empty schedule.
+- Preserve each task's opaque host `revision` through every `copyWith` transformation. Never synthesize a revision.
+- Treat snapshots as read models. Do not mutate the returned list or claim a command is persisted until the host editor accepts it.
+
+
+## Host command dispatch
+
+- Use `ganttScheduleCommandDispatcherProvider` for host schedule writes; do not call the host editor directly from presentation widgets.
+- Every command must carry a caller-owned idempotency key that remains unchanged when retrying the same logical operation.
+- Updates and deletes must use the exact opaque revision from the latest host snapshot. If no revision is present, reject the edit rather than inventing one.
+- The dispatcher invalidates the scoped host snapshot after success and failure. A failure may represent a revision conflict or an ambiguous transport outcome; surface it and let the refreshed host snapshot become authoritative.
+- Do not optimistically mutate `TasksNotifier` and describe that as a saved host schedule change. Legacy screen migration remains incomplete.
+
+
+## Dashboard host snapshot migration
+
+- The Gantt dashboard must read portfolio schedule data from `ganttHostScheduleSnapshotProvider(null)`, not the legacy `TasksNotifier` or seeded/local state.
+- Missing or failed host reads must be visible as unavailable/error states; never silently substitute an empty or demo schedule.
+- Host-wide reads are still subject to host-enforced tenant, workspace, and principal authorization. Gantt presentation is not an authorization boundary.
+- Keep the dashboard read-only until durable command flows are explicitly wired; do not expose local-only edit or undo controls as persisted operations.
+- The full chart workspace remains a separate migration gate until all reads and writes have been moved off `TasksNotifier`.
+
+
+## Chart host snapshot migration M8
+
+- The full chart route reads through `ganttHostScheduleSnapshotProvider(projectId)`; never source its schedule from `TasksNotifier`.
+- Filtered task copies must preserve the opaque host revision and every identity/dependency field.
+- Until each edit maps to a typed host command with stable idempotency and the latest observed revision, keep chart and inspector schedule mutation callbacks absent. Do not expose local undo as a saved operation.
+- Loading, missing-reader, and host-error states must be explicit and retryable.
+- Keep selection, filters, viewport, and navigation as presentation state; do not persist them as project schedule mutations.
+
+
+## Durable chart date-range operations M9
+
+- Enable date-range drag/resize only when both the host editor and host operation-key source are configured.
+- Allocate an idempotency key once for each new gesture and retain the resulting `GanttScheduleCommandOperation` for retries. Never regenerate the key when retrying.
+- Build updates only from a host snapshot task with a non-empty opaque revision. Carry that exact revision as `expectedRevision`.
+- The host key source must provide unique, collision-resistant keys. Do not substitute timestamps, random values generated inside build, or process-local counters.
+- A definitive `GanttScheduleRevisionConflictException` invalidates the snapshot and discards the stale pending operation; the user must review the refreshed schedule before creating a new intent.
+- Ambiguous transport failures may be retried only with the exact same operation and key.
+- Inspector edits, create/delete, and undo remain disabled until each has an equivalent typed host command flow.
+
+
+## Inspector command factories M10
+
+- Build inspector updates from both the exact current host snapshot task and a proposed immutable task; preserve identity, project scope, and the observed revision.
+- Validate non-empty IDs/titles, finite progress in [0, 1], date order, dependency existence, self-dependency, and cycles before creating a command.
+- Create operations must not invent a revision; delete/update operations require the exact non-empty snapshot revision.
+- Allocate one host-supplied idempotency key per new user intent and retain the same operation envelope for retries.
+- These factories do not enable inspector UI callbacks by themselves. Keep the inspector read-only until an operation lifecycle, conflict/retry feedback, and host capability gate are wired and tested.
+
+
+## Shared schedule operation lifecycle M11
+
+- All schedule command surfaces must use `GanttScheduleOperationSession` rather than implementing independent pending/retry state.
+- A new intent is accepted only when the session is idle. While an operation is in flight or awaiting confirmation, reject additional edits.
+- Ambiguous failures retain the exact operation object and idempotency key; retry must call `retry`, never rebuild the command.
+- Definitive revision conflicts clear the stale operation after the dispatcher invalidates the snapshot; require a refreshed snapshot and a new user intent.
+- The session is in-memory only. Do not describe it as crash-safe or durable across route/process loss; durable recovery belongs to a host operation journal.
+
+
+## Inspector host-command integration M12
+
+- Inspector task-kind, date, milestone-date, dependency-assignment, and progress edits must be absent unless both the host schedule editor and host idempotency-key source are configured.
+- Build every inspector update from the exact selected task in the current host snapshot; use the validated command factory and its observed revision.
+- Route inspector commands through the shared `GanttScheduleOperationSession` and dispatcher. Never write to legacy `TasksNotifier` or mutate a host snapshot optimistically.
+- A new user intent receives one key; ambiguous retries reuse the exact operation. Revision conflicts discard the stale operation and require a refreshed snapshot.
+- Dependency clearing uses `GanttTask.copyWith(clearDependency: true)`; do not overload `dependsOn: null` to mean clear because null also means unchanged.
+- Task creation and confirmed deletion are enabled only through the M14 host-backed flows below. Undo remains disabled until a host compensating-command contract exists.
+
+
+## Host-backed task creation and deletion M14
+
+- Task creation is available only when the host supplies a schedule editor, operation-key source, and task-ID source. The host ID source must allocate IDs unique in the host's identity domain; never derive IDs from labels, timestamps, or process-local counters.
+- Create commands carry a new task with no revision and use the host-supplied operation key. The host assigns the authoritative revision and enforces authorization, scope, dependency integrity, and idempotency transactionally.
+- Task deletion requires explicit user confirmation and the exact opaque revision from the current host snapshot. Do not delete by ID alone or locally remove tasks optimistically.
+- Both create and delete use the shared operation session and dispatcher. Ambiguous retries replay the exact operation; revision conflicts require a refreshed snapshot and a new user decision.
+- A successful command invalidates the host snapshot. The UI must not claim the task is visible/removed until the refreshed host snapshot confirms it.

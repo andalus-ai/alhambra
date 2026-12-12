@@ -1,0 +1,66 @@
+name: Project Dashboard Tenun Integration
+
+on:
+  push:
+    paths:
+      - "modules/project/ky_dashboard_project/**"
+      - "packages/alhambra_charts_tenun/**"
+      - ".github/workflows/project-dashboard-tenun.yml"
+  pull_request:
+    paths:
+      - "modules/project/ky_dashboard_project/**"
+      - "packages/alhambra_charts_tenun/**"
+      - ".github/workflows/project-dashboard-tenun.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-tenun-integration:
+    name: Format, analyze and test Tenun dashboard consumers
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/project/ky_dashboard_project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve module and local Tenun adapter dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: >-
+          dart format --output=none --set-exit-if-changed
+          lib/dashboard/chart_section.dart
+          lib/dashboard/analytic_screen.dart
+          lib/analytics/project_analytics_query.dart
+          lib/analytics/project_analytics_overview.dart
+          lib/analytics/project_analytics_provider.dart
+          lib/ky_dashboard_project.dart
+          test/chart_section_test.dart
+          test/analytic_screen_test.dart
+          test/analytics/project_analytics_contract_test.dart
+          test/analytics/analytic_screen_provider_test.dart
+      - name: Analyze migrated chart consumers and tests
+        run: >-
+          flutter analyze
+          lib/dashboard/chart_section.dart
+          lib/dashboard/analytic_screen.dart
+          lib/analytics/project_analytics_query.dart
+          lib/analytics/project_analytics_overview.dart
+          lib/analytics/project_analytics_provider.dart
+          lib/ky_dashboard_project.dart
+          test/chart_section_test.dart
+          test/analytic_screen_test.dart
+          test/analytics/project_analytics_contract_test.dart
+          test/analytics/analytic_screen_provider_test.dart
+      - name: Test migrated chart consumers
+        run: >-
+          flutter test --reporter expanded
+          test/chart_section_test.dart
+          test/analytic_screen_test.dart
+          test/analytics/project_analytics_contract_test.dart
+          test/analytics/analytic_screen_provider_test.dart

@@ -11,9 +11,7 @@ import '../services/gantt_chart_screen_presentation_service.dart';
 import '../services/gantt_chart_task_focus_intent_service.dart';
 import '../services/gantt_chart_timeline_focus_intent_service.dart';
 import '../services/gantt_task_avatar_service.dart';
-import '../services/gantt_task_date_range_edit_service.dart';
 import '../services/gantt_task_date_range_validation_service.dart';
-import '../services/gantt_task_edit_availability_service.dart';
 import '../services/gantt_task_inspector_action_service.dart';
 import '../services/gantt_task_navigation_service.dart';
 import '../services/gantt_timeline_range_preset_service.dart';
@@ -26,7 +24,6 @@ import '../widgets/gantt_chart_screen_task_overlay_layer.dart';
 import '../widgets/gantt_chart_screen_workspace.dart';
 import '../widgets/gantt_chart_view_settings_dialog.dart';
 import '../widgets/gantt_task_inspector_actions.dart';
-import '../widgets/gantt_task_schedule_feedback_snack_bar_factory.dart';
 
 /// Full-screen interactive Gantt chart workspace for project schedules.
 class GanttChartScreen extends ConsumerStatefulWidget {
@@ -51,12 +48,10 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   static const _taskAvatarService = GanttTaskAvatarService();
   static const _dateRangeValidationService =
       GanttTaskDateRangeValidationService();
+  static const _scheduleCommandFactory = GanttScheduleCommandFactory();
   static const _presentationService = GanttChartScreenPresentationService();
   static const _controlIntentService = GanttChartControlIntentService();
   static const _controlIntentDispatcher = GanttChartControlIntentDispatcher();
-  static const _dateRangeEditService = GanttTaskDateRangeEditService();
-  static const _taskEditAvailabilityService =
-      GanttTaskEditAvailabilityService();
   static const _inspectorActionService = GanttTaskInspectorActionService();
   static const _timelineFocusIntentService =
       GanttChartTimelineFocusIntentService();
@@ -72,8 +67,6 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   static const _routeFocusIntentService = GanttChartRouteFocusIntentService();
   static const _routeFocusIntentDispatcher =
       GanttChartRouteFocusIntentDispatcher();
-  static const _scheduleFeedbackSnackBarFactory =
-      GanttTaskScheduleFeedbackSnackBarFactory();
 
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
@@ -105,15 +98,77 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     super.dispose();
   }
 
+  List<gantt.GanttTask> _hostTasks = const [];
+  bool _initialTaskSelectionApplied = false;
+  final ky.GanttScheduleOperationSession _scheduleOperationSession =
+      ky.GanttScheduleOperationSession();
+
   @override
   Widget build(BuildContext context) {
-    final allTasks = ref.watch(gantt.tasksProvider);
-    final tasks = ref.watch(operationalGanttTasksProvider);
+    final projectId = ref.watch(ganttProjectFilterProvider);
+    final snapshot = ref.watch(ky.ganttHostScheduleSnapshotProvider(projectId));
+    return snapshot.when(
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator.adaptive()),
+      ),
+      error: (error, _) => Scaffold(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_off_outlined, size: 40),
+                  const SizedBox(height: 12),
+                  const Text('Project schedule is unavailable'),
+                  const SizedBox(height: 8),
+                  Text(error.toString(), textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () => ref.invalidate(
+                      ky.ganttHostScheduleSnapshotProvider(projectId),
+                    ),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      data: (allTasks) => _buildWithHostTasks(context, allTasks, projectId),
+    );
+  }
+
+  Widget _buildWithHostTasks(
+    BuildContext context,
+    List<gantt.GanttTask> allTasks,
+    String? projectId,
+  ) {
+    _hostTasks = allTasks;
+    if (!_initialTaskSelectionApplied && widget.initialTaskId != null) {
+      _initialTaskSelectionApplied = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyInitialTaskSelection();
+      });
+    }
+    final tasks = filterGanttTasks(
+      tasks: allTasks,
+      dependencyTasks: allTasks,
+      query: ref.watch(gantt.searchQueryProvider),
+      projectId: projectId,
+      branchFocusTaskId: ref.watch(ganttBranchFocusTaskIdProvider),
+      statusFilter: ref.watch(ganttTaskStatusFilterProvider),
+      viewPreset: ref.watch(ganttTimelineViewProvider),
+    );
     final dateRange = ref.watch(gantt.dateRangeProvider);
     final selectedTaskId = ref.watch(gantt.selectedTaskProvider);
     final viewMode = ref.watch(gantt.viewModeProvider);
     final projects = ref.watch(ky.ganttProjectSummariesProvider);
-    final selectedProjectId = ref.watch(ganttProjectFilterProvider);
+    final selectedProjectId = projectId;
     final statusFilter = ref.watch(ganttTaskStatusFilterProvider);
     final searchQuery = ref.watch(gantt.searchQueryProvider);
     final timelineView = ref.watch(ganttTimelineViewProvider);
@@ -124,15 +179,39 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final interactionPreferences = ref.watch(
       ganttChartInteractionPreferencesProvider,
     );
+    final hasDurableScheduleCommandHost =
+        ref.watch(ky.ganttScheduleEditorProvider) != null &&
+        ref.watch(ky.ganttScheduleOperationKeySourceProvider) != null;
+    final canCreateHostTask = hasDurableScheduleCommandHost &&
+        ref.watch(ky.ganttScheduleTaskIdSourceProvider) != null;
+    final chartInteractionPreferences = interactionPreferences.copyWith(
+      enableTaskBarDrag: hasDurableScheduleCommandHost,
+      enableTaskBarResize: hasDurableScheduleCommandHost,
+      showDragPreview: hasDurableScheduleCommandHost,
+      showDragGuides: hasDurableScheduleCommandHost,
+      showDragGuideLabels: hasDurableScheduleCommandHost,
+      showDragValidationBadge: hasDurableScheduleCommandHost,
+      showDropTarget: hasDurableScheduleCommandHost,
+      showBlockedDropPattern: hasDurableScheduleCommandHost,
+      showInteractionLift: hasDurableScheduleCommandHost,
+      showInteractionGhost: hasDurableScheduleCommandHost,
+      showDragHandle: hasDurableScheduleCommandHost,
+      enableScheduleGuard: hasDurableScheduleCommandHost,
+      showScheduleEditFeedback: hasDurableScheduleCommandHost,
+    );
     ref.listen<GanttTimelineRangePreset>(ganttTimelineRangePresetProvider, (
       previous,
       next,
     ) {
       if (previous == next) return;
-      _applyTimelineRangePreset(next, ref.read(operationalGanttTasksProvider));
+      _applyTimelineRangePreset(next, _hostTasks);
     });
-    final selectedTask = ref.watch(selectedOperationalGanttTaskProvider);
-    final taskTitlesById = ref.watch(ganttTaskTitlesByIdProvider);
+    final selectedTask = selectedTaskId == null
+        ? null
+        : findGanttTaskById(flattenGanttTaskTree(allTasks), selectedTaskId);
+    final taskTitlesById = {
+      for (final task in flattenGanttTaskTree(allTasks)) task.id: task.title,
+    };
     final presentation = _presentationService.modelFor(
       allTasks: allTasks,
       visibleTasks: tasks,
@@ -154,11 +233,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final selectionContext = presentation.selectionContext;
     final selectedTaskProjectId = selectionContext.selectedTaskProjectId;
     final hiddenSelectedTask = presentation.hiddenSelectedTask;
-    final recentTaskEdits = ref.watch(gantt.recentTaskEditsProvider);
-    final editAvailability = _taskEditAvailabilityService.availabilityFor(
-      tasksNotifier: ref.read(gantt.tasksProvider.notifier),
-      selectedTask: selectedTask,
-    );
+    const recentTaskEdits = <gantt.GanttTaskEditActivity>[];
     final emptyState = presentation.emptyState;
 
     return GanttChartScreenShell(
@@ -167,7 +242,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         onSearch: _focusTimelineSearch,
         onToggleControls: _toggleControls,
         onOpenSettings: _openViewSettings,
-        onUndo: editAvailability.canUndoLastTaskEdit ? _undoLastTaskEdit : null,
+        onUndo: null,
         onPreviousTask: taskNavigationActions.onPreviousTask,
         onNextTask: taskNavigationActions.onNextTask,
         onClearFilters: _clearTimelineFilters,
@@ -189,14 +264,14 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         collapsedTaskIds: collapsedTaskIds,
         selectionContext: selectionContext,
         displayPreferences: displayPreferences,
-        interactionPreferences: interactionPreferences,
+        interactionPreferences: chartInteractionPreferences,
         emptyState: emptyState,
-        canUndoLastEdit: editAvailability.canUndoLastTaskEdit,
+        canUndoLastEdit: false,
         actions: GanttChartScreenWorkspaceActions(
           onToggleControls: _toggleControls,
           onOpenViewSettings: _openViewSettings,
           onOpenDashboard: () => ref.read(ky.ganttHostNavigationProvider).openDashboard?.(),
-          onUndoLastEdit: _undoLastTaskEdit,
+          onUndoLastEdit: () {},
           onClearProjectFilter: _clearProjectFilter,
           onClearBranchFocus: _clearBranchFocus,
           onClearTimelineView: _clearTimelineView,
@@ -212,18 +287,29 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
               task,
               selectionContext.projectsById,
             ),
-        taskDateRangeValidator:
-            interactionPreferences.enableScheduleGuard
-                ? (task, startDate, endDate) =>
-                    _dateRangeValidationService.validate(
-                      task,
-                      startDate: startDate,
-                      endDate: endDate,
-                      tasks: allTasks,
-                    )
-                : null,
-        onTaskDateRangeChanged: _moveTaskDateRange,
-        onTaskDateRangeChangeRejected: _showTaskScheduleGuardFeedback,
+        taskDateRangeValidator: hasDurableScheduleCommandHost
+            ? (task, startDate, endDate) {
+                if (task.revision == null || task.revision!.trim().isEmpty) {
+                  return const ky.KyGanttTaskDateRangeValidation.blocked(
+                    'Task revision is unavailable. Refresh the schedule.',
+                  );
+                }
+                return _dateRangeValidationService.validate(
+                  task,
+                  startDate: startDate,
+                  endDate: endDate,
+                  tasks: allTasks,
+                );
+              }
+            : null,
+        onTaskDateRangeChanged:
+            hasDurableScheduleCommandHost ? _moveTaskDateRange : null,
+        onTaskDateRangeChangeRejected: (task, validation) {
+          final message = validation.message;
+          if (message != null && message.isNotEmpty) {
+            _showScheduleCommandMessage(message);
+          }
+        },
       ),
       foregroundLayers: [
         GanttChartScreenTaskOverlayLayer(
@@ -242,16 +328,211 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
                     ? null
                     : _inspectorActionsFor(
                       selectedTask: selectedTask,
-                      canUndoSelectedTaskEdit:
-                          editAvailability.canUndoSelectedTaskEdit,
                       selectedTaskProjectId: selectedTaskProjectId,
                       onPreviousTask: taskNavigationActions.onPreviousTask,
                       onNextTask: taskNavigationActions.onNextTask,
                     ),
           ),
         ),
+        if (canCreateHostTask)
+          Positioned(
+            right: 24,
+            bottom: 24,
+            child: FloatingActionButton.extended(
+              key: const ValueKey('gantt-create-task-button'),
+              onPressed: _createTask,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('New task'),
+            ),
+          ),
       ],
     );
+  }
+
+  Future<void> _createTask() async {
+    if (!_canEditInspector || !_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage('Finish or retry the pending schedule operation before creating another task.', retry: _scheduleOperationSession.canRetry);
+      return;
+    }
+    final titleController = TextEditingController();
+    try {
+      final title = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Create task'),
+          content: TextField(
+            controller: titleController,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Task title'),
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(titleController.text.trim()), child: const Text('Create')),
+          ],
+        ),
+      );
+      if (!mounted || title == null || title.trim().isEmpty) return;
+      final idSource = ref.read(ky.ganttScheduleTaskIdSourceProvider);
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (idSource == null || keySource == null) {
+        _showScheduleCommandMessage('The host must configure task ID and operation-key sources before creating tasks.');
+        return;
+      }
+      final range = ref.read(gantt.dateRangeProvider);
+      final projectId = ref.read(ganttProjectFilterProvider);
+      final task = gantt.GanttTask(
+        id: idSource.nextTaskId(),
+        title: title.trim(),
+        startDate: range.start,
+        endDate: range.end,
+        projectId: projectId,
+      );
+      final operation = _scheduleCommandFactory.createTask(
+        task: task,
+        schedule: flattenGanttTaskTree(_hostTasks),
+        idempotencyKey: keySource.nextKey(),
+        projectId: projectId,
+      );
+      await _submitScheduleOperation(operation);
+    } catch (error) {
+      if (mounted) _showScheduleCommandMessage('Task creation was not submitted: $error');
+    } finally {
+      titleController.dispose();
+    }
+  }
+
+  Future<void> _deleteTask(gantt.GanttTask task) async {
+    if (!_canEditInspector || !_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage('Finish or retry the pending schedule operation before deleting a task.', retry: _scheduleOperationSession.canRetry);
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete task?'),
+        content: Text('Delete “${task.title}”? This change will be submitted to the project host.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton.tonal(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    try {
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (keySource == null) throw StateError('Host operation-key source is unavailable.');
+      final projectId = task.projectId ?? ref.read(ganttProjectFilterProvider);
+      final operation = _scheduleCommandFactory.deleteTask(
+        task: task,
+        idempotencyKey: keySource.nextKey(),
+        projectId: projectId,
+      );
+      await _submitScheduleOperation(operation);
+      if (_scheduleOperationSession.lastResult != null) _clearSelectedTask();
+    } catch (error) {
+      if (mounted) _showScheduleCommandMessage('Task deletion was not submitted: $error');
+    }
+  }
+
+  void _moveTaskDateRange(
+    gantt.GanttTask task,
+    DateTime startDate,
+    DateTime endDate,
+  ) {
+    if (!_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage(
+        'A schedule update is awaiting confirmation. Retry it before making another change.',
+        retry: _scheduleOperationSession.canRetry,
+      );
+      return;
+    }
+
+    try {
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (keySource == null) {
+        _showScheduleCommandMessage(
+          'Schedule editing is unavailable because the host has not configured operation keys.',
+        );
+        return;
+      }
+      final operation = _scheduleCommandFactory.updateTaskDateRange(
+        task: task,
+        startDate: startDate,
+        endDate: endDate,
+        idempotencyKey: keySource.nextKey(),
+        projectId: task.projectId ?? ref.read(ganttProjectFilterProvider),
+      );
+      unawaited(_submitScheduleOperation(operation));
+    } catch (error) {
+      _showScheduleCommandMessage('Schedule update was not submitted: $error');
+    }
+  }
+
+  Future<void> _submitScheduleOperation(
+    ky.GanttScheduleCommandOperation operation,
+  ) async {
+    if (mounted) setState(() {});
+    final outcome = await _scheduleOperationSession.submit(
+      operation: operation,
+      dispatcher: ref.read(ky.ganttScheduleCommandDispatcherProvider),
+    );
+    if (!mounted) return;
+    setState(() {});
+    _showScheduleOperationOutcome(outcome);
+  }
+
+  Future<void> _retryPendingScheduleOperation() async {
+    final outcome = await _scheduleOperationSession.retry(
+      ref.read(ky.ganttScheduleCommandDispatcherProvider),
+    );
+    if (!mounted) return;
+    setState(() {});
+    _showScheduleOperationOutcome(outcome);
+  }
+
+  void _showScheduleOperationOutcome(
+    ky.GanttScheduleOperationOutcome outcome,
+  ) {
+    switch (outcome) {
+      case ky.GanttScheduleOperationOutcome.succeeded:
+        _showScheduleCommandMessage('Schedule updated.');
+        break;
+      case ky.GanttScheduleOperationOutcome.revisionConflict:
+        _showScheduleCommandMessage(
+          'The schedule changed elsewhere. The latest snapshot is being refreshed; review it before editing again.',
+        );
+        break;
+      case ky.GanttScheduleOperationOutcome.retryableFailure:
+        _showScheduleCommandMessage(
+          'Schedule update could not be confirmed: ${_scheduleOperationSession.lastError}',
+          retry: true,
+        );
+        break;
+      case ky.GanttScheduleOperationOutcome.busy:
+        _showScheduleCommandMessage(
+          'Another schedule operation is already awaiting confirmation.',
+          retry: _scheduleOperationSession.canRetry,
+        );
+        break;
+    }
+  }
+  void _showScheduleCommandMessage(String message, {bool retry = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: retry
+              ? SnackBarAction(
+                  label: 'Retry',
+                  onPressed: () => unawaited(_retryPendingScheduleOperation()),
+                )
+              : null,
+        ),
+      );
   }
 
   void _openTaskInspector(String taskId) {
@@ -323,7 +604,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       onApplyRangePreset:
           (preset) => _applyTimelineRangePreset(
             preset,
-            ref.read(operationalGanttTasksProvider),
+            _hostTasks,
           ),
     );
   }
@@ -377,63 +658,104 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     );
   }
 
-  void _undoLastTaskEdit() {
-    ref.read(gantt.tasksProvider.notifier).undoLastTaskEdit();
-  }
+  bool get _canEditInspector =>
+      ref.read(ky.ganttScheduleEditorProvider) != null &&
+      ref.read(ky.ganttScheduleOperationKeySourceProvider) != null;
 
-  void _showTaskScheduleFeedback(gantt.GanttTaskEditActivity activity) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        _scheduleFeedbackSnackBarFactory.snackBarFor(
-          activity: activity,
-          onUndo: _undoLastTaskEdit,
-        ),
+  void _submitInspectorUpdate(gantt.GanttTask currentTask, gantt.GanttTask proposedTask) {
+    if (!_canEditInspector) {
+      _showScheduleCommandMessage('Inspector editing is unavailable because the host has not configured durable schedule commands.');
+      return;
+    }
+    if (!_scheduleOperationSession.canStart) {
+      _showScheduleCommandMessage(
+        'A schedule update is awaiting confirmation. Retry it before making another change.',
+        retry: _scheduleOperationSession.canRetry,
       );
-  }
-
-  void _showTaskScheduleGuardFeedback(
-    gantt.GanttTask task,
-    DateTime startDate,
-    DateTime endDate,
-    ky.KyGanttTaskDateRangeValidation validation,
-  ) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        _scheduleFeedbackSnackBarFactory.rejectedSnackBarFor(
-          task: task,
-          validation: validation,
-          onReview: () => _openTaskInspector(task.id),
-        ),
+      return;
+    }
+    try {
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (keySource == null) {
+        _showScheduleCommandMessage(
+          'Schedule editing is unavailable because the host has not configured operation keys.',
+        );
+        return;
+      }
+      final operation = _scheduleCommandFactory.updateTask(
+        currentTask: currentTask,
+        proposedTask: proposedTask,
+        schedule: flattenGanttTaskTree(_hostTasks),
+        idempotencyKey: keySource.nextKey(),
+        projectId: currentTask.projectId ?? ref.read(ganttProjectFilterProvider),
       );
+      unawaited(_submitScheduleOperation(operation));
+    } catch (error) {
+      _showScheduleCommandMessage('Inspector update was not submitted: $error');
+    }
   }
 
   GanttTaskInspectorActions _inspectorActionsFor({
     required gantt.GanttTask selectedTask,
-    required bool canUndoSelectedTaskEdit,
     required String? selectedTaskProjectId,
     required VoidCallback? onPreviousTask,
     required VoidCallback? onNextTask,
   }) {
     return _inspectorActionService.actionsFor(
-      tasksNotifier: ref.read(gantt.tasksProvider.notifier),
-      selectedTask: selectedTask,
-      canUndoSelectedTaskEdit: canUndoSelectedTaskEdit,
       onClearSelection: _clearSelectedTask,
       onPreviousTask: onPreviousTask,
       onNextTask: onNextTask,
       onFocusBranch: () => _focusTaskBranch(selectedTask.id),
-      onRecentEditSelected: _selectRecentEditActivity,
+      onDeleteTask: _canEditInspector ? () => _deleteTask(selectedTask) : null,
       onTaskSelected: _openTaskInspector,
       onOpenProject:
           selectedTaskProjectId == null
               ? null
               : () => ref.read(ky.ganttHostNavigationProvider).openProject?.(selectedTaskProjectId),
+      onTaskKindChanged: _canEditInspector
+          ? (kind) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(kind: kind),
+              )
+          : null,
+      onStartDateChanged: _canEditInspector
+          ? (date) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(startDate: date),
+              )
+          : null,
+      onEndDateChanged: _canEditInspector
+          ? (date) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(endDate: date),
+              )
+          : null,
+      onMilestoneDateChanged: _canEditInspector
+          ? (date) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(
+                  startDate: date,
+                  endDate: date,
+                  kind: gantt.GanttTaskKind.milestone,
+                ),
+              )
+          : null,
+      onDependencyChanged: _canEditInspector
+          ? (dependencyId) {
+              _submitInspectorUpdate(
+                selectedTask,
+                dependencyId == null
+                    ? selectedTask.copyWith(clearDependency: true)
+                    : selectedTask.copyWith(dependsOn: dependencyId),
+              );
+            }
+          : null,
+      onProgressChanged: _canEditInspector
+          ? (progress) => _submitInspectorUpdate(
+                selectedTask,
+                selectedTask.copyWith(progress: progress),
+              )
+          : null,
     );
   }
 
@@ -482,27 +804,6 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         .setControlsExpanded(controlsExpanded);
   }
 
-  void _moveTaskDateRange(
-    gantt.GanttTask task,
-    DateTime startDate,
-    DateTime endDate,
-  ) {
-    final result = _dateRangeEditService.applyDateRangeEdit(
-      tasksNotifier: ref.read(gantt.tasksProvider.notifier),
-      task: task,
-      startDate: startDate,
-      endDate: endDate,
-      feedbackEnabled:
-          ref
-              .read(ganttChartInteractionPreferencesProvider)
-              .showScheduleEditFeedback,
-    );
-    final activity = result.feedbackActivity;
-    if (activity == null) return;
-
-    _showTaskScheduleFeedback(activity);
-  }
-
   void _applyTimelineRangePreset(
     GanttTimelineRangePreset preset,
     List<gantt.GanttTask> tasks,
@@ -539,21 +840,19 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   void _applyInitialTaskSelection() {
     final result = _routeFocusIntentService.taskSelectionFor(
       taskId: widget.initialTaskId,
-      visibleTasks: ref.read(operationalGanttTasksProvider),
+      visibleTasks: filterGanttTasks(
+        tasks: _hostTasks,
+        dependencyTasks: _hostTasks,
+        query: ref.read(gantt.searchQueryProvider),
+        projectId: ref.read(ganttProjectFilterProvider),
+        branchFocusTaskId: ref.read(ganttBranchFocusTaskIdProvider),
+        statusFilter: ref.read(ganttTaskStatusFilterProvider),
+        viewPreset: ref.read(ganttTimelineViewProvider),
+      ),
     );
     _routeFocusIntentDispatcher.dispatchTaskSelection(
       intent: result,
       onSelectTask: _openTaskInspector,
-    );
-  }
-
-  void _selectRecentEditActivity(gantt.GanttTaskEditActivity activity) {
-    _applyTaskSelectionIntent(
-      _taskFocusIntentService.selectRecentEditTask(
-        taskId: activity.taskId,
-        allTasks: ref.read(gantt.tasksProvider),
-        visibleTasks: ref.read(operationalGanttTasksProvider),
-      ),
     );
   }
 

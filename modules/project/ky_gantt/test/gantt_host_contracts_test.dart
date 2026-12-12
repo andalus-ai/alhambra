@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
@@ -13,6 +15,180 @@ void main() {
     expect(container.read(ganttHostNavigationProvider).openProject, isNull);
     expect(container.read(ganttScheduleReaderProvider), isNull);
     expect(container.read(ganttScheduleEditorProvider), isNull);
+    expect(container.read(ganttScheduleOperationKeySourceProvider), isNull);
+    expect(container.read(ganttScheduleTaskIdSourceProvider), isNull);
+  });
+
+  test('task copyWith can explicitly clear a dependency and preserve other fields', () {
+    final task = GanttTask(
+      id: 'task-dependency',
+      title: 'Dependent task',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      dependsOn: 'predecessor',
+      projectId: 'project-1',
+      revision: 'host-rev-4',
+    );
+
+    final cleared = task.copyWith(clearDependency: true);
+
+    expect(cleared.dependsOn, isNull);
+    expect(cleared.id, task.id);
+    expect(cleared.projectId, task.projectId);
+    expect(cleared.revision, task.revision);
+    expect(cleared.title, task.title);
+  });
+
+  test('task copyWith rejects contradictory dependency arguments', () {
+    final task = GanttTask(
+      id: 'task-dependency',
+      title: 'Dependent task',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      dependsOn: 'predecessor',
+    );
+
+    expect(
+      () => task.copyWith(dependsOn: 'other', clearDependency: true),
+      throwsArgumentError,
+    );
+  });
+
+  test('task copyWith preserves the host revision', () {
+    final task = GanttTask(
+      id: 'task-revision',
+      title: 'Revisioned task',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      revision: 'host-rev-12',
+    );
+
+    expect(task.copyWith(title: 'Renamed').revision, 'host-rev-12');
+  });
+
+  test('schedule snapshot fails explicitly when no host reader is configured', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await expectLater(
+      container.read(ganttHostScheduleSnapshotProvider(null).future),
+      throwsA(isA<GanttScheduleUnavailableException>()),
+    );
+  });
+
+  test('schedule snapshot is project-scoped and immutable', () async {
+    final expected = <GanttTask>[
+      GanttTask(
+        id: 'task-1',
+        title: 'Host task',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 2),
+        revision: 'r-4',
+      ),
+    ];
+    final reader = _FakeScheduleReader(expected);
+    final container = ProviderContainer(
+      overrides: [ganttScheduleReaderProvider.overrideWithValue(reader)],
+    );
+    addTearDown(container.dispose);
+
+    final snapshot = await container.read(
+      ganttHostScheduleSnapshotProvider('project-7').future,
+    );
+
+    expect(reader.requestedProjectId, 'project-7');
+    expect(snapshot.single.revision, 'r-4');
+    expect(() => snapshot.add(expected.single), throwsUnsupportedError);
+  });
+
+  test('command dispatcher invalidates the scoped snapshot after success', () async {
+    final editor = _FakeScheduleEditor();
+    final invalidated = <String?>[];
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: editor,
+      invalidateSnapshot: invalidated.add,
+    );
+    final command = GanttScheduleDeleteTask(
+      taskId: 'task-9',
+      expectedRevision: 'rev-2',
+      idempotencyKey: 'delete-retry-stable',
+    );
+
+    final result = await dispatcher.execute(
+      command: command,
+      projectId: 'project-9',
+    );
+
+    expect(result.revision, 'rev-3');
+    expect(editor.commands, [same(command)]);
+    expect(invalidated, ['project-9']);
+  });
+
+  test('command dispatcher invalidates snapshot after a host failure', () async {
+    final invalidated = <String?>[];
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: _FailingScheduleEditor(),
+      invalidateSnapshot: invalidated.add,
+    );
+
+    await expectLater(
+      dispatcher.execute(
+        command: GanttScheduleDeleteTask(
+          taskId: 'task-9',
+          expectedRevision: 'stale-rev',
+          idempotencyKey: 'delete-retry-stable',
+        ),
+        projectId: 'project-9',
+      ),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(invalidated, ['project-9']);
+  });
+
+  test('command dispatcher invalidates and propagates revision conflicts', () async {
+    final invalidated = <String?>[];
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: _ConflictingScheduleEditor(),
+      invalidateSnapshot: invalidated.add,
+    );
+
+    await expectLater(
+      dispatcher.execute(
+        command: GanttScheduleDeleteTask(
+          taskId: 'task-9',
+          expectedRevision: 'stale-rev',
+          idempotencyKey: 'delete-conflict',
+        ),
+        projectId: 'project-9',
+      ),
+      throwsA(isA<GanttScheduleRevisionConflictException>()),
+    );
+
+    expect(invalidated, ['project-9']);
+  });
+
+  test('command dispatcher rejects missing host editor', () async {
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: null,
+      invalidateSnapshot: (_) {},
+    );
+
+    await expectLater(
+      dispatcher.execute(
+        command: GanttScheduleCreateTask(
+          task: GanttTask(
+            id: 'task-1',
+            title: 'Create',
+            startDate: DateTime(2026, 12, 1),
+            endDate: DateTime(2026, 12, 2),
+          ),
+          idempotencyKey: 'create-1',
+        ),
+        projectId: null,
+      ),
+      throwsA(isA<GanttScheduleEditorUnavailableException>()),
+    );
   });
 
   test('create command carries its idempotency key and task', () {
@@ -60,9 +236,298 @@ void main() {
     expect(command.idempotencyKey, 'delete-1');
   });
 
+  test('date range operation captures host revision and stable key', () {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Schedule',
+      startDate: DateTime(2026, 12, 2),
+      endDate: DateTime(2026, 12, 5),
+      revision: 'host-r17',
+    );
+
+    final operation = const GanttScheduleCommandFactory()
+        .updateTaskDateRange(
+          task: task,
+          startDate: DateTime(2026, 12, 8),
+          endDate: DateTime(2026, 12, 6),
+          idempotencyKey: 'gesture-42',
+          projectId: 'project-1',
+        );
+
+    final command = operation.command as GanttScheduleUpdateTask;
+    expect(operation.projectId, 'project-1');
+    expect(command.idempotencyKey, 'gesture-42');
+    expect(command.expectedRevision, 'host-r17');
+    expect(command.task.startDate, DateTime(2026, 12, 6));
+    expect(command.task.endDate, DateTime(2026, 12, 8));
+    expect(command.task.revision, 'host-r17');
+  });
+
+  test('date range operation rejects tasks without a host revision', () {
+    final task = GanttTask(
+      id: 'task-no-revision',
+      title: 'Unversioned',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+    );
+
+    expect(
+      () => const GanttScheduleCommandFactory().updateTaskDateRange(
+        task: task,
+        startDate: DateTime(2026, 12, 3),
+        endDate: DateTime(2026, 12, 4),
+        idempotencyKey: 'gesture-43',
+        projectId: 'project-1',
+      ),
+      throwsA(isA<GanttScheduleRevisionUnavailableException>()),
+    );
+  });
+
+  test('date range operation rejects blank idempotency keys', () {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Schedule',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      revision: 'host-r1',
+    );
+
+    expect(
+      () => const GanttScheduleCommandFactory().updateTaskDateRange(
+        task: task,
+        startDate: DateTime(2026, 12, 3),
+        endDate: DateTime(2026, 12, 4),
+        idempotencyKey: ' ',
+        projectId: 'project-1',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('retries reuse the exact same operation and idempotency key', () async {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Schedule',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      revision: 'host-r1',
+    );
+    final operation = const GanttScheduleCommandFactory()
+        .updateTaskDateRange(
+          task: task,
+          startDate: DateTime(2026, 12, 3),
+          endDate: DateTime(2026, 12, 4),
+          idempotencyKey: 'gesture-44',
+          projectId: 'project-1',
+        );
+    final editor = _FakeScheduleEditor();
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: editor,
+      invalidateSnapshot: (_) {},
+    );
+
+    await operation.execute(dispatcher);
+    await operation.execute(dispatcher);
+
+    expect(editor.commands, hasLength(2));
+    expect(identical(editor.commands[0], editor.commands[1]), isTrue);
+    expect(editor.commands[0].idempotencyKey, 'gesture-44');
+  });
+
+  test('inspector update operation preserves identity and observed revision', () {
+    final current = GanttTask(id: 'a', title: 'Old', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1', projectId: 'p');
+    final proposed = current.copyWith(title: 'New', progress: 0.75, revision: 'untrusted');
+    final operation = const GanttScheduleCommandFactory().updateTask(
+      currentTask: current, proposedTask: proposed, schedule: [current],
+      idempotencyKey: 'edit-a', projectId: 'p',
+    );
+    final command = operation.command as GanttScheduleUpdateTask;
+    expect(command.expectedRevision, 'r1');
+    expect(command.task.revision, 'r1');
+    expect(command.task.title, 'New');
+    expect(command.task.id, 'a');
+  });
+
+  test('inspector update command can explicitly clear a dependency', () {
+    final current = GanttTask(
+      id: 'task-a',
+      title: 'Task A',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      dependsOn: 'task-b',
+      revision: 'host-r8',
+      projectId: 'project-1',
+    );
+    final predecessor = GanttTask(
+      id: 'task-b',
+      title: 'Task B',
+      startDate: DateTime(2026, 11, 28),
+      endDate: DateTime(2026, 11, 30),
+      revision: 'host-r3',
+      projectId: 'project-1',
+    );
+    final operation = const GanttScheduleCommandFactory().updateTask(
+      currentTask: current,
+      proposedTask: current.copyWith(clearDependency: true),
+      schedule: [current, predecessor],
+      idempotencyKey: 'clear-dependency-a',
+      projectId: 'project-1',
+    );
+
+    final command = operation.command as GanttScheduleUpdateTask;
+    expect(command.task.dependsOn, isNull);
+    expect(command.expectedRevision, 'host-r8');
+    expect(command.task.revision, 'host-r8');
+    expect(command.idempotencyKey, 'clear-dependency-a');
+  });
+
+  test('inspector update rejects self, missing, and cyclic dependencies', () {
+    final current = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final b = GanttTask(id: 'b', title: 'B', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), dependsOn: 'a');
+    final factory = const GanttScheduleCommandFactory();
+    for (final dependency in ['a', 'missing', 'b']) {
+      expect(() => factory.updateTask(
+        currentTask: current, proposedTask: current.copyWith(dependsOn: dependency),
+        schedule: [current, b], idempotencyKey: 'edit-$dependency', projectId: null,
+      ), throwsArgumentError);
+    }
+  });
+
+  test('create operation rejects duplicate IDs and invalid progress', () {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 2), endDate: DateTime(2026, 12, 1));
+    final factory = const GanttScheduleCommandFactory();
+    expect(() => factory.createTask(task: task, schedule: [task], idempotencyKey: 'create-a', projectId: null), throwsArgumentError);
+    expect(() => factory.createTask(task: task.copyWith(id: 'b', progress: double.nan), schedule: [], idempotencyKey: 'create-b', projectId: null), throwsArgumentError);
+  });
+
+  test('create operation normalizes dates and does not invent revision', () {
+    final task = GanttTask(id: 'new', title: 'New task', startDate: DateTime(2026, 12, 1, 18), endDate: DateTime(2026, 12, 3, 9));
+    final operation = const GanttScheduleCommandFactory().createTask(task: task, schedule: [], idempotencyKey: 'create-new', projectId: 'p');
+    final command = operation.command as GanttScheduleCreateTask;
+    expect(command.task.startDate, DateTime(2026, 12, 1));
+    expect(command.task.endDate, DateTime(2026, 12, 3));
+    expect(command.task.revision, isNull);
+  });
+
+  test('delete operation carries exact snapshot revision and scope', () {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r9');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final command = operation.command as GanttScheduleDeleteTask;
+    expect(command.taskId, 'a');
+    expect(command.expectedRevision, 'r9');
+    expect(operation.projectId, 'p');
+  });
+
+  test('operation session retains exact operation after ambiguous failure', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final editor = _FailOnceScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final dispatcher = GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {});
+    expect(await session.submit(operation: operation, dispatcher: dispatcher), GanttScheduleOperationOutcome.retryableFailure);
+    expect(session.pendingOperation, same(operation));
+    expect(session.canRetry, isTrue);
+    expect(await session.retry(dispatcher), GanttScheduleOperationOutcome.succeeded);
+    expect(editor.commands, hasLength(2));
+    expect(identical(editor.commands[0], editor.commands[1]), isTrue);
+    expect(editor.commands.map((command) => command.idempotencyKey), everyElement('delete-a'));
+    expect(session.pendingOperation, isNull);
+  });
+
+  test('operation session clears stale operation after revision conflict', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final session = GanttScheduleOperationSession();
+    final dispatcher = GanttScheduleCommandDispatcher(editor: _ConflictingScheduleEditor(), invalidateSnapshot: (_) {});
+    expect(await session.submit(operation: operation, dispatcher: dispatcher), GanttScheduleOperationOutcome.revisionConflict);
+    expect(session.pendingOperation, isNull);
+    expect(session.canStart, isTrue);
+  });
+
+  test('operation session rejects a second logical operation while pending', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final first = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-a', projectId: 'p');
+    final second = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'delete-b', projectId: 'p');
+    final session = GanttScheduleOperationSession();
+    final editor = _BlockingScheduleEditor();
+    final dispatcher = GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {});
+    final firstAttempt = session.submit(operation: first, dispatcher: dispatcher);
+    expect(session.inFlight, isTrue);
+    expect(await session.submit(operation: second, dispatcher: dispatcher), GanttScheduleOperationOutcome.busy);
+    editor.complete();
+    expect(await firstAttempt, GanttScheduleOperationOutcome.succeeded);
+    expect(editor.commands, hasLength(1));
+  });
   test('command result exposes the authoritative host revision', () {
     const result = GanttScheduleCommandResult(revision: 'revision-9');
 
     expect(result.revision, 'revision-9');
   });
+}
+
+class _FakeScheduleReader implements GanttScheduleReader {
+  _FakeScheduleReader(this.tasks);
+
+  final List<GanttTask> tasks;
+  String? requestedProjectId;
+
+  @override
+  Future<List<GanttTask>> readTasks({String? projectId}) async {
+    requestedProjectId = projectId;
+    return tasks;
+  }
+}
+
+
+class _FakeScheduleEditor implements GanttScheduleEditor {
+  final commands = <GanttScheduleCommand>[];
+
+  @override
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommand command,
+  ) async {
+    commands.add(command);
+    return const GanttScheduleCommandResult(revision: 'rev-3');
+  }
+}
+
+class _FailingScheduleEditor implements GanttScheduleEditor {
+  @override
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommand command,
+  ) async {
+    throw StateError('revision conflict');
+  }
+}
+
+
+class _ConflictingScheduleEditor implements GanttScheduleEditor {
+  @override
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommand command,
+  ) async {
+    throw const GanttScheduleRevisionConflictException();
+  }
+}
+
+class _FailOnceScheduleEditor implements GanttScheduleEditor {
+  final commands = <GanttScheduleCommand>[];
+  var _failed = false;
+  @override
+  Future<GanttScheduleCommandResult> execute(GanttScheduleCommand command) async {
+    commands.add(command);
+    if (!_failed) { _failed = true; throw StateError('ambiguous transport failure'); }
+    return const GanttScheduleCommandResult(revision: 'r2');
+  }
+}
+
+class _BlockingScheduleEditor implements GanttScheduleEditor {
+  final commands = <GanttScheduleCommand>[];
+  final _completer = Completer<GanttScheduleCommandResult>();
+  void complete() => _completer.complete(const GanttScheduleCommandResult(revision: 'r2'));
+  @override
+  Future<GanttScheduleCommandResult> execute(GanttScheduleCommand command) {
+    commands.add(command);
+    return _completer.future;
+  }
 }

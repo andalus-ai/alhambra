@@ -1,4 +1,4 @@
-import 'package:kaysir/services/local_database/local_storage_service.dart';
+import '../ports/project_snapshot_store.dart';
 
 import '../services/project_portfolio_view_service.dart';
 
@@ -66,7 +66,7 @@ class MemoryProjectPortfolioViewSnapshotStore
 class ProjectPortfolioViewRepository {
   const ProjectPortfolioViewRepository({required this.store});
 
-  final ProjectPortfolioViewSnapshotStore store;
+  final ProjectSnapshotStore store;
 
   Future<ProjectPortfolioViewPreferences> load() async {
     final snapshot = await store.read();

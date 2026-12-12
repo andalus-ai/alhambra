@@ -1,4 +1,4 @@
-import 'package:kaysir/services/local_database/local_storage_service.dart';
+import '../ports/project_snapshot_store.dart';
 
 import '../services/project_delivery_command_view_service.dart';
 
@@ -66,7 +66,7 @@ class MemoryProjectDeliveryCommandViewSnapshotStore
 class ProjectDeliveryCommandViewRepository {
   const ProjectDeliveryCommandViewRepository({required this.store});
 
-  final ProjectDeliveryCommandViewSnapshotStore store;
+  final ProjectSnapshotStore store;
 
   Future<ProjectDeliveryCommandViewPreferences> load() async {
     final snapshot = await store.read();

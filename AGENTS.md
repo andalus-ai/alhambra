@@ -53,6 +53,23 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Avoid foundational dependencies when an injected interface, DTO or callback suffices.
 - Keep package dependencies acyclic.
 
+### Domain policy and application adapters
+- Keep domain packages independent of product-app frameworks, transport clients,
+  persistence engines and service utilities. Express cross-boundary behavior as
+  narrow contracts or policies owned by the domain.
+- Implement transport-specific error classification, localization and safe
+  user-facing copy in the application/adapter layer; inject the policy at the
+  composition boundary.
+- Default domain error handling must fail closed and must never expose raw
+  exception text, credentials, request payloads or infrastructure diagnostics.
+- Preserve existing persisted error fields during policy extraction; test both
+  newly recorded failures and decoding of previously persisted snapshots.
+- Do not move state/codec code into a reusable package until golden fixtures
+  cover the current serialized schema and recovery semantics.
+- Keep persisted-format fixtures and compatibility tests with the owning host
+  until the extracted package can run them without importing host frameworks;
+  retain a host integration test for legacy import paths and storage composition.
+
 ### Host composition
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
 - Register only compiled plugin/layout contributions the host intends to ship.
@@ -61,6 +78,13 @@ neighboring implementation and tests. Do not assume a directory name proves curr
   for downloading and executing arbitrary Dart code.
 - Layout capabilities express compatibility, not authorization, licensing or security.
 - Preserve explicit user choices while compatible; use deterministic fallback behavior.
+
+### Optional hardware integrations
+- Device integrations are optional host/device adapters, never mandatory dependencies of neutral foundations or non-POS product profiles.
+- Keep vendor SDKs, transport, discovery, pairing, platform permissions and credential storage outside generic UI/plugin contracts.
+- Cash drawer operations require trusted host authorization validated by the adapter and an auditable operation; UI flags and caller-supplied strings are not authorization.
+- Scanner adapters expose explicit lifecycle and resource release; printer adapters use host-issued idempotency keys.
+- Do not consolidate identical legacy files until relative imports, owning domains, routes, providers, generated code, persisted settings and consumers are traced.
 
 ### Public API stability
 - Treat exports, constructors, enum values, serialized fields, callbacks and lifecycle
@@ -98,6 +122,45 @@ Plugin code may perform side effects. Changes in this area require explicit fail
 - Fence leased worker acknowledgements with unique lease tokens and reject stale tokens.
 - Never persist credentials, tokens, arbitrary plugin payloads, raw exception messages or secrets
   in checkpoints, journals, audit events or diagnostics. Use sanitized summaries and stable codes.
+
+### Plugin navigation compatibility
+- Route aliases are explicit host-owned compatibility configuration, never plugin-controlled metadata or URL input.
+- Keep aliases exact, context-scoped, bounded and one-step; reject duplicate sources and never chain aliases.
+- After any route migration, revalidate the canonical destination against the live contribution owner and trusted active context/workspace. An alias is not authorization or proof of plugin ownership.
+- Preserve the unavailable/not-found state for unresolved routes; do not silently redirect to an unrelated destination.
+
+## Documentation ownership
+
+- Keep the root `README.md` as a concise repository entry point. Do not append capability-specific implementation details, milestone reports, API specifications or operational runbooks there.
+- Use `Docs/README.md` as the short documentation navigation page and `Docs/capabilities/README.md` as the capability-oriented map.
+- Keep module inventory and links in `modules/README.md`; keep current ownership, adoption and usage guidance beside the owning module/package in its `README.md`.
+- Put durable capability contracts under `Docs/capabilities/<capability>/`, cross-cutting architecture under `Docs/architecture/`, operations/SDK/release guidance under `Docs/operations/`, and historical migration evidence under `Docs/migrations/<capability>/`.
+- Existing `Docs/*.md` milestone records are not to be bulk-moved. Migrate incrementally, update inbound relative links in the same change, and preserve compatibility links when old paths may be referenced externally.
+- Do not duplicate a contract across root README, module README, package README and architecture documents. Keep concise summaries with links to one canonical detailed source.
+- A module README should state maturity, ownership/non-ownership, public entry point, required/optional dependencies, host composition, validation and links to detailed docs.
+- Update both the capability index and local module/package documentation when adding a durable capability contract.
+
+## Modular product composition and legacy modules
+
+Alhambra is a foundation for many independently composed products. A product host may select Commerce only, POS only, Project only, Project + Finance, or another explicit capability set. Never assume one universal product bundle.
+
+- Treat `modules/**` as a heterogeneous legacy area: a folder may be a source-only feature, nested Dart package, standalone legacy app, vertical/product pack, UI contribution, or platform adapter. A `pubspec.yaml` alone does not make it an Alhambra plugin.
+- Read `modules/AGENTS.md` and the nearest package-specific guidance before editing a module.
+- Prefer existing `alhambra_plugin_api`, `alhambra_plugin_runtime`, `alhambra_plugin_host` and `alhambra_sdk` contracts. Do not introduce a parallel module manager, manifest schema, lifecycle coordinator or contribution registry.
+- Keep capability packages independently selectable. Product/vertical packs compose capabilities; they must not fork canonical domain models or make unrelated capabilities mandatory.
+- Keep POS as a terminal composition over shared Product/Catalog/Cart/Checkout/Order/Payment/Inventory contracts. Keep Dashboard optional within Home/Admin/Workspace shells.
+- Put device/platform integrations in optional adapter packages. A capability must remain usable without optional hardware where practical.
+- Before consolidation, compare exact content and semantic behavior separately; trace imports, exports, routes/deep links, provider registrations, serialization, persisted keys and downstream consumers. Identical files named `status` or generated metadata are not evidence of a shared domain concept.
+- Never bulk-move or delete legacy files based only on directory names, matching filenames or identical hashes. Preserve compatibility facades and document a deprecation window when consumers exist.
+- For each module migration, record owner, public API, required/optional capabilities, host ports, package dependencies, plugin readiness, tests, migration risks and retirement criteria.
+- Product composition and plugin visibility are not authorization. Hosts/backends establish trusted tenant/principal scope and authorize privileged operations.
+
+## Source dependency graph audits
+
+- For module consolidation work, run `python3 scripts/architecture/source_dependency_graph.py` and retain JSON/Markdown output when a review artifact is needed.
+- Treat the scanner as a lexical inventory only. Manually verify conditional imports, generated sources, dynamic route/provider registration, serialization, persisted keys and downstream consumers.
+- Scanner output and exact-content hashes never authorize source deletion or establish semantic equivalence.
+- Run its unit tests with `python3 -m unittest discover -s scripts/architecture -p 'test_*.py'`; report actual results and environment limitations.
 
 ## Dart and Flutter conventions
 

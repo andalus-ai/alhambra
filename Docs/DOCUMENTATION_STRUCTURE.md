@@ -1,0 +1,70 @@
+# Documentation structure and ownership
+
+This repository contains a foundation, independently selectable capabilities,
+legacy modules and product/vertical compositions. Documentation follows those
+ownership boundaries. The root `README.md` is an entry point, not a storage
+location for detailed module, API, migration or operational guidance.
+
+## Canonical locations
+
+| Documentation scope | Canonical location | Contents |
+|---|---|---|
+| Repository | `README.md` | What Alhambra is, major paths, ownership and first links only |
+| Repository-wide contributor rules | `AGENTS.md`, `CONTRIBUTING.md` | Rules that apply across packages/modules |
+| Capability/module inventory | `modules/README.md` | Module catalog, classification and links to local docs |
+| Capability implementation | `modules/<capability>/README.md` | Current state, ownership, public entry points, dependencies, adoption and local links |
+| Capability-specific agent rules | `modules/<capability>/AGENTS.md` | Constraints that apply only to that capability |
+| Package contract and adoption | `packages/<package>/README.md` | Package purpose, install/use, public API, platform support and package-local examples |
+| Detailed architecture/contract | `Docs/capabilities/<capability>/` | Stable architecture, boundaries, lifecycle, data/command contracts and integration |
+| Cross-cutting architecture | `Docs/architecture/` | Composition, dependency direction, security, compatibility and governance |
+| Operations and release | `Docs/operations/` | CI, SDK matrix, release, recovery, observability and support procedures |
+| Historical milestone evidence | `Docs/migrations/<capability>/` | Dated/milestone implementation notes, audit results and migration evidence |
+| Runnable examples | `examples/<example>/README.md` | How to run the example and what contract it demonstrates |
+
+## Required module README sections
+
+A capability README should stay concise and answer:
+1. What capability this is and whether it is production-ready, experimental or
+   still a legacy migration.
+2. What it owns, and what it explicitly does not own.
+3. Its public package/API or legacy entry point.
+4. Required and optional capability dependencies.
+5. How a host composes it and supplies ports/services.
+6. Tests, platform support and known limitations.
+7. Links to detailed design, migration and operational documents.
+
+Do not copy full architecture documents into a module README. Link to the
+canonical detailed document instead. Avoid duplicating the same contract in
+README, package docs and milestone reports.
+
+## Document lifecycle and migration
+
+The repository currently has a historical flat set of `Docs/*.md` records.
+Do not mass-move or rename those files in a single pass: existing relative
+links, PR references and external links may depend on their paths. The
+capability index groups these records by ownership while they are migrated
+incrementally.
+
+When moving a document:
+- update every in-repository inbound Markdown link in the same change;
+- preserve Git history where possible and use a redirect/link stub when
+  external references or old paths must remain valid;
+- keep one canonical source of truth and replace duplicate copies with links;
+- separate durable contracts from milestone-specific implementation evidence;
+- update `Docs/README.md` and the relevant capability/module README;
+- validate all Markdown links and code/path references affected by the move.
+
+## Writing rules
+
+- Prefer relative links within the repository.
+- Use capability names and package names consistently with code ownership.
+- Mark proposals, implemented behavior and verified behavior distinctly.
+- Include exact commands and outcomes for validation; never imply queued CI is
+  passing.
+- Keep secrets, credentials and tenant/customer data out of documentation.
+- Do not document a capability as an installable plugin until its package,
+  versioned contracts, host composition, lifecycle cleanup and conformance
+  tests exist.
+- Do not create a documentation folder for every screen or subdirectory.
+  Group by independently owned capability, shared contract or operational
+  concern.

@@ -30,6 +30,14 @@ Before changing a capability, read:
 - The nested `ky_cashier/` package is a legacy standalone application, not an
   Alhambra plugin.
 
+## Hardware ownership
+
+- Treat `hardware/` as a legacy POS-facing tree, not a reusable package.
+- Read [Hardware module ownership M1b](../../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) and [hardware module instructions](../hardware/AGENTS.md) before changing hardware files.
+- Reuse the host-injected contracts in `examples/commerce_pos_hardware_plugin/`; do not duplicate them under Commerce.
+- Keep device drivers optional and host-owned. Do not move Product, Receipt, Payment or HRIS approval ownership into a generic hardware capability.
+- Preserve old import paths until consumer, route, provider and persisted-settings compatibility checks pass.
+
 ## Plugin extraction rules
 
 - Use stable reverse-DNS plugin IDs and versioned capability contracts.

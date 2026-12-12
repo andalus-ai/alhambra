@@ -15,6 +15,8 @@ download-and-execute support or sandboxing.
 Read [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
 before changing ownership or moving files.
 
+- [POS package extraction map M15](../../Docs/COMMERCE_POS_PACKAGE_EXTRACTION_MAP_M15.md) — documents the 286-file POS source inventory, current dependencies and staged package boundaries.
+
 ## Current inventory
 
 | Existing area | Current responsibility observed | Target owner |
@@ -28,7 +30,7 @@ before changing ownership or moving files.
 | `omni_channel/` | Cross-channel activity aggregation and action presentation | Omnichannel experience; consume capability contributions |
 | `point_of_sales/` | POS cashier, terminal, experience, cart/checkout/payment behaviors | POS plugin/pack; no second source of truth for Product, Order, Payment or Inventory |
 | `inventory/` | Stock, warehouse, purchase-order, stock-count and replenishment UI/state | Supply Chain / Inventory plugin, not Commerce domain ownership |
-| `hardware/` | Cash drawer and peripheral settings/integration UI | Optional POS hardware adapter plugins |
+| `hardware/` | Legacy POS-facing peripheral settings and integration UI; overlapping source files also exist under `modules/hardware/` | Optional host-injected hardware ports and separately selected device adapters; see [M1b ownership audit](../../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
 | `dashboard/` | Product/channel experience profiles, setup, recommendations and workspace administration | Commerce host/workspace composition UI; split reusable presentation from product configuration |
 | `reports/` | Analytics dashboard and report presentation | Reporting/analytics contribution; query data from owning capabilities |
 | `ky_cashier/` | Nested standalone legacy POS application with its own package manifest | Legacy app; evaluate separately and do not bundle by default |
@@ -68,7 +70,15 @@ architecture document.
 - M6: audit Cart/Checkout/Order host-service readiness and consolidate exact duplicates; keep route migration gated on real tenant-scoped services.
 - M7: harden Checkout quote-expiry handling while host-owned Cart, Checkout, Payment, Fulfillment and Order services remain unavailable; service composition and route migration stay gated.
 - M8: add the host-composed POS terminal plugin boundary; sale launch delegates to shared capabilities, while legacy cashier migration remains gated.
-- M9: audit POS legacy behavior/data contracts and extract optional hardware adapters behind separate host ports.
+
+The POS offline-order outbox remains a legacy application adapter. Its v1
+persisted format and recovery behavior are now captured by the [M18 compatibility
+contract](../../Docs/COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md). Do not move
+its state/codec/activity implementation into a package until the golden tests
+pass and the extraction retains the legacy import paths. The host still owns
+snapshot persistence and encryption-key resolution.
+
+- M9: audit POS legacy behavior/data contracts; add optional scanner, printer and cash-drawer ports as a separate host-composed plugin. Legacy screen/provider migration and outbox key/corruption remediation remain gated.
 - M10: split Inventory to its Supply Chain owner and retire legacy paths only after consumer migration.
 - M11: packaging, compatibility matrix, example host composition and CI gates.
 

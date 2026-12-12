@@ -15,6 +15,12 @@ export 'src/layout/adaptive_scaffold.dart';
 export 'src/layout/split_view.dart';
 export 'src/layout/detail_layout.dart';
 
+// Dashboard
+export 'src/dashboard/dashboard_metric.dart';
+export 'src/dashboard/dashboard_section.dart';
+export 'src/dashboard/dashboard_profile.dart';
+export 'src/dashboard/dashboard_composition.dart';
+
 // Navigation
 export 'src/navigation/navigation_item.dart';
 export 'src/navigation/navigation_section.dart';

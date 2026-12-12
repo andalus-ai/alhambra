@@ -1,3 +1,4 @@
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,6 +19,12 @@ void main() {
         contains('example.greeting.welcome'),
       );
       expect(
+        manager.runtime.shellRegionRegistry
+            .contributionsFor(ShellRegions.primarySidebar)
+            .map((item) => item.id),
+        contains('example.greeting.home.primary'),
+      );
+      expect(
         manager.runtime.settings.getAll().map((page) => page.id),
         contains('example.greeting.settings'),
       );
@@ -33,6 +40,10 @@ void main() {
       expect(
         manager.runtime.settings.getAll().map((page) => page.id),
         isNot(contains('example.greeting.settings')),
+      );
+      expect(
+        manager.runtime.shellRegionRegistry.allContributions,
+        isEmpty,
       );
     });
   });

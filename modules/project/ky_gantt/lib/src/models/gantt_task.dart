@@ -23,6 +23,7 @@ class GanttTask {
     this.subtasks = const <GanttTask>[],
     this.dependsOn,
     this.projectId,
+    this.revision,
   })  : assert(id != ''),
         assert(progress >= 0 && progress <= 1);
 
@@ -41,6 +42,10 @@ class GanttTask {
   final String? dependsOn;
   final String? projectId;
 
+  /// Opaque host-owned revision for optimistic concurrency. Null means the
+  /// host has not supplied a revision; callers must not invent one.
+  final String? revision;
+
   bool get isMilestone => kind == GanttTaskKind.milestone;
 
   GanttTask copyWith({
@@ -53,8 +58,13 @@ class GanttTask {
     GanttTaskKind? kind,
     List<GanttTask>? subtasks,
     String? dependsOn,
+    bool clearDependency = false,
     String? projectId,
+    String? revision,
   }) {
+    if (clearDependency && dependsOn != null) {
+      throw ArgumentError('Provide dependsOn or clearDependency, not both.');
+    }
     return GanttTask(
       id: id ?? this.id,
       title: title ?? this.title,
@@ -64,8 +74,9 @@ class GanttTask {
       color: color ?? this.color,
       kind: kind ?? this.kind,
       subtasks: subtasks ?? this.subtasks,
-      dependsOn: dependsOn ?? this.dependsOn,
+      dependsOn: clearDependency ? null : dependsOn ?? this.dependsOn,
       projectId: projectId ?? this.projectId,
+      revision: revision ?? this.revision,
     );
   }
 }

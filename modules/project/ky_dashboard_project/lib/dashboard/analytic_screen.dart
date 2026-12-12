@@ -1,444 +1,323 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'package:alhambra_charts_tenun/alhambra_charts_tenun.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-import '../../widgets/ui/app_trend_indicator.dart';
+import '../analytics/project_analytics_overview.dart';
+import '../analytics/project_analytics_provider.dart';
+import '../analytics/project_analytics_query.dart';
 
+/// Builds a UTC query from the selected calendar range using host timezone rules.
+typedef ProjectAnalyticsQueryFactory = ProjectAnalyticsQuery Function(
+  DateTimeRange range,
+  String timeZone,
+);
+
+/// Visitor analytics presentation backed only by host-authorized read models.
 class AnalyticScreen extends StatefulWidget {
-  const AnalyticScreen({super.key});
+  const AnalyticScreen({
+    this.catalog,
+    this.analyticsProvider,
+    this.timeZone = 'UTC',
+    this.queryFactory,
+    this.initialRange,
+    super.key,
+  }) : assert(
+         timeZone == 'UTC' || queryFactory != null,
+         'A queryFactory is required for non-UTC analytics timezones.',
+       );
+
+  final TenunChartCatalog? catalog;
+  final ProjectAnalyticsProvider? analyticsProvider;
+  final String timeZone;
+  /// Required for non-UTC zones so the host can apply its IANA timezone database.
+  final ProjectAnalyticsQueryFactory? queryFactory;
+  final DateTimeRange? initialRange;
 
   @override
   State<AnalyticScreen> createState() => _AnalyticScreenState();
 }
 
 class _AnalyticScreenState extends State<AnalyticScreen> {
+  late DateTimeRange _range;
+  Future<ProjectAnalyticsOverview>? _overview;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _range = widget.initialRange ??
+        DateTimeRange(
+          start: DateTime(now.year, now.month, now.day).subtract(
+            const Duration(days: 29),
+          ),
+          end: DateTime(now.year, now.month, now.day),
+        );
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant AnalyticScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialRange != widget.initialRange &&
+        widget.initialRange != null) {
+      _range = widget.initialRange!;
+    }
+    if (oldWidget.analyticsProvider != widget.analyticsProvider ||
+        oldWidget.timeZone != widget.timeZone ||
+        oldWidget.queryFactory != widget.queryFactory ||
+        oldWidget.initialRange != widget.initialRange) {
+      _load();
+    }
+  }
+
+  ProjectAnalyticsQuery get _query {
+    final factory = widget.queryFactory;
+    if (factory != null) return factory(_range, widget.timeZone);
+    if (widget.timeZone != 'UTC') {
+      throw ArgumentError('A queryFactory is required for non-UTC analytics timezones.');
+    }
+    final start = DateTime.utc(_range.start.year, _range.start.month, _range.start.day);
+    final end = DateTime.utc(_range.end.year, _range.end.month, _range.end.day)
+        .add(const Duration(days: 1));
+    return ProjectAnalyticsQuery(
+      startUtc: start,
+      endExclusiveUtc: end,
+      timeZone: widget.timeZone,
+    );
+  }
+
+  void _load() {
+    final provider = widget.analyticsProvider;
+    if (provider == null) {
+      _overview = null;
+      return;
+    }
+    try {
+      _overview = provider.loadOverview(_query);
+    } catch (error, stackTrace) {
+      _overview = Future<ProjectAnalyticsOverview>.error(error, stackTrace);
+    }
+  }
+
+  Future<void> _selectRange() async {
+    final selected = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+      initialDateRange: _range,
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _range = selected;
+      _load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Visitor Analytics', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: widget.analyticsProvider == null ? null : _selectRange,
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text('${_date(_range.start)} – ${_date(_range.end)}'),
+            ),
+            const Spacer(),
+            if (widget.analyticsProvider != null)
+              IconButton(
+                tooltip: 'Refresh analytics',
+                onPressed: () => setState(_load),
+                icon: const Icon(Icons.refresh),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (widget.analyticsProvider == null)
+          const _InfoCard(
+            message: 'Connect a host ProjectAnalyticsProvider to load visitor metrics.',
+          )
+        else
+          FutureBuilder<ProjectAnalyticsOverview>(
+            future: _overview,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError) {
+                return _InfoCard(
+                  message: 'Analytics could not be loaded.',
+                  action: TextButton.icon(
+                    onPressed: () => setState(_load),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Try again'),
+                  ),
+                );
+              }
+              final data = snapshot.data;
+              if (data == null ||
+                  (data.metrics.isEmpty &&
+                      data.topPages.isEmpty &&
+                      data.deviceBreakdown.isEmpty)) {
+                return const _InfoCard(message: 'No analytics are available for this period.');
+              }
+              return _AnalyticsOverview(data: data);
+            },
+          ),
+        if (widget.catalog != null) ...[
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 720,
+            child: TenunDashboardView(
+              catalog: widget.catalog!,
+              limit: 12,
+              chartHeight: 240,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _AnalyticsOverview extends StatelessWidget {
+  const _AnalyticsOverview({required this.data});
+
+  final ProjectAnalyticsOverview data;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              'Visitor Analytics',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const Spacer(),
-            DropdownButton<String>(
-              value: 'Last 30 days',
-              items: const [
-                DropdownMenuItem(value: 'Today', child: Text('Today')),
-                DropdownMenuItem(
-                  value: 'Last 7 days',
-                  child: Text('Last 7 days'),
+        if (data.metrics.isNotEmpty)
+          DashboardMetricGrid(
+            metrics: [
+              for (final metric in data.metrics)
+                DashboardMetric(
+                  label: metric.label,
+                  value: _format(metric.value, metric.format),
+                  comparisonLabel: metric.comparisonValue == null
+                      ? null
+                      : '${_format(metric.comparisonValue!, metric.format)} · ${metric.comparisonLabel}',
+                  changeIsPositive: metric.changeIsPositive,
                 ),
-                DropdownMenuItem(
-                  value: 'Last 30 days',
-                  child: Text('Last 30 days'),
-                ),
-                DropdownMenuItem(
-                  value: 'Last 90 days',
-                  child: Text('Last 90 days'),
-                ),
-              ],
-              onChanged: (value) {},
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Container(
-          height: 350,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 5,
-                offset: const Offset(0, 2),
-              ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _buildAnalyticsMetric(
-                    context,
-                    title: 'Total Sessions',
-                    value: '43,210',
-                    change: '+12.5%',
-                    isPositive: true,
-                  ),
-                  _buildAnalyticsMetric(
-                    context,
-                    title: 'Average Session Duration',
-                    value: '2m 37s',
-                    change: '+3.2%',
-                    isPositive: true,
-                  ),
-                  _buildAnalyticsMetric(
-                    context,
-                    title: 'Bounce Rate',
-                    value: '32.1%',
-                    change: '-2.5%',
-                    isPositive: true,
-                  ),
-                  _buildAnalyticsMetric(
-                    context,
-                    title: 'Conversion Rate',
-                    value: '4.8%',
-                    change: '-0.3%',
-                    isPositive: false,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Expanded(
-                child: LineChart(
-                  LineChartData(
-                    gridData: FlGridData(
-                      show: true,
-                      drawVerticalLine: true,
-                      horizontalInterval: 1,
-                      verticalInterval: 1,
-                    ),
-                    titlesData: FlTitlesData(
-                      show: true,
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 30,
-                          getTitlesWidget: (value, meta) {
-                            const days = [
-                              '1',
-                              '5',
-                              '10',
-                              '15',
-                              '20',
-                              '25',
-                              '30',
-                            ];
-                            final index = value.toInt();
-                            if (index >= 0 && index < days.length) {
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 8.0),
-                                child: Text(days[index]),
-                              );
-                            }
-                            return const Text('');
-                          },
-                          interval: 5,
-                        ),
-                      ),
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          getTitlesWidget: (value, meta) {
-                            return Text('${value.toInt()}k');
-                          },
-                          reservedSize: 42,
-                        ),
-                      ),
-                      topTitles: const AxisTitles(
-                        sideTitles: SideTitles(showTitles: false),
-                      ),
-                      rightTitles: const AxisTitles(
-                        sideTitles: SideTitles(showTitles: false),
-                      ),
-                    ),
-                    borderData: FlBorderData(
-                      show: true,
-                      border: Border.all(color: Theme.of(context).dividerColor),
-                    ),
-                    minX: 0,
-                    maxX: 30,
-                    minY: 0,
-                    maxY: 8,
-                    lineBarsData: [
-                      LineChartBarData(
-                        spots: List.generate(31, (index) {
-                          // Generate some random-ish but consistent data points
-                          return FlSpot(
-                            index.toDouble(),
-                            (4 +
-                                    index % 5 * 0.1 +
-                                    (index ~/ 7) * 0.4 +
-                                    (index % 3 == 0 ? 0.2 : 0))
-                                .toDouble(),
-                          );
-                        }),
-                        isCurved: true,
-                        color: Theme.of(context).colorScheme.primary,
-                        barWidth: 3,
-                        isStrokeCapRound: true,
-                        dotData: const FlDotData(show: false),
-                        belowBarData: BarAreaData(
-                          show: true,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.2),
-                        ),
-                      ),
-                    ],
-                  ),
+        if (data.topPages.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          DashboardSection(
+            title: 'Top pages',
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columns: const [
+                    DataColumn(label: Text('Page')),
+                    DataColumn(label: Text('Views'), numeric: true),
+                    DataColumn(label: Text('Unique visitors'), numeric: true),
+                  ],
+                  rows: [
+                    for (final page in data.topPages)
+                      DataRow(cells: [
+                        DataCell(Text(page.path)),
+                        DataCell(Text(page.views.toString())),
+                        DataCell(Text(page.uniqueVisitors.toString())),
+                      ]),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 24),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 3,
-              child: Container(
+        ],
+        if (data.deviceBreakdown.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          DashboardSection(
+            title: 'Devices',
+            child: Card(
+              child: Padding(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Top Pages',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        columns: [
-                          DataColumn(label: Text('Page')),
-                          DataColumn(label: Text('Views')),
-                          DataColumn(label: Text('Unique')),
-                          DataColumn(label: Text('Bounce Rate')),
-                          DataColumn(label: Text('Avg. Time')),
-                        ],
-                        rows: [
-                          DataRow(
-                            cells: [
-                              DataCell(Text('/home')),
-                              DataCell(Text('14,394')),
-                              DataCell(Text('10,832')),
-                              DataCell(Text('23.4%')),
-                              DataCell(Text('1m 45s')),
-                            ],
-                          ),
-                          DataRow(
-                            cells: [
-                              DataCell(Text('/products')),
-                              DataCell(Text('8,293')),
-                              DataCell(Text('6,489')),
-                              DataCell(Text('34.2%')),
-                              DataCell(Text('2m 12s')),
-                            ],
-                          ),
-                          DataRow(
-                            cells: [
-                              DataCell(Text('/checkout')),
-                              DataCell(Text('6,983')),
-                              DataCell(Text('5,127')),
-                              DataCell(Text('12.9%')),
-                              DataCell(Text('3m 50s')),
-                            ],
-                          ),
-                          DataRow(
-                            cells: [
-                              DataCell(Text('/category/electronics')),
-                              DataCell(Text('5,192')),
-                              DataCell(Text('4,385')),
-                              DataCell(Text('28.5%')),
-                              DataCell(Text('1m 32s')),
-                            ],
-                          ),
-                          DataRow(
-                            cells: [
-                              DataCell(Text('/blog')),
-                              DataCell(Text('4,295')),
-                              DataCell(Text('3,127')),
-                              DataCell(Text('45.2%')),
-                              DataCell(Text('0m 58s')),
-                            ],
-                          ),
-                        ],
+                    for (final device in data.deviceBreakdown)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: Text(device.device)),
+                                Text('${(device.share * 100).toStringAsFixed(1)}%'),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            LinearProgressIndicator(value: device.share),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              flex: 2,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Devices',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 200,
-                      child: PieChart(
-                        PieChartData(
-                          sectionsSpace: 2,
-                          centerSpaceRadius: 40,
-                          sections: [
-                            PieChartSectionData(
-                              value: 52,
-                              title: 'Mobile\n52%',
-                              color: Colors.blue,
-                              radius: 50,
-                              titleStyle: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            PieChartSectionData(
-                              value: 28,
-                              title: 'Desktop\n28%',
-                              color: Colors.green,
-                              radius: 50,
-                              titleStyle: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            PieChartSectionData(
-                              value: 20,
-                              title: 'Tablet\n20%',
-                              color: Colors.amber,
-                              radius: 50,
-                              titleStyle: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 6,
-                                  backgroundColor: Colors.blue,
-                                ),
-                                SizedBox(width: 8),
-                                Text('Mobile'),
-                              ],
-                            ),
-                            Text('52%'),
-                          ],
-                        ),
-                        SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 6,
-                                  backgroundColor: Colors.green,
-                                ),
-                                SizedBox(width: 8),
-                                Text('Desktop'),
-                              ],
-                            ),
-                            Text('28%'),
-                          ],
-                        ),
-                        SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 6,
-                                  backgroundColor: Colors.amber,
-                                ),
-                                SizedBox(width: 8),
-                                Text('Tablet'),
-                              ],
-                            ),
-                            Text('20%'),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
+        ],
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            'Updated ${_date(data.generatedAtUtc.toLocal())}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildAnalyticsMetric(
-    BuildContext context, {
-    required String title,
-    required String value,
-    required String change,
-    required bool isPositive,
-  }) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.message, this.action});
+
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message),
+              if (action != null) action!,
+            ],
           ),
-          const SizedBox(height: 4),
-          AppTrendIndicator(
-            value: change,
-            isPositive: isPositive,
-            variant: AppTrendIndicatorVariant.inline,
-            compactValue: false,
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+}
+
+String _format(double value, ProjectAnalyticsMetricFormat format) {
+  switch (format) {
+    case ProjectAnalyticsMetricFormat.count:
+      return value.toInt().toString();
+    case ProjectAnalyticsMetricFormat.decimal:
+      return value.toStringAsFixed(2);
+    case ProjectAnalyticsMetricFormat.percentage:
+      return '${(value * 100).toStringAsFixed(1)}%';
+    case ProjectAnalyticsMetricFormat.duration:
+      final seconds = value.round();
+      final minutes = seconds ~/ 60;
+      return minutes == 0 ? '${seconds}s' : '${minutes}m ${seconds % 60}s';
   }
 }
+
+String _date(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';

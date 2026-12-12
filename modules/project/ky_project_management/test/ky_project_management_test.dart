@@ -2,6 +2,61 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_project_management/ky_project_management.dart';
 
 void main() {
+  group('Project snapshot storage ports', () {
+    test('requires and normalizes tenant, workspace and principal scope', () {
+      final scope = ProjectStorageScope(
+        tenantId: ' tenant-a ',
+        workspaceId: ' workspace-a ',
+        principalId: ' user-a ',
+      );
+      expect(scope.tenantId, 'tenant-a');
+      expect(scope.workspaceId, 'workspace-a');
+      expect(scope.principalId, 'user-a');
+      expect(
+        () => ProjectStorageScope(
+          tenantId: '',
+          workspaceId: 'workspace-a',
+          principalId: 'user-a',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('passes explicit storage scope and an immutable snapshot to host', () async {
+      ProjectStorageScope? observedScope;
+      String? observedKey;
+      Map<String, Object?>? persisted;
+      final store = CallbackProjectSnapshotStore(
+        scope: ProjectStorageScope(
+          tenantId: 'tenant-a',
+          workspaceId: 'workspace-a',
+          principalId: 'user-a',
+        ),
+        key: ' project.preferences.v1 ',
+        readSnapshot: (scope, key) async {
+          observedScope = scope;
+          observedKey = key;
+          return persisted;
+        },
+        writeSnapshot: (scope, key, snapshot) async {
+          observedScope = scope;
+          observedKey = key;
+          persisted = snapshot;
+        },
+      );
+      await store.write({'density': 'compact'});
+      expect(await store.read(), {'density': 'compact'});
+      expect(observedScope?.tenantId, 'tenant-a');
+      expect(observedScope?.workspaceId, 'workspace-a');
+      expect(observedScope?.principalId, 'user-a');
+      expect(observedKey, 'project.preferences.v1');
+      expect(
+        () => persisted!['density'] = 'mutated',
+        throwsUnsupportedError,
+      );
+    });
+  });
+
   group('Project Management public API', () {
     test('exports the canonical project identity type', () {
       expect(ProjectId('portfolio-1').value, 'portfolio-1');
