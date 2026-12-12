@@ -67,6 +67,11 @@ Start here:
 - [Composition persistence and recovery](COMPOSITION_PERSISTENCE_AND_RECOVERY.md) — persistence boundaries and interrupted composition.
 - [Composition schema compatibility](COMPOSITION_SCHEMA_COMPATIBILITY.md) — schema evolution and compatibility policy.
 
+## Compatibility and SDK support
+- [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md) — executable lower-bound and stable-SDK evidence for the initial foundational pure-Dart package set.
+- [Flutter UI and adapter SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md) — package-level Flutter/Dart compatibility evidence for the UI and initial adapter group.
+- [Flutter plugin native integration test strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md) — requirements and staged plan for validating real platform-plugin behavior on supported operating systems.
+
 ## Documentation conventions
 
 Distinguish implemented behavior from proposals and experimental work. State host
@@ -86,9 +91,6 @@ Update this index whenever an architecture or developer document is added.
 - [Recovery provenance production readiness](RECOVERY_PROVENANCE_PRODUCTION_READINESS.md) — adapter conformance, externally signed checkpoints, and production deployment guidance.
 - [Recovery provenance operational observability](RECOVERY_PROVENANCE_OPERATIONAL_OBSERVABILITY.md) — read-only timeline queries, chain/anchor/key health summaries, incident classification, and JSON audit exports.
 - [Recovery audit cross-store snapshots](RECOVERY_AUDIT_CROSS_STORE_SNAPSHOTS.md) — independent store watermarks, explicit consistency levels, snapshot expiry and freshness validation.
-- [Snapshot-bound recovery audit reports](RECOVERY_SNAPSHOT_BOUND_AUDIT_REPORTS.md) — guarded report generation and exports carrying the exact snapshot identity.
+- [Snapshot-bound recovery audit reports](SNAPSHOT_BOUND_RECOVERY_AUDIT_REPORTS.md) — guarded report generation and exports carrying the exact snapshot identity.
 - [Recovery provenance host operations](RECOVERY_PROVENANCE_HOST_OPERATIONS.md) — startup/readiness, graceful shutdown, backup scheduling, restore verification, alerting, and deployment profiles.
 - [SQLite recovery provenance persistence](SQLITE_RECOVERY_PROVENANCE_PERSISTENCE.md) — durable SQLite adapters, atomic append semantics, schema migration, diagnostics, WAL maintenance, and host deployment boundaries.
-- [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md) — executable lower-bound and stable-SDK evidence for the initial foundational pure-Dart package set.
-
-- [Flutter UI SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md) — executable Flutter/Dart compatibility evidence for the foundational Flutter UI package.
