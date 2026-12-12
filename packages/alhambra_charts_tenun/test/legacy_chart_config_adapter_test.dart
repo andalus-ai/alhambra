@@ -129,6 +129,25 @@ void main() {
       );
     });
 
+
+    test('does not mutate legacy input collections', () {
+      final points = <int>[3, 1, 2];
+      final config = <String, dynamic>{
+        'series': [
+          {'name': 'Count', 'data': points},
+        ],
+      };
+
+      LegacyChartConfigAdapter.toDefinition(
+        id: 'count',
+        title: 'Count',
+        chartType: 'bar',
+        legacyConfig: config,
+      );
+
+      expect(points, [3, 1, 2]);
+    });
+
     test('rejects mismatched categories across series', () {
       expect(
         () => LegacyChartConfigAdapter.toDefinition(
