@@ -34,7 +34,7 @@ abstract final class A2UiCodec {
         id: json['id'] as String,
         title: json['title'] as String,
         rootNode: _decodeNode(json['rootNode'] as Map<String, Object?>),
-        metadata: (json['metadata'] as Map?)?.cast<String, Object?>() ?? {},
+        metadata: (json['metadata'] as Map<Object?, Object?>?)?.cast<String, Object?>() ?? {},
       );
 
   /// Deserializes a [UiSurface] from a JSON string.
@@ -201,7 +201,7 @@ abstract final class A2UiCodec {
           chartType: json['chartType'] as String? ?? 'bar',
           labels: _castList<String>(json['labels']),
           series: (json['series'] as List?)
-                  ?.map((s) => (s as Map).cast<String, Object?>())
+                  ?.map((s) => (s as Map<Object?, Object?>).cast<String, Object?>())
                   .toList() ??
               [],
         ),
@@ -260,12 +260,12 @@ abstract final class A2UiCodec {
       'navigate' => NavigateAction(json['route'] as String? ?? '/'),
       'submit' => SubmitAction(
           target: json['target'] as String? ?? '',
-          payload: (json['payload'] as Map?)?.cast<String, Object?>() ?? {},
+          payload: (json['payload'] as Map<Object?, Object?>?)?.cast<String, Object?>() ?? {},
         ),
       'invoke' => InvokeAction(
           command: json['command'] as String? ?? '',
           parameters:
-              (json['parameters'] as Map?)?.cast<String, Object?>() ?? {},
+              (json['parameters'] as Map<Object?, Object?>?)?.cast<String, Object?>() ?? {},
         ),
       'approve' => ApproveAction(json['resourceId'] as String? ?? ''),
       'reject' => RejectAction(
@@ -281,7 +281,7 @@ abstract final class A2UiCodec {
   static List<UiNode> _decodeChildren(Object? raw) {
     if (raw is! List) return [];
     return raw
-        .whereType<Map>()
+        .whereType<Map<Object?, Object?>>()
         .map((m) => _decodeNode(m.cast<String, Object?>()))
         .toList();
   }
