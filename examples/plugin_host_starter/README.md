@@ -58,3 +58,8 @@ best-effort; service hosts should use their process supervisor and enforce a
 termination deadline.
 
 See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) for the route contract, host integration boundary and security limitations.
+
+
+## Navigation route compatibility
+
+The host may configure bounded, one-step aliases for retired plugin destination IDs. See [Plugin navigation route migration and recovery M15](../../Docs/PLUGIN_NAVIGATION_ROUTE_MIGRATION_M15.md). Aliases preserve context and workspace scope but never replace live plugin ownership or backend authorization checks.
