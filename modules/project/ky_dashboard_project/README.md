@@ -47,7 +47,4 @@ prompt. It does not substitute hard-coded or fabricated analytics data.
 ## Migration status
 
 The Dashboard page's Performance Overview charts now use the Tenun catalog.
-The separate Visitor Analytics page still contains legacy `fl_chart` widgets
-and is intentionally deferred to the next migration step. Do not remove
-`fl_chart` from the host application until all remaining consumers and
-downstream imports have been audited.
+Both Performance Overview and Visitor Analytics now use the shared host-provided Tenun catalog. The module no longer imports `fl_chart` or ships fabricated chart/visitor metrics. Hosts must supply authorized chart definitions; KPI cards, page tables and time-range queries require host-owned read models and are intentionally not fabricated by this presentation package.
