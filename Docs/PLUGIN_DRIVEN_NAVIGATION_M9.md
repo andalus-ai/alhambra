@@ -16,6 +16,7 @@ introduce a second navigation registry or a second plugin lifecycle.
   `ChangeNotifier` notifications so host shells can rebuild when contributions
   change.
 - Groups and items are returned in deterministic order (order, then stable ID).
+- Contributions can target Home, Admin and Workspace contexts. The default exposes an item in all three for backward compatibility; hosts can filter groups and items from the same registry.
 - Plugin deactivation removes both its navigation items and its groups through
   the existing owner-cleanup path.
 - Repeated owner cleanup is harmless and does not emit a redundant revision.
