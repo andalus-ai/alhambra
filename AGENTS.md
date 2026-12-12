@@ -56,7 +56,7 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 ### Host composition
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
 - Register only compiled plugin/layout contributions the host intends to ship.
-- Keep product plugin bundles out of generic Alhambra loaders.\n- Persisted navigation preferences are host-owned convenience state only: partition them by trusted workspace scope, exclude query/private payloads, and revalidate restored destinations against the live plugin registry. Never let a URL or preference establish workspace membership or authorization.
+- Keep product plugin bundles out of generic Alhambra loaders.\n- Persisted navigation preferences are host-owned convenience state only: partition them by trusted workspace scope, exclude query/private payloads, and revalidate restored destinations against the live plugin registry. Never let a URL or preference establish workspace membership or authorization.\n- Keep RouterDelegate, RouteInformationParser, browser-history policy and route-to-runtime resolution in the application host. `alhambra_ui` must not depend on Flutter Router policy or plugin runtime. Restore routes read-only; render unknown/deactivated destinations as unavailable rather than dispatching actions or silently selecting an unrelated feature.
 - Runtime plugin registration selects compiled implementations; it is NOT a mechanism
   for downloading and executing arbitrary Dart code.
 - Layout capabilities express compatibility, not authorization, licensing or security.
