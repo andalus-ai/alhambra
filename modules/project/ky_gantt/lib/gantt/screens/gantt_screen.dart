@@ -420,7 +420,6 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       onPreviousTask: onPreviousTask,
       onNextTask: onNextTask,
       onFocusBranch: () => _focusTaskBranch(selectedTask.id),
-      onRecentEditSelected: _selectRecentEditActivity,
       onTaskSelected: _openTaskInspector,
       onOpenProject:
           selectedTaskProjectId == null
@@ -523,24 +522,6 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     _routeFocusIntentDispatcher.dispatchTaskSelection(
       intent: result,
       onSelectTask: _openTaskInspector,
-    );
-  }
-
-  void _selectRecentEditActivity(gantt.GanttTaskEditActivity activity) {
-    _applyTaskSelectionIntent(
-      _taskFocusIntentService.selectRecentEditTask(
-        taskId: activity.taskId,
-        allTasks: _hostTasks,
-        visibleTasks: filterGanttTasks(
-          tasks: _hostTasks,
-          dependencyTasks: _hostTasks,
-          query: ref.read(gantt.searchQueryProvider),
-          projectId: ref.read(ganttProjectFilterProvider),
-          branchFocusTaskId: ref.read(ganttBranchFocusTaskIdProvider),
-          statusFilter: ref.read(ganttTaskStatusFilterProvider),
-          viewPreset: ref.read(ganttTimelineViewProvider),
-        ),
-      ),
     );
   }
 
