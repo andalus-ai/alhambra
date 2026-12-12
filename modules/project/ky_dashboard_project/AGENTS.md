@@ -23,3 +23,7 @@ These instructions supplement the repository root `AGENTS.md` and apply to
   `alhambra_charts_tenun` adapter. Keep Tenun Pro and 3D integrations optional.
 - Test provider loading, empty and failure states, date-window boundaries,
   metric formatting, and responsive rendering without live services.
+
+- Reuse neutral presentation primitives from `alhambra_ui` (including dashboard metric cards/grids, sections, and shared loading/empty/error states) instead of maintaining local visual duplicates.
+- Keep analytics-specific formatting and data mapping in the Project module; shared UI components accept already-presented values and never fetch or authorize analytics.
+- Keep HomeShell and AdminShell independent. Dashboard content is a composable feature contribution, not an application shell.
