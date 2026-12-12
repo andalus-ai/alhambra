@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart'
+    hide NavigationService;
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
