@@ -38,3 +38,9 @@ These rules supplement the repository root `AGENTS.md`.
 ## Validation
 
 Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only dependencies or missing public types prevent execution, report the exact failure and do not mark validation as passed.
+
+## Host-owned route context
+
+- Initial project focus must resolve against `ganttProjectSummariesProvider`, never an application-owned portfolio provider.
+- Route focus is presentation state only: an unknown project ID must not manufacture a project or widen the host query.
+- When adding a host integration, search the entire package for stale application providers and router/storage imports; a targeted screen fix is not a package-wide decoupling claim.
