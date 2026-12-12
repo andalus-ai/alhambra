@@ -28,16 +28,16 @@ void main() {
   testWidgets(
     'shows the empty catalog state without local demo charts',
     (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: ChartSection(catalog: _EmptyChartCatalog()),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ChartSection(catalog: _EmptyChartCatalog()),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
       expect(find.text('No dashboard charts are available.'), findsOneWidget);
     },
