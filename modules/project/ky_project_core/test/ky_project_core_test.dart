@@ -1,12 +1,57 @@
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:ky_project_core/ky_project_core.dart';
 
 void main() {
-  test('adds one to input values', () {
-    final calculator = Calculator();
-    expect(calculator.addOne(2), 3);
-    expect(calculator.addOne(-7), -6);
-    expect(calculator.addOne(0), 1);
+  group('ProjectId', () {
+    test('normalizes surrounding whitespace and compares by value', () {
+      expect(ProjectId(' project-1 '), ProjectId('project-1'));
+      expect(ProjectId('project-1').hashCode, ProjectId('project-1').hashCode);
+    });
+    test('rejects empty identifiers', () {
+      expect(() => ProjectId('  '), throwsArgumentError);
+    });
+  });
+  group('ProjectReference', () {
+    test('retains stable identifier and display hint', () {
+      final reference = ProjectReference(id: ProjectId('project-1'), displayName: 'Bridge renewal');
+      expect(reference.id.value, 'project-1');
+      expect(reference.displayName, 'Bridge renewal');
+    });
+  });
+  group('ProjectDateRange', () {
+    final start = DateTime.utc(2026, 1, 10);
+    final end = DateTime.utc(2026, 1, 15);
+    test('accepts same-day and forward ranges', () {
+      expect(ProjectDateRange(start: start, end: start).elapsedDays, 0);
+      expect(ProjectDateRange(start: start, end: end).elapsedDays, 5);
+    });
+    test('rejects an end before the start', () {
+      expect(() => ProjectDateRange(start: end, end: start), throwsArgumentError);
+    });
+    test('contains both endpoints', () {
+      final range = ProjectDateRange(start: start, end: end);
+      expect(range.contains(start), isTrue);
+      expect(range.contains(end), isTrue);
+      expect(range.contains(DateTime.utc(2026, 1, 16)), isFalse);
+    });
+  });
+  group('ProjectMemberReference', () {
+    test('stores identity reference and project allocation', () {
+      final member = ProjectMemberReference(principalId: 'principal-42', role: 'Project Manager', allocationPercent: 75);
+      expect(member.principalId, 'principal-42');
+      expect(member.role, 'Project Manager');
+      expect(member.allocationPercent, 75);
+    });
+    test('rejects invalid principal identifiers and allocations', () {
+      expect(() => ProjectMemberReference(principalId: ' '), throwsArgumentError);
+      expect(() => ProjectMemberReference(principalId: 'principal-1', allocationPercent: 101), throwsArgumentError);
+      expect(() => ProjectMemberReference(principalId: 'principal-1', allocationPercent: double.nan), throwsArgumentError);
+    });
+  });
+  group('ProjectStatus', () {
+    test('keeps lifecycle separate from delivery health', () {
+      expect(ProjectStatus.values, contains(ProjectStatus.active));
+      expect(ProjectStatus.values.map((status) => status.name), isNot(contains('atRisk')));
+    });
   });
 }
