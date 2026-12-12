@@ -60,6 +60,7 @@ README. Documentation is grouped by capability and ownership.
 - [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.
 - [Component module consolidation baseline](COMPONENT_MODULE_CONSOLIDATION.md) — inventory of imported component groups, duplicate ownership candidates, plugin boundaries and staged migration.
 - [Legacy component plugin migration M1](COMPONENT_PLUGIN_MIGRATION_M1.md) — applies the existing Alhambra plugin pattern to the imported component tree and defines package, ownership, duplicate-removal and validation gates.
+- [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — host-owned tenant/user/workspace-scoped layout preferences with schema migration and optimistic concurrency.
 - [Reusable dashboard presentation primitives M9](REUSABLE_DASHBOARD_PRESENTATION_M9.md) — adds neutral metric cards/grids and section composition to alhambra_ui, reusing shared async states.
 - [Project Analytics provider UI M8](PROJECT_ANALYTICS_PROVIDER_UI_M8.md) — binds the typed host provider to visitor analytics with real metrics, top pages, device shares and timezone-aware date-range selection.
 - [Project Analytics read model contract M7](PROJECT_ANALYTICS_READ_MODEL_M7.md) — typed analytics query, metric, page and device-share contracts with host-owned authorization.
