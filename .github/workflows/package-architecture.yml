@@ -39,6 +39,19 @@ jobs:
         run: python -m unittest discover -s scripts/architecture -p 'test_*.py' -v
       - name: Validate package inventory and boundaries
         run: python scripts/architecture/check_packages.py --json-output build/package-inventory.json
+      - name: Generate Dart source dependency graph
+        run: |
+          python scripts/architecture/source_dependency_graph.py \
+            --json-output build/architecture/source-dependency-graph.json \
+            --markdown-output build/architecture/source-dependency-graph.md
+      - name: Upload source dependency graph
+        uses: actions/upload-artifact@v4
+        with:
+          name: alhambra-source-dependency-graph
+          path: |
+            build/architecture/source-dependency-graph.json
+            build/architecture/source-dependency-graph.md
+          if-no-files-found: error
       - name: Upload package inventory
         uses: actions/upload-artifact@v4
         with:

@@ -11,6 +11,7 @@ import '../services/gantt_chart_screen_presentation_service.dart';
 import '../services/gantt_chart_task_focus_intent_service.dart';
 import '../services/gantt_chart_timeline_focus_intent_service.dart';
 import '../services/gantt_task_avatar_service.dart';
+import '../services/gantt_task_date_range_validation_service.dart';
 import '../services/gantt_task_inspector_action_service.dart';
 import '../services/gantt_task_navigation_service.dart';
 import '../services/gantt_timeline_range_preset_service.dart';
@@ -45,6 +46,9 @@ class GanttChartScreen extends ConsumerStatefulWidget {
 /// Coordinates full-screen Gantt state, filters, selection, and edit feedback.
 class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   static const _taskAvatarService = GanttTaskAvatarService();
+  static const _dateRangeValidationService =
+      GanttTaskDateRangeValidationService();
+  static const _scheduleCommandFactory = GanttScheduleCommandFactory();
   static const _presentationService = GanttChartScreenPresentationService();
   static const _controlIntentService = GanttChartControlIntentService();
   static const _controlIntentDispatcher = GanttChartControlIntentDispatcher();
@@ -96,6 +100,8 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
 
   List<gantt.GanttTask> _hostTasks = const [];
   bool _initialTaskSelectionApplied = false;
+  ky.GanttScheduleCommandOperation? _pendingScheduleOperation;
+  bool _scheduleCommandInFlight = false;
 
   @override
   Widget build(BuildContext context) {
@@ -173,20 +179,23 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final interactionPreferences = ref.watch(
       ganttChartInteractionPreferencesProvider,
     );
+    final hasDurableScheduleCommandHost =
+        ref.watch(ky.ganttScheduleEditorProvider) != null &&
+        ref.watch(ky.ganttScheduleOperationKeySourceProvider) != null;
     final chartInteractionPreferences = interactionPreferences.copyWith(
-      enableTaskBarDrag: false,
-      enableTaskBarResize: false,
-      showDragPreview: false,
-      showDragGuides: false,
-      showDragGuideLabels: false,
-      showDragValidationBadge: false,
-      showDropTarget: false,
-      showBlockedDropPattern: false,
-      showInteractionLift: false,
-      showInteractionGhost: false,
-      showDragHandle: false,
-      enableScheduleGuard: false,
-      showScheduleEditFeedback: false,
+      enableTaskBarDrag: hasDurableScheduleCommandHost,
+      enableTaskBarResize: hasDurableScheduleCommandHost,
+      showDragPreview: hasDurableScheduleCommandHost,
+      showDragGuides: hasDurableScheduleCommandHost,
+      showDragGuideLabels: hasDurableScheduleCommandHost,
+      showDragValidationBadge: hasDurableScheduleCommandHost,
+      showDropTarget: hasDurableScheduleCommandHost,
+      showBlockedDropPattern: hasDurableScheduleCommandHost,
+      showInteractionLift: hasDurableScheduleCommandHost,
+      showInteractionGhost: hasDurableScheduleCommandHost,
+      showDragHandle: hasDurableScheduleCommandHost,
+      enableScheduleGuard: hasDurableScheduleCommandHost,
+      showScheduleEditFeedback: hasDurableScheduleCommandHost,
     );
     ref.listen<GanttTimelineRangePreset>(ganttTimelineRangePresetProvider, (
       previous,
@@ -276,9 +285,29 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
               task,
               selectionContext.projectsById,
             ),
-        taskDateRangeValidator: null,
-        onTaskDateRangeChanged: null,
-        onTaskDateRangeChangeRejected: null,
+        taskDateRangeValidator: hasDurableScheduleCommandHost
+            ? (task, startDate, endDate) {
+                if (task.revision == null || task.revision!.trim().isEmpty) {
+                  return const ky.KyGanttTaskDateRangeValidation.blocked(
+                    'Task revision is unavailable. Refresh the schedule.',
+                  );
+                }
+                return _dateRangeValidationService.validate(
+                  task,
+                  startDate: startDate,
+                  endDate: endDate,
+                  tasks: allTasks,
+                );
+              }
+            : null,
+        onTaskDateRangeChanged:
+            hasDurableScheduleCommandHost ? _moveTaskDateRange : null,
+        onTaskDateRangeChangeRejected: (task, validation) {
+          final message = validation.message;
+          if (message != null && message.isNotEmpty) {
+            _showScheduleCommandMessage(message);
+          }
+        },
       ),
       foregroundLayers: [
         GanttChartScreenTaskOverlayLayer(
@@ -305,6 +334,87 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         ),
       ],
     );
+  }
+
+  void _moveTaskDateRange(
+    gantt.GanttTask task,
+    DateTime startDate,
+    DateTime endDate,
+  ) {
+    if (_pendingScheduleOperation != null || _scheduleCommandInFlight) {
+      _showScheduleCommandMessage(
+        'A schedule update is awaiting confirmation. Retry it before making another change.',
+        retry: _pendingScheduleOperation != null,
+      );
+      return;
+    }
+
+    try {
+      final keySource = ref.read(ky.ganttScheduleOperationKeySourceProvider);
+      if (keySource == null) {
+        _showScheduleCommandMessage(
+          'Schedule editing is unavailable because the host has not configured operation keys.',
+        );
+        return;
+      }
+      _pendingScheduleOperation = _scheduleCommandFactory.updateTaskDateRange(
+        task: task,
+        startDate: startDate,
+        endDate: endDate,
+        idempotencyKey: keySource.nextKey(),
+        projectId: task.projectId ?? ref.read(ganttProjectFilterProvider),
+      );
+      unawaited(_executePendingScheduleOperation());
+    } catch (error) {
+      _showScheduleCommandMessage('Schedule update was not submitted: $error');
+    }
+  }
+
+  Future<void> _executePendingScheduleOperation() async {
+    final operation = _pendingScheduleOperation;
+    if (operation == null || _scheduleCommandInFlight) return;
+
+    setState(() => _scheduleCommandInFlight = true);
+    try {
+      await operation.execute(
+        ref.read(ky.ganttScheduleCommandDispatcherProvider),
+      );
+      if (!mounted) return;
+      setState(() => _pendingScheduleOperation = null);
+      _showScheduleCommandMessage('Schedule updated.');
+    } catch (error) {
+      if (!mounted) return;
+      if (error is ky.GanttScheduleRevisionConflictException) {
+        setState(() => _pendingScheduleOperation = null);
+        _showScheduleCommandMessage(
+          'The schedule changed elsewhere. The latest snapshot is being refreshed; review it before editing again.',
+        );
+      } else {
+        _showScheduleCommandMessage(
+          'Schedule update could not be confirmed: $error',
+          retry: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _scheduleCommandInFlight = false);
+    }
+  }
+
+  void _showScheduleCommandMessage(String message, {bool retry = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: retry
+              ? SnackBarAction(
+                  label: 'Retry',
+                  onPressed: () => unawaited(_executePendingScheduleOperation()),
+                )
+              : null,
+        ),
+      );
   }
 
   void _openTaskInspector(String taskId) {

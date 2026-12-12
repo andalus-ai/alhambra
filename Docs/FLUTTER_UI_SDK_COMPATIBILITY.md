@@ -11,13 +11,13 @@ not proof that dependency resolution, analysis, or tests work on that SDK.
 The Flutter SDK compatibility workflow covers the foundational Flutter
 presentation package and the first reusable Flutter-backed adapter group.
 
-| Package | Role | Flutter 3.32.0 | Latest stable |
+| Package | Role | Flutter 3.32.0 | Flutter 3.50.1 | Latest stable |
 |---|---|---:|---:|
-| `alhambra_ui` | UI foundation | CI job | CI job |
-| `alhambra_data_file_local` | Local filesystem adapter | CI job | CI job |
-| `alhambra_data_prefs` | Shared preferences adapter | CI job | CI job |
-| `alhambra_data_secure` | Secure storage adapter | CI job | CI job |
-| `alhambra_network_connectivity` | Device connectivity adapter | CI job | CI job |
+| `alhambra_ui` | UI foundation | CI job | CI job | CI job |
+| `alhambra_data_file_local` | Local filesystem adapter | CI job | CI job | CI job |
+| `alhambra_data_prefs` | Shared preferences adapter | CI job | CI job | CI job |
+| `alhambra_data_secure` | Secure storage adapter | CI job | CI job | CI job |
+| `alhambra_network_connectivity` | Device connectivity adapter | CI job | CI job | CI job |
 
 The workflow is triggered by changes to any of the five package directories,
 this document, its native integration strategy, the workflow itself, or
@@ -26,8 +26,15 @@ adding a package to the matrix without adding its directory to both trigger
 lists can silently skip validation for package-only changes.
 
 Flutter 3.32.0 is an executable lower-bound candidate, not a claim that
-Flutter 3.0.0 is supported. Each matrix cell validates its resolved dependency
-graph on the selected SDK.
+Flutter 3.0.0 is supported. Flutter 3.50.1 is pinned as an explicit stable
+release regression target, while the moving `stable` entry checks the newest
+stable SDK available when the workflow runs. Each matrix cell validates its
+resolved dependency graph on the selected SDK.
+
+Android emulator integration for SharedPreferences and local-file storage runs
+on both Flutter 3.50.1 and the moving latest-stable SDK. Flutter 3.32.0 remains
+a package-level resolution, analysis and unit-test target; it is not silently
+treated as native-device coverage.
 
 For each package and Flutter version, CI performs:
 
@@ -49,8 +56,10 @@ connectivity. See the separate
 - A passing Flutter 3.32.0 job is evidence for this package and the resolved
   dependency versions at that workflow run; it is not evidence for every
   package in the repository.
+- A passing Flutter 3.50.1 job is evidence for that exact pinned SDK.
 - A passing stable job is evidence for the stable Flutter SDK tested at that
-  run, not a promise about future stable releases.
+  run, not a promise about future stable releases. The workflow reports the
+  exact resolved version so moving stable results remain auditable.
 - Do not raise or lower declared SDK constraints solely to make a matrix pass.
   Investigate dependency constraints and source compatibility first.
 - Record the workflow run and exact bundled Dart version when making a release

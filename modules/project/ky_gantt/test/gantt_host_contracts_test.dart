@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
@@ -14,6 +13,7 @@ void main() {
     expect(container.read(ganttHostNavigationProvider).openProject, isNull);
     expect(container.read(ganttScheduleReaderProvider), isNull);
     expect(container.read(ganttScheduleEditorProvider), isNull);
+    expect(container.read(ganttScheduleOperationKeySourceProvider), isNull);
   });
 
   test('task copyWith preserves the host revision', () {
@@ -108,6 +108,28 @@ void main() {
     expect(invalidated, ['project-9']);
   });
 
+  test('command dispatcher invalidates and propagates revision conflicts', () async {
+    final invalidated = <String?>[];
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: _ConflictingScheduleEditor(),
+      invalidateSnapshot: invalidated.add,
+    );
+
+    await expectLater(
+      dispatcher.execute(
+        command: GanttScheduleDeleteTask(
+          taskId: 'task-9',
+          expectedRevision: 'stale-rev',
+          idempotencyKey: 'delete-conflict',
+        ),
+        projectId: 'project-9',
+      ),
+      throwsA(isA<GanttScheduleRevisionConflictException>()),
+    );
+
+    expect(invalidated, ['project-9']);
+  });
+
   test('command dispatcher rejects missing host editor', () async {
     final dispatcher = GanttScheduleCommandDispatcher(
       editor: null,
@@ -176,6 +198,104 @@ void main() {
     expect(command.idempotencyKey, 'delete-1');
   });
 
+  test('date range operation captures host revision and stable key', () {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Schedule',
+      startDate: DateTime(2026, 12, 2),
+      endDate: DateTime(2026, 12, 5),
+      revision: 'host-r17',
+    );
+
+    final operation = const GanttScheduleCommandFactory()
+        .updateTaskDateRange(
+          task: task,
+          startDate: DateTime(2026, 12, 8),
+          endDate: DateTime(2026, 12, 6),
+          idempotencyKey: 'gesture-42',
+          projectId: 'project-1',
+        );
+
+    final command = operation.command as GanttScheduleUpdateTask;
+    expect(operation.projectId, 'project-1');
+    expect(command.idempotencyKey, 'gesture-42');
+    expect(command.expectedRevision, 'host-r17');
+    expect(command.task.startDate, DateTime(2026, 12, 6));
+    expect(command.task.endDate, DateTime(2026, 12, 8));
+    expect(command.task.revision, 'host-r17');
+  });
+
+  test('date range operation rejects tasks without a host revision', () {
+    final task = GanttTask(
+      id: 'task-no-revision',
+      title: 'Unversioned',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+    );
+
+    expect(
+      () => const GanttScheduleCommandFactory().updateTaskDateRange(
+        task: task,
+        startDate: DateTime(2026, 12, 3),
+        endDate: DateTime(2026, 12, 4),
+        idempotencyKey: 'gesture-43',
+        projectId: 'project-1',
+      ),
+      throwsA(isA<GanttScheduleRevisionUnavailableException>()),
+    );
+  });
+
+  test('date range operation rejects blank idempotency keys', () {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Schedule',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      revision: 'host-r1',
+    );
+
+    expect(
+      () => const GanttScheduleCommandFactory().updateTaskDateRange(
+        task: task,
+        startDate: DateTime(2026, 12, 3),
+        endDate: DateTime(2026, 12, 4),
+        idempotencyKey: ' ',
+        projectId: 'project-1',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('retries reuse the exact same operation and idempotency key', () async {
+    final task = GanttTask(
+      id: 'task-1',
+      title: 'Schedule',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      revision: 'host-r1',
+    );
+    final operation = const GanttScheduleCommandFactory()
+        .updateTaskDateRange(
+          task: task,
+          startDate: DateTime(2026, 12, 3),
+          endDate: DateTime(2026, 12, 4),
+          idempotencyKey: 'gesture-44',
+          projectId: 'project-1',
+        );
+    final editor = _FakeScheduleEditor();
+    final dispatcher = GanttScheduleCommandDispatcher(
+      editor: editor,
+      invalidateSnapshot: (_) {},
+    );
+
+    await operation.execute(dispatcher);
+    await operation.execute(dispatcher);
+
+    expect(editor.commands, hasLength(2));
+    expect(identical(editor.commands[0], editor.commands[1]), isTrue);
+    expect(editor.commands[0].idempotencyKey, 'gesture-44');
+  });
+
   test('command result exposes the authoritative host revision', () {
     const result = GanttScheduleCommandResult(revision: 'revision-9');
 
@@ -215,5 +335,15 @@ class _FailingScheduleEditor implements GanttScheduleEditor {
     GanttScheduleCommand command,
   ) async {
     throw StateError('revision conflict');
+  }
+}
+
+
+class _ConflictingScheduleEditor implements GanttScheduleEditor {
+  @override
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommand command,
+  ) async {
+    throw const GanttScheduleRevisionConflictException();
   }
 }

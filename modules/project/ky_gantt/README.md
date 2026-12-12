@@ -10,6 +10,8 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - `GanttProjectSummary` — minimal project labels; not a project aggregate.
 - `GanttScheduleReader` and `GanttScheduleEditor` — host-owned schedule ports.
 - `GanttScheduleCommand` and typed create/update/delete commands — durable host write envelopes with idempotency and revision metadata.
+- `GanttScheduleCommandFactory` and `GanttScheduleCommandOperation` — revision-checked date-range operations that retain the exact command/key for retries.
+- `GanttScheduleOperationKeySource` — host-supplied unique operation key source; no timestamp/counter fallback is generated.
 - `ganttHostScheduleSnapshotProvider` — asynchronous, project-scoped immutable host snapshots; missing host readers are explicit errors.
 - `ganttScheduleCommandDispatcherProvider` — executes host-owned schedule commands and invalidates the affected snapshot after success or failure.
 - `GanttHostNavigation` and its provider — route-independent host callbacks.
@@ -31,15 +33,17 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 
 ## Host-backed screen behavior
 
-Both the portfolio dashboard and full chart route now read immutable host snapshots. The chart renders explicit loading and unavailable/error states and scopes its read by the selected project. Timeline filters preserve opaque host revisions.
+Both the portfolio dashboard and full chart route read immutable host snapshots. The chart renders explicit loading and unavailable/error states and scopes its read by the selected project. Timeline filters preserve opaque host revisions.
 
-The chart and inspector are intentionally read-only for schedule fields in this milestone. Drag-to-reschedule, task field edits, local undo, and recent-edit history are not presented as durable operations. The host command dispatcher exists, but M8 does not yet bind every interaction to it. The legacy `TasksNotifier` implementation remains in the package for migration compatibility; it is not the chart/dashboard source of truth.
+M9 wires chart date-range drag/resize to the host command dispatcher when both a host editor and operation-key source are configured. The operation captures the exact host revision, normalized date range, project scope, and idempotency key. A failed/ambiguous attempt retains the same operation in the screen and offers retry with the same key. A typed revision conflict clears the stale pending operation and requires the user to review the refreshed snapshot before making a new edit.
 
-A host must provide a tenant- and principal-scoped `GanttScheduleReader`. The host remains responsible for authorization and query bounds. The next milestone should add a safe host command adapter and stable operation identity before re-enabling edits.
+Task inspector field edits, create/delete, local undo, and recent-edit history remain unavailable; they are not presented as durable operations. The legacy `TasksNotifier` implementation remains for migration compatibility, but it is not the chart/dashboard schedule source of truth.
+
+A host must provide a tenant- and principal-scoped `GanttScheduleReader`, a `GanttScheduleEditor`, and a collision-resistant `GanttScheduleOperationKeySource` before enabling chart date-range edits. The host remains responsible for authorization, idempotency persistence, revision checks, and query bounds.
 
 The package still requires full Flutter CI execution and a broader dependency/import audit before it can be called independently buildable or plugin-ready.
 
-See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md), [M5 host snapshot lifecycle](../../../Docs/GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md), [M6 command dispatch](../../../Docs/GANTT_HOST_COMMAND_DISPATCH_M6.md), and [M7 dashboard migration](../../../Docs/GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md).
+See [M0 boundary](../../../Docs/GANTT_PLUGIN_BOUNDARY_M0.md), [M1 public API](../../../Docs/GANTT_PUBLIC_API_M1.md), [M2 legacy mechanism removal](../../../Docs/GANTT_HOST_DECOUPLING_M2.md), [M5 host snapshot lifecycle](../../../Docs/GANTT_HOST_SNAPSHOT_LIFECYCLE_M5.md), [M6 command dispatch](../../../Docs/GANTT_HOST_COMMAND_DISPATCH_M6.md), and [M7 dashboard migration](../../../Docs/GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md), and [M9 durable command operations](../../../Docs/GANTT_DURABLE_COMMAND_OPERATIONS_M9.md).
 
 ## Development
 

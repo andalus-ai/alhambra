@@ -18,6 +18,7 @@ Start here:
 
 ## Architecture and ownership
 - [Hardware module ownership and consolidation M1b](HARDWARE_MODULE_CONSOLIDATION_M1B.md) — traces the duplicated legacy trees, records the existing POS hardware plugin seam, and gates migration on import/route/provider/persistence compatibility evidence.
+- [KY Gantt durable command operations M9](GANTT_DURABLE_COMMAND_OPERATIONS_M9.md) — wires date-range edits to host commands with observed revisions, host-supplied idempotency keys, retry reuse, and explicit revision-conflict handling.
 - [KY Gantt chart host snapshot M8](GANTT_CHART_HOST_SNAPSHOT_M8.md) — migrates the full chart route to immutable host snapshots, preserves revisions through filtering, and removes local-only schedule edit affordances until durable UI command wiring is complete.
 - [KY Gantt dashboard host snapshot M7](GANTT_DASHBOARD_HOST_SNAPSHOT_M7.md) — migrates portfolio dashboard reads to the host-owned immutable schedule snapshot with explicit loading and failure states.
 - [KY Gantt legacy mechanism removal M2](GANTT_HOST_DECOUPLING_M2.md) — removes seeded demo data and direct app routing/project/UI/storage dependencies; records the remaining durable schedule integration gate.
@@ -121,7 +122,8 @@ Start here:
 
 - [Modular product composition and module organization M0](MODULAR_PRODUCT_COMPOSITION_M0.md) — classifies current module families, defines host-owned product profiles and dependency direction, and stages safe migration from legacy feature trees to optional capability plugins.
 
-- [Module inventory and dependency audit M1](MODULE_INVENTORY_DEPENDENCY_AUDIT_M1.md) — records the 17 legacy module families, nested package boundaries, plugin examples, exact-blob duplicate candidates and source-tracing gates.
+- [Module inventory and dependency audit M1](MODULE_INVENTORY_DEPENDENCY_AUDIT_M1.md)
+- [Source dependency graph automation M1a](SOURCE_DEPENDENCY_GRAPH_M1A.md) — deterministic Dart import/export/part edges, route/provider registration hints, and exact-content candidate reporting with explicit scanner limitations. — records the 17 legacy module families, nested package boundaries, plugin examples, exact-blob duplicate candidates and source-tracing gates.
 
 ## Documentation conventions
 

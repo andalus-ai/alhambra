@@ -23,9 +23,10 @@ void main() {
 
   group('HomeContentLayout', () {
     testWidgets('renders all host-composed slots', (tester) async {
-      await tester.view.setLogicalSize(const Size(600, 900));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(600, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -50,9 +51,10 @@ void main() {
 
     testWidgets('adaptive layout places supporting content in a second column',
         (tester) async {
-      await tester.view.setLogicalSize(const Size(1200, 900));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -68,9 +70,10 @@ void main() {
     });
 
     testWidgets('single-column preference stacks all slots', (tester) async {
-      await tester.view.setLogicalSize(const Size(1200, 900));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -89,9 +92,10 @@ void main() {
 
     testWidgets('two-column preference safely falls back on narrow screens',
         (tester) async {
-      await tester.view.setLogicalSize(const Size(500, 900));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(500, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -127,9 +131,10 @@ void main() {
 
   testWidgets('HomeShell reuses AppShell navigation and branding',
       (tester) async {
-    await tester.view.setLogicalSize(const Size(1200, 900));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
       MaterialApp(
