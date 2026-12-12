@@ -1,0 +1,53 @@
+# Finance capability
+
+**Owner:** financial truth and accounting policy. Finance is optional; it is not a required dependency of Alhambra foundation, Project, Commerce or POS.
+
+## Responsibility boundaries
+
+Finance owns monetary contracts, accounting policy, journals and ledger postings, receivables/payables, billing/settlement contracts, cash and bank balances, wallets/stored value, tax, budgets, closing and financial reporting.
+
+- Commerce owns catalog, cart, checkout and order workflows. Finance owns accounting treatment.
+- POS owns terminal and cash-session workflows, not a second ledger.
+- Project owns operational budgets and cost attribution; Finance owns accounting treatment and ledger records.
+- Inventory/Supply Chain owns stock items, warehouses, quantities and movements. Finance consumes approved valuation events.
+- Payment-provider execution is a host/adapter concern. A payment attempt or callback is not itself a ledger posting.
+- Syirkah is a specialized finance policy/domain pack, not a separate generic ledger.
+
+## Current source topology
+
+The current modules/finance tree is a mixed legacy/application area with nested package candidates. It is not yet a single distributable Finance plugin.
+
+| Area | Current role / caveat |
+|---|---|
+| ky_accounting/ | Strongest accounting consolidation candidate; newer accounting-core models/services plus legacy screens. Public barrel is empty and manifest/dependency audit remains open. |
+| ky_financial_core/ | Broad legacy Finance UI/providers (AP, AR, journal, payment, tax, budget, bank, assets, trial balance); not a clean domain core. |
+| accounting/ | Legacy GL, ledger and statement UI/read models overlapping ky_accounting. |
+| billing/, ky_billing/ | Legacy billing UI/source plus a placeholder nested package; canonical billing boundary needs consumer audit. |
+| cash/ | Cashbook and cash-flow UI/providers; separate from the accounting ledger. |
+| ewallet/ | Minimal legacy area; distinguish stored-value liability from payment execution and cashbook. |
+| financial_closing/ | Closing/report UI and Syirkah report app; period close belongs to Accounting. |
+| inventory/ | Legacy stock/product/warehouse UI currently under Finance; stock ownership belongs to Inventory/Supply Chain. |
+| ky_currency/ | Placeholder package plus legacy currency UI; no canonical currency contract established. |
+| acc_core/, acc_gl/ | Generated Calculator starter packages, not Finance Core or General Ledger implementations. |
+
+See [Finance M0 inventory and consolidation baseline](../../FINANCE_MODULE_CONSOLIDATION_M0.md) for duplicate evidence, risks and staged migration gates.
+
+## Non-negotiable correctness rules
+
+- Never use binary floating point for authoritative monetary arithmetic. Use exact decimal or integer minor units with explicit currency and rounding policy.
+- Never add/compare different currencies without an explicit conversion and rate policy.
+- Posted journals are immutable; corrections use reversal/adjustment entries.
+- Posting validates trusted company/tenant scope, authorization, account state, open period, balanced lines and stable source idempotency.
+- Durable posting, ledger lines, idempotency, audit and outbox state need a documented atomicity boundary.
+- Delivery is at-least-once unless an end-to-end protocol proves otherwise; consumers deduplicate by stable event identity.
+- UI validation or in-memory posting construction is not proof of durable posting or authorization.
+
+## Composition
+
+A Finance-only product may compose accounting and selected sub-capabilities. POS/Commerce integrate through source-document and posting contracts. Project-only must not acquire Finance transitively. Do not make every Finance sub-capability mandatory merely because it shares a directory.
+
+## Readiness
+
+Do not advertise current nested packages as production-ready plugins or publish placeholder packages. Establish canonical package boundaries, public barrels, accurate manifests, durable posting ports, compatibility adapters and consumer/test evidence before source retirement or release.
+
+See [Finance module family](../../../modules/finance/README.md), [module catalog](../../../modules/README.md) and [documentation structure](../../DOCUMENTATION_STRUCTURE.md).
