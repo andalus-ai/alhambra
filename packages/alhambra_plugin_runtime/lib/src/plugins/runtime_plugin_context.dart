@@ -33,6 +33,9 @@ class _RuntimeUiApi implements PluginUiApi {
 
   @override
   LayoutRegistrar get layouts => _LayoutRegistrar(context);
+
+  @override
+  ShellRegionRegistrar get shellRegions => _ShellRegionRegistrar(context);
 }
 
 class _ViewRegistrar implements ViewRegistrar {
@@ -106,6 +109,22 @@ class _LayoutRegistrar implements LayoutRegistrar {
   @override
   void activate(String layoutPluginId) =>
       _ctx.runtime.layouts.activate(layoutPluginId);
+}
+
+class _ShellRegionRegistrar implements ShellRegionRegistrar {
+  final RuntimePluginContext _ctx;
+  _ShellRegionRegistrar(this._ctx);
+
+  @override
+  void register(ShellRegionContribution contribution) {
+    if (contribution.owner.id != _ctx.pluginId) {
+      throw StateError(
+        'Shell region contribution owner "${contribution.owner.id}" '
+        'must match current plugin "${_ctx.pluginId}".',
+      );
+    }
+    _ctx.runtime.shellRegionRegistry.register(contribution);
+  }
 }
 
 class _CommandRegistrar implements CommandRegistrar {
