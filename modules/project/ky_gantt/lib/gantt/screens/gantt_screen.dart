@@ -100,8 +100,8 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
 
   List<gantt.GanttTask> _hostTasks = const [];
   bool _initialTaskSelectionApplied = false;
-  ky.GanttScheduleCommandOperation? _pendingScheduleOperation;
-  bool _scheduleCommandInFlight = false;
+  final ky.GanttScheduleOperationSession _scheduleOperationSession =
+      ky.GanttScheduleOperationSession();
 
   @override
   Widget build(BuildContext context) {
@@ -341,10 +341,10 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     DateTime startDate,
     DateTime endDate,
   ) {
-    if (_pendingScheduleOperation != null || _scheduleCommandInFlight) {
+    if (!_scheduleOperationSession.canStart) {
       _showScheduleCommandMessage(
         'A schedule update is awaiting confirmation. Retry it before making another change.',
-        retry: _pendingScheduleOperation != null,
+        retry: _scheduleOperationSession.canRetry,
       );
       return;
     }
@@ -357,49 +357,63 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         );
         return;
       }
-      _pendingScheduleOperation = _scheduleCommandFactory.updateTaskDateRange(
+      final operation = _scheduleCommandFactory.updateTaskDateRange(
         task: task,
         startDate: startDate,
         endDate: endDate,
         idempotencyKey: keySource.nextKey(),
         projectId: task.projectId ?? ref.read(ganttProjectFilterProvider),
       );
-      unawaited(_executePendingScheduleOperation());
+      unawaited(_submitScheduleOperation(operation));
     } catch (error) {
       _showScheduleCommandMessage('Schedule update was not submitted: $error');
     }
   }
 
-  Future<void> _executePendingScheduleOperation() async {
-    final operation = _pendingScheduleOperation;
-    if (operation == null || _scheduleCommandInFlight) return;
+  Future<void> _submitScheduleOperation(
+    ky.GanttScheduleCommandOperation operation,
+  ) async {
+    if (mounted) setState(() {});
+    final outcome = await _scheduleOperationSession.submit(
+      operation: operation,
+      dispatcher: ref.read(ky.ganttScheduleCommandDispatcherProvider),
+    );
+    if (!mounted) return;
+    setState(() {});
+    _showScheduleOperationOutcome(outcome);
+  }
 
-    setState(() => _scheduleCommandInFlight = true);
-    try {
-      await operation.execute(
-        ref.read(ky.ganttScheduleCommandDispatcherProvider),
-      );
-      if (!mounted) return;
-      setState(() => _pendingScheduleOperation = null);
-      _showScheduleCommandMessage('Schedule updated.');
-    } catch (error) {
-      if (!mounted) return;
-      if (error is ky.GanttScheduleRevisionConflictException) {
-        setState(() => _pendingScheduleOperation = null);
+  Future<void> _retryPendingScheduleOperation() async {
+    final outcome = await _scheduleOperationSession.retry(
+      ref.read(ky.ganttScheduleCommandDispatcherProvider),
+    );
+    if (!mounted) return;
+    setState(() {});
+    _showScheduleOperationOutcome(outcome);
+  }
+
+  void _showScheduleOperationOutcome(
+    ky.GanttScheduleOperationOutcome outcome,
+  ) {
+    switch (outcome) {
+      case ky.GanttScheduleOperationOutcome.succeeded:
+        _showScheduleCommandMessage('Schedule updated.');
+      case ky.GanttScheduleOperationOutcome.revisionConflict:
         _showScheduleCommandMessage(
           'The schedule changed elsewhere. The latest snapshot is being refreshed; review it before editing again.',
         );
-      } else {
+      case ky.GanttScheduleOperationOutcome.retryableFailure:
         _showScheduleCommandMessage(
-          'Schedule update could not be confirmed: $error',
+          'Schedule update could not be confirmed: ${_scheduleOperationSession.lastError}',
           retry: true,
         );
-      }
-    } finally {
-      if (mounted) setState(() => _scheduleCommandInFlight = false);
+      case ky.GanttScheduleOperationOutcome.busy:
+        _showScheduleCommandMessage(
+          'Another schedule operation is already awaiting confirmation.',
+          retry: _scheduleOperationSession.canRetry,
+        );
     }
   }
-
   void _showScheduleCommandMessage(String message, {bool retry = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -410,7 +424,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
           action: retry
               ? SnackBarAction(
                   label: 'Retry',
-                  onPressed: () => unawaited(_executePendingScheduleOperation()),
+                  onPressed: () => unawaited(_retryPendingScheduleOperation()),
                 )
               : null,
         ),
