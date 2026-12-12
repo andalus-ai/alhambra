@@ -67,7 +67,9 @@ final class PluginNavigationController extends ChangeNotifier
     if (action != null) {
       final contextProvider = buildContext;
       if (contextProvider == null) {
-        throw StateError('A host BuildContext provider is required for navigation actions.');
+        throw StateError(
+          'A host BuildContext provider is required for navigation actions.',
+        );
       }
       await action(contextProvider());
     }
@@ -82,12 +84,8 @@ final class PluginNavigationController extends ChangeNotifier
       return;
     }
 
-    final viewId = current.viewId;
-    if (viewId != null &&
-        runtime.views.get(viewId)?.ownerId == current.ownerId) {
-      _selectedContributionId = current.id;
-      _notifyIfAlive();
-    }
+    _selectedContributionId = current.id;
+    _notifyIfAlive();
   }
 
   Widget buildSelectedView(BuildContext context) {
@@ -100,7 +98,9 @@ final class PluginNavigationController extends ChangeNotifier
     if (contribution == null ||
         !contribution.contexts.contains(this.context)) {
       _reconcileSelection();
-      return const Center(child: Text('This plugin destination is unavailable.'));
+      return const Center(
+        child: Text('This plugin destination is unavailable.'),
+      );
     }
 
     final viewId = contribution.viewId;
@@ -110,13 +110,17 @@ final class PluginNavigationController extends ChangeNotifier
 
     final view = runtime.views.get(viewId);
     if (view == null || view.ownerId != contribution.ownerId) {
-      return const Center(child: Text('The contributed view is unavailable.'));
+      return const Center(
+        child: Text('The contributed view is unavailable.'),
+      );
     }
 
     try {
       return view.builder(context);
     } catch (_) {
-      return const Center(child: Text('The plugin view could not be rendered.'));
+      return const Center(
+        child: Text('The plugin view could not be rendered.'),
+      );
     }
   }
 
@@ -136,10 +140,12 @@ final class PluginNavigationController extends ChangeNotifier
     }
 
     final next = runtime.navigation.groupsForContext(context)
-        .expand((group) => runtime.navigation.itemsForGroup(
-              group.id,
-              context: context,
-            ))
+        .expand(
+          (group) => runtime.navigation.itemsForGroup(
+            group.id,
+            context: context,
+          ),
+        )
         .firstWhere(
           (item) =>
               item.viewId != null &&
