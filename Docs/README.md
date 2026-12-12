@@ -16,6 +16,7 @@ Start here:
 
 ## Architecture and ownership
 - [Component module consolidation baseline](COMPONENT_MODULE_CONSOLIDATION.md) — inventory of imported component groups, duplicate ownership candidates, plugin boundaries and staged migration.
+- [Legacy component plugin migration M1](COMPONENT_PLUGIN_MIGRATION_M1.md) — applies the existing Alhambra plugin pattern to the imported component tree and defines package, ownership, duplicate-removal and validation gates.
 - [Commerce plugin boundaries](COMMERCE_PLUGIN_BOUNDARIES.md) — commerce capability ownership, plugin composition rules, duplicate inventory and staged consolidation plan.
 - [Commerce plugin contracts M2](COMMERCE_PLUGIN_CONTRACTS_M2.md) — compiled Catalog plugin contract, stable IDs and host-injected read port.
 - [Commerce Catalog host integration M3](COMMERCE_PLUGIN_HOST_INTEGRATION_M3.md) — bounded host query adapter, runtime activation tests and lifecycle behavior.
