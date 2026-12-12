@@ -13,7 +13,7 @@ From the repository root:
 
 The scanner uses the repository's existing PyYAML dependency and emits deterministic JSON plus a human-readable review report. It records:
 
-- Nested Dart package manifests and package ownership.
+- Nested Dart package manifests, package ownership and runtime/dev/override dependency edges (including local path targets).
 - Literal import, export, part and URI-form part-of edges.
 - Relative-file resolution, in-repository package imports, SDK imports and external package edges.
 - Lexical route/provider registration markers by source file.
