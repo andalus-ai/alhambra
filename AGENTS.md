@@ -140,6 +140,11 @@ Tests verify behavior and contracts, not merely implementation details.
   without printing or asserting on secret values in logs.
 - Record platform, OS/runner, Flutter and Dart versions in compatibility evidence. A missing
   runner or unsupported upstream plugin platform is an explicit coverage gap, not a pass.
+- Keep reusable adapter packages free of generated host boilerplate solely for CI. Place
+  device-backed test sources under `.github/integration_tests/<package>/` and generate
+  temporary host projects in the runner when a committed example host is not a product goal.
+  Keep the test host's dependency graph explicit and pin upstream plugin versions when the
+  compatibility claim depends on a particular implementation.
 
 Use fake clocks and deterministic IDs instead of sleeps. Do not use real network services in unit tests.
 In-memory fakes cannot prove database transaction or cross-process locking semantics; add adapter
