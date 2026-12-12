@@ -225,6 +225,8 @@ def markdown_report(graph: dict[str, Any]) -> str:
             markers.append("routes: " + ", ".join(item["routes"]))
         if item["providers"]:
             markers.append("providers: " + ", ".join(item["providers"]))
+        if item.get("persistence"):
+            markers.append("persistence: " + ", ".join(item["persistence"]))
         lines.append(f"- {item['path']} ({item['owner']}): " + "; ".join(markers))
     if not route_provider_items:
         lines.append("- None detected.")
