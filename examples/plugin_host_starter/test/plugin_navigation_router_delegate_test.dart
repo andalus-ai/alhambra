@@ -118,7 +118,7 @@ void main() {
       final delegate = PluginNavigationRouterDelegate(
         controller: controller,
         buildShell: (_) => const SizedBox.shrink(),
-        buildUnavailable: (_, __) => const SizedBox.shrink(),
+        buildUnavailable: (_, _) => const SizedBox.shrink(),
       );
       addTearDown(delegate.dispose);
       addTearDown(controller.dispose);
