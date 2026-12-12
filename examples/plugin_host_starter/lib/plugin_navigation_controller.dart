@@ -129,6 +129,11 @@ final class PluginNavigationController extends ChangeNotifier
 
     final commandId = contribution.commandId;
     final action = contribution.action;
+    if (commandId != null && action != null) {
+      throw StateError(
+        'Navigation contribution "${contribution.id}" has ambiguous dispatch.',
+      );
+    }
     if (commandId != null || action != null) {
       final contextProvider = buildContext;
       if (contextProvider == null) {
@@ -158,7 +163,9 @@ final class PluginNavigationController extends ChangeNotifier
     final current = runtime.navigation.get(item.id);
     if (current == null ||
         current.ownerId != contribution.ownerId ||
-        !current.contexts.contains(context)) {
+        !current.contexts.contains(context) ||
+        (commandId != null &&
+            runtime.commands.ownerOf(commandId) != contribution.ownerId)) {
       _reconcileSelection();
       return;
     }
