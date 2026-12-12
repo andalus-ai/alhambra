@@ -255,6 +255,26 @@ class GanttScheduleOperationSession {
     return _attempt(dispatcher);
   }
 
+  /// Restores a journaled operation after process/route restart.
+  /// Returns false when this session is already occupied.
+  bool restore(GanttScheduleCommandOperation operation) {
+    if (!canStart) return false;
+    _pendingOperation = operation;
+    _lastError = null;
+    _lastResult = null;
+    return true;
+  }
+
+  /// Discards a reserved operation only when it is the same object and has
+  /// not started executing. Used when the write-ahead journal cannot be saved.
+  void discardPending(GanttScheduleCommandOperation operation) {
+    if (!_inFlight && identical(_pendingOperation, operation)) {
+      _pendingOperation = null;
+      _lastError = null;
+      _lastResult = null;
+    }
+  }
+
   Future<GanttScheduleOperationOutcome> retry(
     GanttScheduleCommandDispatcher dispatcher,
   ) async {
