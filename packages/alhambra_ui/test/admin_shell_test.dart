@@ -21,9 +21,10 @@ void main() {
     testWidgets('renders all host-composed administration sections', (
       tester,
     ) async {
-      await tester.view.setLogicalSize(const Size(700, 1000));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(700, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -46,9 +47,10 @@ void main() {
     testWidgets('adaptive wide layout separates primary and support areas', (
       tester,
     ) async {
-      await tester.view.setLogicalSize(const Size(1400, 1000));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -65,9 +67,10 @@ void main() {
     testWidgets('single-column preference stacks all sections', (
       tester,
     ) async {
-      await tester.view.setLogicalSize(const Size(1400, 1000));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -88,9 +91,10 @@ void main() {
     testWidgets('two-column preference falls back on narrow screens', (
       tester,
     ) async {
-      await tester.view.setLogicalSize(const Size(600, 1000));
-      await tester.view.setDevicePixelRatio(1);
-      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -130,9 +134,10 @@ void main() {
   testWidgets('AdminShell reuses AppShell branding and navigation', (
     tester,
   ) async {
-    await tester.view.setLogicalSize(const Size(1200, 900));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
       MaterialApp(
