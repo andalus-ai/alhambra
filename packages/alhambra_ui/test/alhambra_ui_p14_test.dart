@@ -5,14 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   // ── A2UiCodec — round-trip serialization ───────────────────────────────────
   group('A2UiCodec - P13 base node round-trips', () {
-    UiSurface _surface(UiNode root) => UiSurface(
+    UiSurface createSurface(UiNode root) => UiSurface(
           id: 'test',
           title: 'Test',
           rootNode: root,
         );
 
     test('TextNode round-trips', () {
-      final s = _surface(const TextNode('hello', isSecondary: true));
+      final s = createSurface(const TextNode('hello', isSecondary: true));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final node = decoded.rootNode as TextNode;
       expect(node.text, 'hello');
@@ -20,7 +20,7 @@ void main() {
     });
 
     test('HeadingNode round-trips', () {
-      final s = _surface(const HeadingNode('Title', level: 2));
+      final s = createSurface(const HeadingNode('Title', level: 2));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final node = decoded.rootNode as HeadingNode;
       expect(node.text, 'Title');
@@ -28,7 +28,7 @@ void main() {
     });
 
     test('ButtonNode with NavigateAction round-trips', () {
-      final s = _surface(const ButtonNode(
+      final s = createSurface(const ButtonNode(
         label: 'Go',
         action: NavigateAction('/home'),
       ));
@@ -39,7 +39,7 @@ void main() {
     });
 
     test('TableNode round-trips', () {
-      final s = _surface(const TableNode(
+      final s = createSurface(const TableNode(
         headers: ['A', 'B'],
         rows: [
           ['1', '2'],
@@ -53,7 +53,7 @@ void main() {
     });
 
     test('ContainerNode with children round-trips', () {
-      final s = _surface(const ContainerNode(children: [
+      final s = createSurface(const ContainerNode(children: [
         TextNode('a'),
         TextNode('b'),
       ]));
@@ -64,20 +64,20 @@ void main() {
   });
 
   group('A2UiCodec - P14 extended node round-trips', () {
-    UiSurface _surface(UiNode root) => UiSurface(
+    UiSurface createSurface(UiNode root) => UiSurface(
           id: 'p14',
           title: 'P14 Test',
           rootNode: root,
         );
 
     test('MarkdownNode round-trips', () {
-      final s = _surface(const MarkdownNode('**bold** text'));
+      final s = createSurface(const MarkdownNode('**bold** text'));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       expect((decoded.rootNode as MarkdownNode).markdown, '**bold** text');
     });
 
     test('ListNode round-trips (ordered)', () {
-      final s = _surface(const ListNode(
+      final s = createSurface(const ListNode(
         items: [TextNode('item 1'), TextNode('item 2')],
         ordered: true,
       ));
@@ -88,7 +88,7 @@ void main() {
     });
 
     test('BadgeNode round-trips', () {
-      final s = _surface(const BadgeNode(label: 'PUBLISHED', variant: 'success'));
+      final s = createSurface(const BadgeNode(label: 'PUBLISHED', variant: 'success'));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final node = decoded.rootNode as BadgeNode;
       expect(node.label, 'PUBLISHED');
@@ -96,13 +96,13 @@ void main() {
     });
 
     test('DividerNode round-trips', () {
-      final s = _surface(const DividerNode());
+      final s = createSurface(const DividerNode());
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       expect(decoded.rootNode, isA<DividerNode>());
     });
 
     test('MetadataRowNode round-trips', () {
-      final s = _surface(const MetadataRowNode(label: 'Status', value: 'DRAFT'));
+      final s = createSurface(const MetadataRowNode(label: 'Status', value: 'DRAFT'));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final node = decoded.rootNode as MetadataRowNode;
       expect(node.label, 'Status');
@@ -110,7 +110,7 @@ void main() {
     });
 
     test('ChartNode round-trips', () {
-      final s = _surface(ChartNode(
+      final s = createSurface(ChartNode(
         title: 'GDP Growth',
         chartType: 'line',
         labels: ['2022', '2023', '2024'],
@@ -126,7 +126,7 @@ void main() {
     });
 
     test('ArtifactNode round-trips', () {
-      final s = _surface(const ArtifactNode(
+      final s = createSurface(const ArtifactNode(
         artifactId: 'art-1',
         title: 'Analysis',
         displayHint: 'table',
@@ -138,7 +138,7 @@ void main() {
     });
 
     test('ProvenanceNode round-trips with confidence', () {
-      final s = _surface(const ProvenanceNode(
+      final s = createSurface(const ProvenanceNode(
         evidenceId: 'ev-1',
         citation: 'IMF World Economic Outlook 2024',
         confidence: 0.87,
@@ -150,7 +150,7 @@ void main() {
     });
 
     test('ImageNode round-trips', () {
-      final s = _surface(const ImageNode(
+      final s = createSurface(const ImageNode(
         url: 'https://example.com/chart.png',
         altText: 'GDP chart',
         maxHeight: 300,
@@ -200,13 +200,13 @@ void main() {
 
   // ── A2UiCodec — action round-trips ────────────────────────────────────────
   group('A2UiCodec - action round-trips', () {
-    ButtonNode _btn(UiAction action) =>
+    ButtonNode createButton(UiAction action) =>
         ButtonNode(label: 'X', action: action);
-    UiSurface _s(UiAction a) =>
-        UiSurface(id: 's', title: 't', rootNode: _btn(a));
+    UiSurface createSurface(UiAction a) =>
+        UiSurface(id: 's', title: 't', rootNode: createButton(a));
 
     test('SubmitAction round-trips', () {
-      final s = _s(const SubmitAction(
+      final s = createSurface(const SubmitAction(
           target: 'forms/feedback', payload: {'rating': 5}));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final action = (decoded.rootNode as ButtonNode).action as SubmitAction;
@@ -215,7 +215,7 @@ void main() {
     });
 
     test('InvokeAction round-trips', () {
-      final s = _s(const InvokeAction(
+      final s = createSurface(const InvokeAction(
           command: 'open_artifact', parameters: {'id': 'art-1'}));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final action = (decoded.rootNode as ButtonNode).action as InvokeAction;
@@ -223,7 +223,7 @@ void main() {
     });
 
     test('ApproveAction round-trips', () {
-      final s = _s(const ApproveAction('ws-99'));
+      final s = createSurface(const ApproveAction('ws-99'));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final action =
           (decoded.rootNode as ButtonNode).action as ApproveAction;
@@ -231,7 +231,7 @@ void main() {
     });
 
     test('RejectAction round-trips with reason', () {
-      final s = _s(const RejectAction('ws-99', reason: 'Incomplete'));
+      final s = createSurface(const RejectAction('ws-99', reason: 'Incomplete'));
       final decoded = A2UiCodec.decode(A2UiCodec.encode(s));
       final action =
           (decoded.rootNode as ButtonNode).action as RejectAction;
