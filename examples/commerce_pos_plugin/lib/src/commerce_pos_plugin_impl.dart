@@ -38,7 +38,7 @@ final class CommercePOSPlugin implements AlhambraPlugin {
     context.ui.navigation.register(NavigationContribution(
       id: terminalNavigationId,
       ownerId: context.pluginId,
-      groupId: BuiltInNavigationGroups.operations.id,
+      groupId: BuiltInNavigationGroups.management.id,
       label: 'POS Terminal',
       viewId: terminalViewId,
       order: 20,
