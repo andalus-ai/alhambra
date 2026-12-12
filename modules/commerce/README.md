@@ -67,9 +67,10 @@ architecture document.
 - M5: Cart + Checkout + Order with explicit Payment/Fulfillment ports.
 - M6: audit Cart/Checkout/Order host-service readiness and consolidate exact duplicates; keep route migration gated on real tenant-scoped services.
 - M7: harden Checkout quote-expiry handling while host-owned Cart, Checkout, Payment, Fulfillment and Order services remain unavailable; service composition and route migration stay gated.
-- M8: extract POS and optional hardware adapters; keep POS as a composition of shared capabilities.
-- M9: split Inventory to its Supply Chain owner and retire legacy paths only after consumer migration.
-- M10: packaging, compatibility matrix, example host composition and CI gates.
+- M8: add the host-composed POS terminal plugin boundary; sale launch delegates to shared capabilities, while legacy cashier migration remains gated.
+- M9: audit POS legacy behavior/data contracts and extract optional hardware adapters behind separate host ports.
+- M10: split Inventory to its Supply Chain owner and retire legacy paths only after consumer migration.
+- M11: packaging, compatibility matrix, example host composition and CI gates.
 
 No module is considered an installable plugin until it has a stable plugin ID,
 versioned capability requirements, explicit host contributions, lifecycle
