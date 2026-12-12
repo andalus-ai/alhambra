@@ -27,6 +27,26 @@ class SourceDependencyGraphTest(unittest.TestCase):
             self.assertEqual(1, graph["summary"]["packageCount"])
             self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
 
+    def test_records_manifest_path_and_external_dependency_edges(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            core = root / "packages" / "core"
+            app = root / "packages" / "app"
+            (core / "lib").mkdir(parents=True)
+            (app / "lib").mkdir(parents=True)
+            (core / "pubspec.yaml").write_text("name: sample_core\n", encoding="utf-8")
+            (app / "pubspec.yaml").write_text(
+                "name: sample_app\ndependencies:\n"
+                "  sample_core:\n    path: ../core\n"
+                "  collection: ^1.18.0\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            deps = [e for e in graph["edges"] if e["directive"] == "pubspec_dependencies"]
+            self.assertTrue(any(e["from"] == "package:sample_app" and e["to"] == "package:sample_core" for e in deps))
+            self.assertTrue(any(e["to"] == "external-package:collection" for e in deps))
+            self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
+
     def test_records_missing_local_uri_and_registration_markers(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
