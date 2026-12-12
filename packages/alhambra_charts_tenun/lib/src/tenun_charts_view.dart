@@ -90,10 +90,6 @@ class _TenunChartsViewState extends State<TenunChartsView> {
                         padding: const EdgeInsets.only(top: 4, bottom: 8),
                         child: Text(description),
                       ),
-                    const SizedBox(
-                      height: 320,
-                      child: _ChartRendererPlaceholder(),
-                    ),
                     SizedBox(
                       height: 320,
                       child: TenunChart(
@@ -113,9 +109,3 @@ class _TenunChartsViewState extends State<TenunChartsView> {
   }
 }
 
-class _ChartRendererPlaceholder extends StatelessWidget {
-  const _ChartRendererPlaceholder();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
-}
