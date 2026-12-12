@@ -1,12 +1,71 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:ky_gantt/ky_gantt.dart';
 
 void main() {
-  test('adds one to input values', () {
-    final calculator = Calculator();
-    expect(calculator.addOne(2), 3);
-    expect(calculator.addOne(-7), -6);
-    expect(calculator.addOne(0), 1);
+  group('GanttTask', () {
+    final start = DateTime(2026, 12, 1);
+    final end = DateTime(2026, 12, 5);
+
+    test('provides stable defaults and identifies milestones', () {
+      final task = GanttTask(
+        id: 'task-1',
+        title: 'Planning',
+        startDate: start,
+        endDate: end,
+      );
+
+      expect(task.progress, 0);
+      expect(task.kind, GanttTaskKind.task);
+      expect(task.isMilestone, isFalse);
+      expect(task.subtasks, isEmpty);
+      expect(task.color, Colors.blue);
+
+      final milestone = task.copyWith(
+        kind: GanttTaskKind.milestone,
+        startDate: start,
+        endDate: start,
+      );
+      expect(milestone.isMilestone, isTrue);
+    });
+
+    test('copyWith preserves fields not explicitly changed', () {
+      final task = GanttTask(
+        id: 'task-1',
+        title: 'Planning',
+        startDate: start,
+        endDate: end,
+        progress: 0.4,
+        color: Colors.teal,
+        dependsOn: 'task-0',
+        projectId: 'project-1',
+      );
+
+      final updated = task.copyWith(title: 'Updated planning');
+
+      expect(updated.id, task.id);
+      expect(updated.title, 'Updated planning');
+      expect(updated.startDate, start);
+      expect(updated.endDate, end);
+      expect(updated.progress, 0.4);
+      expect(updated.color, Colors.teal);
+      expect(updated.dependsOn, 'task-0');
+      expect(updated.projectId, 'project-1');
+    });
+  });
+
+  group('KyGanttTaskDateRangeValidation', () {
+    test('exposes valid, warning, and blocking outcomes', () {
+      const valid = KyGanttTaskDateRangeValidation.valid();
+      const warning = KyGanttTaskDateRangeValidation.warning('Review needed');
+      const blocked = KyGanttTaskDateRangeValidation.blocked('Overlap');
+
+      expect(valid.isValid, isTrue);
+      expect(valid.isBlocking, isFalse);
+      expect(warning.isWarning, isTrue);
+      expect(warning.message, 'Review needed');
+      expect(blocked.isBlocking, isTrue);
+      expect(blocked.message, 'Overlap');
+    });
   });
 }
