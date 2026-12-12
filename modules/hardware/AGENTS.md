@@ -54,6 +54,12 @@ printer integration). The host-composed reference seam is
 - Keep cross-boundary imports visible when filtering graph output; dependencies into Product, HRIS/approval, persistence and shared packages are migration-critical.
 - A missing GitHub code-search result is not evidence that no consumer exists.
 
+## Persistence and compatibility
+
+- Do not treat the current Riverpod settings providers as a persistence contract. Their save methods are placeholders and inspected models do not define stable JSON codecs or persisted keys.
+- Do not add storage keys or serialized fields to a shared hardware model until an owning capability and host persistence adapter are identified.
+- The current receipt model and receipt-template helper are incomplete legacy business/presentation code; keep Product/Order/Payment ownership outside generic hardware.
+
 ## Validation gates
 
 Before extracting a legacy slice:
