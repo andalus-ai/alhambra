@@ -377,9 +377,14 @@ class GanttScheduleOperationRecoveryCoordinator {
   ) async {
     final store = journal;
     if (store == null) throw const GanttScheduleJournalUnavailableException();
-    if (!session.canStart) return GanttScheduleOperationOutcome.busy;
-    await store.writePending(GanttScheduleOperationJournalEntry(operation: operation));
-    final outcome = await session.submit(operation: operation, dispatcher: dispatcher);
+    if (!session.restore(operation)) return GanttScheduleOperationOutcome.busy;
+    try {
+      await store.writePending(GanttScheduleOperationJournalEntry(operation: operation));
+    } catch (_) {
+      session.discardPending(operation);
+      rethrow;
+    }
+    final outcome = await session.retry(dispatcher);
     await _clearIfDefinitive(store, operation, outcome);
     return outcome;
   }
@@ -406,9 +411,11 @@ class GanttScheduleOperationRecoveryCoordinator {
     final reconciliation = await hostReconciler.reconcile(entry.operation);
     switch (reconciliation.status) {
       case GanttScheduleReconciliationStatus.committed:
+        dispatcher.invalidateSnapshot(entry.operation.projectId);
         await store.clearPending(entry.idempotencyKey);
         return GanttScheduleRecoveryOutcome.alreadyCommitted;
       case GanttScheduleReconciliationStatus.revisionConflict:
+        dispatcher.invalidateSnapshot(entry.operation.projectId);
         await store.clearPending(entry.idempotencyKey);
         return GanttScheduleRecoveryOutcome.revisionConflict;
       case GanttScheduleReconciliationStatus.inProgress:
