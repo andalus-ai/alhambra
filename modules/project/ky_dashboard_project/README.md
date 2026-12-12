@@ -1,39 +1,53 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# Project Dashboard
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Optional dashboard presentation module for Alhambra project capabilities.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+The module owns project dashboard presentation only. It does not own analytics
+storage, authorization, chart definitions, or a chart rendering engine.
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+## Chart integration
 
-## Features
-
-TODO: List what your package can do. Maybe include images, gifs, or videos.
-
-## Getting started
-
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
-
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
+The Dashboard page accepts a host-provided `TenunChartCatalog` through
+`DashboardContentWidget(chartCatalog: ...)`. The host adapts its authorized
+analytics query with `TenunChartCatalogAdapter` and returns only chart
+definitions visible to the current principal, tenant, and workspace.
 
 ```dart
-const like = 'sample';
+final catalog = TenunChartCatalogAdapter(
+  query: ({required limit}) =>
+      projectAnalytics.readDashboardCharts(limit: limit),
+);
+
+DashboardContentWidget(chartCatalog: catalog)
 ```
 
-## Additional information
+The host must register the standard Tenun chart bundle once during application
+startup, before constructing chart views:
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+```dart
+registerAlhambraTenunCoreCharts();
+```
+
+The dashboard module does not register process-global Tenun chart bundles
+during widget construction or plugin activation.
+
+When no catalog is supplied, the Dashboard page displays an integration
+prompt. It does not substitute hard-coded or fabricated analytics data.
+
+## Ownership boundaries
+
+- Project Dashboard owns dashboard composition and presentation.
+- The host analytics capability owns chart queries, metric definitions, and
+  authorization.
+- `alhambra_charts_tenun` owns Alhambra's optional Tenun presentation adapter.
+- Tenun owns chart configuration semantics and rendering.
+- Project Management, Gantt, and Scrumboard remain independent project
+  capabilities.
+
+## Migration status
+
+The Dashboard page's Performance Overview charts now use the Tenun catalog.
+The separate Visitor Analytics page still contains legacy `fl_chart` widgets
+and is intentionally deferred to the next migration step. Do not remove
+`fl_chart` from the host application until all remaining consumers and
+downstream imports have been audited.

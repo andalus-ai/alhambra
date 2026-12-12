@@ -1,17 +1,20 @@
+import 'package:alhambra_charts_tenun/alhambra_charts_tenun.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ky_admin/states/dashboard_provider.dart';
 
-import 'analytic_screen.dart';
 import '../ecommerce/order/order_screen_table.dart';
-
-import 'chart_section.dart';
 import '../../app/widgets/default_section.dart';
 import '../../app/widgets/recent_activity.dart';
+import 'analytic_screen.dart';
+import 'chart_section.dart';
 import 'stat/stat_grid.dart';
 
 class DashboardContentWidget extends ConsumerWidget {
-  const DashboardContentWidget({super.key});
+  const DashboardContentWidget({this.chartCatalog, super.key});
+
+  /// Host-authorized analytics data source for dashboard chart definitions.
+  final TenunChartCatalog? chartCatalog;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,24 +33,15 @@ class DashboardContentWidget extends ConsumerWidget {
             ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 24),
-
-          // Stats cards grid
           StatGrid(content: content),
-
           const SizedBox(height: 24),
-
-          // Charts and tables based on current page
           if (currentPage == 'Dashboard') ...[
-            const ChartSection(),
+            ChartSection(catalog: chartCatalog),
             const SizedBox(height: 24),
             const RecenTActivity(),
           ],
-
           if (currentPage == 'Analytics') ...[const AnalyticScreen()],
-
           if (currentPage == 'Orders') ...[const OrderScreen()],
-
-          // Default content for other pages
           if (currentPage != 'Dashboard' &&
               currentPage != 'Analytics' &&
               currentPage != 'Orders') ...[
