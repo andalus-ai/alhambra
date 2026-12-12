@@ -14,6 +14,7 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - `GanttScheduleOperationKeySource` — host-supplied unique operation key source; no timestamp/counter fallback is generated.
 - `ganttHostScheduleSnapshotProvider` — asynchronous, project-scoped immutable host snapshots; missing host readers are explicit errors.
 - `ganttScheduleCommandDispatcherProvider` — executes host-owned schedule commands and invalidates the affected snapshot after success or failure.
+- `GanttScheduleOperationSession` — shared single-flight, retry-preserving operation lifecycle for chart and inspector command surfaces.
 - `GanttHostNavigation` and its provider — route-independent host callbacks.
 
 ## Ownership
@@ -35,7 +36,7 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 
 Both the portfolio dashboard and full chart route read immutable host snapshots. The chart renders explicit loading and unavailable/error states and scopes its read by the selected project. Timeline filters preserve opaque host revisions.
 
-M9 wires chart date-range drag/resize to the host command dispatcher when both a host editor and operation-key source are configured. The operation captures the exact host revision, normalized date range, project scope, and idempotency key. A failed/ambiguous attempt retains the same operation in the screen and offers retry with the same key. A typed revision conflict clears the stale pending operation and requires the user to review the refreshed snapshot before making a new edit.
+M9 wires chart date-range drag/resize to the host command dispatcher when both a host editor and operation-key source are configured. The operation captures the exact host revision, normalized date range, project scope, and idempotency key. A failed/ambiguous attempt retains the same operation in `GanttScheduleOperationSession` and offers retry with the same key. M11 centralizes single-flight, retry, success, and revision-conflict outcomes for schedule command surfaces. The session is in-memory only; it is not a crash-safe journal. A typed revision conflict clears the stale pending operation and requires the user to review the refreshed snapshot before making a new edit.
 
 M10 adds validated inspector update, create, and delete command factories with revision, identity, progress, date, and dependency checks. The inspector UI remains read-only until these operations are connected to a complete retry/conflict lifecycle. Local undo and recent-edit history remain unavailable. The legacy `TasksNotifier` implementation remains for migration compatibility, but it is not the chart/dashboard schedule source of truth.
 
