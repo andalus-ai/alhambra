@@ -7,9 +7,11 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Foundation and composition](foundation/README.md)
 - [Plugin API and runtime](plugin-runtime/README.md)
 - [UI, layouts, Home and Admin](ui/README.md)
+- [Dashboard](dashboard/README.md)
 - [Commerce and POS](commerce/README.md)
 - [Project](project/README.md)
 - [Gantt](gantt/README.md)
+- [Finance](finance/README.md)
 - [Identity, security and authorization](identity-security/README.md)
 - [Platform adapters and SDK compatibility](platform-adapters/README.md)
 - [Hardware and device integration](hardware/README.md)
@@ -46,7 +48,8 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Home experience M5](../HOME_EXPERIENCE_M5.md)
 - [Admin experience M6](../ADMIN_EXPERIENCE_M6.md)
 - [Home/Admin plugin host composition M8](../HOME_ADMIN_PLUGIN_HOST_COMPOSITION_M8.md)
-- [Dashboard Tenun integration M2–M6](../TENUN_CHART_INTEGRATION_M2.md)
+- [Reusable dashboard presentation M9](../REUSABLE_DASHBOARD_PRESENTATION_M9.md)
+- [Tenun chart integration](../TENUN_CHART_INTEGRATION_M2.md)
 
 ## Commerce and POS
 
@@ -64,9 +67,9 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [POS secure key injection M12](../COMMERCE_POS_SECURE_KEY_INJECTION_M12.md)
 - [POS LocalDB migration readiness M13](../COMMERCE_POS_LOCALDB_MIGRATION_READINESS_M13.md)
 
-## Project and Gantt
+## Project, Gantt and Finance
 
-Use the [Project capability index](project/README.md) and [Gantt capability index](gantt/README.md) for ownership, composition guidance and the full milestone history. Their module-family overview is [modules/project](../../modules/project/README.md).
+Use the [Project capability index](project/README.md), [Gantt capability index](gantt/README.md) and [Finance capability index](finance/README.md) for ownership and composition guidance. The Project package-family overview is [modules/project](../../modules/project/README.md); the Finance package-family overview is [modules/finance](../../modules/finance/README.md).
 
 ## Identity, security and authorization
 
@@ -90,6 +93,7 @@ Use the [Project capability index](project/README.md) and [Gantt capability inde
 
 - [Hardware ownership and consolidation M1b](../HARDWARE_MODULE_CONSOLIDATION_M1B.md)
 - [Hardware source trace M1c](../HARDWARE_SOURCE_TRACE_M1C.md)
+- [Hardware module guide](../../modules/hardware/README.md)
 - [POS mobile barcode scanner M2](hardware/POS_MOBILE_BARCODE_SCANNER_M2.md)
 
 ## Workspace, storage, installation and recovery

@@ -2,9 +2,9 @@
 
 **Owner:** optional host-injected hardware ports and device-specific adapters.
 
-Legacy hardware UI and drivers must not become mandatory dependencies of
-Commerce, POS or the neutral UI foundation.
+Legacy hardware UI and drivers must not become mandatory dependencies of Commerce, POS or the neutral UI foundation.
 
+- [Hardware module guide](../../../modules/hardware/README.md)
 ## Ownership and architecture
 
 - [POS mobile barcode scanner M2](POS_MOBILE_BARCODE_SCANNER_M2.md)
