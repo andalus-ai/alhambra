@@ -521,7 +521,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       final result = _routeFocusIntentService.projectFocusFor(
         projectId: widget.initialProjectId,
         availableProjectIds: ref
-            .read(projectPortfolioProvider)
+            .read(ky.ganttProjectSummariesProvider)
             .map((project) => project.id),
       );
       _routeFocusIntentDispatcher.dispatchProjectFocus(
