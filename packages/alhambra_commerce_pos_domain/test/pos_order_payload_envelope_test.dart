@@ -64,11 +64,11 @@ void main() {
       });
 
       expect(
-        () => (envelope.payload['items'] as List).add('mutated'),
+        () => (envelope.payload['items'] as List<Object?>).add('mutated'),
         throwsUnsupportedError,
       );
       expect(
-        () => (envelope.payload['items'] as List).first['productId'] = 'mutated',
+        () => (envelope.payload['items'] as List<Object?>).first as Map<String, Object?>)['productId'] = 'mutated',
         throwsUnsupportedError,
       );
     });
