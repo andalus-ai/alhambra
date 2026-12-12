@@ -8,6 +8,7 @@ Legacy hardware UI and drivers must not become mandatory dependencies of Commerc
 ## Ownership and architecture
 
 - [POS mobile barcode scanner M2](POS_MOBILE_BARCODE_SCANNER_M2.md)
+- [POS mobile host validation M2c](POS_MOBILE_HOST_VALIDATION_M2C.md)
 - [Hardware module consolidation](../../HARDWARE_MODULE_CONSOLIDATION_M1B.md)
 - [Hardware source trace](../../HARDWARE_SOURCE_TRACE_M1C.md)
 - [Hardware source graph findings](../../HARDWARE_SOURCE_GRAPH_M1C2.md)
