@@ -631,9 +631,11 @@ class _FakeOperationJournal implements GanttScheduleOperationJournal {
   Future<GanttScheduleOperationJournalEntry?> readPending() async => pending;
 
   @override
-  Future<void> writePending(GanttScheduleOperationJournalEntry entry) async {
+  Future<bool> tryWritePending(GanttScheduleOperationJournalEntry entry) async {
+    if (pending != null) return false;
     lastWritten = entry;
     pending = entry;
+    return true;
   }
 
   @override
@@ -658,7 +660,7 @@ class _FailingOperationJournal implements GanttScheduleOperationJournal {
   Future<GanttScheduleOperationJournalEntry?> readPending() async => null;
 
   @override
-  Future<void> writePending(GanttScheduleOperationJournalEntry entry) async {
+  Future<bool> tryWritePending(GanttScheduleOperationJournalEntry entry) async {
     throw StateError('journal unavailable');
   }
 
