@@ -17,6 +17,12 @@ class GanttTaskInspectorActionService {
     VoidCallback? onPreviousTask,
     VoidCallback? onNextTask,
     VoidCallback? onOpenProject,
+    ValueChanged<gantt.GanttTaskKind>? onTaskKindChanged,
+    ValueChanged<DateTime>? onStartDateChanged,
+    ValueChanged<DateTime>? onEndDateChanged,
+    ValueChanged<DateTime>? onMilestoneDateChanged,
+    ValueChanged<String?>? onDependencyChanged,
+    ValueChanged<double>? onProgressChanged,
   }) {
     return GanttTaskInspectorActions(
       onDismiss: onClearSelection,
@@ -27,6 +33,12 @@ class GanttTaskInspectorActionService {
       onRecentEditSelected: null,
       onTaskSelected: onTaskSelected,
       onOpenProject: onOpenProject,
+      onTaskKindChanged: onTaskKindChanged,
+      onStartDateChanged: onStartDateChanged,
+      onEndDateChanged: onEndDateChanged,
+      onMilestoneDateChanged: onMilestoneDateChanged,
+      onDependencyChanged: onDependencyChanged,
+      onProgressChanged: onProgressChanged,
     );
   }
 }
