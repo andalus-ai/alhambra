@@ -52,7 +52,6 @@ final class PluginNavigationController extends ChangeNotifier
     _workspaceId = normalized;
     _selectedContributionId = null;
     _selectedQueryParameters = const {};
-    _reconcileSelection();
     _notifyIfAlive();
   }
 
