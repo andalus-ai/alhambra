@@ -22,6 +22,7 @@ on:
       - "packages/alhambra_data_secure/**"
       - "packages/alhambra_network_connectivity/**"
       - ".github/integration_tests/alhambra_data_prefs/**"
+      - ".github/integration_tests/alhambra_data_file_local/**"
       - ".github/workflows/flutter-ui-sdk-compatibility.yml"
       - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
       - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
