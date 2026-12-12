@@ -1,4 +1,5 @@
 import 'package:alhambra_plugin_api/plugin_api/composition/composition_lifecycle_storage_maintenance_coordinator.dart';
+import 'composition_lifecycle_storage_maintenance.dart';
 
 /// Stable keyset cursor for maintenance audit history.
 ///
