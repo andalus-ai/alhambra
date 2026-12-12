@@ -1,12 +1,17 @@
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
+
 import 'order_payload_envelope.dart';
 import 'order_save_outbox.dart';
 import 'order_save_outbox_activity.dart';
-import 'order_save_outbox_error_copy.dart';
 
 const posOrderSaveOutboxSchemaVersion = 'kaysir.pos.order_outbox.v1';
 
 class POSOrderSaveOutboxCodec {
-  const POSOrderSaveOutboxCodec();
+  final POSOrderSaveErrorMessagePolicy errorMessagePolicy;
+
+  const POSOrderSaveOutboxCodec({
+    this.errorMessagePolicy = const FallbackPOSOrderSaveErrorMessagePolicy(),
+  });
 
   Map<String, Object?> encode(
     POSOrderSaveOutbox outbox, {
@@ -94,7 +99,10 @@ class POSOrderSaveOutboxCodec {
       queuedAt: _requiredDateTime(json, 'queuedAt'),
       lastAttemptAt: _optionalDateTime(json, 'lastAttemptAt'),
       sentAt: _optionalDateTime(json, 'sentAt'),
-      lastError: _sanitizeSaveError(_optionalString(json, 'lastError')),
+      lastError: _sanitizeSaveError(
+        _optionalString(json, 'lastError'),
+        errorMessagePolicy,
+      ),
     );
   }
 
@@ -123,15 +131,21 @@ class POSOrderSaveOutboxCodec {
       occurredAt: activity.occurredAt,
       idempotencyKey: activity.idempotencyKey,
       orderId: activity.orderId,
-      message: _sanitizeSaveError(activity.message),
+      message: _sanitizeSaveError(activity.message, errorMessagePolicy),
       count: activity.count,
     );
   }
 }
 
-String? _sanitizeSaveError(String? error) {
+String? _sanitizeSaveError(
+  String? error,
+  POSOrderSaveErrorMessagePolicy errorMessagePolicy,
+) {
   if (error == null || error.trim().isEmpty) return null;
-  return friendlyPOSOrderSaveFailureMessage(error);
+  return errorMessagePolicy.messageFor(
+    error,
+    fallbackMessage: posOrderSaveFailureFallback,
+  );
 }
 
 String _requiredString(Map<String, Object?> json, String field) {

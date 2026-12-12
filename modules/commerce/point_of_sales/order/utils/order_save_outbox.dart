@@ -1,6 +1,7 @@
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
+
 import 'order_payload_envelope.dart';
 import 'order_save_outbox_activity.dart';
-import 'order_save_outbox_error_copy.dart';
 
 enum POSOrderSaveOutboxStatus { pending, sending, sent, failed }
 
@@ -200,10 +201,15 @@ class POSOrderSaveOutbox {
     String idempotencyKey,
     Object error, {
     DateTime? failedAt,
+    POSOrderSaveErrorMessagePolicy errorMessagePolicy =
+        const FallbackPOSOrderSaveErrorMessagePolicy(),
   }) {
     final entry = entryFor(idempotencyKey);
     final timestamp = failedAt ?? DateTime.now();
-    final errorMessage = friendlyPOSOrderSaveFailureMessage(error);
+    final errorMessage = errorMessagePolicy.messageFor(
+      error,
+      fallbackMessage: posOrderSaveFailureFallback,
+    );
     final next = _replace(idempotencyKey, (entry) {
       if (entry.status == POSOrderSaveOutboxStatus.sent) return entry;
 
