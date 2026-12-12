@@ -115,8 +115,13 @@ final class PluginNavigationRouterDelegate
 
   void _onControllerChanged() {
     if (_disposed || _applyingRoute) return;
-    _unavailableLocation = null;
-    _lastKnownLocation = _locationFromController() ?? _lastKnownLocation;
+    final current = _locationFromController();
+    if (current == null && _lastKnownLocation != null) {
+      _unavailableLocation = _lastKnownLocation;
+    } else {
+      _unavailableLocation = null;
+      _lastKnownLocation = current ?? _lastKnownLocation;
+    }
     notifyListeners();
   }
 
