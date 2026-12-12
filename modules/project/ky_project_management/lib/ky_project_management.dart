@@ -1,7 +1,7 @@
 /// Public API for Alhambra Project Management capabilities.
 ///
-/// This barrel intentionally exports the reusable domain and policy models,
-/// not screens, demo repositories, app routes or UI-specific projections.
+/// This barrel exports reusable domain contracts and the host-composed
+/// portfolio read boundary, not legacy routes, demo repositories or screens.
 library;
 
 export 'package:ky_project_core/ky_project_core.dart';
@@ -14,3 +14,13 @@ export 'project/models/project_portfolio_record.dart';
 
 export 'project/ports/project_snapshot_store.dart';
 export 'project/ports/project_portfolio_read_port.dart';
+export 'project/states/project_portfolio_read_providers.dart'
+    show
+        ProjectPortfolioReadContext,
+        projectPortfolioReadContextProvider,
+        projectPortfolioReadPortProvider,
+        projectPortfolioReadScopeProvider,
+        projectPortfolioReadSessionProvider,
+        projectPortfolioRecordsProvider,
+        projectPortfolioRecordProvider;
+export 'project/widgets/project_portfolio_read_host_scope.dart';
