@@ -49,6 +49,12 @@ void main() {
             child: AnalyticScreen(
               analyticsProvider: provider,
               timeZone: 'Asia/Jakarta',
+              queryFactory: (range, zone) => ProjectAnalyticsQuery(
+                startUtc: DateTime.utc(range.start.year, range.start.month, range.start.day),
+                endExclusiveUtc: DateTime.utc(range.end.year, range.end.month, range.end.day)
+                    .add(const Duration(days: 1)),
+                timeZone: zone,
+              ),
               initialRange: DateTimeRange(
                 start: DateTime(2026, 12, 1),
                 end: DateTime(2026, 12, 12),
