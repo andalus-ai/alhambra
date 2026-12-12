@@ -8,7 +8,7 @@
 |---|---|---|
 | `commerce/` | Commerce capability family; POS is a composition over shared capabilities | [Commerce module guide](commerce/README.md), [local rules](commerce/AGENTS.md) |
 | `project/` | Project capability family with multiple independent packages | [Project module family guide](project/README.md), [Project architecture](../Docs/capabilities/project/README.md) |
-| `finance/` | Finance capability candidate | [Capability documentation map](../Docs/capabilities/README.md) |
+| `finance/` | Transitional Finance capability family; Accounting is the primary system-of-record focus | [Finance module guide](finance/README.md), [Accounting domain contract](../Docs/ACCOUNTING_CORE_DOMAIN_CONTRACT_M2B.md), [local rules](finance/AGENTS.md) |
 | `dashboard/` | Optional presentation contribution; not a mandatory shell | [UI/Home/Admin documentation](../Docs/capabilities/README.md#ui-layouts-home-and-admin) |
 | `hardware/` | Optional device integration and legacy hardware sources | [Hardware ownership audit](../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
 | `distribution/` | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
