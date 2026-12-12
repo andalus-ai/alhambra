@@ -66,7 +66,7 @@ architecture document.
   requirements; implementation is gated on an owning tenant-scoped service.
 - M5: Cart + Checkout + Order with explicit Payment/Fulfillment ports.
 - M6: audit Cart/Checkout/Order host-service readiness and consolidate exact duplicates; keep route migration gated on real tenant-scoped services.
-- M7: compose the M5 ports with real host-owned Cart, Checkout, Payment, Fulfillment and Order services; migrate one route slice with scope/idempotency tests.
+- M7: harden Checkout quote-expiry handling while host-owned Cart, Checkout, Payment, Fulfillment and Order services remain unavailable; service composition and route migration stay gated.
 - M8: extract POS and optional hardware adapters; keep POS as a composition of shared capabilities.
 - M9: split Inventory to its Supply Chain owner and retire legacy paths only after consumer migration.
 - M10: packaging, compatibility matrix, example host composition and CI gates.

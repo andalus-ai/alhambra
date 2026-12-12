@@ -171,3 +171,15 @@ void _requireUniqueOptions(List<CheckoutOption> options, String kind) {
     }
   }
 }
+
+/// Returns whether a fulfillment quote is still valid at the supplied instant.
+///
+/// This is a presentation guard only. The host service MUST independently
+/// validate quote ownership, checkout association and expiry when placing an
+/// order; client clocks and UI state are not authorization boundaries.
+bool isFulfillmentQuoteUsable(
+  FulfillmentQuote quote, {
+  DateTime? now,
+}) {
+  return quote.expiresAt.isAfter(now ?? DateTime.now());
+}
