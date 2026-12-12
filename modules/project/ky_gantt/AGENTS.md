@@ -126,3 +126,12 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - A new user intent receives one key; ambiguous retries reuse the exact operation. Revision conflicts discard the stale operation and require a refreshed snapshot.
 - Dependency clearing uses `GanttTask.copyWith(clearDependency: true)`; do not overload `dependsOn: null` to mean clear because null also means unchanged.
 - Create/delete UI remains disabled until explicit create/delete affordances and corresponding widget-level confirmation/error states exist. Undo remains disabled until a host compensating-command contract exists.
+
+
+## Host-backed task creation and deletion M14
+
+- Task creation is available only when the host supplies a schedule editor, operation-key source, and task-ID source. The host ID source must allocate IDs unique in the host's identity domain; never derive IDs from labels, timestamps, or process-local counters.
+- Create commands carry a new task with no revision and use the host-supplied operation key. The host assigns the authoritative revision and enforces authorization, scope, dependency integrity, and idempotency transactionally.
+- Task deletion requires explicit user confirmation and the exact opaque revision from the current host snapshot. Do not delete by ID alone or locally remove tasks optimistically.
+- Both create and delete use the shared operation session and dispatcher. Ambiguous retries replay the exact operation; revision conflicts require a refreshed snapshot and a new user decision.
+- A successful command invalidates the host snapshot. The UI must not claim the task is visible/removed until the refreshed host snapshot confirms it.
