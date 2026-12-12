@@ -20,6 +20,27 @@ final class ProjectAnalyticsMetric {
         (comparisonValue != null && !comparisonValue!.isFinite)) {
       throw ArgumentError('Metric values must be finite.');
     }
+    switch (format) {
+      case ProjectAnalyticsMetricFormat.count:
+        if (value < 0 || value != value.roundToDouble() ||
+            (comparisonValue != null &&
+                (comparisonValue! < 0 ||
+                    comparisonValue != comparisonValue!.roundToDouble()))) {
+          throw ArgumentError('Count metrics must be non-negative integers.');
+        }
+      case ProjectAnalyticsMetricFormat.percentage:
+        if (value < 0 || value > 1 ||
+            (comparisonValue != null &&
+                (comparisonValue! < 0 || comparisonValue! > 1))) {
+          throw ArgumentError('Percentage metrics must be ratios from 0 to 1.');
+        }
+      case ProjectAnalyticsMetricFormat.duration:
+        if (value < 0 || (comparisonValue != null && comparisonValue! < 0)) {
+          throw ArgumentError('Duration metrics must be non-negative.');
+        }
+      case ProjectAnalyticsMetricFormat.decimal:
+        break;
+    }
     if ((comparisonValue == null) != (comparisonLabel == null)) {
       throw ArgumentError(
         'Comparison value and label must be provided together.',
