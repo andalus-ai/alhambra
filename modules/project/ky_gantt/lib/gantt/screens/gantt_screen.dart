@@ -302,7 +302,12 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
             : null,
         onTaskDateRangeChanged:
             hasDurableScheduleCommandHost ? _moveTaskDateRange : null,
-        onTaskDateRangeChangeRejected: _showTaskScheduleGuardFeedback,
+        onTaskDateRangeChangeRejected: (task, validation) {
+          final message = validation.message;
+          if (message != null && message.isNotEmpty) {
+            _showScheduleCommandMessage(message);
+          }
+        },
       ),
       foregroundLayers: [
         GanttChartScreenTaskOverlayLayer(
@@ -379,10 +384,17 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       _showScheduleCommandMessage('Schedule updated.');
     } catch (error) {
       if (!mounted) return;
-      _showScheduleCommandMessage(
-        'Schedule update could not be confirmed: $error',
-        retry: true,
-      );
+      if (error is ky.GanttScheduleRevisionConflictException) {
+        setState(() => _pendingScheduleOperation = null);
+        _showScheduleCommandMessage(
+          'The schedule changed elsewhere. The latest snapshot is being refreshed; review it before editing again.',
+        );
+      } else {
+        _showScheduleCommandMessage(
+          'Schedule update could not be confirmed: $error',
+          retry: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _scheduleCommandInFlight = false);
     }
@@ -403,15 +415,6 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
               : null,
         ),
       );
-  }
-
-  void _showTaskScheduleGuardFeedback(
-    gantt.GanttTask task,
-    ky.KyGanttTaskDateRangeValidation validation,
-  ) {
-    final message = validation.message;
-    if (message == null || message.isEmpty) return;
-    _showScheduleCommandMessage(message);
   }
 
   void _openTaskInspector(String taskId) {
