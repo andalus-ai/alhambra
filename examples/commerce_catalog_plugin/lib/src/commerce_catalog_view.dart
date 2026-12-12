@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'commerce_catalog_product.dart';
 import 'commerce_catalog_reader.dart';
@@ -18,18 +18,10 @@ class CommerceCatalogView extends StatelessWidget {
       future: reader.readProducts(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: Text('Loading catalog…'));
         }
         if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Unable to load catalog.'),
-                const SizedBox(height: 8),
-              ],
-            ),
-          );
+          return const Center(child: Text('Unable to load catalog.'));
         }
         final products = snapshot.data ?? const <CommerceCatalogProduct>[];
         if (products.isEmpty) {
@@ -38,26 +30,32 @@ class CommerceCatalogView extends StatelessWidget {
         return ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: products.length,
-          separatorBuilder: (_, __) => const Divider(height: 1),
+          separatorBuilder: (_, _) => const SizedBox(height: 1),
           itemBuilder: (context, index) {
             final product = products[index];
-            return ListTile(
-              key: ValueKey(product.id),
-              title: Text(product.name),
-              subtitle: Text([
-                if (product.sku case final sku?) 'SKU: $sku',
-                if (product.description case final description?)
-                  description,
-              ].join(' • ')),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (product.priceLabel case final price?)
-                    Text(price, style: Theme.of(context).textTheme.titleSmall),
-                  Text(
-                    product.isAvailable ? 'Available' : 'Unavailable',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(product.name),
+                        if (product.sku case final sku?) Text('SKU: $sku'),
+                        if (product.description case final description?)
+                          Text(description),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(product.priceLabel ?? ''),
+                      Text(product.isAvailable ? 'Available' : 'Unavailable'),
+                    ],
                   ),
                 ],
               ),
