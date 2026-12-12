@@ -3,6 +3,33 @@ import 'package:kaysir/services/local_database/local_storage_service.dart';
 import '../utils/order_save_outbox.dart';
 import '../utils/order_save_outbox_codec.dart';
 
+/// Resolves the password used by the shared LocalDB instance.
+///
+/// Hosts should provide this from their platform secure-storage adapter. The
+/// resolver is asynchronous so a keychain/keystore lookup completes before
+/// LocalDB is initialized.
+abstract interface class POSOrderSaveOutboxEncryptionKeyProvider {
+  Future<String> resolvePassword();
+}
+
+/// Transitional resolver for installations that still use the historical
+/// LocalDB password.
+///
+/// Keep this only while migrating existing LocalDB databases. It is not a
+/// secure key-management implementation: the value is known to the application
+/// and must be replaced by a host-provided secure resolver after a verified
+/// database re-key migration.
+@Deprecated('Override the host key provider with platform secure storage.')
+final class LegacyPOSOrderSaveOutboxEncryptionKeyProvider
+    implements POSOrderSaveOutboxEncryptionKeyProvider {
+  static const legacyPassword = 'kaysir-pos-outbox-local';
+
+  const LegacyPOSOrderSaveOutboxEncryptionKeyProvider();
+
+  @override
+  Future<String> resolvePassword() async => legacyPassword;
+}
+
 abstract class POSOrderSaveOutboxSnapshotStore {
   Future<Map<String, Object?>?> read();
 
@@ -14,12 +41,12 @@ class LocalDbPOSOrderSaveOutboxSnapshotStore
   static const defaultStorageKey = 'pos.order_save_outbox.snapshot.v1';
 
   final String storageKey;
-  final String encryptionPassword;
+  final POSOrderSaveOutboxEncryptionKeyProvider keyProvider;
   Future<void>? _initialization;
 
   LocalDbPOSOrderSaveOutboxSnapshotStore({
     this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'kaysir-pos-outbox-local',
+    required this.keyProvider,
   });
 
   @override
@@ -36,9 +63,18 @@ class LocalDbPOSOrderSaveOutboxSnapshotStore
   }
 
   Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
+    return _initialization ??= _initialize();
+  }
+
+  Future<void> _initialize() async {
+    final password = await keyProvider.resolvePassword();
+    if (password.isEmpty) {
+      throw StateError(
+        'POS outbox encryption key provider returned an empty password.',
+      );
+    }
+
+    await LocalDBService.initialize(encryptionPassword: password);
   }
 }
 
