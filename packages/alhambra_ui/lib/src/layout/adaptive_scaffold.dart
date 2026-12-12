@@ -29,7 +29,7 @@ class AdaptiveScaffold extends StatelessWidget {
   });
 
   int get _safeSelectedIndex =>
-      items.isEmpty ? 0 : selectedIndex.clamp(0, items.length - 1);
+      items.isEmpty ? 0 : selectedIndex.clamp(0, items.length - 1).toInt();
 
   List<Widget> _buildGroupedDestinations(BuildContext context) {
     if (sections.isEmpty) {
