@@ -56,3 +56,11 @@ Do not publish placeholder packages as production finance capabilities. Derive d
 For each milestone, record ownership/package boundaries, consumer evidence, duplicate classification, compatibility strategy, exact formatter/analyzer/test/CI outcomes, limitations and next gate.
 
 The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`. The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_CONTRACT_M2A.md`; implementation must follow the migration gates in that document.
+## Persistence and tenant-scope safeguards
+
+- Treat local preference snapshots as prototypes or explicitly local-only caches unless their transaction, durability, backup, encryption and recovery guarantees are proven. They are not automatically suitable as an authoritative general-ledger store.
+- Never use a hard-coded/default encryption password or key in a production repository/provider. Require host-managed secret/key injection; preserve compatibility through a verified, tested re-key migration rather than silently changing keys.
+- Every authoritative financial read/write must carry explicit tenant and legal-entity/company scope. Global preference keys and unscoped repositories are not acceptable for multi-tenant financial records.
+- Do not report posting success until the durable transaction has committed. Posting, source idempotency, period guard, immutable audit and outbox state must share a documented atomic boundary.
+- Hydration, persistence, corruption and unsupported-schema failures must be observable and fail closed. Never silently treat failed ledger hydration as a valid empty ledger or skip malformed financial records without quarantine/recovery evidence.
+- Snapshot schemaVersion fields require version-aware readers and migration fixtures; a version number that is written but ignored is not a migration strategy.
