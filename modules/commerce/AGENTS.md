@@ -1,0 +1,73 @@
+# Commerce Module Instructions
+
+These instructions refine the repository-wide `/AGENTS.md` for
+`modules/commerce/`. They do not weaken the neutral Alhambra architecture or
+security rules.
+
+## Current state
+
+This directory is a legacy application module tree, not a set of independent
+Alhambra plugins. Most screens and route registrations still depend on the
+legacy `ky_core` feature API and application-wide state providers.
+
+Before changing a capability, read:
+- [Commerce module inventory](README.md)
+- [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
+- [Plugin developer guide](../../Docs/PLUGIN_DEVELOPER_GUIDE.md)
+
+## Ownership rules
+
+- Product owns product master data and product management presentation.
+- Catalog owns published catalog presentation/query behavior and consumes Product.
+- Cart owns cart-line state; Checkout orchestrates; Order owns commercial order
+  presentation/lifecycle.
+- POS composes these capabilities and owns terminal-specific experience only.
+- Payment execution, accounting/ledger, identity, customer master, inventory,
+  fulfillment and hardware integrations remain with their owning capabilities
+  or optional adapters.
+- Inventory currently located here is transitional. Do not expand its domain
+  ownership; plan its extraction to the Supply Chain extension.
+- The nested `ky_cashier/` package is a legacy standalone application, not an
+  Alhambra plugin.
+
+## Plugin extraction rules
+
+- Use stable reverse-DNS plugin IDs and versioned capability contracts.
+- Register host UI through Alhambra `PluginContext`; do not make a plugin own
+  the host router, app shell or service locator.
+- Keep plugin-facing contracts independent of `ky_core`, GoRouter,
+  Riverpod providers, persistence entities and backend repositories.
+- Inject ports for reads and commands. Do not create duplicate domain models
+  or a second source of truth to make a screen portable.
+- Declare required versus optional capabilities explicitly.
+- Capability negotiation and UI visibility are not authorization.
+- Plugins are compiled trusted Dart code selected by the host. Do not design
+  around arbitrary downloaded Dart execution or claim sandbox isolation.
+- Activation must be bounded; partial registration must be cleaned up on
+  failure; deactivation must dispose plugin-owned resources idempotently.
+
+## Consolidation safety
+
+- Search all imports, exports, route registrations, generated files and tests
+  before renaming or removing a file.
+- When exact duplicate files exist, keep one canonical implementation and
+  temporarily preserve old import paths with deprecated forwarding exports.
+- Do not delete legacy route paths until deep links and navigation consumers
+  are covered by compatibility tests.
+- Avoid bulk moves. Extract one vertical slice at a time and keep each slice
+  independently analyzable/testable.
+- Do not change product behavior while only changing ownership boundaries.
+
+## Required verification
+
+For every extracted slice:
+1. `dart format --output=none --set-exit-if-changed .`
+2. `flutter analyze` and `flutter test` in the owning package.
+3. Plugin conformance tests for metadata, activation, failure rollback,
+   duplicate activation, deactivation and owner-scoped cleanup.
+4. A host composition test proving the plugin works without legacy
+   `ky_core` feature registration.
+5. Reference/route compatibility checks for retained legacy imports.
+
+Report commands as passed, failed, not run or blocked. Do not claim validation
+when checks were not executed.
