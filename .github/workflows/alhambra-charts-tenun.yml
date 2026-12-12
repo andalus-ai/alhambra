@@ -1,0 +1,45 @@
+name: Alhambra Tenun Charts
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_charts_tenun/**"
+      - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_runtime/**"
+      - "packages/alhambra_plugin_test/**"
+      - "packages/alhambra_core/**"
+      - ".github/workflows/alhambra-charts-tenun.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_charts_tenun/**"
+      - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_runtime/**"
+      - "packages/alhambra_plugin_test/**"
+      - "packages/alhambra_core/**"
+      - ".github/workflows/alhambra-charts-tenun.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Analyze and test Tenun chart plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_charts_tenun
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test
+        run: flutter test --reporter expanded
