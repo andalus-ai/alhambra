@@ -8,6 +8,7 @@ on:
       - "packages/alhambra_data_prefs/**"
       - "packages/alhambra_data_secure/**"
       - "packages/alhambra_network_connectivity/**"
+      - ".github/integration_tests/alhambra_data_prefs/**"
       - ".github/workflows/flutter-ui-sdk-compatibility.yml"
       - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
       - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
@@ -19,6 +20,7 @@ on:
       - "packages/alhambra_data_prefs/**"
       - "packages/alhambra_data_secure/**"
       - "packages/alhambra_network_connectivity/**"
+      - ".github/integration_tests/alhambra_data_prefs/**"
       - ".github/workflows/flutter-ui-sdk-compatibility.yml"
       - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
       - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
@@ -71,3 +73,62 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+      - name: Set up Java for Android integration
+        if: matrix.package == 'alhambra_data_prefs' && matrix.flutter.label == 'stable'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Generate isolated Android host
+        if: matrix.package == 'alhambra_data_prefs' && matrix.flutter.label == 'stable'
+        env:
+          HOST_DIR: ${{ runner.temp }}/alhambra_data_prefs_android_host
+        run: |
+          flutter create --platforms=android --project-name alhambra_data_prefs_android_host "$HOST_DIR"
+          mkdir -p "$HOST_DIR/integration_test"
+          cat > "$HOST_DIR/pubspec.yaml" <<EOF
+          name: alhambra_data_prefs_android_host
+          description: Temporary host for Alhambra SharedPreferences native integration tests.
+          publish_to: none
+
+          environment:
+            sdk: ">=3.0.0 <4.0.0"
+
+          dependencies:
+            flutter:
+              sdk: flutter
+            alhambra_data_prefs:
+              path: "$GITHUB_WORKSPACE/packages/alhambra_data_prefs"
+
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+            integration_test:
+              sdk: flutter
+
+          dependency_overrides:
+            shared_preferences: 2.5.5
+            shared_preferences_android: 2.4.28
+
+          flutter:
+            uses-material-design: true
+          EOF
+          cp "$GITHUB_WORKSPACE/.github/integration_tests/alhambra_data_prefs/shared_prefs_android_test.dart" "$HOST_DIR/integration_test/"
+          cd "$HOST_DIR"
+          flutter pub get
+          flutter pub deps --style=compact
+
+      - name: Run on Android emulator
+        if: matrix.package == 'alhambra_data_prefs' && matrix.flutter.label == 'stable'
+        env:
+          HOST_DIR: ${{ runner.temp }}/alhambra_data_prefs_android_host
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: cd "$HOST_DIR" && flutter test integration_test/shared_prefs_android_test.dart -d emulator-5554
