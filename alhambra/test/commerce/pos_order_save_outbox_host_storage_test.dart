@@ -22,6 +22,23 @@ void main() {
       );
     });
 
+
+    test('requires explicit host-managed encryption key composition', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(
+        () => container.read(posOrderSaveOutboxEncryptionKeyProvider),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('No POS outbox encryption-key resolver is configured'),
+          ),
+        ),
+      );
+    });
+
     test('uses the host-injected snapshot store for repository operations',
         () async {
       final store = MemoryPOSOrderSaveOutboxSnapshotStore();
