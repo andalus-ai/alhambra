@@ -45,6 +45,15 @@ the requested IANA timezone. See [M7 read-model contract](../../../Docs/PROJECT_
 The provider contract is separate from `TenunChartCatalog`: the latter
 continues to supply Tenun chart definitions and rendering configuration.
 
+`DashboardContentWidget` accepts both `analyticsProvider` and `chartCatalog`.
+The Visitor Analytics screen renders host-supplied metric cards, comparison
+metadata, top-page rows and device shares, with loading, empty, error and retry
+states. Date selection requests a half-open reporting window. For non-UTC IANA
+timezones, the host must supply `analyticsQueryFactory` so calendar boundaries
+are converted with the host's timezone database; the UI does not guess offsets.
+The host still owns authorization, tenant/workspace filtering and data freshness.
+See [M8 provider UI](../../../Docs/PROJECT_ANALYTICS_PROVIDER_UI_M8.md).
+
 ## Ownership boundaries
 
 - Project Dashboard owns dashboard composition and presentation.
@@ -58,4 +67,4 @@ continues to supply Tenun chart definitions and rendering configuration.
 ## Migration status
 
 The Dashboard page's Performance Overview charts now use the Tenun catalog.
-Both Performance Overview and Visitor Analytics now use the shared host-provided Tenun catalog. The module no longer imports `fl_chart` or ships fabricated chart/visitor metrics. Hosts must supply authorized chart definitions; KPI cards, page tables and time-range queries require host-owned read models and are intentionally not fabricated by this presentation package.
+Both Performance Overview and Visitor Analytics now use the shared host-provided Tenun catalog. The module no longer imports `fl_chart` or ships fabricated chart/visitor metrics. Hosts must supply authorized chart definitions; KPI cards, page tables and time-range queries now render from the optional typed host provider; no metrics are fabricated.
