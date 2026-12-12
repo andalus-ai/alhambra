@@ -15,6 +15,7 @@ Start here:
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Commerce plugin boundaries](COMMERCE_PLUGIN_BOUNDARIES.md) — commerce capability ownership, plugin composition rules, duplicate inventory and staged consolidation plan.
 - [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — manifest and source dependency validation, cycle detection and neutral UI boundaries.
 - [Foundation architecture baseline](FOUNDATION_ARCHITECTURE_BASELINE.md) — verified package inventory, ownership rules, dependency boundaries, API maturity and compatibility policy.
 - [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md) — repository-wide manifest inventory, local dependency graph, cycle detection and presentation-layer dependency boundaries.

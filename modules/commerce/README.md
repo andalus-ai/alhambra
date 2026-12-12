@@ -1,0 +1,75 @@
+# Commerce modules
+
+Status: **migration baseline** (December 2026). This directory contains the
+legacy application-facing commerce modules. It is not yet a set of independently
+installable Alhambra plugins.
+
+## Goal
+
+Make each commerce capability a host-composed Alhambra plugin (or a capability
+inside a deliberately composed commerce pack), while keeping Alhambra's generic
+plugin API/runtime product-neutral. Plugins are trusted, compiled Dart code
+selected by the application host; this directory does not imply arbitrary
+download-and-execute support or sandboxing.
+
+Read [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
+before changing ownership or moving files.
+
+## Current inventory
+
+| Existing area | Current responsibility observed | Target owner |
+|---|---|---|
+| `product/` | Product workspace, product master UI, variants, categories, product setup, pricing and stock-related screens | Product capability; stock operations must move behind Supply Chain/Inventory contracts |
+| `catalog/` | Product query/filter state for storefront catalog | Catalog capability; consume Product/Catalog contracts |
+| `cart/` | Cart item presentation and cart state | Cart capability |
+| `checkout/` | Checkout session, fulfillment selection, payment selection and order creation | Checkout orchestration; depend on Payment and Fulfillment contracts |
+| `order/` | Order presentation, order workspaces, lifecycle and saved views | Order capability; POS-specific order adapters stay in POS |
+| `channel/` | Sales-channel model and selector | Shared Commerce channel contract |
+| `omni_channel/` | Cross-channel activity aggregation and action presentation | Omnichannel experience; consume capability contributions |
+| `point_of_sales/` | POS cashier, terminal, experience, cart/checkout/payment behaviors | POS plugin/pack; no second source of truth for Product, Order, Payment or Inventory |
+| `inventory/` | Stock, warehouse, purchase-order, stock-count and replenishment UI/state | Supply Chain / Inventory plugin, not Commerce domain ownership |
+| `hardware/` | Cash drawer and peripheral settings/integration UI | Optional POS hardware adapter plugins |
+| `dashboard/` | Product/channel experience profiles, setup, recommendations and workspace administration | Commerce host/workspace composition UI; split reusable presentation from product configuration |
+| `reports/` | Analytics dashboard and report presentation | Reporting/analytics contribution; query data from owning capabilities |
+| `ky_cashier/` | Nested standalone legacy POS application with its own package manifest | Legacy app; evaluate separately and do not bundle by default |
+| `payment_button.dart` | Payment action widget | Payment UI adapter; provider and transaction ownership remain external |
+
+The current tree contains 1,618 files under `modules/commerce`. This is a
+migration inventory, not a proposed package count. The exact duplicate-content
+audit found duplicate catalog and checkout providers, a duplicate checkout
+panel, duplicate cash-drawer settings screens under differently named paths,
+and three identical POS `status` artifacts. See the migration register in the
+architecture document.
+
+## Rules for changes
+
+1. Do not add new product/domain state to a UI widget or route builder.
+2. Do not create a second Product, CartItem, Order, PaymentMethod, stock,
+   customer or money model to make a plugin self-contained.
+3. Keep plugin-facing DTOs and capability IDs stable, versioned and independent
+   of Riverpod, GoRouter and the legacy `ky_core` feature API.
+4. The host maps plugin navigation/view contributions to the existing screens;
+   plugin packages must not own the host router or global app shell.
+5. Capability availability is not authorization. Privileged reads/writes must
+   be authorized by the owning backend.
+6. Keep external payment credentials, accounting, inventory persistence and
+   fulfillment execution in their owning services/adapters.
+7. Do not delete or move a legacy file until import/reference searches, route
+   compatibility checks and tests prove the replacement is complete.
+
+## Suggested build order
+
+- M1: inventory, ownership matrix, duplicate register and compatibility rules.
+- M2: define versioned commerce capability contracts and a host adapter seam.
+- M3: extract the first vertical slice (Catalog + Product read presentation)
+  behind injected contracts; prove it can be composed without the legacy
+  feature router.
+- M4: extract Cart + Checkout + Order with explicit Payment/Fulfillment ports.
+- M5: POS pack, hardware adapters and Omnichannel contributions.
+- M6: split Inventory to its Supply Chain owner; retire duplicate/legacy paths
+  only after consumer migration.
+- M7: packaging, compatibility matrix, example host composition and CI gates.
+
+No module is considered an installable plugin until it has a stable plugin ID,
+versioned capability requirements, explicit host contributions, lifecycle
+cleanup, conformance tests and a host composition example.
