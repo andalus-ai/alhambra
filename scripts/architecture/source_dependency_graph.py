@@ -44,7 +44,15 @@ def load_packages(root: Path) -> tuple[dict[str, dict[str, Any]], list[str]]:
         if name in packages:
             errors.append(f"{relative}: duplicate package name {name!r} (also {packages[name]['manifest']})")
             continue
-        packages[name] = {"name": name, "manifest": relative, "directory": manifest_path.parent.relative_to(root).as_posix()}
+        dependency_sections = {}
+        for section in ("dependencies", "dev_dependencies", "dependency_overrides"):
+            values = data.get(section, {}) or {}
+            dependency_sections[section] = values if isinstance(values, dict) else {}
+        packages[name] = {
+            "name": name, "manifest": relative,
+            "directory": manifest_path.parent.relative_to(root).as_posix(),
+            "dependency_sections": dependency_sections,
+        }
     return packages, errors
 
 def owner_for(path: Path, root: Path, manifests: list[Path], packages_by_manifest: dict[str, str]) -> str:
@@ -67,7 +75,31 @@ def scan(root: Path) -> dict[str, Any]:
     package_dirs = {name: root / item["directory"] for name, item in packages.items()}
     package_libs = {name: directory / "lib" for name, directory in package_dirs.items()}
     files = sorted(p for p in root.rglob("*.dart") if p.is_file() and not is_excluded(p.relative_to(root)))
-    nodes, edges, registrations = [], [], []
+    edges = []
+    package_by_manifest = {item["manifest"]: name for name, item in packages.items()}
+    for name, item in sorted(packages.items()):
+        manifest_dir = (root / item["manifest"]).parent
+        for section, dependencies in item["dependency_sections"].items():
+            for dependency, spec in sorted(dependencies.items()):
+                target_id = "external-package:" + dependency
+                status = "resolved"
+                if isinstance(spec, dict) and isinstance(spec.get("path"), str):
+                    target_manifest = (manifest_dir / spec["path"] / "pubspec.yaml").resolve()
+                    try:
+                        target_relative = target_manifest.relative_to(root).as_posix()
+                    except ValueError:
+                        target_id, status = "unresolved:" + str(spec["path"]), "escapes-repository"
+                    else:
+                        target_name = package_by_manifest.get(target_relative)
+                        if target_name:
+                            target_id = "package:" + target_name
+                        else:
+                            target_id, status = "unresolved:" + target_relative, "path-dependency-not-found"
+                edges.append({
+                    "from": "package:" + name, "to": target_id,
+                    "directive": "pubspec_" + section, "uri": dependency, "status": status,
+                })
+    nodes, registrations = [], []
     digest_paths: dict[str, list[str]] = defaultdict(list)
     known_sources = {p.resolve() for p in files}
 
