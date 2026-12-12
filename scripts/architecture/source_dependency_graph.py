@@ -119,7 +119,7 @@ def scan(root: Path) -> dict[str, Any]:
             {
                 "category": category,
                 "marker": match.group(0).strip(),
-                "line": content.count("\\n", 0, match.start()) + 1,
+                "line": content.count("\n", 0, match.start()) + 1,
             }
             for category, pattern in REGISTRATION_PATTERNS.items()
             for match in pattern.finditer(content)
