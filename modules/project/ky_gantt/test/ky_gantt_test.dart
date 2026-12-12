@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
 import '../lib/gantt/states/gantt_filter_provider.dart';
+import '../lib/gantt/services/gantt_task_inspector_action_service.dart';
 
 void main() {
   group('GanttTask', () {
@@ -74,6 +75,24 @@ void main() {
 
       expect(visible, hasLength(1));
       expect(visible.single.revision, 'host-revision-17');
+    });
+  });
+
+  group('host-backed inspector actions', () {
+    test('does not expose local-only schedule mutation or undo callbacks', () {
+      final actions = const GanttTaskInspectorActionService().actionsFor(
+        onClearSelection: () {},
+        onFocusBranch: () {},
+        onTaskSelected: (_) {},
+      );
+
+      expect(actions.onTaskKindChanged, isNull);
+      expect(actions.onStartDateChanged, isNull);
+      expect(actions.onEndDateChanged, isNull);
+      expect(actions.onMilestoneDateChanged, isNull);
+      expect(actions.onDependencyChanged, isNull);
+      expect(actions.onProgressChanged, isNull);
+      expect(actions.onUndoLastEdit, isNull);
     });
   });
 
