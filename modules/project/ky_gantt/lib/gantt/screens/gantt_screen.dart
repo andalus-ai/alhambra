@@ -548,7 +548,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     setState(() => _scheduleOperationPreparing = true);
     try {
       final outcome = await _operationRecoveryCoordinator.submit(operation);
-      if (!mounted) return;
+      if (!mounted) return false;
       _showScheduleOperationOutcome(outcome);
       return outcome == ky.GanttScheduleOperationOutcome.succeeded;
     } catch (error) {
