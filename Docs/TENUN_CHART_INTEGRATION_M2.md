@@ -1,6 +1,6 @@
 # Tenun Chart Integration — M2
 
-Status: **first chart integration package added; validation pending CI**.
+Status: **merged and validated by the dedicated Tenun Charts CI workflow**. The repository-wide architecture guardrail remains independently failing on pre-existing imported module boundaries; see the M2 pull request for the recorded run evidence.
 
 Alhambra delegates chart rendering to the separately maintained Tenun project.
 The new `packages/alhambra_charts_tenun` package is a thin compiled-plugin
@@ -87,9 +87,12 @@ consumers are mapped and a host migration is verified.
 ## 6. Verification status and next work
 
 The package includes definition immutability/bounds tests and a plugin
-activation/deactivation lifecycle test. This branch has not yet been run
-through Flutter pub resolution, formatting, analysis, tests, or host builds;
-CI results are required before claiming the package is validated.
+activation/deactivation lifecycle test. The dedicated Tenun Charts workflow passed pub resolution, formatting, analysis
+with fatal infos, and the package test suite for the M2 integration. The
+repository-wide package architecture guardrail still reports unrelated legacy
+boundary findings; those findings were not suppressed by the chart integration.
+A consuming product must still run a host-level build with its own analytics
+adapter and selected chart bundles.
 
 Next milestone should add a host example that injects a real analytics query,
 verify the package against the current pub.dev release, and migrate one
