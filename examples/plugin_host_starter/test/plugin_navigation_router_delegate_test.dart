@@ -78,6 +78,35 @@ void main() {
       expect(controller.selectedContributionId, 'example.greeting.navigation');
     });
 
+    testWidgets('shows unavailable route when the selected plugin is removed',
+        (tester) async {
+      final manager = PluginManager();
+      await manager.activate(GreetingPlugin());
+      final controller = PluginNavigationController(
+        runtime: manager.runtime,
+        context: NavigationContext.home,
+      );
+      final delegate = PluginNavigationRouterDelegate(
+        controller: controller,
+        buildShell: (_) => const Scaffold(body: Text('Host shell')),
+        buildUnavailable: (_, location) =>
+            Scaffold(body: Text('Unavailable: ${location.contributionId}')),
+      );
+      addTearDown(delegate.dispose);
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(home: Builder(builder: delegate.build)),
+      );
+      await manager.deactivate(GreetingPlugin.pluginId);
+      await tester.pump();
+
+      expect(
+        find.text('Unavailable: example.greeting.navigation'),
+        findsOneWidget,
+      );
+    });
+
     test('controller selection changes update the router configuration',
         () async {
       final manager = PluginManager();
