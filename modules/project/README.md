@@ -1,0 +1,38 @@
+# Project module family
+
+This directory contains multiple independently evolving project-related packages and a legacy construction application. It is not one installable package and must not be treated as one monolithic plugin.
+
+## Package inventory
+
+| Path | Intended responsibility | Composition |
+|---|---|---|
+| `ky_project_core/` | Framework-neutral project identifiers and shared value contracts | Shared by project feature packages |
+| `ky_project_management/` | Project portfolio, lifecycle, governance and custom attributes | Optional host-composed capability |
+| `ky_project/` | Transitional project feature facade and legacy UI | Compatibility/feature facade; inspect public API before use |
+| `ky_gantt/` | Schedule timeline and planning interactions | Optional; requires host schedule ports |
+| `ky_scrumboard/` | Board and sprint workflow | Optional; board-specific semantics |
+| `ky_dashboard_project/` | Project analytics presentation | Optional; requires host analytics provider and optional Tenun chart catalog |
+| `ky_proposal/` | Proposal/intake workflow | Optional adjacent capability |
+| `ky_meeting/` | Meeting and collaboration | Optional adjacent capability |
+| `construction/` | Construction vertical application, BOQ and quantity workflows | Downstream vertical composition, not generic Project Core |
+
+This inventory describes intended ownership from the source audit; it does not assert that every package is independently buildable, plugin-ready or released.
+
+## Documentation
+
+- [Project capability architecture and milestone index](../../Docs/capabilities/project/README.md)
+- [Gantt capability architecture and milestone index](../../Docs/capabilities/gantt/README.md)
+- [Project M0 inventory](../../Docs/PROJECT_MODULE_PLUGIN_INVENTORY_M0.md)
+- [Project M1 plugin contracts](../../Docs/PROJECT_PLUGIN_CONTRACTS_M1.md)
+
+## Dependency and migration rules
+
+- Keep Project Core free of Flutter UI, persistence, identity profiles, authorization, finance ledger and plugin lifecycle.
+- Keep Finance optional. Project budget/planning projections are not accounting postings.
+- Do not merge Project tasks, Gantt schedule tasks and Scrumboard work items by name alone.
+- Do not make Dashboard the analytics source of truth; query and authorization belong to the host analytics capability.
+- Do not move Construction BOQ/quantity semantics into generic Project.
+- Trace imports, public exports, route/provider consumers and persisted formats before moving or deleting legacy code.
+- Prefer explicit adapters and deprecation windows over breaking public APIs or silently rewriting persisted data.
+
+Run package checks from each package's own directory in the resolved Flutter workspace. See [repository module catalog](../README.md) and [repository-wide guidance](../../AGENTS.md).

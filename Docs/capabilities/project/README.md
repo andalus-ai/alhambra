@@ -1,0 +1,55 @@
+# Project capability
+
+**Owner:** Project domain and management packages, composed by the host application.
+
+Project is an optional capability family, not a mandatory Alhambra subsystem. Hosts may compose Project Management without Gantt, Dashboard, Finance, Scrumboard, Proposal, Meeting or Construction. Each adjacent capability remains independently selectable.
+
+## Ownership boundaries
+
+- `ky_project_core`: framework-neutral project identifiers, references, lifecycle status, date ranges and host-principal references.
+- `ky_project_management`: project portfolio, lifecycle workflows, governance, custom attributes and project-specific policies.
+- Project Dashboard: presentation and typed analytics read models; the host analytics capability owns queries, metric definitions and authorization.
+- Gantt: schedule visualization and schedule-edit intent; the host owns authoritative schedule data, persistence, authorization and durable writes.
+- Scrumboard: board/sprint interaction and board-specific workflow; it does not become the canonical project-task store.
+- Proposal and Meeting: adjacent intake/collaboration capabilities linked through stable references.
+- Construction: vertical-specific BOQ, quantity and construction-budget behavior.
+- Finance: accounting and posting system of record. Project budget/planning views do not create a second ledger.
+
+Workspace, tenant, identity, authorization, generic files, navigation and plugin lifecycle remain host/platform concerns.
+
+## Architecture and implementation history
+
+### Canonical domain and plugin contracts
+
+- [M0 package inventory and ownership proposal](../../PROJECT_MODULE_PLUGIN_INVENTORY_M0.md)
+- [M1 plugin contracts and composition rules](../../PROJECT_PLUGIN_CONTRACTS_M1.md)
+- [M2 canonical domain primitives](../../PROJECT_DOMAIN_CONSOLIDATION_M2.md)
+- [M2.1 legacy model audit](../../PROJECT_LEGACY_MODEL_MIGRATION_M2_1.md)
+- [M2.2 public API recovery](../../PROJECT_PACKAGE_PUBLIC_API_M2_2.md)
+- [M2.3 host storage port isolation](../../PROJECT_STORAGE_PORT_ISOLATION_M2_3.md)
+- [M2.4 legacy application extraction audit](../../PROJECT_LEGACY_EXTRACTION_M2_4.md)
+
+### Portfolio and analytics
+
+- [M2.5 portfolio read boundary](../../PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md)
+- [M2.6 portfolio read lifecycle](../../PROJECT_PORTFOLIO_READ_SESSION_M2_6.md)
+- [M5 Project Dashboard Tenun chart migration](../../PROJECT_DASHBOARD_TENUN_M5.md)
+- [M6 Visitor Analytics Tenun migration](../../PROJECT_ANALYTICS_TENUN_M6.md)
+- [M7 typed analytics read model](../../PROJECT_ANALYTICS_READ_MODEL_M7.md)
+- [M8 analytics provider UI](../../PROJECT_ANALYTICS_PROVIDER_UI_M8.md)
+
+### Related capability
+
+- [Gantt capability](../gantt/README.md)
+
+## Composition guidance
+
+Compose only the features the product needs. A project-only product should not acquire Finance or Gantt transitively. A Project + Finance product integrates through Finance-owned query/command contracts. A Project + Gantt product supplies Gantt's host schedule ports. A reporting product may compose the Dashboard with an authorized analytics provider and optional Tenun chart catalog.
+
+Use immutable read models and narrow host-injected ports. Never treat a tenant/workspace/principal scope value as authorization, a visible UI action as permission, or a local in-memory edit as a durable write.
+
+## Current readiness caveat
+
+The milestone documents record bounded progress, not blanket plugin readiness. Legacy application screens/providers and package dependency gaps remain in parts of the Project tree. Verify each package's public barrel, manifest, tests and host composition independently before calling it independently buildable or distributable.
+
+See [module source catalog](../../../modules/README.md) and [documentation structure](../../DOCUMENTATION_STRUCTURE.md).

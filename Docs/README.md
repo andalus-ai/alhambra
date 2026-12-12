@@ -1,11 +1,15 @@
-# Alhambra Documentation Index
+# Alhambra documentation
 
-Architecture decisions, public contracts, migration notes and operational guidance
-for the Alhambra UI and extension foundation.
+This is the navigation entry point, not a second copy of the repository
+README. Documentation is grouped by capability and ownership.
 
-Start here:
-- [Repository agent instructions](../AGENTS.md)
-- [Contributing](../CONTRIBUTING.md)
+## Start here
+
+- [Repository overview](../README.md)
+- [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)
+- [Capability documentation map](capabilities/README.md)
+- [Module and capability catalog](../modules/README.md)
+- [Contributor instructions](../AGENTS.md)
 - [Developer guidelines](DEVELOPER_GUIDELINES.md)
 - [Plugin developer guide](PLUGIN_DEVELOPER_GUIDE.md)
 - [Plugin-driven navigation M9](PLUGIN_DRIVEN_NAVIGATION_M9.md) — lifecycle-aware navigation contributions, owner-safe groups/items, live registry notifications and host composition guidance.
@@ -82,76 +86,29 @@ Start here:
 - [Explicit plugin bundle composition](PLUGIN_BUNDLE_COMPOSITION.md) — compiled host-supplied bundles and activation failures.
 - [Layout plugin extensibility](LAYOUT_PLUGIN_EXTENSIBILITY.md) — layout extension contracts and compatibility.
 
-## Installation and recovery
-- [Transactional installation crash-recovery conformance](INSTALLATION_CRASH_RECOVERY_CONFORMANCE.md) — durable worker fencing, interruption handling, operator-controlled reconciliation and bounded audit inspection.
-- [Installation audit operations and maintenance](INSTALLATION_AUDIT_OPERATIONS_AND_MAINTENANCE.md) — health inspection, passive WAL checkpointing, backup/restore coordination and operational signals.
-- [Installation backup verification and disaster recovery](INSTALLATION_BACKUP_VERIFICATION_AND_DISASTER_RECOVERY.md) — coordinated backup manifests, artifact verification, isolated restore drills and RPO/RTO evidence.
+## Capability documentation
 
-## Plugin contracts and lifecycle
-- [Plugin developer guide](PLUGIN_DEVELOPER_GUIDE.md) — implement, compose, test and operate a plugin.
-- [Plugin test utilities](../packages/alhambra_plugin_test/README.md) — in-process test host and metadata, packaging, discovery and lifecycle conformance checks.
-- [Plugin host lifecycle](../packages/alhambra_plugin_host/README.md) — dependency-aware startup/shutdown composition and reverse-order host resource disposal.
-- [Plugin host readiness and health](PLUGIN_HOST_READINESS_AND_HEALTH.md) — read-only liveness/readiness projection, required/optional plugin policy, and infrastructure health contributors.
-- [Plugin host health transport contract](PLUGIN_HOST_HEALTH_TRANSPORT_CONTRACT.md) — versioned JSON snapshot codec and desktop/server integration boundaries.
-- [Plugin host services observability bridge](PLUGIN_HOST_SERVICES_OBSERVABILITY_BRIDGE.md) — adapters to generic health and metrics contracts, preserving separate liveness/readiness and bounded metric labels.
-- [Plugin host health transition events](PLUGIN_HOST_HEALTH_TRANSITION_EVENTS.md) — semantic snapshot comparison, duplicate suppression, process-local ordering, and EventBus delivery boundaries.
-- [Plugin packaging and discovery conformance](PLUGIN_PACKAGING_AND_DISCOVERY_CONFORMANCE.md) — manifest, lockfile, package header and compiled discovery boundaries.
-- [Plugin package integrity and trust](PLUGIN_PACKAGE_INTEGRITY_AND_TRUST.md) — payload digest, signature verification adapters, publisher trust and key lifecycle.
-- [Plugin capability negotiation](PLUGIN_CAPABILITY_NEGOTIATION.md) — version compatibility and required/optional resolution.
-- [Dynamic capability activation](DYNAMIC_CAPABILITY_ACTIVATION.md) — runtime capability activation boundaries.
-- [Plugin startup capability gate](PLUGIN_STARTUP_CAPABILITY_GATE.md) — startup preconditions and capability checks.
-- [Plugin lifecycle checkpoints](PLUGIN_LIFECYCLE_CHECKPOINTS.md) — lifecycle persistence, reconciliation and explicit recovery.
-- [Recovery archive adapter conformance](RECOVERY_ARCHIVE_ADAPTER_CONFORMANCE.md) — behavioral checks and production guarantees for host-provided archive stores.
-- [Recovery archive format migrations](RECOVERY_ARCHIVE_FORMAT_MIGRATIONS.md) — explicit version paths, read-only previews, and verified copy migrations.
-- [Portable recovery archive packages](RECOVERY_ARCHIVE_PACKAGES.md) — versioned JSON export, integrity verification, import preview, and conflict-safe archive transfer.
-- [Capability provider registry](CAPABILITY_PROVIDER_REGISTRY.md) — provider registration and ownership.
-- [Capability provider health and revocation](CAPABILITY_PROVIDER_HEALTH_AND_REVOCATION.md) — health signals and dependent capability impact.
-- [Governed plugin revocation execution](GOVERNED_PLUGIN_REVOCATION_EXECUTION.md) — approval and execution semantics.
-- [Durable plugin revocation recovery](DURABLE_PLUGIN_REVOCATION_RECOVERY.md) — journal, reconciliation and recovery decisions.
-- [Transactional revocation audit outbox](TRANSACTIONAL_REVOCATION_AUDIT_OUTBOX.md) — atomic outcome/audit boundary and at-least-once dispatch.
-- [PostgreSQL plugin revocation persistence](POSTGRES_PLUGIN_REVOCATION_PERSISTENCE.md) — multi-worker durable journal and SKIP LOCKED outbox claims.
-- [Revocation persistence adapter conformance](REVOCATION_PERSISTENCE_ADAPTER_CONFORMANCE.md) — shared behavioral invariants for SQLite and PostgreSQL stores.
-- [Revocation operations and inspection](REVOCATION_OPERATIONS_AND_INSPECTION.md) — read-only operational snapshots, metrics and safety boundaries.
-- [Scoped revocation replay authorization](SCOPED_REVOCATION_REPLAY_AUTHORIZATION.md) — host identity, scope resolution, replay permission and approval gates.
-- [Scoped revocation administrative operations](SCOPED_REVOCATION_ADMIN_OPERATIONS.md) — authorized scoped inspection and access-decision auditing.
-- [Revocation scope ownership](REVOCATION_SCOPE_OWNERSHIP.md) — trusted scope assignment, immutable persistence, schema v4 migration and replay isolation.
-- [Scoped revocation query architecture](SCOPED_REVOCATION_QUERY_ARCHITECTURE.md) — trusted scope propagation, database-native keyset pagination, snapshot semantics, migrations and retention sequence.
-- [Audited dead-letter replay contract](REVOCATION_OPERATIONS_AND_INSPECTION.md#audited-dead-letter-replay-contract) — operator attribution, approval evidence and replay identity rules.
+- [Foundation, composition and plugin runtime](capabilities/README.md#foundation-and-application-composition)
+- [UI, layouts, Home and Admin](capabilities/README.md#ui-layouts-home-and-admin)
+- [Commerce and POS](capabilities/README.md#commerce-and-pos)
+- [Project and Gantt](capabilities/README.md#project-and-gantt)
+- [Identity, security and authorization](capabilities/README.md#identity-security-and-authorization)
+- [Hardware and device integration](capabilities/README.md#hardware-and-device-integration)
+- [Workspace, storage, installation and recovery](capabilities/README.md#workspace-storage-installation-and-recovery)
 
-## Composition persistence and compatibility
-- [Composition persistence and recovery](COMPOSITION_PERSISTENCE_AND_RECOVERY.md) — persistence boundaries and interrupted composition.
-- [Composition schema compatibility](COMPOSITION_SCHEMA_COMPATIBILITY.md) — schema evolution and compatibility policy.
+## Cross-cutting engineering
 
-## Compatibility and SDK support
-- [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md) — executable lower-bound and stable-SDK evidence for the initial foundational pure-Dart package set.
-- [Flutter UI and adapter SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md) — package-level Flutter/Dart compatibility evidence for the UI and initial adapter group.
-- [Flutter plugin native integration test strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md) — requirements and staged plan for validating real platform-plugin behavior on supported operating systems.
+- [Flutter SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md)
+- [Native plugin integration strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md)
+- [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md)
+- [Package architecture guardrails](PACKAGE_ARCHITECTURE_GUARDRAILS.md)
+- [Package API and compatibility governance](PACKAGE_API_COMPATIBILITY_GOVERNANCE.md)
 
+## Examples
 
-- [Modular product composition and module organization M0](MODULAR_PRODUCT_COMPOSITION_M0.md) — classifies current module families, defines host-owned product profiles and dependency direction, and stages safe migration from legacy feature trees to optional capability plugins.
+- [Examples index](../examples/README.md)
+- [Plugin host starter](../examples/plugin_host_starter/README.md)
 
-- [Module inventory and dependency audit M1](MODULE_INVENTORY_DEPENDENCY_AUDIT_M1.md)
-- [Source dependency graph automation M1a](SOURCE_DEPENDENCY_GRAPH_M1A.md) — deterministic Dart import/export/part edges, route/provider registration hints, and exact-content candidate reporting with explicit scanner limitations. — records the 17 legacy module families, nested package boundaries, plugin examples, exact-blob duplicate candidates and source-tracing gates.
-
-## Documentation conventions
-
-Distinguish implemented behavior from proposals and experimental work. State host
-responsibilities, failure semantics, security boundaries and concrete adapter guarantees.
-Update this index whenever an architecture or developer document is added.
-
-- [Transactional plugin installation](TRANSACTIONAL_PLUGIN_INSTALLATION.md) — verified package staging, bounded extraction, reversible promotion, journaling and rollback.
-- [SQLite plugin installation journal and leases](SQLITE_PLUGIN_INSTALL_JOURNAL.md) — durable operation projection, append-only history, fenced CAS, worker leases and operational limits.
-- [SQLite fenced installed-plugin store](SQLITE_INSTALLED_PLUGIN_STORE.md) — durable installed records, create-only writes, compare-and-remove, stable operation ownership and fencing.
-- [SQLite plugin installation adapter](../packages/alhambra_plugin_install_sqlite/README.md) — package usage and supported guarantees.
-- [Crash-safe local plugin installation filesystem](CRASH_SAFE_PLUGIN_INSTALL_FILESYSTEM.md) — fenced staging, promotion, rollback, ownership evidence and crash-recovery limits.
-- [Transactional installation crash-recovery conformance](INSTALLATION_CRASH_RECOVERY_CONFORMANCE.md) — durable-adapter failure matrix, stale-worker takeover tests, recovery approvals, audit retention, archive catalog, verified archive restoration and guarantee boundaries.
-- [Local plugin installation filesystem package](../packages/alhambra_plugin_install_filesystem/README.md) — adapter usage and operational constraints.
-
-- [Recovery archive package authenticity](RECOVERY_ARCHIVE_PACKAGE_AUTHENTICITY.md) — host-owned detached signatures, trust policy, and authenticated import.
-- [Recovery provenance and key governance](RECOVERY_PROVENANCE_AND_KEY_GOVERNANCE.md) — append-only archive operation history, chain verification, and signing-key lifecycle metadata.
-- [Recovery provenance production readiness](RECOVERY_PROVENANCE_PRODUCTION_READINESS.md) — adapter conformance, externally signed checkpoints, and production deployment guidance.
-- [Recovery provenance operational observability](RECOVERY_PROVENANCE_OPERATIONAL_OBSERVABILITY.md) — read-only timeline queries, chain/anchor/key health summaries, incident classification, and JSON audit exports.
-- [Recovery audit cross-store snapshots](RECOVERY_AUDIT_CROSS_STORE_SNAPSHOTS.md) — independent store watermarks, explicit consistency levels, snapshot expiry and freshness validation.
-- [Snapshot-bound recovery audit reports](RECOVERY_SNAPSHOT_BOUND_AUDIT_REPORTS.md) — guarded report generation and exports carrying the exact snapshot identity.
-- [Recovery provenance host operations](RECOVERY_PROVENANCE_HOST_OPERATIONS.md) — startup/readiness, graceful shutdown, backup scheduling, restore verification, alerting, and deployment profiles.
-- [SQLite recovery provenance persistence](SQLITE_RECOVERY_PROVENANCE_PERSISTENCE.md) — durable SQLite adapters, atomic append semantics, schema migration, diagnostics, WAL maintenance, and host deployment boundaries.
+Historical milestone and audit documents remain in their existing locations
+while they are migrated incrementally. The capability map is the canonical
+navigation layer; do not add another long inventory to this file.
