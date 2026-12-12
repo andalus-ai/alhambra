@@ -97,7 +97,7 @@ class _TenunDashboardViewState extends State<TenunDashboardView> {
                 crossAxisCount: columns,
                 crossAxisSpacing: 16,
                 mainAxisSpacing: 16,
-                mainAxisExtent: widget.chartHeight + 96,
+                mainAxisExtent: widget.chartHeight + 128,
               ),
               itemCount: charts.length,
               itemBuilder: (context, index) {
