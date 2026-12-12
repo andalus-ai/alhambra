@@ -72,6 +72,11 @@ abstract interface class LayoutRegistrar {
   void activate(String layoutPluginId);
 }
 
+/// Registers plugin-owned contributions into host-defined shell regions.
+abstract interface class ShellRegionRegistrar {
+  void register(ShellRegionContribution contribution);
+}
+
 /// Interface for plugin UI API.
 abstract interface class PluginUiApi {
   /// View registrar.
@@ -92,6 +97,7 @@ abstract interface class PluginUiApi {
   WorkspaceModeRegistrar get modes;
   /// Layout plugin registrar.
   LayoutRegistrar get layouts;
+  ShellRegionRegistrar get shellRegions;
 }
 
 /// Interface for capability service.
