@@ -36,3 +36,12 @@ host-injected ports rather than those implementation details.
 Run package checks from this directory with `flutter test` and
 `flutter analyze`. The package is currently repository-local and is not
 published to pub.dev.
+
+## Host-owned persistence
+
+Project Management uses `ProjectSnapshotStore` rather than an
+application-specific database package. The host supplies a
+`CallbackProjectSnapshotStore` with an explicit tenant, workspace and
+principal scope. This scope partitions storage; it is not an authorization
+grant. The host remains responsible for authorization, encryption, durability,
+concurrency and transaction guarantees.

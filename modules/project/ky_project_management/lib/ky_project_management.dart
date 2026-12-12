@@ -10,3 +10,5 @@ export 'project/models/project_custom_attribute_value.dart';
 export 'project/models/project_domain_pack.dart';
 export 'project/models/project_finance_ledger.dart';
 export 'project/models/project_form_focus.dart';
+
+export 'project/ports/project_snapshot_store.dart';
