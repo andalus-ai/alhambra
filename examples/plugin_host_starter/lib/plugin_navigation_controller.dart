@@ -14,6 +14,7 @@ final class PluginNavigationController extends ChangeNotifier
   PluginNavigationController({
     required this.runtime,
     required this.context,
+    this.buildContext,
   }) {
     runtime.navigation.addListener(_onNavigationChanged);
     _reconcileSelection();
@@ -21,6 +22,7 @@ final class PluginNavigationController extends ChangeNotifier
 
   final ExtensionRuntime runtime;
   final NavigationContext context;
+  final BuildContext Function()? buildContext;
 
   String? _selectedContributionId;
   bool _disposed = false;
@@ -63,7 +65,11 @@ final class PluginNavigationController extends ChangeNotifier
 
     final action = contribution.action;
     if (action != null) {
-      await action(_navigationBuildContext);
+      final contextProvider = buildContext;
+      if (contextProvider == null) {
+        throw StateError('A host BuildContext provider is required for navigation actions.');
+      }
+      await action(contextProvider());
     }
 
     if (contribution.viewId != null &&
@@ -72,19 +78,6 @@ final class PluginNavigationController extends ChangeNotifier
       _selectedContributionId = contribution.id;
       _notifyIfAlive();
     }
-  }
-
-  // Navigation actions receive a BuildContext. Hosts that need context-aware
-  // actions should supply a navigator/command adapter instead of relying on
-  // this placeholder context.
-  BuildContext get _navigationBuildContext =>
-      _fallbackContext ?? _FallbackBuildContext.current;
-
-  BuildContext? _fallbackContext;
-
-  /// Registers the current host context for action contributions.
-  void updateBuildContext(BuildContext context) {
-    _fallbackContext = context;
   }
 
   Widget buildSelectedView(BuildContext context) {
@@ -159,7 +152,6 @@ final class PluginNavigationController extends ChangeNotifier
   void dispose() {
     _disposed = true;
     runtime.navigation.removeListener(_onNavigationChanged);
-    _fallbackContext = null;
     super.dispose();
   }
 }
@@ -174,9 +166,4 @@ final class _NoNavigationContribution extends NavigationContribution {
           groupId: '',
           label: '',
         );
-}
-
-abstract final class _FallbackBuildContext {
-  static BuildContext get current =>
-      throw StateError('No host BuildContext has been registered.');
 }
