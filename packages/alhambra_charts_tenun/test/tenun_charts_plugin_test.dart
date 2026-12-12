@@ -19,19 +19,19 @@ void main() {
     expect(plugin.metadata.id, TenunChartsPlugin.pluginId);
     await plugin.activate(context);
 
-    expect(context.uiApi.views.contributions, hasLength(1));
+    expect(context.uiApi.viewRegistrar.contributions, hasLength(1));
     expect(
-      context.uiApi.views.contributions.single.id,
+      context.uiApi.viewRegistrar.contributions.single.id,
       TenunChartsPlugin.viewId,
     );
-    expect(context.uiApi.navigation.contributions, hasLength(1));
+    expect(context.uiApi.navigationRegistrar.contributions, hasLength(1));
     expect(
-      context.uiApi.navigation.contributions.single.viewId,
+      context.uiApi.navigationRegistrar.contributions.single.viewId,
       TenunChartsPlugin.viewId,
     );
 
     await plugin.deactivate(context);
-    expect(context.uiApi.views.contributions, hasLength(1));
+    expect(context.uiApi.viewRegistrar.contributions, hasLength(1));
   });
 }
 
@@ -58,14 +58,15 @@ class _TestPluginContext implements PluginContext {
 }
 
 class _TestPluginUiApi implements PluginUiApi {
-  final _TestViewRegistrar views = _TestViewRegistrar();
-  final _TestNavigationRegistrar navigation = _TestNavigationRegistrar();
+  final _TestViewRegistrar viewRegistrar = _TestViewRegistrar();
+  final _TestNavigationRegistrar navigationRegistrar =
+      _TestNavigationRegistrar();
 
   @override
-  ViewRegistrar get views => this.views;
+  ViewRegistrar get views => viewRegistrar;
 
   @override
-  NavigationRegistrar get navigation => this.navigation;
+  NavigationRegistrar get navigation => navigationRegistrar;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
