@@ -52,3 +52,11 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Update/delete commands must carry the host-observed expected revision and a stable idempotency key.
 - Treat the returned revision as authoritative. Never invent revisions or silently retry conflicts against stale task data.
 - Until UI callbacks are wired to the host command port, local task edits must not be described as saved or durable.
+
+
+## Host schedule snapshots
+
+- Read schedule data through `ganttHostScheduleSnapshotProvider`; it returns an immutable snapshot scoped by the optional project ID.
+- A missing `GanttScheduleReader` is an explicit unavailable error, not an empty schedule.
+- Preserve each task's opaque host `revision` through every `copyWith` transformation. Never synthesize a revision.
+- Treat snapshots as read models. Do not mutate the returned list or claim a command is persisted until the host editor accepts it.
