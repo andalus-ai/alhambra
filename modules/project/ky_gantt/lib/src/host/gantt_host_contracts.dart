@@ -260,6 +260,18 @@ class GanttScheduleCommandFactory {
   }
 }
 
+/// Host adapters should throw this for a definitive optimistic-concurrency
+/// conflict. The UI must refresh and require a new user intent/key rather than
+/// retrying the stale command.
+class GanttScheduleRevisionConflictException implements Exception {
+  const GanttScheduleRevisionConflictException([this.message = 'Schedule revision conflict.']);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Raised when an update cannot safely use a host-observed task revision.
 class GanttScheduleRevisionUnavailableException implements Exception {
   const GanttScheduleRevisionUnavailableException();
