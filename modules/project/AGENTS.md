@@ -54,3 +54,11 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Construct the read port and session in the host composition root with trusted tenant/workspace/principal scope. Never derive authorization from scope or UI capability flags.
 - Replace the session when its authenticated scope changes; never reuse cached portfolio records across tenant/workspace/principal boundaries.
 - Migrate synchronous legacy providers and screens incrementally; do not silently replace their data source or break saved-view/persisted behavior.
+
+## Async portfolio UI integration
+
+- New UI consumers should use the host-injected async providers in `project/states/project_portfolio_read_providers.dart`.
+- The host must override both `projectPortfolioReadPortProvider` and `projectPortfolioReadScopeProvider`; their defaults intentionally fail closed.
+- Never use route/query values or editable UI state to construct trusted scope.
+- Invalidate/recreate `projectPortfolioReadSessionProvider` when the authenticated tenant, workspace or principal changes, and when a fresh portfolio snapshot is required.
+- Do not claim legacy synchronous screens are migrated until every consumer, loading/empty/error/retry state, saved view and create/edit workflow has been traced and tested.
