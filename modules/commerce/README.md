@@ -65,10 +65,11 @@ architecture document.
 - M4: audit the legacy Product/Catalog seam and establish trusted host query
   requirements; implementation is gated on an owning tenant-scoped service.
 - M5: Cart + Checkout + Order with explicit Payment/Fulfillment ports.
-- M6: POS pack, hardware adapters and Omnichannel contributions.
-- M7: split Inventory to its Supply Chain owner; retire duplicate/legacy paths
-  only after consumer migration.
-- M8: packaging, compatibility matrix, example host composition and CI gates.
+- M6: audit Cart/Checkout/Order host-service readiness and consolidate exact duplicates; keep route migration gated on real tenant-scoped services.
+- M7: compose the M5 ports with real host-owned Cart, Checkout, Payment, Fulfillment and Order services; migrate one route slice with scope/idempotency tests.
+- M8: extract POS and optional hardware adapters; keep POS as a composition of shared capabilities.
+- M9: split Inventory to its Supply Chain owner and retire legacy paths only after consumer migration.
+- M10: packaging, compatibility matrix, example host composition and CI gates.
 
 No module is considered an installable plugin until it has a stable plugin ID,
 versioned capability requirements, explicit host contributions, lifecycle
