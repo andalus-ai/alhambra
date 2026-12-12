@@ -6,10 +6,7 @@ import 'tenun_chart_definition.dart';
 
 /// Dashboard-neutral chart browser backed by a host-authorized catalog.
 class TenunChartsView extends StatefulWidget {
-  const TenunChartsView({
-    required this.catalog,
-    super.key,
-  });
+  const TenunChartsView({required this.catalog, super.key});
 
   final TenunChartCatalog catalog;
 
@@ -92,10 +89,8 @@ class _TenunChartsViewState extends State<TenunChartsView> {
                   children: [
                     Text(
                       chart.title,
-                      style: DefaultTextStyle.of(context).style.copyWith(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      style: DefaultTextStyle.of(context).style
+                          .copyWith(fontSize: 18, fontWeight: FontWeight.w600),
                     ),
                     if (chart.description case final description?)
                       Padding(
