@@ -84,8 +84,6 @@ final class ProjectAnalyticsDeviceShare {
 final class ProjectAnalyticsOverview {
   ProjectAnalyticsOverview({
     required this.generatedAtUtc,
-    required this.metrics,
-    required this.topPages,
     required List<ProjectAnalyticsMetric> metrics,
     required List<ProjectAnalyticsPageRow> topPages,
     required List<ProjectAnalyticsDeviceShare> deviceBreakdown,
