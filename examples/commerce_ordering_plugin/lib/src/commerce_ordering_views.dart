@@ -62,10 +62,12 @@ class _CommerceCartViewState extends State<CommerceCartView> {
                     children: [
                       IconButton(
                         tooltip: 'Decrease quantity',
-                        onPressed: () => _mutate(() => widget.cart.setQuantity(
-                              lineId: line.id,
-                              quantity: line.quantity - 1,
-                            )),
+                        onPressed: () => _mutate(() => line.quantity == 1
+                            ? widget.cart.removeLine(lineId: line.id)
+                            : widget.cart.setQuantity(
+                                lineId: line.id,
+                                quantity: line.quantity - 1,
+                              ),
                         icon: const Icon(Icons.remove),
                       ),
                       IconButton(
