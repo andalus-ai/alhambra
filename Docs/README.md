@@ -38,6 +38,7 @@ Start here:
 - [UI package boundaries](ALHAMBRA_UI_PACKAGE_BOUNDARIES.md) — dependency direction and presentation-only rules.
 - [Application host composition](APPLICATION_HOST_COMPOSITION.md) — product ownership, profiles, layout selection and composition roots.
 - [Reusable Home and Admin shell composition M4](REUSABLE_HOME_ADMIN_SHELL_COMPOSITION_M4.md) — shell-independent modules, distinct Home/Admin experiences, shared layouts, authorization boundaries and staged implementation milestones.
+- [Home experience implementation M5](HOME_EXPERIENCE_M5.md) — reusable HomeShell API, host-composed content slots, adaptive layouts, ownership and security boundaries.
 - [Explicit plugin bundle composition](PLUGIN_BUNDLE_COMPOSITION.md) — compiled host-supplied bundles and activation failures.
 - [Layout plugin extensibility](LAYOUT_PLUGIN_EXTENSIBILITY.md) — layout extension contracts and compatibility.
 
