@@ -9,6 +9,7 @@ Start here:
 - [Developer guidelines](DEVELOPER_GUIDELINES.md)
 - [Plugin developer guide](PLUGIN_DEVELOPER_GUIDE.md)
 - [Plugin-driven navigation M9](PLUGIN_DRIVEN_NAVIGATION_M9.md) — lifecycle-aware navigation contributions, owner-safe groups/items, live registry notifications and host composition guidance.
+- [Adaptive plugin navigation presentation M10](ADAPTIVE_PLUGIN_NAVIGATION_PRESENTATION_M10.md) — responsive grouped navigation, stable active destination identity, plugin-removal reconciliation and empty-navigation handling.
 - [Repository overview](../README.md)
 
 ## Examples
