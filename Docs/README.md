@@ -8,6 +8,7 @@ Start here:
 - [Contributing](../CONTRIBUTING.md)
 - [Developer guidelines](DEVELOPER_GUIDELINES.md)
 - [Plugin developer guide](PLUGIN_DEVELOPER_GUIDE.md)
+- [Plugin-driven navigation M9](PLUGIN_DRIVEN_NAVIGATION_M9.md) — lifecycle-aware navigation contributions, owner-safe groups/items, live registry notifications and host composition guidance.
 - [Repository overview](../README.md)
 
 ## Examples
