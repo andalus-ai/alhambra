@@ -1,5 +1,5 @@
 name: alhambra_plugin_host
-description: Host lifecycle composition for Alhambra plugin runtimes.
+description: Host lifecycle composition and UI contribution adapters for Alhambra plugin runtimes.
 version: 0.0.1
 publish_to: none
 
@@ -14,6 +14,8 @@ dependencies:
     path: ../alhambra_plugin_api
   alhambra_plugin_runtime:
     path: ../alhambra_plugin_runtime
+  alhambra_ui:
+    path: ../alhambra_ui
 
 dev_dependencies:
   flutter_test:
