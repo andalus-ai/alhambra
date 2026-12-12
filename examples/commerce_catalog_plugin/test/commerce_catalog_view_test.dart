@@ -36,7 +36,10 @@ void main() {
     ]);
 
     await tester.pumpWidget(
-      Directionality(\n        textDirection: TextDirection.ltr,\n        child: CommerceCatalogView(reader: reader),\n      ),
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CommerceCatalogView(reader: reader),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -48,10 +51,9 @@ void main() {
 
   testWidgets('catalog view renders an empty state', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: CommerceCatalogView(reader: _FakeCatalogReader([])),
-        ),
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CommerceCatalogView(reader: _FakeCatalogReader([])),
       ),
     );
     await tester.pumpAndSettle();
