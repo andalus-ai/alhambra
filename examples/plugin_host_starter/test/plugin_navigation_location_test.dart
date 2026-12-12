@@ -193,6 +193,14 @@ void main() {
       expect(codec.tryParse(Uri.parse('/home/plugins/a')), isNull);
       expect(
         codec.tryParse(Uri.parse('https://example.com/home/plugins/a/b')),
+        isNotNull,
+      );
+      expect(
+        codec.tryParse(Uri.parse('//example.com/home/plugins/a/b')),
+        isNull,
+      );
+      expect(
+        codec.tryParse(Uri.parse('javascript:/home/plugins/a/b')),
         isNull,
       );
       expect(codec.tryParse(Uri.parse('/workspaces//plugins/a/b')), isNull);
