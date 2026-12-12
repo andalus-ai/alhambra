@@ -10,7 +10,7 @@
 
 ## Deliberately not enabled
 
-- Dependency clearing: the current immutable task `copyWith` cannot distinguish “leave unchanged” from “set nullable dependency to null”. The UI therefore does not submit a clear operation.
+- Dependency clearing was deferred in M12 and is implemented in M13 through an explicit `clearDependency` copy intent.
 - Create/delete: the current inspector has no explicit create/delete interaction with suitable confirmation and error states. Factories remain available, but no UI affordance is enabled.
 - Undo: requires a host-owned compensating-command contract and is not represented as local state reversal.
 - Crash-safe recovery: the shared operation session remains in-memory only; durable journaling belongs to the host.
