@@ -82,7 +82,7 @@ class _AppShellState extends State<AppShell> {
         ? selectedById
         : items.isEmpty
             ? 0
-            : _controller.state.selectedIndex.clamp(0, items.length - 1);
+            : _controller.state.selectedIndex.clamp(0, items.length - 1).toInt();
 
     return AdaptiveScaffold(
       items: items,
