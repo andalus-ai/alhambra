@@ -245,5 +245,6 @@ gantt.GanttTask _copyTask(
     subtasks: subtasks,
     dependsOn: task.dependsOn,
     projectId: task.projectId,
+    revision: task.revision,
   );
 }
