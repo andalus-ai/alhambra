@@ -9,9 +9,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(child: ChartSection()),
-        ),
+        home: Scaffold(body: SingleChildScrollView(child: ChartSection())),
       ),
     );
 

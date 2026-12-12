@@ -7,9 +7,7 @@ void main() {
   testWidgets('prompts the host to connect visitor analytics', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(child: AnalyticScreen()),
-        ),
+        home: Scaffold(body: SingleChildScrollView(child: AnalyticScreen())),
       ),
     );
 
