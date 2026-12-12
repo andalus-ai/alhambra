@@ -49,7 +49,7 @@ class _InvalidProjectPlugin implements AlhambraPlugin {
         id: 'project.invalid.main',
         regionId: ShellRegions.main,
         kind: ShellRegionContentKind.widget,
-        owner: ContributionOwner(id: 'someone.else'),
+        owner: ContributionOwner(id: metadata.id),
       ),
     );
   }
