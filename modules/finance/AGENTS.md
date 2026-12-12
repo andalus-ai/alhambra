@@ -1,0 +1,58 @@
+# Finance Module Instructions
+
+These rules apply to `modules/finance/**` and supplement repository and `modules/AGENTS.md` guidance. They may refine but never weaken architecture, security, compatibility or consolidation rules.
+
+## Capability ownership
+
+Finance is an optional, independently composable capability. It owns financial truth: monetary value contracts, accounting policy, journals, ledger postings, receivables/payables, billing/settlement contracts, cash/bank balances, wallets/stored value, tax, budgets, closing and financial reporting.
+
+- Commerce owns product/catalog/cart/checkout/order workflows.
+- POS owns terminal and cash-session workflows; it does not own a second accounting ledger.
+- Project owns project budgets and operational cost attribution; Finance owns accounting treatment and ledger records.
+- Inventory/Supply Chain owns stock products, warehouses, movements and quantities. Finance consumes approved valuation events.
+- Payment-provider execution is a host/adapter concern. A payment attempt or callback is not itself a ledger posting.
+- Syirkah is a specialized finance policy/domain pack. Keep its contract and profit-allocation rules explicit.
+
+## Dependency direction
+
+- Keep monetary primitives and accounting domain contracts Flutter-independent.
+- Keep screens, Riverpod providers, routing, persistence, device APIs, PDF/document export and provider SDKs outside the domain core.
+- Use host-injected ports and immutable DTOs across capability boundaries.
+- Finance must not depend on POS, Commerce, Project, Inventory UI or the transitional `alhambra/` application.
+- Reuse Alhambra's existing plugin API/runtime/host. Do not introduce another module manager or manifest system.
+- Keep packages optional and dependencies acyclic.
+
+## Financial correctness
+
+- Never use `double` for authoritative monetary arithmetic. Use exact decimal or integer minor-unit representations with explicit currency and documented rounding.
+- Currency is part of a monetary value; never add or compare currencies without an explicit conversion/rate policy.
+- Journal drafts must be immutable at API boundaries and contain stable source identity, company/tenant scope, effective date, currency and explicit debit/credit lines.
+- Validate positive amounts, balanced totals, account existence/status, posting permissions, open period, company scope and source idempotency before posting.
+- Posted entries are immutable. Correct mistakes with reversal/adjustment entries.
+- Durable posting must be atomic with ledger lines, idempotency record and required audit/outbox state. Document transaction and concurrency guarantees.
+- UI validation or a local service object is not proof of durable posting or authorization.
+- Missing trusted tenant/company context, permission, period state or required audit persistence fails closed.
+- Do not claim exactly-once delivery; outbox delivery is at-least-once unless an end-to-end protocol proves otherwise. Consumers deduplicate by stable event identity.
+
+## Consolidation and compatibility
+
+Before moving, merging or deleting a finance file:
+1. Trace repository imports, exports, `part` directives, routes/deep links, Riverpod registrations and generated sources.
+2. Trace persisted JSON/database keys, enum values, IDs, backups and migrations.
+3. Inspect tests and downstream package/app consumers.
+4. Compare semantic behavior, not only filenames or blob hashes.
+5. Record canonical ownership and migration/retirement criteria.
+
+Prefer additive APIs, deprecated forwarding exports and explicit migration windows. Do not merge placeholder Calculator packages or empty `status` files into domain packages. Duplicate README/CHANGELOG/analysis-options scaffolding is not domain duplication.
+
+## Package and plugin readiness
+
+For every nested package, maintain a deliberate public barrel, accurate description/version/SDK constraints/direct dependencies, README usage/limitations/migration guidance, and tests for value invariants, serialization and financial edge cases. Add host tests for injected ports, scope propagation, authorization denial, idempotency, replay and failure recovery. Require plugin metadata/lifecycle conformance only when a package is genuinely a plugin contribution.
+
+Do not publish placeholder packages as production finance capabilities. Derive dependencies from imports and intended package boundaries.
+
+## Required review evidence
+
+For each milestone, record ownership/package boundaries, consumer evidence, duplicate classification, compatibility strategy, exact formatter/analyzer/test/CI outcomes, limitations and next gate.
+
+The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`.
