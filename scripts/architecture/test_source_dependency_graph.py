@@ -86,7 +86,39 @@ class SourceDependencyGraphTest(unittest.TestCase):
             self.assertEqual("legacy-module:commerce", graph["registrations"][0]["owner"])
             self.assertIn("GoRoute", graph["registrations"][0]["routes"])
             self.assertIn("ChangeNotifierProvider", graph["registrations"][0]["providers"])
+            self.assertEqual(
+                [
+                    {"category": "routes", "marker": "GoRoute", "line": 2},
+                    {"category": "providers", "marker": "ChangeNotifierProvider", "line": 3},
+                ],
+                graph["registrations"][0]["occurrences"],
+            )
             self.assertIn("manual-review-required", markdown_report(graph))
+
+    def test_detects_router_shell_and_provider_override_markers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "apps" / "host" / "lib" / "app.dart"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "final router = GoRouter(routes: [\\n"
+                "  ShellRoute(routes: []),\\n"
+                "]);\\n"
+                "final scope = ProviderScope(overrides: [\\n"
+                "  repositoryProvider.overrideWithValue(FakeRepository()),\\n"
+                "]);\\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            registration = graph["registrations"][0]
+            self.assertIn("GoRouter", registration["routes"])
+            self.assertIn("ShellRoute", registration["routes"])
+            self.assertIn("ProviderScope", registration["providers"])
+            self.assertIn("overrideWithValue", registration["providers"])
+            self.assertTrue(any(
+                item["marker"] == "overrideWithValue" and item["line"] == 5
+                for item in registration["occurrences"]
+            ))
 
     def test_exact_duplicates_are_candidates_not_semantic_claims(self):
         with tempfile.TemporaryDirectory() as temporary:
