@@ -215,14 +215,18 @@ def markdown_report(graph: dict[str, Any]) -> str:
         "- Registration markers are lexical hints, not a complete registry or call graph.", "",
         "## Route/provider registration candidates", "",
     ]
-    for item in graph["registrations"]:
+    route_provider_items = [
+        item for item in graph["registrations"]
+        if item["routes"] or item["providers"]
+    ]
+    for item in route_provider_items:
         markers = []
         if item["routes"]:
             markers.append("routes: " + ", ".join(item["routes"]))
         if item["providers"]:
             markers.append("providers: " + ", ".join(item["providers"]))
         lines.append(f"- {item['path']} ({item['owner']}): " + "; ".join(markers))
-    if not graph["registrations"]:
+    if not route_provider_items:
         lines.append("- None detected.")
     lines.extend(["", "## Persistence and serialization candidates", ""])
     for item in graph["registrations"]:
