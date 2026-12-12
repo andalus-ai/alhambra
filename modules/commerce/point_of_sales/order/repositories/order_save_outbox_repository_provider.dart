@@ -5,24 +5,33 @@ import 'order_save_outbox_repository.dart';
 
 export 'order_save_outbox_repository.dart';
 
-/// Host override point for POS outbox encryption.
+/// Host override point for legacy encrypted-store integrations.
 ///
-/// Production hosts should override this with a resolver backed by their
-/// platform secure-storage implementation. The legacy default exists only to
-/// keep existing LocalDB installations readable until a verified re-key
-/// migration is available.
+/// This resolver is deliberately not consumed by the POS module's default
+/// repository. Only a host-owned persistence adapter should resolve secrets.
 final posOrderSaveOutboxEncryptionKeyProvider =
     Provider<POSOrderSaveOutboxEncryptionKeyProvider>((ref) {
       // ignore: deprecated_member_use
-      // Transitional default retained until existing LocalDB data is re-keyed.
       return const LegacyPOSOrderSaveOutboxEncryptionKeyProvider();
+    });
+
+/// Host composition point for durable POS outbox persistence.
+///
+/// A production host MUST override this provider with a durable store before
+/// hydrating or mutating the outbox. The default fails closed rather than
+/// silently substituting in-memory storage and risking loss of offline sales.
+final posOrderSaveOutboxSnapshotStoreProvider =
+    Provider<POSOrderSaveOutboxSnapshotStore>((ref) {
+      throw StateError(
+        'No POS outbox persistence adapter is configured. '
+        'Override posOrderSaveOutboxSnapshotStoreProvider with a durable '
+        'host-owned implementation before using POS offline order saving.',
+      );
     });
 
 final posOrderSaveOutboxRepositoryProvider =
     Provider<POSOrderSaveOutboxRepository>((ref) {
       return POSOrderSaveOutboxRepository(
-        store: LocalDbPOSOrderSaveOutboxSnapshotStore(
-          keyProvider: ref.watch(posOrderSaveOutboxEncryptionKeyProvider),
-        ),
+        store: ref.watch(posOrderSaveOutboxSnapshotStoreProvider),
       );
     });
