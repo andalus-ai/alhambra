@@ -28,7 +28,7 @@ before changing ownership or moving files.
 | `omni_channel/` | Cross-channel activity aggregation and action presentation | Omnichannel experience; consume capability contributions |
 | `point_of_sales/` | POS cashier, terminal, experience, cart/checkout/payment behaviors | POS plugin/pack; no second source of truth for Product, Order, Payment or Inventory |
 | `inventory/` | Stock, warehouse, purchase-order, stock-count and replenishment UI/state | Supply Chain / Inventory plugin, not Commerce domain ownership |
-| `hardware/` | Cash drawer and peripheral settings/integration UI | Optional POS hardware adapter plugins |
+| `hardware/` | Legacy POS-facing peripheral settings and integration UI; overlapping source files also exist under `modules/hardware/` | Optional host-injected hardware ports and separately selected device adapters; see [M1b ownership audit](../../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
 | `dashboard/` | Product/channel experience profiles, setup, recommendations and workspace administration | Commerce host/workspace composition UI; split reusable presentation from product configuration |
 | `reports/` | Analytics dashboard and report presentation | Reporting/analytics contribution; query data from owning capabilities |
 | `ky_cashier/` | Nested standalone legacy POS application with its own package manifest | Legacy app; evaluate separately and do not bundle by default |
