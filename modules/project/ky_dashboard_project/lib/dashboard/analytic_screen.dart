@@ -5,12 +5,19 @@ import '../analytics/project_analytics_overview.dart';
 import '../analytics/project_analytics_provider.dart';
 import '../analytics/project_analytics_query.dart';
 
+/// Builds a UTC query from the selected calendar range using host timezone rules.
+typedef ProjectAnalyticsQueryFactory = ProjectAnalyticsQuery Function(
+  DateTimeRange range,
+  String timeZone,
+);
+
 /// Visitor analytics presentation backed only by host-authorized read models.
 class AnalyticScreen extends StatefulWidget {
   const AnalyticScreen({
     this.catalog,
     this.analyticsProvider,
     this.timeZone = 'UTC',
+    this.queryFactory,
     this.initialRange,
     super.key,
   });
@@ -18,6 +25,8 @@ class AnalyticScreen extends StatefulWidget {
   final TenunChartCatalog? catalog;
   final ProjectAnalyticsProvider? analyticsProvider;
   final String timeZone;
+  /// Required for non-UTC zones so the host can apply its IANA timezone database.
+  final ProjectAnalyticsQueryFactory? queryFactory;
   final DateTimeRange? initialRange;
 
   @override
@@ -52,6 +61,11 @@ class _AnalyticScreenState extends State<AnalyticScreen> {
   }
 
   ProjectAnalyticsQuery get _query {
+    final factory = widget.queryFactory;
+    if (factory != null) return factory(_range, widget.timeZone);
+    if (widget.timeZone != 'UTC') {
+      throw ArgumentError('A queryFactory is required for non-UTC analytics timezones.');
+    }
     final start = DateTime.utc(_range.start.year, _range.start.month, _range.start.day);
     final end = DateTime.utc(_range.end.year, _range.end.month, _range.end.day)
         .add(const Duration(days: 1));
