@@ -120,6 +120,36 @@ class SourceDependencyGraphTest(unittest.TestCase):
                 for item in registration["occurrences"]
             ))
 
+    def test_detects_persistence_and_serialization_compatibility_markers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "modules" / "finance" / "lib" / "invoice.dart"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "@JsonSerializable()\\n"
+                "class Invoice {\\n"
+                "  Map<String, dynamic> toJson() => {};\\n"
+                "  factory Invoice.fromJson(Map<String, dynamic> json) => Invoice();\\n"
+                "}\\n"
+                "final preferences = SharedPreferences.getInstance();\\n"
+                "final database = openDatabase('finance.db', version: 3);\\n"
+                "class InvoiceAdapter extends TypeAdapter<Invoice> {}\\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            registration = graph["registrations"][0]
+            self.assertIn("JsonSerializable", registration["persistence"])
+            self.assertIn("toJson", registration["persistence"])
+            self.assertIn("fromJson", registration["persistence"])
+            self.assertIn("SharedPreferences", registration["persistence"])
+            self.assertIn("openDatabase", registration["persistence"])
+            self.assertIn("TypeAdapter", registration["persistence"])
+            self.assertTrue(any(
+                item["category"] == "persistence" and item["marker"] == "toJson" and item["line"] == 3
+                for item in registration["occurrences"]
+            ))
+            self.assertIn("persistence:", markdown_report(graph))
+
     def test_exact_duplicates_are_candidates_not_semantic_claims(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
