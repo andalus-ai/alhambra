@@ -70,6 +70,12 @@ The source-level JSON serializers for journal drafts and ledger postings current
 
 See `Docs/FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md` for the targeted evidence and remaining acceptance gates.
 The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`. The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_CONTRACT_M2A.md`; implementation must follow the migration gates in that document.
+## Persistence discovery and tenant-scope safeguards
+
+- Use the existing repository-wide source dependency graph scanner for lexical JSON, Hive, preferences, SQL/Drift, object-store and file-backed persistence candidates. Treat every hit as a review lead, not proof of active runtime storage; absence of a hit is not proof of absence.
+- Keep the generated Finance persistence candidate artifact with the M1 audit evidence. Complete manual schema/key/adapter/backup/export and legacy-fixture review before changing persisted formats.
+- Add regression fixtures for old serializer fields, enum values, schema versions and financial precision before introducing a migration.
+
 ## Persistence and tenant-scope safeguards
 
 - Treat local preference snapshots as prototypes or explicitly local-only caches unless their transaction, durability, backup, encryption and recovery guarantees are proven. They are not automatically suitable as an authoritative general-ledger store.
