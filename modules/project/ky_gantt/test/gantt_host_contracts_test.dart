@@ -18,6 +18,41 @@ void main() {
     expect(container.read(ganttScheduleOperationKeySourceProvider), isNull);
   });
 
+  test('task copyWith can explicitly clear a dependency and preserve other fields', () {
+    final task = GanttTask(
+      id: 'task-dependency',
+      title: 'Dependent task',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      dependsOn: 'predecessor',
+      projectId: 'project-1',
+      revision: 'host-rev-4',
+    );
+
+    final cleared = task.copyWith(clearDependency: true);
+
+    expect(cleared.dependsOn, isNull);
+    expect(cleared.id, task.id);
+    expect(cleared.projectId, task.projectId);
+    expect(cleared.revision, task.revision);
+    expect(cleared.title, task.title);
+  });
+
+  test('task copyWith rejects contradictory dependency arguments', () {
+    final task = GanttTask(
+      id: 'task-dependency',
+      title: 'Dependent task',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      dependsOn: 'predecessor',
+    );
+
+    expect(
+      () => task.copyWith(dependsOn: 'other', clearDependency: true),
+      throwsArgumentError,
+    );
+  });
+
   test('task copyWith preserves the host revision', () {
     final task = GanttTask(
       id: 'task-revision',
@@ -310,6 +345,39 @@ void main() {
     expect(command.task.revision, 'r1');
     expect(command.task.title, 'New');
     expect(command.task.id, 'a');
+  });
+
+  test('inspector update command can explicitly clear a dependency', () {
+    final current = GanttTask(
+      id: 'task-a',
+      title: 'Task A',
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 2),
+      dependsOn: 'task-b',
+      revision: 'host-r8',
+      projectId: 'project-1',
+    );
+    final predecessor = GanttTask(
+      id: 'task-b',
+      title: 'Task B',
+      startDate: DateTime(2026, 11, 28),
+      endDate: DateTime(2026, 11, 30),
+      revision: 'host-r3',
+      projectId: 'project-1',
+    );
+    final operation = const GanttScheduleCommandFactory().updateTask(
+      currentTask: current,
+      proposedTask: current.copyWith(clearDependency: true),
+      schedule: [current, predecessor],
+      idempotencyKey: 'clear-dependency-a',
+      projectId: 'project-1',
+    );
+
+    final command = operation.command as GanttScheduleUpdateTask;
+    expect(command.task.dependsOn, isNull);
+    expect(command.expectedRevision, 'host-r8');
+    expect(command.task.revision, 'host-r8');
+    expect(command.idempotencyKey, 'clear-dependency-a');
   });
 
   test('inspector update rejects self, missing, and cyclic dependencies', () {

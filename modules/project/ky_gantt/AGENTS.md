@@ -124,5 +124,5 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Build every inspector update from the exact selected task in the current host snapshot; use the validated command factory and its observed revision.
 - Route inspector commands through the shared `GanttScheduleOperationSession` and dispatcher. Never write to legacy `TasksNotifier` or mutate a host snapshot optimistically.
 - A new user intent receives one key; ambiguous retries reuse the exact operation. Revision conflicts discard the stale operation and require a refreshed snapshot.
-- Dependency clearing remains disabled until the task value object supports explicit nullable-field clearing without ambiguity.
+- Dependency clearing uses `GanttTask.copyWith(clearDependency: true)`; do not overload `dependsOn: null` to mean clear because null also means unchanged.
 - Create/delete UI remains disabled until explicit create/delete affordances and corresponding widget-level confirmation/error states exist. Undo remains disabled until a host compensating-command contract exists.

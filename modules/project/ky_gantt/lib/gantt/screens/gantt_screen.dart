@@ -641,15 +641,11 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
           : null,
       onDependencyChanged: _canEditInspector
           ? (dependencyId) {
-              if (dependencyId == null) {
-                _showScheduleCommandMessage(
-                  'Clearing a task dependency is not supported by the current task update contract.',
-                );
-                return;
-              }
               _submitInspectorUpdate(
                 selectedTask,
-                selectedTask.copyWith(dependsOn: dependencyId),
+                dependencyId == null
+                    ? selectedTask.copyWith(clearDependency: true)
+                    : selectedTask.copyWith(dependsOn: dependencyId),
               );
             }
           : null,
