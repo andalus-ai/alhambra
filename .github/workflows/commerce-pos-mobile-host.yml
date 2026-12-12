@@ -62,8 +62,8 @@ jobs:
           path = Path("pubspec.yaml")
           content = path.read_text()
           content = content.replace(
-              "dev_dependencies:\\n",
-              f"  commerce_pos_mobile_host:\\n    path: {os.environ['HOST_PACKAGE']}\\n\\ndev_dependencies:\\n",
+              "dev_dependencies:\n",
+              f"  commerce_pos_mobile_host:\n    path: {os.environ['HOST_PACKAGE']}\n\ndev_dependencies:\n",
               1,
           )
           path.write_text(content)
@@ -75,7 +75,7 @@ jobs:
           marker = "    <application"
           xml = xml.replace(
               marker,
-              '    <uses-permission android:name="android.permission.CAMERA"/>\\n' + marker,
+              '    <uses-permission android:name="android.permission.CAMERA"/>\n' + marker,
               1,
           )
           manifest.write_text(xml)
@@ -115,8 +115,8 @@ jobs:
           path = Path("pubspec.yaml")
           content = path.read_text()
           content = content.replace(
-              "dev_dependencies:\\n",
-              f"  commerce_pos_mobile_host:\\n    path: {os.environ['HOST_PACKAGE']}\\n\\ndev_dependencies:\\n",
+              "dev_dependencies:\n",
+              f"  commerce_pos_mobile_host:\n    path: {os.environ['HOST_PACKAGE']}\n\ndev_dependencies:\n",
               1,
           )
           path.write_text(content)
