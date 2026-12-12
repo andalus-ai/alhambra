@@ -70,6 +70,10 @@ jobs:
               sdk: flutter
             alhambra_data_prefs:
               path: "$GITHUB_WORKSPACE/packages/alhambra_data_prefs"
+
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
             integration_test:
               sdk: flutter
 
