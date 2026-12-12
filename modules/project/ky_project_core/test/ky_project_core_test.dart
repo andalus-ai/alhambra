@@ -44,11 +44,26 @@ void main() {
     });
   });
   group('ProjectMemberReference', () {
-    test('stores identity reference and project allocation', () {
-      final member = ProjectMemberReference(principalId: 'principal-42', role: 'Project Manager', allocationPercent: 75);
-      expect(member.principalId, 'principal-42');
-      expect(member.role, 'Project Manager');
-      expect(member.allocationPercent, 75);
+    test('normalizes principal identifiers and compares by value', () {
+      final first = ProjectMemberReference(
+        principalId: ' principal-42 ',
+        role: 'Project Manager',
+        allocationPercent: 75,
+      );
+      final second = ProjectMemberReference(
+        principalId: 'principal-42',
+        role: 'Project Manager',
+        allocationPercent: 75,
+      );
+      expect(first.principalId, 'principal-42');
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
+    });
+    test('distinguishes different project participation metadata', () {
+      expect(
+        ProjectMemberReference(principalId: 'principal-42', role: 'Lead'),
+        isNot(ProjectMemberReference(principalId: 'principal-42', role: 'Reviewer')),
+      );
     });
     test('rejects invalid principal identifiers and allocations', () {
       expect(() => ProjectMemberReference(principalId: ' '), throwsArgumentError);

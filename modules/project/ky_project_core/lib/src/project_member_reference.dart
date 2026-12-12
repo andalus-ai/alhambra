@@ -4,17 +4,10 @@
 /// participation metadata. It does not copy names, emails or credentials.
 final class ProjectMemberReference {
   ProjectMemberReference({
-    required this.principalId,
+    required String principalId,
     this.role,
     this.allocationPercent,
-  }) {
-    if (principalId.trim().isEmpty) {
-      throw ArgumentError.value(
-        principalId,
-        'principalId',
-        'must not be empty',
-      );
-    }
+  }) : principalId = _normalizePrincipalId(principalId) {
     final allocation = allocationPercent;
     if (allocation != null &&
         (!allocation.isFinite || allocation < 0 || allocation > 100)) {
@@ -26,9 +19,33 @@ final class ProjectMemberReference {
     }
   }
 
+  /// Stable, whitespace-normalized principal identifier from the host.
   final String principalId;
   final String? role;
 
   /// Optional project allocation from 0 to 100 percent.
   final double? allocationPercent;
+
+  static String _normalizePrincipalId(String value) {
+    final normalized = value.trim();
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(
+        value,
+        'principalId',
+        'must not be empty',
+      );
+    }
+    return normalized;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectMemberReference &&
+          other.principalId == principalId &&
+          other.role == role &&
+          other.allocationPercent == allocationPercent;
+
+  @override
+  int get hashCode => Object.hash(principalId, role, allocationPercent);
 }
