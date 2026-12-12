@@ -1,0 +1,39 @@
+name: Commerce Catalog Plugin
+
+on:
+  push:
+    paths:
+      - "examples/commerce_catalog_plugin/**"
+      - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_core/**"
+      - ".github/workflows/commerce-catalog-plugin.yml"
+  pull_request:
+    paths:
+      - "examples/commerce_catalog_plugin/**"
+      - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_core/**"
+      - ".github/workflows/commerce-catalog-plugin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Analyze and test Commerce Catalog plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/commerce_catalog_plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test
+        run: flutter test --reporter expanded
