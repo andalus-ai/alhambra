@@ -171,6 +171,19 @@ class GanttScheduleCommandDispatcher {
   }
 }
 
+/// Host-supplied source of unique operation keys for new user intents.
+///
+/// The caller invokes this once when a new gesture begins. The resulting key
+/// is captured in a [GanttScheduleCommandOperation] and reused for retries.
+abstract interface class GanttScheduleOperationKeySource {
+  String nextKey();
+}
+
+/// Missing key generation is an explicit integration error. Gantt does not
+/// invent timestamps or weak counters as idempotency keys.
+final ganttScheduleOperationKeySourceProvider =
+    Provider<GanttScheduleOperationKeySource?>((ref) => null);
+
 /// A single logical operation, including the exact command and scope used
 /// for every attempt. Retain this object while retrying; never rebuild it with
 /// a new idempotency key after an ambiguous failure.
