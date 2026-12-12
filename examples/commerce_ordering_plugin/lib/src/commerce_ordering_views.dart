@@ -1,4 +1,6 @@
-// ignore_for_file: deprecated_member_use\n\nimport 'package:flutter/material.dart';
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
 
 import 'commerce_ordering_contracts.dart';
 
@@ -67,7 +69,7 @@ class _CommerceCartViewState extends State<CommerceCartView> {
                             : widget.cart.setQuantity(
                                 lineId: line.id,
                                 quantity: line.quantity - 1,
-                              ),
+                              )),
                         icon: const Icon(Icons.remove),
                       ),
                       IconButton(
