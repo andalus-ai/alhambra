@@ -56,7 +56,6 @@ void main() {
       expect(notifications, greaterThan(1));
     });
 
-
     test('filters navigation groups and items by shell context', () {
       final registry = NavigationRegistry();
       registry.registerGroup(
