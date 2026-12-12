@@ -18,3 +18,4 @@ dynamic plugin loader.
 
 [`commerce_ordering_plugin/`](commerce_ordering_plugin/README.md) demonstrates Cart, Checkout and Order contributions with host-owned Payment and Fulfillment ports.
 - [`commerce_pos_plugin/`](commerce_pos_plugin/README.md) demonstrates a host-composed POS terminal shell that delegates sale launch to shared commerce capabilities.
+- [`commerce_pos_hardware_plugin/`](commerce_pos_hardware_plugin/README.md) demonstrates optional scanner, receipt-printer and cash-drawer host ports with a read-only hardware status contribution.
