@@ -11,5 +11,6 @@ business screens are optional feature contributions, not mandatory shell content
 - [Home experience](../../HOME_EXPERIENCE_M5.md)
 - [Admin experience](../../ADMIN_EXPERIENCE_M6.md)
 - [Home/Admin plugin composition](../../HOME_ADMIN_PLUGIN_HOST_COMPOSITION_M8.md)
-- [Dashboard composition profiles M10](../../DASHBOARD_COMPOSITION_PROFILES_M10.md) — product-selected ordered dashboard sections over compiled plugin contributions, without a second registry or shell dependency.
+- [Dashboard composition profiles M10](../../DASHBOARD_COMPOSITION_PROFILES_M10.md) — product-selected ordered dashboard sections over compiled plugin contributions.
+- [Dashboard plugin host adapter M11](../../DASHBOARD_PLUGIN_HOST_ADAPTER_M11.md) — adapts runtime-resolved custom widget contributions without a second registry or lifecycle.
 - [Capability map](../README.md)
