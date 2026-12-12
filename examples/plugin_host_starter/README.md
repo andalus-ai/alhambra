@@ -40,7 +40,10 @@ composition root depends on `alhambra_ui`.
   selection, including safe fallback after plugin deactivation.
 - Deactivation cleanup of plugin-owned navigation and view contributions.
 - Home/Admin/Workspace context filtering and stale navigation selection tests.
-- Canonical deep-link URLs, Flutter Router parsing/restoration and active-workspace route fencing.\n- Trusted workspace switching with selection reset and injected, workspace-partitioned navigation preference storage.\n- Preference restoration revalidates the live plugin owner and drops query state; the memory store is test/example-only.
+- Canonical deep-link URLs, Flutter Router parsing/restoration and active-workspace route fencing.
+- Trusted workspace switching with selection reset and injected, workspace-partitioned navigation preference storage.
+- Preference restoration revalidates the live plugin owner and drops query state; the memory store is test/example-only.
+- A working `MaterialApp.router` integration with route synchronization, browser history through Flutter's RouteInformationProvider, and unavailable-plugin recovery.
 - Owner-checked command-backed navigation; restoring a deep link never executes plugin commands or actions.
 - Graceful plugin deactivation before host resource disposal.
 
@@ -57,4 +60,4 @@ in-flight operations before shutdown. Flutter's detached callback is
 best-effort; service hosts should use their process supervisor and enforce a
 termination deadline.
 
-See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md), [M13 navigation state lifecycle](../../Docs/PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) and [M14 Router integration](../../Docs/PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) for the route contract, host integration boundary and security limitations.
+See [M14 Router integration](../../Docs/PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md), [M13 navigation state lifecycle](../../Docs/PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) and [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md), [M13 navigation state lifecycle](../../Docs/PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) and [M14 Router integration](../../Docs/PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) for the route contract, host integration boundary and security limitations.
