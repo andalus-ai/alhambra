@@ -69,3 +69,12 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Updates and deletes must use the exact opaque revision from the latest host snapshot. If no revision is present, reject the edit rather than inventing one.
 - The dispatcher invalidates the scoped host snapshot after success and failure. A failure may represent a revision conflict or an ambiguous transport outcome; surface it and let the refreshed host snapshot become authoritative.
 - Do not optimistically mutate `TasksNotifier` and describe that as a saved host schedule change. Legacy screen migration remains incomplete.
+
+
+## Dashboard host snapshot migration
+
+- The Gantt dashboard must read portfolio schedule data from `ganttHostScheduleSnapshotProvider(null)`, not the legacy `TasksNotifier` or seeded/local state.
+- Missing or failed host reads must be visible as unavailable/error states; never silently substitute an empty or demo schedule.
+- Host-wide reads are still subject to host-enforced tenant, workspace, and principal authorization. Gantt presentation is not an authorization boundary.
+- Keep the dashboard read-only until durable command flows are explicitly wired; do not expose local-only edit or undo controls as persisted operations.
+- The full chart workspace remains a separate migration gate until all reads and writes have been moved off `TasksNotifier`.

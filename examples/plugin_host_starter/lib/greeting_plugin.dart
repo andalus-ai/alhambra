@@ -35,6 +35,16 @@ final class GreetingPlugin implements AlhambraPlugin {
       ),
     );
 
+    context.ui.shellRegions.register(
+      ShellRegionContribution(
+        id: '$pluginId.home.primary',
+        regionId: ShellRegions.primarySidebar,
+        kind: ShellRegionContentKind.view,
+        targetViewId: 'example.greeting.welcome',
+        owner: ContributionOwner(id: pluginId),
+      ),
+    );
+
     context.ui.settings.register(
       SettingsPageContribution(
         id: 'example.greeting.settings',

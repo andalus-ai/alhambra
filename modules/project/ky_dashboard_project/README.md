@@ -34,6 +34,17 @@ during widget construction or plugin activation.
 When no catalog is supplied, the Dashboard page displays an integration
 prompt. It does not substitute hard-coded or fabricated analytics data.
 
+## Typed analytics read model
+
+The optional `ProjectAnalyticsProvider` supplies a typed visitor analytics overview
+through `ProjectAnalyticsQuery`. The contract covers metrics and comparison
+metadata, top-page rows, device shares, and an explicit UTC reporting window.
+The host must enforce principal/tenant/workspace authorization and interpret
+the requested IANA timezone. See [M7 read-model contract](../../../Docs/PROJECT_ANALYTICS_READ_MODEL_M7.md).
+
+The provider contract is separate from `TenunChartCatalog`: the latter
+continues to supply Tenun chart definitions and rendering configuration.
+
 ## Ownership boundaries
 
 - Project Dashboard owns dashboard composition and presentation.
