@@ -19,7 +19,12 @@ abstract final class LegacyChartConfigAdapter {
     String? chartType,
   }) {
     _rejectUnknownKeys(legacyConfig, _rootKeys, 'chart');
-    final rawType = chartType ?? legacyConfig['type'];
+    final configuredType = legacyConfig['type'];
+    if (chartType != null && configuredType != null && configuredType != chartType) {
+      throw ArgumentError.value(configuredType, 'type',
+          'Configured type must match the requested chartType.');
+    }
+    final rawType = chartType ?? configuredType;
     if (rawType is! String || !_supportedTypes.contains(rawType)) {
       throw ArgumentError.value(
         rawType, 'chartType',
