@@ -4,6 +4,15 @@ Host-side runtime for registering, composing, reconciling, and observing plugin
 contributions. This package depends on the framework-neutral
 `alhambra_plugin_api` contracts and does not depend on a product UI.
 
+## Focused runtime entrypoint
+
+Hosts that only need compiled plugin activation and contribution registration
+should import `package:alhambra_plugin_runtime/alhambra_plugin_runtime_core.dart`.
+It exports `ExtensionRuntime` and `PluginManager` without eagerly importing
+optional installation, recovery, and revocation subsystems. This keeps the
+basic plugin activation dependency narrow; hosts that need additional runtime
+features can import their focused libraries explicitly.
+
 ## Composition lifecycle observability
 
 `DefaultCompositionRuntime` implements
