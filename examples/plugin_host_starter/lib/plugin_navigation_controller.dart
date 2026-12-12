@@ -4,6 +4,8 @@ import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
+import 'plugin_navigation_location.dart';
+
 /// Projects runtime-owned plugin navigation into Alhambra UI shell models.
 ///
 /// This adapter belongs to the application host, not alhambra_ui: the UI
@@ -13,6 +15,7 @@ final class PluginNavigationController extends ChangeNotifier
   PluginNavigationController({
     required this.runtime,
     required this.context,
+    this.workspaceId,
     this.buildContext,
   }) {
     runtime.navigation.addListener(_onNavigationChanged);
@@ -21,12 +24,56 @@ final class PluginNavigationController extends ChangeNotifier
 
   final ExtensionRuntime runtime;
   final NavigationContext context;
+  final String? workspaceId;
   final BuildContext Function()? buildContext;
+  static const _locationCodec = PluginNavigationLocationCodec();
+  Map<String, String> _selectedQueryParameters = const {};
 
   String? _selectedContributionId;
   bool _disposed = false;
 
   String? get selectedContributionId => _selectedContributionId;
+
+  Uri? get currentUri {
+    final id = _selectedContributionId;
+    if (id == null) return null;
+    final contribution = runtime.navigation.get(id);
+    if (contribution == null) return null;
+    if (context == NavigationContext.workspace &&
+        (workspaceId == null || workspaceId!.trim().isEmpty)) {
+      return null;
+    }
+    return _locationCodec.encode(
+      PluginNavigationLocation(
+        context: context,
+        workspaceId: workspaceId,
+        pluginId: contribution.ownerId,
+        contributionId: contribution.id,
+        queryParameters: _selectedQueryParameters,
+      ),
+    );
+  }
+
+  /// Restores a destination from a deep link without executing plugin actions.
+  /// The live registry and active shell/workspace must match the URL.
+  bool restoreLocation(Uri uri) {
+    final location = _locationCodec.tryParse(uri);
+    if (location == null || location.context != context) return false;
+    if (context == NavigationContext.workspace &&
+        location.workspaceId != workspaceId) {
+      return false;
+    }
+    final contribution = runtime.navigation.get(location.contributionId);
+    if (contribution == null ||
+        contribution.ownerId != location.pluginId ||
+        !contribution.contexts.contains(context)) {
+      return false;
+    }
+    _selectedContributionId = contribution.id;
+    _selectedQueryParameters = location.queryParameters;
+    _notifyIfAlive();
+    return true;
+  }
 
   List<NavigationSection> get sections {
     return runtime.navigation.groupsForContext(context).map((group) {
@@ -37,6 +84,7 @@ final class PluginNavigationController extends ChangeNotifier
               id: contribution.id,
               label: contribution.label,
               icon: contribution.icon,
+              route: _routeFor(contribution),
               metadata: {
                 'pluginId': contribution.ownerId,
                 'pluginNavigation': true,
@@ -50,6 +98,23 @@ final class PluginNavigationController extends ChangeNotifier
         items: items,
       );
     }).where((section) => section.items.isNotEmpty).toList(growable: false);
+  }
+
+  String? _routeFor(NavigationContribution contribution) {
+    if (context == NavigationContext.workspace &&
+        (workspaceId == null || workspaceId!.trim().isEmpty)) {
+      return null;
+    }
+    return _locationCodec
+        .encode(
+          PluginNavigationLocation(
+            context: context,
+            workspaceId: workspaceId,
+            pluginId: contribution.ownerId,
+            contributionId: contribution.id,
+          ),
+        )
+        .toString();
   }
 
   Future<void> navigateTo(NavigationItem item) async {
@@ -84,6 +149,7 @@ final class PluginNavigationController extends ChangeNotifier
     }
 
     _selectedContributionId = current.id;
+    _selectedQueryParameters = const {};
     _notifyIfAlive();
   }
 
@@ -156,6 +222,7 @@ final class PluginNavigationController extends ChangeNotifier
         : next.id;
     if (_selectedContributionId == nextId) return;
     _selectedContributionId = nextId;
+    _selectedQueryParameters = const {};
     _notifyIfAlive();
   }
 
