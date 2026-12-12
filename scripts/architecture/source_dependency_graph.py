@@ -56,7 +56,7 @@ def load_packages(root: Path) -> tuple[dict[str, dict[str, Any]], list[str]]:
     return packages, errors
 
 def owner_for(path: Path, root: Path, manifests: list[Path], packages_by_manifest: dict[str, str]) -> str:
-    for manifest in sorted(manifests, key=lambda p: len(p.parts), reverse=True):
+    for manifest in sorted((p for p in manifests if p.relative_to(root).as_posix() in packages_by_manifest), key=lambda p: len(p.parts), reverse=True):
         try:
             path.relative_to(manifest.parent)
             return "package:" + packages_by_manifest[manifest.relative_to(root).as_posix()]
