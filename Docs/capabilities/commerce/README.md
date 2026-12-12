@@ -10,6 +10,7 @@ device drivers remain with their owning capabilities or optional adapters.
 - [Catalog integration](../../COMMERCE_PLUGIN_HOST_INTEGRATION_M3.md)
 - [Ordering integration](../../COMMERCE_ORDERING_HOST_INTEGRATION_M6.md)
 - [POS boundary](../../COMMERCE_POS_PLUGIN_M8.md)
+- [POS outbox error policy M17](../../COMMERCE_POS_OUTBOX_ERROR_POLICY_M17.md)
 - [POS payload domain M16](../../COMMERCE_POS_PAYLOAD_ENVELOPE_DOMAIN_M16.md)
 - [POS migration and data safety](../../COMMERCE_POS_LEGACY_AUDIT_M9.md)
 - [Legacy module guide](../../../modules/commerce/README.md)

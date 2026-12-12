@@ -1,3 +1,4 @@
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'package:kaysir/services/network/rest/rest_error_util.dart';
 
 const posOrderSaveFailureMessage =
@@ -6,11 +7,32 @@ const posOrderSaveFailureMessage =
 const posOrderSyncFailureMessage =
     'Queued orders could not sync. Check the connection and retry.';
 
+/// Legacy Kaysir/Dio adapter for the framework-neutral POS error policy.
+///
+/// Keep this adapter in the application layer. The POS domain package must
+/// not acquire a dependency on Kaysir, Dio or transport-specific exceptions.
+final class KaysirPOSOrderSaveErrorMessagePolicy
+    implements POSOrderSaveErrorMessagePolicy {
+  const KaysirPOSOrderSaveErrorMessagePolicy();
+
+  @override
+  String messageFor(Object? error, {required String fallbackMessage}) {
+    final message =
+        DioErrorUtil.safeMessage(error, fallbackMessage: fallbackMessage)
+            .trim();
+    if (message.isEmpty || _looksLikeInfrastructureMessage(message)) {
+      return fallbackMessage;
+    }
+
+    return message;
+  }
+}
+
 String friendlyPOSOrderSaveFailureMessage(
   Object? error, {
   String fallbackMessage = posOrderSaveFailureMessage,
 }) {
-  return _friendlyPOSOrderFailureMessage(
+  return const KaysirPOSOrderSaveErrorMessagePolicy().messageFor(
     error,
     fallbackMessage: fallbackMessage,
   );
@@ -20,22 +42,10 @@ String friendlyPOSOrderSyncFailureMessage(
   Object? error, {
   String fallbackMessage = posOrderSyncFailureMessage,
 }) {
-  return _friendlyPOSOrderFailureMessage(
+  return const KaysirPOSOrderSaveErrorMessagePolicy().messageFor(
     error,
     fallbackMessage: fallbackMessage,
   );
-}
-
-String _friendlyPOSOrderFailureMessage(
-  Object? error, {
-  required String fallbackMessage,
-}) {
-  final message =
-      DioErrorUtil.safeMessage(error, fallbackMessage: fallbackMessage).trim();
-  if (message.isEmpty) return fallbackMessage;
-  if (_looksLikeInfrastructureMessage(message)) return fallbackMessage;
-
-  return message;
 }
 
 bool _looksLikeInfrastructureMessage(String message) {

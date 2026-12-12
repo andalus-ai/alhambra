@@ -6,3 +6,4 @@
 library alhambra_commerce_pos_domain;
 
 export 'src/order/pos_order_payload_envelope.dart';
+export 'src/errors/pos_order_save_error_message_policy.dart';

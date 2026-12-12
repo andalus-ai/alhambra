@@ -2,6 +2,24 @@ import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('FallbackPOSOrderSaveErrorMessagePolicy', () {
+    const policy = FallbackPOSOrderSaveErrorMessagePolicy();
+
+    test('returns the caller fallback without exposing raw exceptions', () {
+      expect(
+        policy.messageFor(
+          StateError('database password leaked'),
+          fallbackMessage: 'Order remains queued.',
+        ),
+        'Order remains queued.',
+      );
+    });
+
+    test('returns an empty fallback unchanged', () {
+      expect(policy.messageFor('error', fallbackMessage: ''), isEmpty);
+    });
+  });
+
   group('POSOrderPayloadEnvelope', () {
     test('round-trips the existing persisted payload schema', () {
       final envelope = POSOrderPayloadEnvelope(

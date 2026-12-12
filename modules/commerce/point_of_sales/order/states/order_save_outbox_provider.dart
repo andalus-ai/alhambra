@@ -7,6 +7,7 @@ import '../../cashier/states/terminal_provider.dart';
 import '../repositories/order_save_outbox_repository_provider.dart';
 import '../utils/order_payload_envelope.dart';
 import '../utils/order_save_outbox.dart';
+import '../utils/order_save_outbox_error_copy.dart';
 import '../utils/order_save_outbox_summary.dart';
 import '../utils/order_save_outbox_sync.dart';
 
@@ -83,7 +84,14 @@ class POSOrderSaveOutboxNotifier extends StateNotifier<POSOrderSaveOutbox>
 
   @override
   void markFailed(String idempotencyKey, Object error, {DateTime? failedAt}) {
-    _setAndPersist(state.markFailed(idempotencyKey, error, failedAt: failedAt));
+    _setAndPersist(
+      state.markFailed(
+        idempotencyKey,
+        error,
+        failedAt: failedAt,
+        errorMessagePolicy: const KaysirPOSOrderSaveErrorMessagePolicy(),
+      ),
+    );
   }
 
   @override

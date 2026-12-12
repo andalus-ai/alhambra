@@ -53,6 +53,20 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Avoid foundational dependencies when an injected interface, DTO or callback suffices.
 - Keep package dependencies acyclic.
 
+### Domain policy and application adapters
+- Keep domain packages independent of product-app frameworks, transport clients,
+  persistence engines and service utilities. Express cross-boundary behavior as
+  narrow contracts or policies owned by the domain.
+- Implement transport-specific error classification, localization and safe
+  user-facing copy in the application/adapter layer; inject the policy at the
+  composition boundary.
+- Default domain error handling must fail closed and must never expose raw
+  exception text, credentials, request payloads or infrastructure diagnostics.
+- Preserve existing persisted error fields during policy extraction; test both
+  newly recorded failures and decoding of previously persisted snapshots.
+- Do not move state/codec code into a reusable package until golden fixtures
+  cover the current serialized schema and recovery semantics.
+
 ### Host composition
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
 - Register only compiled plugin/layout contributions the host intends to ship.
