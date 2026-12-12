@@ -229,7 +229,7 @@ void main() {
       expect(codec.tryParse(Uri.parse('/workspaces//plugins/a/b')), isNull);
       expect(codec.tryParse(Uri.parse('/home/plugins/a/b?=invalid')), isNull);
       expect(
-        codec.tryParse(Uri.parse('/home/plugins/a/b?tab=${'x' * 513}')),
+        codec.tryParse(Uri.parse('/home/plugins/a/b?tab=${List.filled(513, 'x').join()}')),
         isNull,
       );
       expect(
