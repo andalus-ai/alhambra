@@ -15,7 +15,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin-driven navigation M9](PLUGIN_DRIVEN_NAVIGATION_M9.md) — lifecycle-aware navigation contributions, owner-safe groups/items, live registry notifications and host composition guidance.
 - [Adaptive plugin navigation presentation M10](ADAPTIVE_PLUGIN_NAVIGATION_PRESENTATION_M10.md) — responsive grouped navigation, stable active destination identity, plugin-removal reconciliation and empty-navigation handling.
 - [Runtime-driven plugin navigation and view integration M11](PLUGIN_RUNTIME_NAVIGATION_VIEW_INTEGRATION_M11.md) — host-side projection from lifecycle-aware runtime contributions to Home/Admin/Workspace shell navigation, live view resolution and safe deactivation fallback.
-- [Deep-link and workspace-aware plugin navigation M12](PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) — canonical Home/Admin/Workspace URLs, Flutter Router parsing, workspace-bound restoration and owner-checked command dispatch.
+- [Deep-link and workspace-aware plugin navigation M12](PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) — canonical Home/Admin/Workspace URLs, Flutter Router parsing, workspace-bound restoration and owner-checked command dispatch.\n- [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Repository overview](../README.md)
 
 ## Examples
