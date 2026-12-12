@@ -15,7 +15,7 @@ from typing import Any
 import yaml
 
 EXCLUDED_DIRS = {".git", ".dart_tool", ".idea", "build", ".flutter-plugins"}
-DIRECTIVE_RE = re.compile(r"^[ \t]*(import|export|part|part\s+of)[ \t]+(.*?);", re.MULTILINE | re.DOTALL)
+DIRECTIVE_RE = re.compile(r"^[ \t]*(part\s+of|import|export|part)[ \t]+(.*?);", re.MULTILINE | re.DOTALL)
 URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
 REGISTRATION_PATTERNS = {
     "routes": re.compile(r"\b(?:GoRoute|RouteBase|AutoRoute|RouterConfig|onGenerateRoute|routes\s*:)"),
