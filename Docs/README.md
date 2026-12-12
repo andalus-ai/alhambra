@@ -57,6 +57,7 @@ Start here:
 - [Home experience implementation M5](HOME_EXPERIENCE_M5.md) — reusable HomeShell API, host-composed content slots, adaptive layouts, ownership and security boundaries.
 - [Admin experience implementation M6](ADMIN_EXPERIENCE_M6.md) — reusable AdminShell API, organization/identity/module/audit/operations slots, responsive layouts and authorization boundaries.
 - [Plugin shell-region activation and host composition M7](PLUGIN_SHELL_REGION_ACTIVATION_M7.md) — exposes plugin-owned shell-region registration through PluginContext, validates host regions, and verifies lifecycle cleanup.
+- [Home and Admin plugin host composition M8](HOME_ADMIN_PLUGIN_HOST_COMPOSITION_M8.md) — demonstrates one runtime-activated feature view rendered in both HomeShell and AdminShell, with host-level integration tests.
 - [Explicit plugin bundle composition](PLUGIN_BUNDLE_COMPOSITION.md) — compiled host-supplied bundles and activation failures.
 - [Layout plugin extensibility](LAYOUT_PLUGIN_EXTENSIBILITY.md) — layout extension contracts and compatibility.
 

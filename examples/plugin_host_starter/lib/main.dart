@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import 'greeting_plugin.dart';
@@ -41,6 +43,8 @@ Future<void> main() async {
   );
 }
 
+/// Minimal host proving one runtime-resolved feature can appear in both
+/// reusable shell presets. Feature modules never import or depend on shells.
 class AlhambraPluginHostApp extends StatefulWidget {
   const AlhambraPluginHostApp({
     required this.pluginManager,
@@ -57,6 +61,8 @@ class AlhambraPluginHostApp extends StatefulWidget {
 
 class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     with WidgetsBindingObserver {
+  bool _showAdmin = false;
+
   @override
   void initState() {
     super.initState();
@@ -77,34 +83,87 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     super.dispose();
   }
 
+  Widget _resolvedGreetingView(BuildContext context) {
+    final resolved = widget.pluginManager.runtime.shellRegionResolver.resolve(
+      ShellRegions.primarySidebar,
+    );
+    ShellRegionContribution? contribution;
+    for (final item in resolved.contributions) {
+      if (item.targetViewId == 'example.greeting.welcome') {
+        contribution = item;
+        break;
+      }
+    }
+    if (!resolved.visible || contribution == null) {
+      return const Center(child: Text('No plugin view contributed.'));
+    }
+
+    final view = widget.pluginManager.runtime.views.get(
+      contribution.targetViewId!,
+    );
+    if (view == null) {
+      return const Center(child: Text('The contributed view is unavailable.'));
+    }
+    return view.builder(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final shell = ShellConfig(
+      title: _showAdmin ? 'Alhambra Admin' : 'Alhambra Home',
+      enableSearch: true,
+    );
+    final feature = Builder(builder: _resolvedGreetingView);
+
     return MaterialApp(
       title: 'Alhambra Plugin Host Starter',
       home: Scaffold(
-        appBar: AppBar(title: const Text('Alhambra Plugin Host')),
-        body: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Greeting Plugin activated',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        body: _showAdmin
+            ? AdminShell(
+                config: AdminShellConfig(
+                  shell: shell,
+                  overview: feature,
+                  moduleAdministration: const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('Plugin host: Greeting Plugin is active'),
+                    ),
+                  ),
+                ),
+              )
+            : HomeShell(
+                config: HomeShellConfig(
+                  shell: shell,
+                  welcome: const Text(
+                    'Welcome to the Alhambra plugin host',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  ),
+                  primaryContent: feature,
+                  secondaryContent: const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('The same plugin view is reusable in Admin.'),
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                'The host activated ${widget.pluginManager.activePlugins.length} '
-                'compiled plugin through PluginHostLifecycle. The plugin '
-                'registered a command, a workbench view and a settings page.',
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'The host lifecycle delegates plugin ordering to the runtime '
-                'coordinators and disposes host resources after plugin shutdown.',
-              ),
-            ],
-          ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _showAdmin ? 1 : 0,
+          onDestinationSelected: (index) {
+            setState(() => _showAdmin = index == 1);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.admin_panel_settings_outlined),
+              selectedIcon: Icon(Icons.admin_panel_settings),
+              label: 'Admin',
+            ),
+          ],
         ),
       ),
     );
