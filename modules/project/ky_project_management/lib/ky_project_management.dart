@@ -13,6 +13,8 @@ export 'project/models/project_form_focus.dart';
 export 'project/models/project_portfolio_record.dart';
 
 export 'project/ports/project_snapshot_store.dart';
+export 'project/ports/project_snapshot_migration.dart';
+export 'project/services/project_portfolio_legacy_storage_context.dart';
 export 'project/ports/project_portfolio_read_port.dart';
 export 'project/states/project_portfolio_read_providers.dart'
     show
