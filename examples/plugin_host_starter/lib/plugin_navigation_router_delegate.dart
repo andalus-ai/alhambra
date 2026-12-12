@@ -1,0 +1,129 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import 'plugin_navigation_controller.dart';
+import 'plugin_navigation_location.dart';
+
+/// Host-owned RouterDelegate that synchronizes plugin selection with Flutter's
+/// route-information pipeline (including browser back/forward on web).
+///
+/// It deliberately does not live in alhambra_ui or plugin runtime.
+final class PluginNavigationRouterDelegate
+    extends RouterDelegate<PluginNavigationLocation>
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<PluginNavigationLocation> {
+  PluginNavigationRouterDelegate({
+    required PluginNavigationController controller,
+    required this.buildShell,
+    required this.buildUnavailable,
+  }) : _controller = controller {
+    _lastKnownLocation = _locationFromController();
+    _controller.addListener(_onControllerChanged);
+  }
+
+  PluginNavigationController _controller;
+  final WidgetBuilder buildShell;
+  final Widget Function(
+    BuildContext context,
+    PluginNavigationLocation location,
+  ) buildUnavailable;
+
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  PluginNavigationLocation? _unavailableLocation;
+  PluginNavigationLocation? _lastKnownLocation;
+  bool _applyingRoute = false;
+  bool _disposed = false;
+
+  @override
+  GlobalKey<NavigatorState> get navigatorKey => _navigatorKey;
+
+  PluginNavigationController get controller => _controller;
+
+  /// Rebinds the delegate when the host changes between Home and Admin scopes.
+  void updateController(PluginNavigationController controller) {
+    if (identical(controller, _controller)) return;
+    _controller.removeListener(_onControllerChanged);
+    _controller = controller;
+    _unavailableLocation = null;
+    _lastKnownLocation = _locationFromController();
+    _controller.addListener(_onControllerChanged);
+    notifyListeners();
+  }
+
+  @override
+  PluginNavigationLocation? get currentConfiguration =>
+      _unavailableLocation ?? _locationFromController() ?? _lastKnownLocation;
+
+  PluginNavigationLocation? _locationFromController() {
+    final uri = _controller.currentUri;
+    if (uri == null) return null;
+    return const PluginNavigationLocationCodec().tryParse(uri);
+  }
+
+  @override
+  Future<void> setNewRoutePath(PluginNavigationLocation configuration) async {
+    _applyingRoute = true;
+    try {
+      final accepted = _controller.restoreLocation(
+        const PluginNavigationLocationCodec().encode(configuration),
+      );
+      if (accepted) {
+        _unavailableLocation = null;
+        _lastKnownLocation = configuration;
+      } else {
+        // Keep the requested URL visible while rendering a safe unavailable
+        // state. Never infer workspace membership from the route.
+        _unavailableLocation = configuration;
+      }
+    } finally {
+      _applyingRoute = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unavailable = _unavailableLocation;
+    final child = unavailable == null
+        ? buildShell(context)
+        : buildUnavailable(context, unavailable);
+
+    return Navigator(
+      key: _navigatorKey,
+      pages: [
+        MaterialPage<void>(
+          key: ValueKey<Object>(
+            unavailable ?? currentConfiguration ?? 'plugin-navigation-empty',
+          ),
+          name: currentConfiguration == null
+              ? '/'
+              : const PluginNavigationLocationCodec()
+                  .encode(currentConfiguration!)
+                  .toString(),
+          child: child,
+        ),
+      ],
+      onDidRemovePage: (_) {},
+    );
+  }
+
+  @override
+  Future<bool> popRoute() async {
+    // Browser history is delivered through RouteInformationProvider and
+    // setNewRoutePath. There is no in-app parent page in this single-page host.
+    return false;
+  }
+
+  void _onControllerChanged() {
+    if (_disposed || _applyingRoute) return;
+    _unavailableLocation = null;
+    _lastKnownLocation = _locationFromController() ?? _lastKnownLocation;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+}
