@@ -38,6 +38,18 @@ void main() {
       );
     });
 
+    test('percentage metrics use a normalized ratio', () {
+      expect(
+        () => ProjectAnalyticsMetric(
+          id: 'bounce-rate',
+          label: 'Bounce rate',
+          value: 32.1,
+          format: ProjectAnalyticsMetricFormat.percentage,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('does not infer positive direction without comparison', () {
       expect(
         () => ProjectAnalyticsMetric(
