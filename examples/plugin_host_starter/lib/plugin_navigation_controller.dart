@@ -5,6 +5,7 @@ import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import 'plugin_navigation_location.dart';
+import 'plugin_navigation_preference_store.dart';
 
 /// Projects runtime-owned plugin navigation into Alhambra UI shell models.
 ///
