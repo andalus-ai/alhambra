@@ -11,7 +11,6 @@ import '../services/gantt_chart_screen_presentation_service.dart';
 import '../services/gantt_chart_task_focus_intent_service.dart';
 import '../services/gantt_chart_timeline_focus_intent_service.dart';
 import '../services/gantt_task_avatar_service.dart';
-import '../services/gantt_task_date_range_validation_service.dart';
 import '../services/gantt_task_inspector_action_service.dart';
 import '../services/gantt_task_navigation_service.dart';
 import '../services/gantt_timeline_range_preset_service.dart';
@@ -46,8 +45,6 @@ class GanttChartScreen extends ConsumerStatefulWidget {
 /// Coordinates full-screen Gantt state, filters, selection, and edit feedback.
 class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
   static const _taskAvatarService = GanttTaskAvatarService();
-  static const _dateRangeValidationService =
-      GanttTaskDateRangeValidationService();
   static const _presentationService = GanttChartScreenPresentationService();
   static const _controlIntentService = GanttChartControlIntentService();
   static const _controlIntentDispatcher = GanttChartControlIntentDispatcher();
