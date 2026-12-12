@@ -10,7 +10,7 @@ void main() {
     principalId: ' principal-a ',
   );
 
-  const record = ProjectPortfolioRecord(
+  final record = ProjectPortfolioRecord(
     id: 'project-a',
     name: 'Project A',
     owner: 'Owner',
