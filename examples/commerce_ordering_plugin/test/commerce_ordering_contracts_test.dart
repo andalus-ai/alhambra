@@ -1,3 +1,5 @@
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime_core.dart';
 import 'package:commerce_ordering_plugin/commerce_ordering_plugin.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,6 +49,50 @@ void main() {
           totalLabel: 'Rp 10.000',
         ),
         throwsArgumentError,
+      );
+    });
+
+
+    test('runtime activation registers and deactivation removes all contributions',
+        () async {
+      final runtime = ExtensionRuntime();
+      final manager = PluginManager(runtime: runtime);
+      final plugin = CommerceOrderingPlugin(
+        cart: _Cart(),
+        checkout: _Checkout(),
+        payment: _Payment(),
+        fulfillment: _Fulfillment(),
+        orders: _Orders(),
+      );
+
+      await manager.activate(plugin);
+
+      expect(
+        runtime.views.getAll().map((view) => view.id),
+        containsAll([
+          CommerceOrderingPlugin.cartViewId,
+          CommerceOrderingPlugin.checkoutViewId,
+          CommerceOrderingPlugin.ordersViewId,
+        ]),
+      );
+      expect(
+        runtime.navigation
+            .itemsForGroup(BuiltInNavigationGroups.management.id)
+            .map((item) => item.id),
+        containsAll([
+          'andalus.commerce.cart.navigation',
+          'andalus.commerce.checkout.navigation',
+          'andalus.commerce.orders.navigation',
+        ]),
+      );
+
+      await manager.deactivate(CommerceOrderingPlugin.pluginId);
+
+      expect(runtime.views.getAll(), isEmpty);
+      expect(
+        runtime.navigation
+            .itemsForGroup(BuiltInNavigationGroups.management.id),
+        isEmpty,
       );
     });
 
