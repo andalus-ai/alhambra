@@ -20,7 +20,10 @@ class AnalyticScreen extends StatefulWidget {
     this.queryFactory,
     this.initialRange,
     super.key,
-  });
+  }) : assert(
+         timeZone == 'UTC' || queryFactory != null,
+         'A queryFactory is required for non-UTC analytics timezones.',
+       );
 
   final TenunChartCatalog? catalog;
   final ProjectAnalyticsProvider? analyticsProvider;
@@ -54,8 +57,14 @@ class _AnalyticScreenState extends State<AnalyticScreen> {
   @override
   void didUpdateWidget(covariant AnalyticScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialRange != widget.initialRange &&
+        widget.initialRange != null) {
+      _range = widget.initialRange!;
+    }
     if (oldWidget.analyticsProvider != widget.analyticsProvider ||
-        oldWidget.timeZone != widget.timeZone) {
+        oldWidget.timeZone != widget.timeZone ||
+        oldWidget.queryFactory != widget.queryFactory ||
+        oldWidget.initialRange != widget.initialRange) {
       _load();
     }
   }
@@ -78,7 +87,15 @@ class _AnalyticScreenState extends State<AnalyticScreen> {
 
   void _load() {
     final provider = widget.analyticsProvider;
-    _overview = provider == null ? null : provider.loadOverview(_query);
+    if (provider == null) {
+      _overview = null;
+      return;
+    }
+    try {
+      _overview = provider.loadOverview(_query);
+    } catch (error, stackTrace) {
+      _overview = Future<ProjectAnalyticsOverview>.error(error, stackTrace);
+    }
   }
 
   Future<void> _selectRange() async {
