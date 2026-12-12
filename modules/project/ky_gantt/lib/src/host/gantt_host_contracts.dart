@@ -315,7 +315,9 @@ class GanttScheduleOperationSession {
 /// typed command payload, project scope, and idempotency key before dispatch.
 abstract interface class GanttScheduleOperationJournal {
   Future<GanttScheduleOperationJournalEntry?> readPending();
-  Future<void> writePending(GanttScheduleOperationJournalEntry entry);
+  /// Atomically stores [entry] only when no unresolved entry occupies this
+  /// journal scope. Returns false instead of overwriting another operation.
+  Future<bool> tryWritePending(GanttScheduleOperationJournalEntry entry);
   Future<void> clearPending(String idempotencyKey);
 }
 
@@ -323,8 +325,13 @@ abstract interface class GanttScheduleOperationJournal {
 /// editing session. Hosts may partition storage by tenant, workspace, user,
 /// and schedule; that partitioning is mandatory in multi-tenant deployments.
 class GanttScheduleOperationJournalEntry {
-  const GanttScheduleOperationJournalEntry({required this.operation});
+  const GanttScheduleOperationJournalEntry({
+    required this.operation,
+    this.schemaVersion = 1,
+  });
 
+  /// Version of the host's durable command-envelope representation.
+  final int schemaVersion;
   final GanttScheduleCommandOperation operation;
   String get idempotencyKey => operation.command.idempotencyKey;
 }
@@ -399,7 +406,13 @@ class GanttScheduleOperationRecoveryCoordinator {
     if (store == null) throw const GanttScheduleJournalUnavailableException();
     if (!session.restore(operation)) return GanttScheduleOperationOutcome.busy;
     try {
-      await store.writePending(GanttScheduleOperationJournalEntry(operation: operation));
+      final written = await store.tryWritePending(
+        GanttScheduleOperationJournalEntry(operation: operation),
+      );
+      if (!written) {
+        session.discardPending(operation);
+        throw const GanttScheduleJournalOccupiedException();
+      }
     } catch (_) {
       session.discardPending(operation);
       rethrow;
@@ -467,6 +480,13 @@ class GanttScheduleOperationRecoveryCoordinator {
       await store.clearPending(operation.command.idempotencyKey);
     }
   }
+}
+
+class GanttScheduleJournalOccupiedException implements Exception {
+  const GanttScheduleJournalOccupiedException();
+
+  @override
+  String toString() => 'Another unresolved schedule operation occupies the host journal.';
 }
 
 class GanttScheduleJournalUnavailableException implements Exception {
