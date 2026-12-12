@@ -42,7 +42,7 @@ void main() {
       );
       expect(
         runtime.navigation
-            .itemsForGroup(BuiltInNavigationGroups.operations.id)
+            .itemsForGroup(BuiltInNavigationGroups.management.id)
             .map((item) => item.id),
         contains(CommercePOSPlugin.terminalNavigationId),
       );
@@ -50,7 +50,7 @@ void main() {
       await manager.deactivate(CommercePOSPlugin.pluginId);
       expect(runtime.views.getAll(), isEmpty);
       expect(
-        runtime.navigation.itemsForGroup(BuiltInNavigationGroups.operations.id),
+        runtime.navigation.itemsForGroup(BuiltInNavigationGroups.management.id),
         isEmpty,
       );
     });
