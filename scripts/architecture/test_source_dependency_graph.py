@@ -1,0 +1,90 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_dependency_graph import markdown_report, scan
+
+
+class SourceDependencyGraphTest(unittest.TestCase):
+    def test_records_package_and_relative_import_export_part_edges(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            package = root / "packages" / "sample"
+            lib = package / "lib"
+            lib.mkdir(parents=True)
+            (package / "pubspec.yaml").write_text("name: sample\n", encoding="utf-8")
+            (lib / "model.dart").write_text("class Model {}\n", encoding="utf-8")
+            (lib / "part.dart").write_text("part of 'sample.dart';\n", encoding="utf-8")
+            (lib / "sample.dart").write_text(
+                "import 'package:flutter/widgets.dart';\nexport 'model.dart';\npart 'part.dart';\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            self.assertTrue(any(e["directive"] == "export" and e["to"] == "file:packages/sample/lib/model.dart" for e in graph["edges"]))
+            self.assertTrue(any(e["directive"] == "part" and e["to"] == "file:packages/sample/lib/part.dart" for e in graph["edges"]))
+            self.assertTrue(any(e["directive"] == "part_of" and e["to"] == "file:packages/sample/lib/sample.dart" for e in graph["edges"]))
+            self.assertEqual(1, graph["summary"]["packageCount"])
+            self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
+
+    def test_records_manifest_path_and_external_dependency_edges(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            core = root / "packages" / "core"
+            app = root / "packages" / "app"
+            (core / "lib").mkdir(parents=True)
+            (app / "lib").mkdir(parents=True)
+            (core / "pubspec.yaml").write_text("name: sample_core\n", encoding="utf-8")
+            (app / "pubspec.yaml").write_text(
+                "name: sample_app\ndependencies:\n"
+                "  sample_core:\n    path: ../core\n"
+                "  collection: ^1.18.0\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            deps = [e for e in graph["edges"] if e["directive"] == "pubspec_dependencies"]
+            self.assertTrue(any(e["from"] == "package:sample_app" and e["to"] == "package:sample_core" for e in deps))
+            self.assertTrue(any(e["to"] == "external-package:collection" for e in deps))
+            self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
+
+    def test_records_missing_local_uri_and_registration_markers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "modules" / "commerce" / "screen.dart"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "import 'missing.dart';\nfinal route = GoRoute(path: '/orders');\n"
+                "final provider = ChangeNotifierProvider(create: (_) => Store());\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            self.assertTrue(any(e["status"] == "local-file-not-found" for e in graph["edges"]))
+            self.assertEqual("legacy-module:commerce", graph["registrations"][0]["owner"])
+            self.assertIn("GoRoute", graph["registrations"][0]["routes"])
+            self.assertIn("ChangeNotifierProvider", graph["registrations"][0]["providers"])
+            self.assertIn("manual-review-required", markdown_report(graph))
+
+    def test_exact_duplicates_are_candidates_not_semantic_claims(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ("one.dart", "two.dart"):
+                (root / name).write_text("class Same {}\n", encoding="utf-8")
+            graph = scan(root)
+            self.assertEqual(1, graph["summary"]["exactDuplicateGroupCount"])
+            self.assertEqual(2, len(graph["exactDuplicateCandidates"][0]["paths"]))
+
+    def test_skips_build_and_dart_tool_directories(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for folder in (".dart_tool", "build", "lib"):
+                path = root / folder / "generated.dart"
+                path.parent.mkdir(parents=True)
+                path.write_text("class Generated {}\n", encoding="utf-8")
+            graph = scan(root)
+            self.assertEqual(1, graph["summary"]["dartFileCount"])
+            self.assertEqual(["lib/generated.dart"], [n["path"] for n in graph["nodes"] if n["kind"] == "dart-source"])
+
+
+if __name__ == "__main__":
+    unittest.main()
