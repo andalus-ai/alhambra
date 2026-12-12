@@ -173,6 +173,21 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final interactionPreferences = ref.watch(
       ganttChartInteractionPreferencesProvider,
     );
+    final chartInteractionPreferences = interactionPreferences.copyWith(
+      enableTaskBarDrag: false,
+      enableTaskBarResize: false,
+      showDragPreview: false,
+      showDragGuides: false,
+      showDragGuideLabels: false,
+      showDragValidationBadge: false,
+      showDropTarget: false,
+      showBlockedDropPattern: false,
+      showInteractionLift: false,
+      showInteractionGhost: false,
+      showDragHandle: false,
+      enableScheduleGuard: false,
+      showScheduleEditFeedback: false,
+    );
     ref.listen<GanttTimelineRangePreset>(ganttTimelineRangePresetProvider, (
       previous,
       next,
@@ -238,7 +253,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         collapsedTaskIds: collapsedTaskIds,
         selectionContext: selectionContext,
         displayPreferences: displayPreferences,
-        interactionPreferences: interactionPreferences,
+        interactionPreferences: chartInteractionPreferences,
         emptyState: emptyState,
         canUndoLastEdit: false,
         actions: GanttChartScreenWorkspaceActions(
