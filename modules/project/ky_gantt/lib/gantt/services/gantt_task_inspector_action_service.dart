@@ -1,12 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../gantt_dashboard.dart' as gantt;
+
 import '../widgets/gantt_task_inspector_actions.dart';
 
-/// Builds navigation-only inspector actions while schedule writes are host-only.
+/// Builds inspector actions; edit callbacks are supplied only by a host-backed command flow.
 ///
-/// The inspector remains useful for selection and navigation, but edit
-/// callbacks are deliberately absent until they can dispatch durable host
-/// commands with stable idempotency keys and observed revisions.
 class GanttTaskInspectorActionService {
   const GanttTaskInspectorActionService();
 
@@ -17,6 +16,12 @@ class GanttTaskInspectorActionService {
     VoidCallback? onPreviousTask,
     VoidCallback? onNextTask,
     VoidCallback? onOpenProject,
+    ValueChanged<gantt.GanttTaskKind>? onTaskKindChanged,
+    ValueChanged<DateTime>? onStartDateChanged,
+    ValueChanged<DateTime>? onEndDateChanged,
+    ValueChanged<DateTime>? onMilestoneDateChanged,
+    ValueChanged<String?>? onDependencyChanged,
+    ValueChanged<double>? onProgressChanged,
   }) {
     return GanttTaskInspectorActions(
       onDismiss: onClearSelection,
@@ -27,6 +32,12 @@ class GanttTaskInspectorActionService {
       onRecentEditSelected: null,
       onTaskSelected: onTaskSelected,
       onOpenProject: onOpenProject,
+      onTaskKindChanged: onTaskKindChanged,
+      onStartDateChanged: onStartDateChanged,
+      onEndDateChanged: onEndDateChanged,
+      onMilestoneDateChanged: onMilestoneDateChanged,
+      onDependencyChanged: onDependencyChanged,
+      onProgressChanged: onProgressChanged,
     );
   }
 }
