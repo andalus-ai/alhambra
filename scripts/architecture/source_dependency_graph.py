@@ -20,6 +20,7 @@ URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
 REGISTRATION_PATTERNS = {
     "routes": re.compile(r"\b(?:GoRouter|GoRoute|ShellRoute|StatefulShellRoute|RouteBase|AutoRoute|RouterConfig|onGenerateRoute|onGenerateInitialRoutes|routes\s*:)"),
     "providers": re.compile(r"\b(?:ProviderScope|ProviderContainer|ChangeNotifierProvider|StateNotifierProvider|NotifierProvider|FutureProvider|StreamProvider|Provider\.family|overrideWith(?:Value|Provider)?|registerProvider|@riverpod)\b"),
+    "persistence": re.compile(r"\b(?:toJson|fromJson|jsonEncode|jsonDecode|JsonSerializable|JsonKey|TypeAdapter|HiveType|HiveField|Hive\.box|SharedPreferences|openDatabase|sqflite|DriftDatabase|DriftAccessor|schemaVersion|MigrationStrategy|Isar|IsarCollection|ObjectBox|SecureStorage|FlutterSecureStorage|writeAsString|readAsString)\b"),
 }
 
 def is_excluded(path: Path) -> bool:
