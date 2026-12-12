@@ -98,3 +98,12 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - A definitive `GanttScheduleRevisionConflictException` invalidates the snapshot and discards the stale pending operation; the user must review the refreshed schedule before creating a new intent.
 - Ambiguous transport failures may be retried only with the exact same operation and key.
 - Inspector edits, create/delete, and undo remain disabled until each has an equivalent typed host command flow.
+
+
+## Inspector command factories M10
+
+- Build inspector updates from both the exact current host snapshot task and a proposed immutable task; preserve identity, project scope, and the observed revision.
+- Validate non-empty IDs/titles, finite progress in [0, 1], date order, dependency existence, self-dependency, and cycles before creating a command.
+- Create operations must not invent a revision; delete/update operations require the exact non-empty snapshot revision.
+- Allocate one host-supplied idempotency key per new user intent and retain the same operation envelope for retries.
+- These factories do not enable inspector UI callbacks by themselves. Keep the inspector read-only until an operation lifecycle, conflict/retry feedback, and host capability gate are wired and tested.

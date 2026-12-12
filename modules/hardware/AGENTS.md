@@ -47,6 +47,13 @@ printer integration). The host-composed reference seam is
   vendor-neutral ports and a read-only status contribution; platform adapters
   are not included.
 
+## M1c source-trace evidence
+
+- The M1c inventory records 25 same-relative-path Dart source pairs across `modules/hardware/` and `modules/commerce/hardware/`, plus the unpaired `ky_print_recipe` package files.
+- Treat this as a path inventory only. Do not claim the checkout-backed source graph, route/provider trace or persisted-settings trace is complete until the workflow artifact and manual consumer evidence are attached.
+- Keep cross-boundary imports visible when filtering graph output; dependencies into Product, HRIS/approval, persistence and shared packages are migration-critical.
+- A missing GitHub code-search result is not evidence that no consumer exists.
+
 ## Validation gates
 
 Before extracting a legacy slice:

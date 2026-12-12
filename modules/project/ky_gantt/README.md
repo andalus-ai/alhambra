@@ -10,7 +10,7 @@ Import `package:ky_gantt/ky_gantt.dart` for:
 - `GanttProjectSummary` — minimal project labels; not a project aggregate.
 - `GanttScheduleReader` and `GanttScheduleEditor` — host-owned schedule ports.
 - `GanttScheduleCommand` and typed create/update/delete commands — durable host write envelopes with idempotency and revision metadata.
-- `GanttScheduleCommandFactory` and `GanttScheduleCommandOperation` — revision-checked date-range operations that retain the exact command/key for retries.
+- `GanttScheduleCommandFactory` and `GanttScheduleCommandOperation` — validated create/update/delete and date-range operations that retain the exact command/key for retries.
 - `GanttScheduleOperationKeySource` — host-supplied unique operation key source; no timestamp/counter fallback is generated.
 - `ganttHostScheduleSnapshotProvider` — asynchronous, project-scoped immutable host snapshots; missing host readers are explicit errors.
 - `ganttScheduleCommandDispatcherProvider` — executes host-owned schedule commands and invalidates the affected snapshot after success or failure.
@@ -37,7 +37,7 @@ Both the portfolio dashboard and full chart route read immutable host snapshots.
 
 M9 wires chart date-range drag/resize to the host command dispatcher when both a host editor and operation-key source are configured. The operation captures the exact host revision, normalized date range, project scope, and idempotency key. A failed/ambiguous attempt retains the same operation in the screen and offers retry with the same key. A typed revision conflict clears the stale pending operation and requires the user to review the refreshed snapshot before making a new edit.
 
-Task inspector field edits, create/delete, local undo, and recent-edit history remain unavailable; they are not presented as durable operations. The legacy `TasksNotifier` implementation remains for migration compatibility, but it is not the chart/dashboard schedule source of truth.
+M10 adds validated inspector update, create, and delete command factories with revision, identity, progress, date, and dependency checks. The inspector UI remains read-only until these operations are connected to a complete retry/conflict lifecycle. Local undo and recent-edit history remain unavailable. The legacy `TasksNotifier` implementation remains for migration compatibility, but it is not the chart/dashboard schedule source of truth.
 
 A host must provide a tenant- and principal-scoped `GanttScheduleReader`, a `GanttScheduleEditor`, and a collision-resistant `GanttScheduleOperationKeySource` before enabling chart date-range edits. The host remains responsible for authorization, idempotency persistence, revision checks, and query bounds.
 
