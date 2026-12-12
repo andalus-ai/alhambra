@@ -126,14 +126,14 @@ class SourceDependencyGraphTest(unittest.TestCase):
             source = root / "modules" / "finance" / "lib" / "invoice.dart"
             source.parent.mkdir(parents=True)
             source.write_text(
-                "@JsonSerializable()\\n"
-                "class Invoice {\\n"
-                "  Map<String, dynamic> toJson() => {};\\n"
-                "  factory Invoice.fromJson(Map<String, dynamic> json) => Invoice();\\n"
-                "}\\n"
-                "final preferences = SharedPreferences.getInstance();\\n"
-                "final database = openDatabase('finance.db', version: 3);\\n"
-                "class InvoiceAdapter extends TypeAdapter<Invoice> {}\\n",
+                "@JsonSerializable()\n"
+                "class Invoice {\n"
+                "  Map<String, dynamic> toJson() => {};\n"
+                "  factory Invoice.fromJson(Map<String, dynamic> json) => Invoice();\n"
+                "}\n"
+                "final preferences = SharedPreferences.getInstance();\n"
+                "final database = openDatabase('finance.db', version: 3);\n"
+                "class InvoiceAdapter extends TypeAdapter<Invoice> {}\n",
                 encoding="utf-8",
             )
             graph = scan(root)
