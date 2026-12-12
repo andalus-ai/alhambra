@@ -127,15 +127,30 @@ final class PluginNavigationController extends ChangeNotifier
       return;
     }
 
+    final commandId = contribution.commandId;
     final action = contribution.action;
-    if (action != null) {
+    if (commandId != null || action != null) {
       final contextProvider = buildContext;
       if (contextProvider == null) {
         throw StateError(
           'A host BuildContext provider is required for navigation actions.',
         );
       }
-      await action(contextProvider());
+      final hostContext = contextProvider();
+      if (commandId != null) {
+        if (runtime.commands.ownerOf(commandId) != contribution.ownerId ||
+            !runtime.commands.contains(commandId)) {
+          throw StateError(
+            'Navigation command "$commandId" is missing or owned by another plugin.',
+          );
+        }
+        await runtime.commands.execute(
+          commandId,
+          CommandContext(context: hostContext),
+        );
+      } else {
+        await action!(hostContext);
+      }
     }
 
     // An async action may have outlived its plugin. Re-read the contribution
