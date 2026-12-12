@@ -52,7 +52,6 @@ final class PluginNavigationLocation {
   }
 }
 
-
 /// A host-approved one-step migration from a retired destination identity.
 ///
 /// Aliases are configuration owned by the application host. They are never
@@ -81,7 +80,7 @@ final class PluginNavigationRouteAlias {
 /// plugin's namespace through a sequence of redirects.
 final class PluginNavigationRouteAliases {
   PluginNavigationRouteAliases(Iterable<PluginNavigationRouteAlias> aliases)
-      : aliases = List.unmodifiable(aliases) {
+      : aliases = List<PluginNavigationRouteAlias>.unmodifiable(aliases) {
     if (this.aliases.length > 128) {
       throw ArgumentError.value(
         this.aliases.length,
@@ -134,11 +133,11 @@ final class PluginNavigationRouteAliases {
   }
 
   static void _validateId(String value, String field) {
-    if (value.trim().isEmpty || value.length > 128) {
+    if (value.trim().isEmpty || value != value.trim() || value.length > 128) {
       throw ArgumentError.value(
         value,
         field,
-        'IDs must contain 1-128 characters.',
+        'IDs must be trimmed and contain 1-128 characters.',
       );
     }
   }
