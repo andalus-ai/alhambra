@@ -337,6 +337,45 @@ void main() {
       await controller.navigateTo(controller.sections.single.items.single);
       expect(_CommandPlugin.executions, 1);
       expect(controller.selectedContributionId, 'example.command.destination');
-    });;
+    });
+
+    testWidgets('rejects a command owned by a different plugin',
+        (tester) async {
+      _CommandPlugin.executions = 0;
+      final manager = PluginManager();
+      await manager.activate(_CommandPlugin());
+      await manager.activate(_ForeignCommandNavigationPlugin());
+
+      late BuildContext hostContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              hostContext = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      final controller = PluginNavigationController(
+        runtime: manager.runtime,
+        context: NavigationContext.home,
+        buildContext: () => hostContext,
+      );
+      addTearDown(controller.dispose);
+
+      final foreignItem = controller.sections
+          .expand((section) => section.items)
+          .singleWhere(
+            (item) => item.id == 'example.foreign-navigation.destination',
+          );
+      await expectLater(
+        controller.navigateTo(foreignItem),
+        throwsStateError,
+      );
+      expect(_CommandPlugin.executions, 0);
+    });
   });
 }
+
