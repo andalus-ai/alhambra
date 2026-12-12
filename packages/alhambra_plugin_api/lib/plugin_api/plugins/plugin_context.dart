@@ -6,6 +6,7 @@ import '../layout/layout_plugin_contracts.dart';
 import '../navigation/navigation_contribution.dart';
 import '../navigation/navigation_group.dart';
 import '../settings/settings_contribution.dart';
+import '../shell/shell_region_contracts.dart';
 import '../status_bar/status_bar_contribution.dart';
 import '../toolbar/toolbar_contribution.dart';
 import '../views/view_contribution.dart';
