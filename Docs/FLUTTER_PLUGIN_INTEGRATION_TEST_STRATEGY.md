@@ -52,8 +52,8 @@ device reboot.
 
 ## First native vertical slice: SharedPreferences on Android
 
-The workflow
-`.github/workflows/alhambra-data-prefs-android-integration.yml`:
+The `shared-prefs-android` job in
+`.github/workflows/flutter-ui-sdk-compatibility.yml`:
 
 - runs on an Ubuntu GitHub Actions runner;
 - generates a temporary Flutter Android host;
@@ -129,8 +129,9 @@ maintainable.
 ## CI design
 
 - Keep fast unit/contract jobs in the existing Flutter SDK matrix.
-- Add device-backed workflows as separate jobs, triggered by changes to the
-  relevant adapter package, integration test host, workflow and this document.
+- Add device-backed workflows as separate jobs or jobs within an established
+  Flutter workflow, triggered by changes to the relevant adapter package,
+  integration test host, workflow and this document.
 - Use a minimal host per adapter or a shared neutral test host with explicit
   adapter selection; do not add product-specific app dependencies.
 - Keep generated platform hosts in the runner's temporary directory unless a
