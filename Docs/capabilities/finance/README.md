@@ -30,7 +30,7 @@ The current modules/finance tree is a mixed legacy/application area with nested 
 | ky_currency/ | Placeholder package plus legacy currency UI; no canonical currency contract established. |
 | acc_core/, acc_gl/ | Generated Calculator starter packages, not Finance Core or General Ledger implementations. |
 
-See [Finance M0 inventory and consolidation baseline](../../FINANCE_MODULE_CONSOLIDATION_M0.md) for duplicate evidence, risks and staged migration gates.
+See [Finance M0 inventory and consolidation baseline](../../FINANCE_MODULE_CONSOLIDATION_M0.md) for the initial inventory and staged migration gates. See [M1 source and consumer audit](M1_SOURCE_AND_CONSUMER_AUDIT.md) for verified source evidence, current risks and the remaining consumer-graph gaps.
 
 ## Non-negotiable correctness rules
 
