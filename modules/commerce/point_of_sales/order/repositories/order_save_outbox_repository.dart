@@ -64,6 +64,25 @@ class MemoryPOSOrderSaveOutboxSnapshotStore
   }
 }
 
+/// Indicates that a persisted POS outbox snapshot exists but cannot be safely
+/// decoded. The snapshot is deliberately left untouched so recovery tooling
+/// can inspect or quarantine it without losing queued sales.
+class POSOrderSaveOutboxCorruptionException implements Exception {
+  final Map<String, Object?> snapshot;
+  final FormatException cause;
+
+  const POSOrderSaveOutboxCorruptionException({
+    required this.snapshot,
+    required this.cause,
+  });
+
+  @override
+  String toString() {
+    return 'POS order save outbox snapshot is corrupt or incompatible: '
+        '${cause.message}';
+  }
+}
+
 class POSOrderSaveOutboxRepository {
   final POSOrderSaveOutboxSnapshotStore store;
   final POSOrderSaveOutboxCodec codec;
@@ -81,8 +100,13 @@ class POSOrderSaveOutboxRepository {
 
     try {
       return codec.decode(snapshot);
-    } catch (_) {
-      return const POSOrderSaveOutbox.empty();
+    } on FormatException catch (error) {
+      // Never turn a decode/version error into an empty outbox: doing so can
+      // make queued offline sales disappear and later overwrite the snapshot.
+      throw POSOrderSaveOutboxCorruptionException(
+        snapshot: Map<String, Object?>.unmodifiable(snapshot),
+        cause: error,
+      );
     }
   }
 
@@ -102,5 +126,8 @@ Map<String, Object?>? _asJsonMap(Object? value) {
     return Map<String, Object?>.from(value);
   }
 
-  return null;
+  throw FormatException(
+    'Stored POS order save outbox snapshot must be a map; '
+    'found ${value.runtimeType}.',
+  );
 }
