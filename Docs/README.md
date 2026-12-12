@@ -45,6 +45,7 @@ README. Documentation is grouped by capability and ownership.
 - [Project portfolio read boundary M2.5](PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md) — adds a Flutter-independent portfolio record and scoped host-injected read port while preserving the legacy UI model and provider.
 - [Project portfolio read session M2.6](PROJECT_PORTFOLIO_READ_SESSION_M2_6.md) — adds an async, scope-bound read lifecycle with refresh, stale-response protection and failure-state retention.
 - [Project portfolio async provider M2.7](PROJECT_PORTFOLIO_ASYNC_PROVIDER_M2_7.md) — adds fail-closed host-injected Riverpod providers for asynchronous portfolio and single-project reads; legacy synchronous screens remain explicitly unmigrated.
+- [Project portfolio host-composed read UI M2.8](PROJECT_PORTFOLIO_READ_UI_M2_8.md) — adds an embeddable async portfolio screen with loading, error/retry, empty, search and health-filter states.
 - [Project legacy application extraction M2.4](PROJECT_LEGACY_EXTRACTION_M2_4.md) — records the failing guard's 134-file Project Management diagnostic set, classifies host/UI versus reusable code, and defines the safe portfolio read-path extraction sequence.
 - [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
 - [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.

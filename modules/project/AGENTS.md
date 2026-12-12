@@ -62,3 +62,11 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Never use route/query values or editable UI state to construct trusted scope.
 - Invalidate/recreate `projectPortfolioReadSessionProvider` when the authenticated tenant, workspace or principal changes, and when a fresh portfolio snapshot is required.
 - Do not claim legacy synchronous screens are migrated until every consumer, loading/empty/error/retry state, saved view and create/edit workflow has been traced and tested.
+
+
+## Host-composed portfolio UI
+
+- `ProjectPortfolioReadScreen` is an optional embeddable UI consumer of the M2.7 async read providers; it is not the default route and does not replace legacy screens.
+- Embed it only from a host composition that overrides both the portfolio read port and trusted scope providers.
+- Keep the read UI independent of demo repositories, Kaysir/LocalDB, legacy synchronous providers and app-global service locators.
+- Do not remove legacy saved views, table profiles, domain-gap workflows, or local create/edit flows until their host-owned command and persistence contracts are implemented and consumer migration is verified.
