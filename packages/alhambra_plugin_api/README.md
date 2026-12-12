@@ -5,6 +5,15 @@ implementations. The API package contains contribution models, composition
 contracts, lifecycle events, and storage/observability ports. It has no
 dependency on a concrete persistence engine or product UI.
 
+## Plugin navigation commands
+
+A `NavigationContribution` may optionally reference a `viewId` and may also
+specify either a plugin-owned `commandId` or a host action callback. A
+contribution must not declare both `commandId` and `action`. The host runtime verifies
+that a referenced command is still registered and owned by the same plugin
+before dispatching it. Command execution still runs through the host's command
+registry and backend authorization; navigation visibility is not permission.
+
 ## Composition lifecycle observability
 
 The composition API defines:

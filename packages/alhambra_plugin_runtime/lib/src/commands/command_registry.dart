@@ -12,6 +12,7 @@ class CommandRegistry implements OwnerCleanup {
 
   /// The commands by owner.
   final Map<String, Set<String>> _commandsByOwner = {};
+  final Map<String, String> _ownerByCommand = {};
 
   /// Registers a command.
   ///
@@ -22,6 +23,7 @@ class CommandRegistry implements OwnerCleanup {
     }
     _commands[command.id] = command;
     _commandsByOwner.putIfAbsent(ownerId, () => <String>{}).add(command.id);
+    _ownerByCommand[command.id] = ownerId;
   }
 
   /// Returns a command by its ID.
@@ -33,6 +35,9 @@ class CommandRegistry implements OwnerCleanup {
   ///
   /// It is called by the command service to check if a command exists.
   bool contains(String id) => _commands.containsKey(id);
+
+  /// Returns the registered owner for a command, or null when it is absent.
+  String? ownerOf(String id) => _ownerByCommand[id];
 
   /// Returns all commands.
   List<AppCommand> get all => List.unmodifiable(_commands.values.toList());
@@ -76,6 +81,7 @@ class CommandRegistry implements OwnerCleanup {
     if (ids == null) return;
     for (final id in ids) {
       _commands.remove(id);
+      _ownerByCommand.remove(id);
     }
   }
 }
