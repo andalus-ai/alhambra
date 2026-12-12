@@ -74,17 +74,17 @@ jobs:
               ]
           }
           Path("build/finance-audit/finance-dependency-edges.json").write_text(
-              json.dumps(report, indent=2, sort_keys=True) + "\\n"
+              json.dumps(report, indent=2, sort_keys=True) + "\n"
           )
           summary = graph["summary"]
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as out:
-              out.write("## Finance dependency graph audit\\n\\n")
-              out.write(f"- Dart files scanned: **{summary['dartFileCount']}**\\n")
-              out.write(f"- Total literal edges: **{summary['edgeCount']}**\\n")
-              out.write(f"- Finance nodes: **{report['financeNodeCount']}**\\n")
-              out.write(f"- Edges touching Finance: **{report['financeEdgeCount']}**\\n")
-              out.write(f"- Unresolved edges (whole repo): **{summary['unresolvedEdgeCount']}**\\n\\n")
-              out.write("Artifacts are lexical evidence only; review the limitations in the JSON report.\\n")
+              out.write("## Finance dependency graph audit\n\n")
+              out.write(f"- Dart files scanned: **{summary['dartFileCount']}**\n")
+              out.write(f"- Total literal edges: **{summary['edgeCount']}**\n")
+              out.write(f"- Finance nodes: **{report['financeNodeCount']}**\n")
+              out.write(f"- Edges touching Finance: **{report['financeEdgeCount']}**\n")
+              out.write(f"- Unresolved edges (whole repo): **{summary['unresolvedEdgeCount']}**\n\n")
+              out.write("Artifacts are lexical evidence only; review the limitations in the JSON report.\n")
           PY
       - name: Upload audit evidence
         uses: actions/upload-artifact@v4
