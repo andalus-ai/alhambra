@@ -38,6 +38,31 @@ void main() {
       );
     });
 
+    test('fulfillment quote is unusable at or after its expiry', () {
+      final now = DateTime.utc(2030, 1, 1);
+      final quote = FulfillmentQuote(
+        id: 'quote-1',
+        label: 'Pickup',
+        expiresAt: now.add(const Duration(minutes: 5)),
+      );
+
+      expect(isFulfillmentQuoteUsable(quote, now: now), isTrue);
+      expect(
+        isFulfillmentQuoteUsable(
+          quote,
+          now: now.add(const Duration(minutes: 5)),
+        ),
+        isFalse,
+      );
+      expect(
+        isFulfillmentQuoteUsable(
+          quote,
+          now: now.add(const Duration(minutes: 6)),
+        ),
+        isFalse,
+      );
+    });
+
     test('checkout draft rejects duplicate option IDs', () {
       final option = CheckoutOption(id: 'cash', label: 'Cash');
       expect(
