@@ -87,3 +87,14 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Until each edit maps to a typed host command with stable idempotency and the latest observed revision, keep chart and inspector schedule mutation callbacks absent. Do not expose local undo as a saved operation.
 - Loading, missing-reader, and host-error states must be explicit and retryable.
 - Keep selection, filters, viewport, and navigation as presentation state; do not persist them as project schedule mutations.
+
+
+## Durable chart date-range operations M9
+
+- Enable date-range drag/resize only when both the host editor and host operation-key source are configured.
+- Allocate an idempotency key once for each new gesture and retain the resulting `GanttScheduleCommandOperation` for retries. Never regenerate the key when retrying.
+- Build updates only from a host snapshot task with a non-empty opaque revision. Carry that exact revision as `expectedRevision`.
+- The host key source must provide unique, collision-resistant keys. Do not substitute timestamps, random values generated inside build, or process-local counters.
+- A definitive `GanttScheduleRevisionConflictException` invalidates the snapshot and discards the stale pending operation; the user must review the refreshed schedule before creating a new intent.
+- Ambiguous transport failures may be retried only with the exact same operation and key.
+- Inspector edits, create/delete, and undo remain disabled until each has an equivalent typed host command flow.

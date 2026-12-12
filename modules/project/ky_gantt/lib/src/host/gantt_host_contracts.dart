@@ -171,6 +171,116 @@ class GanttScheduleCommandDispatcher {
   }
 }
 
+/// Host-supplied source of unique operation keys for new user intents.
+///
+/// The caller invokes this once when a new gesture begins. The resulting key
+/// is captured in a [GanttScheduleCommandOperation] and reused for retries.
+abstract interface class GanttScheduleOperationKeySource {
+  String nextKey();
+}
+
+/// Missing key generation is an explicit integration error. Gantt does not
+/// invent timestamps or weak counters as idempotency keys.
+final ganttScheduleOperationKeySourceProvider =
+    Provider<GanttScheduleOperationKeySource?>((ref) => null);
+
+/// A single logical operation, including the exact command and scope used
+/// for every attempt. Retain this object while retrying; never rebuild it with
+/// a new idempotency key after an ambiguous failure.
+class GanttScheduleCommandOperation {
+  const GanttScheduleCommandOperation({
+    required this.command,
+    required this.projectId,
+  });
+
+  final GanttScheduleCommand command;
+  final String? projectId;
+
+  Future<GanttScheduleCommandResult> execute(
+    GanttScheduleCommandDispatcher dispatcher,
+  ) {
+    return dispatcher.execute(command: command, projectId: projectId);
+  }
+}
+
+/// Builds safe schedule operations from an observed host snapshot.
+///
+/// The caller must allocate the idempotency key once per user intent and keep
+/// the returned operation for retries. This factory never generates keys.
+class GanttScheduleCommandFactory {
+  const GanttScheduleCommandFactory();
+
+  GanttScheduleCommandOperation updateTaskDateRange({
+    required GanttTask task,
+    required DateTime startDate,
+    required DateTime endDate,
+    required String idempotencyKey,
+    required String? projectId,
+  }) {
+    final revision = task.revision;
+    if (revision == null || revision.trim().isEmpty) {
+      throw const GanttScheduleRevisionUnavailableException();
+    }
+    if (idempotencyKey.trim().isEmpty) {
+      throw ArgumentError.value(
+        idempotencyKey,
+        'idempotencyKey',
+        'Must be a non-empty stable key for this logical operation.',
+      );
+    }
+
+    final normalizedStart = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    );
+    final normalizedEnd = DateTime(
+      endDate.year,
+      endDate.month,
+      endDate.day,
+    );
+    final orderedStart = normalizedStart.isAfter(normalizedEnd)
+        ? normalizedEnd
+        : normalizedStart;
+    final orderedEnd = normalizedStart.isAfter(normalizedEnd)
+        ? normalizedStart
+        : normalizedEnd;
+    final updatedTask = task.isMilestone
+        ? task.copyWith(startDate: orderedStart, endDate: orderedStart)
+        : task.copyWith(startDate: orderedStart, endDate: orderedEnd);
+
+    return GanttScheduleCommandOperation(
+      command: GanttScheduleUpdateTask(
+        idempotencyKey: idempotencyKey,
+        task: updatedTask,
+        expectedRevision: revision,
+      ),
+      projectId: projectId,
+    );
+  }
+}
+
+/// Host adapters should throw this for a definitive optimistic-concurrency
+/// conflict. The UI must refresh and require a new user intent/key rather than
+/// retrying the stale command.
+class GanttScheduleRevisionConflictException implements Exception {
+  const GanttScheduleRevisionConflictException([this.message = 'Schedule revision conflict.']);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Raised when an update cannot safely use a host-observed task revision.
+class GanttScheduleRevisionUnavailableException implements Exception {
+  const GanttScheduleRevisionUnavailableException();
+
+  @override
+  String toString() =>
+      'Cannot update a schedule task without its host revision.';
+}
+
 /// Command dispatcher bound to the host editor and snapshot cache lifecycle.
 final ganttScheduleCommandDispatcherProvider =
     Provider<GanttScheduleCommandDispatcher>((ref) {
