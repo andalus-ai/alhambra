@@ -22,4 +22,5 @@ the parser into their app router and persisting any allowed presentation state.
 [`commerce_ordering_plugin/`](commerce_ordering_plugin/README.md) demonstrates Cart, Checkout and Order contributions with host-owned Payment and Fulfillment ports.
 - [`commerce_pos_plugin/`](commerce_pos_plugin/README.md) demonstrates a host-composed POS terminal shell that delegates sale launch to shared commerce capabilities.
 - [`commerce_pos_hardware_plugin/`](commerce_pos_hardware_plugin/README.md) demonstrates optional scanner, receipt-printer and cash-drawer host ports with a read-only hardware status contribution.
-- [`commerce_pos_hardware_mobile_adapter/`](commerce_pos_hardware_mobile_adapter/README.md) provides an optional Android/iOS camera scanner adapter for the existing POS scanner port, with explicit preview mounting and lifecycle control.
+- [`commerce_pos_hardware_mobile_adapter/`](commerce_pos_hardware_mobile_adapter/README.md) provides an optional Android/iOS camera scanner adapter for the existing POS scanner port.
+- [`commerce_pos_mobile_host/`](commerce_pos_mobile_host/README.md) demonstrates host-owned scanner composition, explicit permission timing, foreground lifecycle handling and deterministic disposal.
