@@ -1,9 +1,9 @@
-/// Host-owned capability ports for Cart, Checkout and Order.
-///
-/// These contracts deliberately use stable identifiers and display labels.
-/// They do not define Money, Product, Customer, Payment or Inventory domain
-/// entities. Implementations must enforce tenant/workspace authorization
-/// using trusted host context captured by the composition root.
+// Host-owned capability ports for Cart, Checkout and Order.
+//
+// These contracts deliberately use stable identifiers and display labels.
+// They do not define Money, Product, Customer, Payment or Inventory domain
+// entities. Implementations must enforce tenant/workspace authorization
+// using trusted host context captured by the composition root.
 
 final class CartLineSnapshot {
   CartLineSnapshot({
