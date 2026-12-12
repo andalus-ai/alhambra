@@ -40,7 +40,9 @@ class DashboardContentWidget extends ConsumerWidget {
             const SizedBox(height: 24),
             const RecenTActivity(),
           ],
-          if (currentPage == 'Analytics') ...[const AnalyticScreen()],
+          if (currentPage == 'Analytics') ...[
+            AnalyticScreen(catalog: chartCatalog),
+          ],
           if (currentPage == 'Orders') ...[const OrderScreen()],
           if (currentPage != 'Dashboard' &&
               currentPage != 'Analytics' &&

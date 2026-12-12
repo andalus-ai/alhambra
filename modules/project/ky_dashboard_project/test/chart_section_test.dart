@@ -1,7 +1,7 @@
+import 'package:alhambra_charts_tenun/alhambra_charts_tenun.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_dashboard_project/dashboard/chart_section.dart';
-import 'package:alhambra_charts_tenun/alhambra_charts_tenun.dart';
 
 void main() {
   testWidgets('prompts the host to connect authorized analytics', (
