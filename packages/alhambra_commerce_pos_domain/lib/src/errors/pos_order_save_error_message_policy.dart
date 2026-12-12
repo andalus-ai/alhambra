@@ -1,3 +1,6 @@
+const posOrderSaveFailureFallback =
+    'Order could not be saved online. It remains queued and can be retried.';
+
 /// Host/application boundary for converting transport or persistence failures
 /// into safe, user-facing POS outbox messages.
 ///
