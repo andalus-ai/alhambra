@@ -9,6 +9,7 @@ Start here:
 - [Developer guidelines](DEVELOPER_GUIDELINES.md)
 - [Plugin developer guide](PLUGIN_DEVELOPER_GUIDE.md)
 - [Plugin-driven navigation M9](PLUGIN_DRIVEN_NAVIGATION_M9.md) — lifecycle-aware navigation contributions, owner-safe groups/items, live registry notifications and host composition guidance.
+- [Adaptive plugin navigation presentation M10](ADAPTIVE_PLUGIN_NAVIGATION_PRESENTATION_M10.md) — responsive grouped navigation, stable active destination identity, plugin-removal reconciliation and empty-navigation handling.
 - [Repository overview](../README.md)
 
 ## Examples
@@ -29,6 +30,7 @@ Start here:
 - [Project package public API recovery M2.2](PROJECT_PACKAGE_PUBLIC_API_M2_2.md) — replaces generated package barrels with stable, deliberately bounded public APIs and documents remaining legacy migration blockers.
 - [Project storage port isolation M2.3](PROJECT_STORAGE_PORT_ISOLATION_M2_3.md) — removes application database coupling and adds tenant/workspace/principal-scoped host persistence ports.
 - [Project portfolio read boundary M2.5](PROJECT_PORTFOLIO_READ_BOUNDARY_M2_5.md) — adds a Flutter-independent portfolio record and scoped host-injected read port while preserving the legacy UI model and provider.
+- [Project portfolio read session M2.6](PROJECT_PORTFOLIO_READ_SESSION_M2_6.md) — adds an async, scope-bound read lifecycle with refresh, stale-response protection and failure-state retention.
 - [Project legacy application extraction M2.4](PROJECT_LEGACY_EXTRACTION_M2_4.md) — records the failing guard's 134-file Project Management diagnostic set, classifies host/UI versus reusable code, and defines the safe portfolio read-path extraction sequence.
 - [Project module inventory and plugin boundary M0](PROJECT_MODULE_PLUGIN_INVENTORY_M0.md) — package inventory, legacy app boundary, ownership proposal, duplicate-audit queue and staged plugin migration.
 - [KY Gantt plugin boundary and consolidation M0](GANTT_PLUGIN_BOUNDARY_M0.md) — verified Gantt package inventory, ownership matrix, coupling/duplication findings and staged plugin extraction gates.
@@ -43,6 +45,7 @@ Start here:
 - [Commerce POS legacy audit and hardware boundary M9](COMMERCE_POS_LEGACY_AUDIT_M9.md) — consolidates POS data-contract ownership, records legacy hardware and outbox risks, and introduces optional vendor-neutral host ports.
 - [Commerce POS outbox corruption safety M11](COMMERCE_POS_OUTBOX_CORRUPTION_SAFETY_M11.md) — fails closed on corrupt or incompatible offline-order snapshots, preserves the original data, and defines the host recovery and encryption migration gates.
 - [Commerce POS secure key injection M12](COMMERCE_POS_SECURE_KEY_INJECTION_M12.md) — introduces a host-overridable asynchronous encryption-key provider while preserving the legacy database key until a verified re-key migration is available.
+- [Commerce POS LocalDB migration readiness M13](COMMERCE_POS_LOCALDB_MIGRATION_READINESS_M13.md) — records the missing LocalDB dependency/runtime evidence and defines the non-destructive prerequisites for key rotation and recovery.
 - [Commerce Catalog duplicate consolidation M10](COMMERCE_CATALOG_DUPLICATE_CONSOLIDATION_M10.md) — keeps one canonical legacy Catalog provider implementation while preserving the former import path as a deprecated forwarding export.
 - [Commerce POS plugin boundary M8](COMMERCE_POS_PLUGIN_M8.md) — host-composed POS terminal shell, capability ownership and the legacy migration gate.
 - [Commerce plugin boundaries](COMMERCE_PLUGIN_BOUNDARIES.md) — commerce capability ownership, plugin composition rules, duplicate inventory and staged consolidation plan.

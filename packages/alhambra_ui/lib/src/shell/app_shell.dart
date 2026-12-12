@@ -28,6 +28,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   late final ShellController _controller;
   late final bool _ownsController;
+  late List<String> _knownDestinationIds;
 
   @override
   void initState() {
@@ -35,6 +36,18 @@ class _AppShellState extends State<AppShell> {
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? ShellController();
     _controller.addListener(_onControllerUpdate);
+    _knownDestinationIds = _flattenedItems.map((item) => item.id).toList();
+    _controller.reconcileDestinations(_flattenedItems);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextIds = _flattenedItems.map((item) => item.id).toList();
+    if (!_sameIds(_knownDestinationIds, nextIds)) {
+      _knownDestinationIds = nextIds;
+      _controller.reconcileDestinations(_flattenedItems);
+    }
   }
 
   @override
@@ -53,21 +66,39 @@ class _AppShellState extends State<AppShell> {
   List<NavigationItem> get _flattenedItems =>
       widget.config.navigationSections.expand((s) => s.items).toList();
 
-  void _onDestinationSelected(int index) {
-    _controller.selectIndex(index);
-    final items = _flattenedItems;
-    if (index >= 0 && index < items.length) {
-      widget.navigationService?.navigateTo(items[index]);
+  bool _sameIds(List<String> left, List<String> right) {
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
     }
+    return true;
+  }
+
+  void _onDestinationSelected(int index) {
+    final items = _flattenedItems;
+    if (index < 0 || index >= items.length) return;
+    final item = items[index];
+    _controller.selectDestination(item, index);
+    widget.navigationService?.navigateTo(item);
   }
 
   @override
   Widget build(BuildContext context) {
     final items = _flattenedItems;
+    final selectedId = _controller.state.selectedNavigationId;
+    final selectedById = selectedId == null
+        ? -1
+        : items.indexWhere((item) => item.id == selectedId);
+    final selectedIndex = selectedById >= 0
+        ? selectedById
+        : items.isEmpty
+            ? 0
+            : _controller.state.selectedIndex.clamp(0, items.length - 1).toInt();
 
     return AdaptiveScaffold(
       items: items,
-      selectedIndex: _controller.state.selectedIndex.clamp(0, items.isEmpty ? 0 : items.length - 1),
+      sections: widget.config.navigationSections,
+      selectedIndex: selectedIndex,
       onDestinationSelected: _onDestinationSelected,
       appBar: AppBar(
         title: Row(

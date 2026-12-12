@@ -47,3 +47,10 @@ These rules apply to `modules/project/**` and supplement the repository root `AG
 ## Validation
 
 For each changed package inspect `pubspec.yaml`, public barrel, README, tests and all consumers. Run formatter, analyzer and package tests in the actual workspace. Report checks that could not run; never infer test success from source inspection.
+
+## Portfolio read lifecycle
+
+- New portfolio consumers should use `ProjectPortfolioReadPort` and a host-owned `ProjectPortfolioReadSession`; do not use `demoProjectPortfolio` as a production repository.
+- Construct the read port and session in the host composition root with trusted tenant/workspace/principal scope. Never derive authorization from scope or UI capability flags.
+- Replace the session when its authenticated scope changes; never reuse cached portfolio records across tenant/workspace/principal boundaries.
+- Migrate synchronous legacy providers and screens incrementally; do not silently replace their data source or break saved-view/persisted behavior.
