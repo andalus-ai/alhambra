@@ -105,15 +105,68 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     super.dispose();
   }
 
+  List<gantt.GanttTask> _hostTasks = const [];
+
   @override
   Widget build(BuildContext context) {
-    final allTasks = ref.watch(gantt.tasksProvider);
-    final tasks = ref.watch(operationalGanttTasksProvider);
+    final projectId = ref.watch(ganttProjectFilterProvider);
+    final snapshot = ref.watch(ky.ganttHostScheduleSnapshotProvider(projectId));
+    return snapshot.when(
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator.adaptive()),
+      ),
+      error: (error, _) => Scaffold(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_off_outlined, size: 40),
+                  const SizedBox(height: 12),
+                  const Text('Project schedule is unavailable'),
+                  const SizedBox(height: 8),
+                  Text(error.toString(), textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () => ref.invalidate(
+                      ky.ganttHostScheduleSnapshotProvider(projectId),
+                    ),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      data: (allTasks) => _buildWithHostTasks(context, allTasks, projectId),
+    );
+  }
+
+  Widget _buildWithHostTasks(
+    BuildContext context,
+    List<gantt.GanttTask> allTasks,
+    String? projectId,
+  ) {
+    _hostTasks = allTasks;
+    final tasks = filterGanttTasks(
+      tasks: allTasks,
+      dependencyTasks: allTasks,
+      query: ref.watch(gantt.searchQueryProvider),
+      projectId: projectId,
+      branchFocusTaskId: ref.watch(ganttBranchFocusTaskIdProvider),
+      statusFilter: ref.watch(ganttTaskStatusFilterProvider),
+      viewPreset: ref.watch(ganttTimelineViewProvider),
+    );
     final dateRange = ref.watch(gantt.dateRangeProvider);
     final selectedTaskId = ref.watch(gantt.selectedTaskProvider);
     final viewMode = ref.watch(gantt.viewModeProvider);
     final projects = ref.watch(ky.ganttProjectSummariesProvider);
-    final selectedProjectId = ref.watch(ganttProjectFilterProvider);
+    final selectedProjectId = projectId;
     final statusFilter = ref.watch(ganttTaskStatusFilterProvider);
     final searchQuery = ref.watch(gantt.searchQueryProvider);
     final timelineView = ref.watch(ganttTimelineViewProvider);
@@ -129,9 +182,11 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       next,
     ) {
       if (previous == next) return;
-      _applyTimelineRangePreset(next, ref.read(operationalGanttTasksProvider));
+      _applyTimelineRangePreset(next, _hostTasks);
     });
-    final selectedTask = ref.watch(selectedOperationalGanttTaskProvider);
+    final selectedTask = selectedTaskId == null
+        ? null
+        : findGanttTaskById(flattenGanttTaskTree(allTasks), selectedTaskId);
     final taskTitlesById = ref.watch(ganttTaskTitlesByIdProvider);
     final presentation = _presentationService.modelFor(
       allTasks: allTasks,
@@ -154,11 +209,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     final selectionContext = presentation.selectionContext;
     final selectedTaskProjectId = selectionContext.selectedTaskProjectId;
     final hiddenSelectedTask = presentation.hiddenSelectedTask;
-    final recentTaskEdits = ref.watch(gantt.recentTaskEditsProvider);
-    final editAvailability = _taskEditAvailabilityService.availabilityFor(
-      tasksNotifier: ref.read(gantt.tasksProvider.notifier),
-      selectedTask: selectedTask,
-    );
+    const recentTaskEdits = <gantt.GanttTaskEditActivity>[];
     final emptyState = presentation.emptyState;
 
     return GanttChartScreenShell(
@@ -167,7 +218,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         onSearch: _focusTimelineSearch,
         onToggleControls: _toggleControls,
         onOpenSettings: _openViewSettings,
-        onUndo: editAvailability.canUndoLastTaskEdit ? _undoLastTaskEdit : null,
+        onUndo: null,
         onPreviousTask: taskNavigationActions.onPreviousTask,
         onNextTask: taskNavigationActions.onNextTask,
         onClearFilters: _clearTimelineFilters,
@@ -191,12 +242,12 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
         displayPreferences: displayPreferences,
         interactionPreferences: interactionPreferences,
         emptyState: emptyState,
-        canUndoLastEdit: editAvailability.canUndoLastTaskEdit,
+        canUndoLastEdit: false,
         actions: GanttChartScreenWorkspaceActions(
           onToggleControls: _toggleControls,
           onOpenViewSettings: _openViewSettings,
           onOpenDashboard: () => ref.read(ky.ganttHostNavigationProvider).openDashboard?.(),
-          onUndoLastEdit: _undoLastTaskEdit,
+          onUndoLastEdit: () {},
           onClearProjectFilter: _clearProjectFilter,
           onClearBranchFocus: _clearBranchFocus,
           onClearTimelineView: _clearTimelineView,
@@ -212,18 +263,9 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
               task,
               selectionContext.projectsById,
             ),
-        taskDateRangeValidator:
-            interactionPreferences.enableScheduleGuard
-                ? (task, startDate, endDate) =>
-                    _dateRangeValidationService.validate(
-                      task,
-                      startDate: startDate,
-                      endDate: endDate,
-                      tasks: allTasks,
-                    )
-                : null,
-        onTaskDateRangeChanged: _moveTaskDateRange,
-        onTaskDateRangeChangeRejected: _showTaskScheduleGuardFeedback,
+        taskDateRangeValidator: null,
+        onTaskDateRangeChanged: null,
+        onTaskDateRangeChangeRejected: null,
       ),
       foregroundLayers: [
         GanttChartScreenTaskOverlayLayer(
@@ -242,8 +284,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
                     ? null
                     : _inspectorActionsFor(
                       selectedTask: selectedTask,
-                      canUndoSelectedTaskEdit:
-                          editAvailability.canUndoSelectedTaskEdit,
+                      canUndoSelectedTaskEdit: false,
                       selectedTaskProjectId: selectedTaskProjectId,
                       onPreviousTask: taskNavigationActions.onPreviousTask,
                       onNextTask: taskNavigationActions.onNextTask,
@@ -323,7 +364,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
       onApplyRangePreset:
           (preset) => _applyTimelineRangePreset(
             preset,
-            ref.read(operationalGanttTasksProvider),
+            _hostTasks,
           ),
     );
   }
@@ -377,23 +418,6 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     );
   }
 
-  void _undoLastTaskEdit() {
-    ref.read(gantt.tasksProvider.notifier).undoLastTaskEdit();
-  }
-
-  void _showTaskScheduleFeedback(gantt.GanttTaskEditActivity activity) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        _scheduleFeedbackSnackBarFactory.snackBarFor(
-          activity: activity,
-          onUndo: _undoLastTaskEdit,
-        ),
-      );
-  }
-
   void _showTaskScheduleGuardFeedback(
     gantt.GanttTask task,
     DateTime startDate,
@@ -421,9 +445,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     required VoidCallback? onNextTask,
   }) {
     return _inspectorActionService.actionsFor(
-      tasksNotifier: ref.read(gantt.tasksProvider.notifier),
       selectedTask: selectedTask,
-      canUndoSelectedTaskEdit: canUndoSelectedTaskEdit,
       onClearSelection: _clearSelectedTask,
       onPreviousTask: onPreviousTask,
       onNextTask: onNextTask,
@@ -480,27 +502,6 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
     ref
         .read(ganttChartWorkspacePreferencesProvider.notifier)
         .setControlsExpanded(controlsExpanded);
-  }
-
-  void _moveTaskDateRange(
-    gantt.GanttTask task,
-    DateTime startDate,
-    DateTime endDate,
-  ) {
-    final result = _dateRangeEditService.applyDateRangeEdit(
-      tasksNotifier: ref.read(gantt.tasksProvider.notifier),
-      task: task,
-      startDate: startDate,
-      endDate: endDate,
-      feedbackEnabled:
-          ref
-              .read(ganttChartInteractionPreferencesProvider)
-              .showScheduleEditFeedback,
-    );
-    final activity = result.feedbackActivity;
-    if (activity == null) return;
-
-    _showTaskScheduleFeedback(activity);
   }
 
   void _applyTimelineRangePreset(
