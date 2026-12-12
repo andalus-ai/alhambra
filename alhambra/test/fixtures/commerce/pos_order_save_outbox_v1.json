@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "kaysir.pos.order_outbox.v1",
+  "encodedAt": "2026-12-12T10:00:00.000Z",
+  "entryCount": 2,
+  "entries": [
+    {
+      "idempotencyKey": "pos-order:order-100:open:2026-12-12T09:00:00.000Z",
+      "status": "pending",
+      "attempts": 2,
+      "queuedAt": "2026-12-12T09:00:01.000Z",
+      "lastAttemptAt": "2026-12-12T09:30:00.000Z",
+      "sentAt": null,
+      "lastError": null,
+      "envelope": {
+        "schemaVersion": "kaysir.pos.order.v1",
+        "idempotencyKey": "pos-order:order-100:open:2026-12-12T09:00:00.000Z",
+        "source": "kaysir_ui.point_of_sales",
+        "preparedAt": "2026-12-12T09:00:00.000Z",
+        "payload": {
+          "id": "order-100",
+          "currency": "IDR",
+          "total": 125000,
+          "items": [{"productId": "product-1", "quantity": 2}]
+        }
+      }
+    },
+    {
+      "idempotencyKey": "pos-order:order-101:open:2026-12-12T09:05:00.000Z",
+      "status": "sending",
+      "attempts": 1,
+      "queuedAt": "2026-12-12T09:05:01.000Z",
+      "lastAttemptAt": "2026-12-12T09:45:00.000Z",
+      "sentAt": null,
+      "lastError": null,
+      "envelope": {
+        "schemaVersion": "kaysir.pos.order.v1",
+        "idempotencyKey": "pos-order:order-101:open:2026-12-12T09:05:00.000Z",
+        "source": "kaysir_ui.point_of_sales",
+        "preparedAt": "2026-12-12T09:05:00.000Z",
+        "payload": {"id": "order-101", "currency": "IDR", "total": 50000}
+      }
+    }
+  ],
+  "activityCount": 4,
+  "activity": [
+    {"type": "queued", "occurredAt": "2026-12-12T09:00:01.000Z", "idempotencyKey": "pos-order:order-100:open:2026-12-12T09:00:00.000Z", "orderId": "order-100", "message": null, "count": null},
+    {"type": "sending", "occurredAt": "2026-12-12T09:30:00.000Z", "idempotencyKey": "pos-order:order-100:open:2026-12-12T09:00:00.000Z", "orderId": "order-100", "message": null, "count": null},
+    {"type": "retried", "occurredAt": "2026-12-12T09:35:00.000Z", "idempotencyKey": "pos-order:order-100:open:2026-12-12T09:00:00.000Z", "orderId": "order-100", "message": null, "count": null},
+    {"type": "clearedSent", "occurredAt": "2026-12-12T09:50:00.000Z", "idempotencyKey": null, "orderId": null, "message": null, "count": 3}
+  ]
+}
