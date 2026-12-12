@@ -63,6 +63,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [POS outbox corruption safety M11](../COMMERCE_POS_OUTBOX_CORRUPTION_SAFETY_M11.md)
 - [POS secure key injection M12](../COMMERCE_POS_SECURE_KEY_INJECTION_M12.md)
 - [POS LocalDB migration readiness M13](../COMMERCE_POS_LOCALDB_MIGRATION_READINESS_M13.md)
+- [POS outbox persisted contract M18](../COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md)
 
 ## Project and Gantt
 
