@@ -1,15 +1,13 @@
 # Module and capability catalog
 
-`modules/` is a transitional, heterogeneous source area. It contains legacy
-application modules, capability candidates, adapters, shared UI, and vertical
-compositions. A directory is not automatically a package or installable plugin.
+`modules/` is a transitional, heterogeneous source area. It contains legacy application modules, capability candidates, adapters, shared UI, and vertical compositions. A directory is not automatically a package or installable plugin.
 
 ## Capability and vertical index
 
 | Area | Classification | Local documentation |
 |---|---|---|
 | `commerce/` | Commerce capability family; POS is a composition over shared capabilities | [Commerce module guide](commerce/README.md), [local rules](commerce/AGENTS.md) |
-| `project/` | Project management capability candidate | [Project documentation](../Docs/capabilities/README.md#project-and-gantt) |
+| `project/` | Project capability family with multiple independent packages | [Project module family guide](project/README.md), [Project architecture](../Docs/capabilities/project/README.md) |
 | `finance/` | Finance capability candidate | [Capability documentation map](../Docs/capabilities/README.md) |
 | `dashboard/` | Optional presentation contribution; not a mandatory shell | [UI/Home/Admin documentation](../Docs/capabilities/README.md#ui-layouts-home-and-admin) |
 | `hardware/` | Optional device integration and legacy hardware sources | [Hardware ownership audit](../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
@@ -20,28 +18,18 @@ compositions. A directory is not automatically a package or installable plugin.
 | `survey/` | Capability candidate | [Capability documentation map](../Docs/capabilities/README.md) |
 | `gallery/`, `household/`, `job/`, `consul/`, `tools/`, `common/` | Legacy or shared areas requiring ownership review before extraction | [Module organization rules](AGENTS.md) |
 
-This table is a navigation aid, not a claim that every listed folder is a
-standalone package, supported plugin or independently releasable product.
+This table is a navigation aid, not a claim that every listed folder is a standalone package, supported plugin or independently releasable product.
 
 ## How to add module documentation
 
-For a capability with meaningful independent ownership, add or maintain a
-local `README.md` describing purpose, ownership, public entry points,
-required/optional dependencies, host composition, verification and links to
-detailed design documents. Add a local `AGENTS.md` only when the capability
-needs rules that differ from repository-wide guidance.
+For a capability with meaningful independent ownership, add or maintain a local `README.md` describing purpose, ownership, public entry points, required/optional dependencies, host composition, verification and links to detailed design documents. Add a local `AGENTS.md` only when the capability needs rules that differ from repository-wide guidance.
 
-Keep implementation details and long architecture documents in the
-capability's documentation area, not in this catalog or the repository root
-README. See [documentation structure](../Docs/DOCUMENTATION_STRUCTURE.md).
+Keep implementation details and long architecture documents in the capability's documentation area, not in this catalog or the repository root README. See [documentation structure](../Docs/DOCUMENTATION_STRUCTURE.md).
 
 ## Consolidation rules
 
-- Classify the directory before changing it: capability, presentation
-  contribution, adapter, vertical/product pack, legacy host, or shared primitive.
-- Keep capabilities independently selectable; verticals compose capabilities
-  rather than fork domain ownership.
+- Classify the directory before changing it: capability, presentation contribution, adapter, vertical/product pack, legacy host, or shared primitive.
+- Keep capabilities independently selectable; verticals compose capabilities rather than fork domain ownership.
 - Do not treat a folder or `pubspec.yaml` as proof of plugin readiness.
-- Trace imports, exports, routes, providers, persisted data and consumers
-  before moving or deleting legacy code.
+- Trace imports, exports, routes, providers, persisted data and consumers before moving or deleting legacy code.
 - Preserve compatibility facades until migration evidence supports removal.
