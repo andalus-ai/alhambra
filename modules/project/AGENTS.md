@@ -59,6 +59,21 @@ These rules apply to `modules/project/**` and supplement the repository root `AG
 
 For each changed package inspect `pubspec.yaml`, public barrel, README, tests and all consumers. Run formatter, analyzer and package tests in the actual workspace. Report checks that could not run; never infer test success from source inspection.
 
+- New UI consumers should use the host-injected async providers in `project/states/project_portfolio_read_providers.dart`.
+- The host must override both `projectPortfolioReadPortProvider` and `projectPortfolioReadScopeProvider`; their defaults intentionally fail closed.
+- Never use route/query values or editable UI state to construct trusted scope.
+- Invalidate/recreate `projectPortfolioReadSessionProvider` when the authenticated tenant, workspace or principal changes, and when a fresh portfolio snapshot is required.
+- Do not claim legacy synchronous screens are migrated until every consumer, loading/empty/error/retry state, saved view and create/edit workflow has been traced and tested.
+
+
+## Atomic portfolio host binding
+
+- Prefer overriding `projectPortfolioReadContextProvider` with one immutable `ProjectPortfolioReadContext` pairing the adapter and trusted scope.
+- Build both values from the same authenticated host session; never derive scope from route/query/form values.
+- On principal, tenant or workspace changes, replace the host ProviderScope/container or invalidate the context and all dependent portfolio providers before rendering the new context.
+- The adapter must authorize each operation independently. Scope is a storage/query partition, not an authorization grant.
+- Do not share provider containers or cached read sessions across authenticated contexts without full-scope cache partitioning.
+- Keep the legacy granular providers only as a compatibility bridge; new host integrations should use the atomic context.
 ## Project snapshot migration
 
 - Preserve all four known legacy snapshot keys in

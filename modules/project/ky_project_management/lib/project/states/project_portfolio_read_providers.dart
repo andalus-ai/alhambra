@@ -7,8 +7,9 @@ import '../services/project_portfolio_read_session.dart';
 
 /// Immutable host binding for one authenticated Project read context.
 ///
-/// Construct the port and scope from the same trusted host session. A scope
-/// partitions reads; it is not an authorization grant.
+/// The host should override this provider once, supplying the port and scope
+/// derived from the same authenticated application state. Keeping them in one
+/// value prevents a tenant switch from pairing a new scope with an old adapter.
 final class ProjectPortfolioReadContext {
   const ProjectPortfolioReadContext({
     required this.port,
@@ -19,7 +20,8 @@ final class ProjectPortfolioReadContext {
   final ProjectStorageScope scope;
 }
 
-/// Legacy granular adapter provider. Prefer the atomic context provider.
+/// Legacy granular adapter provider. Prefer overriding
+/// [projectPortfolioReadContextProvider] so port and scope change atomically.
 final projectPortfolioReadPortProvider = Provider<ProjectPortfolioReadPort>((
   ref,
 ) {
@@ -28,7 +30,8 @@ final projectPortfolioReadPortProvider = Provider<ProjectPortfolioReadPort>((
   );
 });
 
-/// Legacy granular scope provider. Prefer the atomic context provider.
+/// Legacy granular scope provider. Prefer overriding
+/// [projectPortfolioReadContextProvider] so port and scope change atomically.
 final projectPortfolioReadScopeProvider = Provider<ProjectStorageScope>((ref) {
   throw StateError(
     'ProjectStorageScope must be supplied by the host composition root.',
@@ -37,8 +40,11 @@ final projectPortfolioReadScopeProvider = Provider<ProjectStorageScope>((ref) {
 
 /// Single atomic composition boundary for the current authenticated context.
 ///
-/// Existing hosts overriding the two granular providers remain compatible.
-/// New hosts should override this provider once per authenticated session.
+/// Existing hosts that override the two granular providers remain compatible.
+/// New hosts should override this provider directly with a binding built from
+/// trusted authentication/session state. Recreate the enclosing ProviderScope
+/// (or invalidate this provider and its dependents) on principal, tenant or
+/// workspace changes.
 final projectPortfolioReadContextProvider =
     Provider<ProjectPortfolioReadContext>((ref) {
       return ProjectPortfolioReadContext(
@@ -47,7 +53,10 @@ final projectPortfolioReadContextProvider =
       );
     });
 
-/// One read session per host binding.
+/// One read session per immutable host binding.
+///
+/// The session never derives authorization from the scope. The supplied port
+/// remains responsible for enforcing access before returning data.
 final projectPortfolioReadSessionProvider =
     Provider<ProjectPortfolioReadSession>((ref) {
       final context = ref.watch(projectPortfolioReadContextProvider);
@@ -58,6 +67,9 @@ final projectPortfolioReadSessionProvider =
     });
 
 /// Async portfolio snapshot for host-composed UI consumers.
+///
+/// Refresh by invalidating [projectPortfolioReadSessionProvider]. This creates
+/// a new session and causes this provider to load again.
 final projectPortfolioRecordsProvider =
     FutureProvider<List<ProjectPortfolioRecord>>((ref) async {
       final session = ref.watch(projectPortfolioReadSessionProvider);
