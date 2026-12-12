@@ -122,6 +122,8 @@ jobs:
 
       - name: Run on Android emulator
         if: matrix.package == 'alhambra_data_prefs' && matrix.flutter.label == 'stable'
+        env:
+          HOST_DIR: ${{ runner.temp }}/alhambra_data_prefs_android_host
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
