@@ -43,29 +43,6 @@ jobs:
           test/chart_section_test.dart
           test/analytic_screen_test.dart
           test/analytics/project_analytics_contract_test.dart
-      - name: Print Dart formatter diff for diagnosis
-        if: failure()
-        run: |
-          dart format \
-            lib/dashboard/chart_section.dart \
-            lib/dashboard/analytic_screen.dart \
-            lib/analytics/project_analytics_query.dart \
-            lib/analytics/project_analytics_overview.dart \
-            lib/analytics/project_analytics_provider.dart \
-            lib/ky_dashboard_project.dart \
-            test/chart_section_test.dart \
-            test/analytic_screen_test.dart \
-            test/analytics/project_analytics_contract_test.dart
-          git diff -- \
-            lib/dashboard/chart_section.dart \
-            lib/dashboard/analytic_screen.dart \
-            lib/analytics/project_analytics_query.dart \
-            lib/analytics/project_analytics_overview.dart \
-            lib/analytics/project_analytics_provider.dart \
-            lib/ky_dashboard_project.dart \
-            test/chart_section_test.dart \
-            test/analytic_screen_test.dart \
-            test/analytics/project_analytics_contract_test.dart
       - name: Analyze migrated chart consumers and tests
         run: >-
           flutter analyze --fatal-infos
