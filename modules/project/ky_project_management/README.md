@@ -57,12 +57,15 @@ subtype.
 New Riverpod consumers can use
 `projectPortfolioRecordsProvider` and
 `projectPortfolioRecordProvider` from
-`project/states/project_portfolio_read_providers.dart`. The host must override
-both `projectPortfolioReadPortProvider` and
-`projectPortfolioReadScopeProvider` in its composition root. The defaults
-fail closed; they do not fall back to demo data. Invalidate
-`projectPortfolioReadSessionProvider` when the authenticated scope changes or
-when a new portfolio snapshot is required.
+`project/states/project_portfolio_read_providers.dart`. The preferred host
+integration is one override of `projectPortfolioReadContextProvider`, supplying
+an immutable `ProjectPortfolioReadContext` that pairs the authorized read
+adapter with the trusted tenant/workspace/principal scope. The two granular
+providers remain available as a compatibility bridge. Defaults fail closed;
+they do not fall back to demo data. Replace the enclosing ProviderScope or
+container, or invalidate the context and dependent providers, when the
+authenticated scope changes. The adapter must authorize each query; scope is
+not permission.
 
 The legacy synchronous portfolio provider and screens still use demo/local
 records and have not yet been migrated. Do not treat this transitional UI path

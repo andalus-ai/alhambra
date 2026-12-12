@@ -62,3 +62,13 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Never use route/query values or editable UI state to construct trusted scope.
 - Invalidate/recreate `projectPortfolioReadSessionProvider` when the authenticated tenant, workspace or principal changes, and when a fresh portfolio snapshot is required.
 - Do not claim legacy synchronous screens are migrated until every consumer, loading/empty/error/retry state, saved view and create/edit workflow has been traced and tested.
+
+
+## Atomic portfolio host binding
+
+- Prefer overriding `projectPortfolioReadContextProvider` with one immutable `ProjectPortfolioReadContext` pairing the adapter and trusted scope.
+- Build both values from the same authenticated host session; never derive scope from route/query/form values.
+- On principal, tenant or workspace changes, replace the host ProviderScope/container or invalidate the context and all dependent portfolio providers before rendering the new context.
+- The adapter must authorize each operation independently. Scope is a storage/query partition, not an authorization grant.
+- Do not share provider containers or cached read sessions across authenticated contexts without full-scope cache partitioning.
+- Keep the legacy granular providers only as a compatibility bridge; new host integrations should use the atomic context.
