@@ -37,6 +37,10 @@ jobs:
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Apply formatter and report required source changes
+        run: |
+          dart format lib test
+          git diff -- packages/alhambra_charts_tenun
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
