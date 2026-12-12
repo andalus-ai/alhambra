@@ -33,13 +33,13 @@ No LocalDB re-key or offline data migration is performed by this module.
 
 ## Extraction
 
-See [POS package extraction map M15](../../../../Docs/COMMERCE_POS_PACKAGE_EXTRACTION_MAP_M15.md)
+See [POS package extraction map M15](../../../Docs/COMMERCE_POS_PACKAGE_EXTRACTION_MAP_M15.md)
 for the source inventory, dependency evidence, target package boundaries and
 the staged migration plan.
 
 ## Contribution rules
 
 See [POS AGENTS.md](AGENTS.md) and the repository-level
-[AGENTS.md](../../../../AGENTS.md). Keep domain contracts independent from UI,
+[AGENTS.md](../../../AGENTS.md). Keep domain contracts independent from UI,
 routing, Kaysir services and concrete persistence. Extract one vertical slice at
 a time with its own manifest, public exports, dependency declarations and tests.
