@@ -87,6 +87,18 @@ void main() {
     await expectLater(adapter.readProducts(limit: 0), throwsArgumentError);
   });
 
+  test('reader adapter rejects responses larger than the requested page',
+      () async {
+    final adapter = CommerceCatalogReaderAdapter(
+      query: ({required limit}) async => [
+        const CommerceCatalogProduct(id: 'p-1', name: 'Coffee'),
+        const CommerceCatalogProduct(id: 'p-2', name: 'Tea'),
+      ],
+    );
+
+    await expectLater(adapter.readProducts(limit: 1), throwsStateError);
+  });
+
   test('reader adapter rejects duplicate or empty product identifiers',
       () async {
     final adapter = CommerceCatalogReaderAdapter(
