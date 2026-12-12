@@ -281,6 +281,7 @@ class _GanttChartScreenState extends ConsumerState<GanttChartScreen> {
                 selectedTask == null
                     ? null
                     : _inspectorActionsFor(
+                      selectedTask: selectedTask,
                       selectedTaskProjectId: selectedTaskProjectId,
                       onPreviousTask: taskNavigationActions.onPreviousTask,
                       onNextTask: taskNavigationActions.onNextTask,
