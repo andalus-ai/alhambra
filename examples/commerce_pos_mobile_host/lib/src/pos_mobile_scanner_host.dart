@@ -4,8 +4,7 @@ import 'package:commerce_pos_hardware_mobile_adapter/commerce_pos_hardware_mobil
 import 'package:commerce_pos_hardware_plugin/commerce_pos_hardware_plugin.dart';
 import 'package:flutter/material.dart';
 
-/// Host-owned composition for a POS terminal that explicitly enables
-/// camera-based barcode scanning on Android/iOS.
+/// Host-owned composition for an explicitly selected mobile camera scanner.
 final class POSMobileHardwareComposition {
   POSMobileHardwareComposition({MobilePOSBarcodeScanner? scanner})
       : scanner = scanner ?? MobilePOSBarcodeScanner();
@@ -125,13 +124,21 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   Future<void> _stopFromUserAction() async {
-    await _scanner.stop();
-    if (!mounted) return;
-    setState(() {
-      _starting = false;
-      _scanning = false;
-      _status = 'Scanning stopped';
-    });
+    try {
+      await _scanner.stop();
+      if (!mounted) return;
+      setState(() {
+        _starting = false;
+        _scanning = false;
+        _status = 'Scanning stopped';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _scanning = false;
+        _status = 'Unable to stop the camera. Close and reopen the scanner.';
+      });
+    }
   }
 
   Future<void> _stopForLifecycle() async {

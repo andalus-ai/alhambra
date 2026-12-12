@@ -67,9 +67,10 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+    expect(driver.disposeCalls, 1);
   });
 
-  test('composition injects scanner only into optional barcode port', () {
+  test('injects only the selected optional barcode capability', () {
     final driver = _FakeDriver();
     final composition = POSMobileHardwareComposition(
       scanner: MobilePOSBarcodeScanner(driver: driver),

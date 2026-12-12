@@ -9,4 +9,4 @@
 - Dispose the scanner and cancel subscriptions when the host releases the composition.
 - Never log or persist barcode values in this example.
 - Do not add a second plugin manager, device registry or permission framework.
-- Run flutter pub get, dart format, flutter analyze --fatal-infos and flutter test.
+- Run formatting, analysis, widget tests and native host build checks.

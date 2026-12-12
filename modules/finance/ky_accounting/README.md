@@ -1,39 +1,17 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# ky_accounting
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+**Status: accounting consolidation candidate; not yet a stable standalone plugin.**
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+This package contains legacy accounting screens alongside newer accounting_core models, validation and posting-service code. Its public library barrel is currently empty, and the package manifest does not yet express the complete dependency surface.
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+## Intended ownership
 
-## Features
+Accounting is the Finance sub-capability responsible for chart of accounts, journal lifecycle, ledger posting, general ledger, trial balance, statements and period close. Source documents from Commerce, Project, Workforce and Inventory should enter through explicit adapters.
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+## Important limitations
 
-## Getting started
+The inspected posting service constructs an in-memory posting; it does not by itself prove durable atomic posting, idempotency, company/tenant authorization, period locking, audit/outbox persistence or concurrency safety. Journal amount precision also requires correction before authoritative use.
 
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
+Do not treat internal file paths as a supported public API. Recover the public barrel, exact arithmetic and host-injected persistence/authorization ports before independent release.
 
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
-
-```dart
-const like = 'sample';
-```
-
-## Additional information
-
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+See [Finance module family](../README.md), [Finance capability](../../../Docs/capabilities/finance/README.md) and [M0 consolidation baseline](../../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md).

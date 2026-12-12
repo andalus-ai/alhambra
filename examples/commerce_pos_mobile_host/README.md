@@ -1,7 +1,7 @@
 # Commerce POS Mobile Host Composition
 
-A focused Flutter host-side integration example for the optional Android/iOS
-camera barcode adapter.
+A focused host-side integration package for the optional Android/iOS camera
+barcode adapter.
 
 ## Composition
 
@@ -33,23 +33,35 @@ plugin lifecycle system is introduced.
 - Removing the host view cancels the scan subscription and disposes the camera
   composition.
 
-The host application must still provide platform configuration:
-Android camera permission from plugin manifest merging, and iOS
-`NSCameraUsageDescription`. See the adapter's README for minimum platform
-requirements and release-manifest checks.
+## Native host smoke builds
+
+`tool/smoke_host_main.dart` is used by CI to build a temporary native Flutter
+application against this package and the mobile adapter. CI compiles an Android
+debug APK and an iOS simulator build, and verifies the camera permission
+declarations can be applied to each generated host.
+
+These builds validate native plugin registration and compilation; they do not
+simulate camera hardware or grant runtime permissions.
+
+For a consuming app:
+- Android: verify the merged release manifest contains
+  `android.permission.CAMERA`; the dependency requires minSdk 23,
+  compileSdk 34+ and Java 17.
+- iOS: set `NSCameraUsageDescription` with an accurate user-facing rationale
+  and use iOS 15.5+.
+- Exercise permission grant/denial, scan start/stop, background/foreground,
+  repeated lifecycle transitions and resource cleanup on physical devices.
 
 ## Run validation
 
-This is a reusable host integration package, not a generated Android/iOS
-application shell. Run its widget and composition tests from this directory:
+From this directory:
 
 ```sh
 flutter pub get
-dart format --output=none --set-exit-if-changed lib test
+dart format --output=none --set-exit-if-changed lib test tool
 flutter analyze --fatal-infos
 flutter test --reporter expanded
 ```
 
-Build and physical-device smoke testing must be performed in the consuming POS
-application. This package does not claim that a physical Android or iOS device
-has been tested.
+The native build workflow runs on GitHub Actions. Physical Android/iOS device
+tests remain a release gate and are not claimed by this package.
