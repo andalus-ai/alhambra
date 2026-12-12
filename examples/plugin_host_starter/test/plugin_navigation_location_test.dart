@@ -213,14 +213,24 @@ void main() {
       );
     });
 
-    test('dispatches only commands owned by the navigation plugin', () async {
+    testWidgets('dispatches only commands owned by the navigation plugin',
+        (tester) async {
       _CommandPlugin.executions = 0;
       final manager = PluginManager();
       await manager.activate(_CommandPlugin());
 
       late BuildContext hostContext;
-      final contextKey = GlobalKey();
-      await Future<void>.value();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              hostContext = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
       final controller = PluginNavigationController(
         runtime: manager.runtime,
         context: NavigationContext.home,
@@ -228,17 +238,9 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      final testerBinding = TestWidgetsFlutterBinding.ensureInitialized();
-      expect(testerBinding, isNotNull);
-      // The command action is invoked with the host's real BuildContext.
-      final context = contextKey.currentContext;
-      if (context != null) hostContext = context;
-      // A command without a host context must fail closed.
-      expect(
-        () => controller.navigateTo(controller.sections.single.items.single),
-        throwsStateError,
-      );
-      expect(_CommandPlugin.executions, 0);
-    });
+      await controller.navigateTo(controller.sections.single.items.single);
+      expect(_CommandPlugin.executions, 1);
+      expect(controller.selectedContributionId, 'example.command.destination');
+    });;
   });
 }
