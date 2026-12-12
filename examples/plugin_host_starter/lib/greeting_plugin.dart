@@ -35,6 +35,28 @@ final class GreetingPlugin implements AlhambraPlugin {
       ),
     );
 
+    context.ui.navigation.registerGroup(
+      const NavigationGroup(
+        id: 'example.greeting.group',
+        title: 'EXAMPLE',
+        order: 10,
+      ),
+    );
+    context.ui.navigation.register(
+      const NavigationContribution(
+        id: 'example.greeting.navigation',
+        ownerId: pluginId,
+        groupId: 'example.greeting.group',
+        label: 'Welcome',
+        icon: Icons.waving_hand_outlined,
+        viewId: 'example.greeting.welcome',
+        contexts: {
+          NavigationContext.home,
+          NavigationContext.admin,
+        },
+      ),
+    );
+
     context.ui.shellRegions.register(
       ShellRegionContribution(
         id: '$pluginId.home.primary',
