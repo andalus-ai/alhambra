@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:alhambra_ui/alhambra_ui.dart';
@@ -86,9 +87,13 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     final resolved = widget.pluginManager.runtime.shellRegionResolver.resolve(
       ShellRegions.primarySidebar,
     );
-    final contribution = resolved.contributions.where(
-      (item) => item.targetViewId == 'example.greeting.welcome',
-    ).firstOrNull;
+    ShellRegionContribution? contribution;
+    for (final item in resolved.contributions) {
+      if (item.targetViewId == 'example.greeting.welcome') {
+        contribution = item;
+        break;
+      }
+    }
     if (!resolved.visible || contribution == null) {
       return const Center(child: Text('No plugin view contributed.'));
     }
