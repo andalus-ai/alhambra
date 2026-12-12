@@ -103,7 +103,7 @@ jobs:
                       "Does not prove runtime reachability, active storage or migration completeness.",
                       "Manual review and compatibility fixtures are required before changing persisted formats."
                   ]
-              }, indent=2, sort_keys=True) + "\\n"
+              }, indent=2, sort_keys=True) + "\n"
           )
           summary = graph["summary"]
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as out:
