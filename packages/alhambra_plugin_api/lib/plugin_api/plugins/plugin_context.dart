@@ -6,6 +6,7 @@ import '../layout/layout_plugin_contracts.dart';
 import '../navigation/navigation_contribution.dart';
 import '../navigation/navigation_group.dart';
 import '../settings/settings_contribution.dart';
+import '../shell/shell_region_contracts.dart';
 import '../status_bar/status_bar_contribution.dart';
 import '../toolbar/toolbar_contribution.dart';
 import '../views/view_contribution.dart';
@@ -72,6 +73,11 @@ abstract interface class LayoutRegistrar {
   void activate(String layoutPluginId);
 }
 
+/// Registers plugin-owned contributions into host-defined shell regions.
+abstract interface class ShellRegionRegistrar {
+  void register(ShellRegionContribution contribution);
+}
+
 /// Interface for plugin UI API.
 abstract interface class PluginUiApi {
   /// View registrar.
@@ -92,6 +98,7 @@ abstract interface class PluginUiApi {
   WorkspaceModeRegistrar get modes;
   /// Layout plugin registrar.
   LayoutRegistrar get layouts;
+  ShellRegionRegistrar get shellRegions;
 }
 
 /// Interface for capability service.

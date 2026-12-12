@@ -281,5 +281,6 @@ class ExtensionRuntime {
     tools,
     activityBar,
     context,
+    shellRegionRegistry,
   ];
 }
