@@ -2,7 +2,20 @@
 
 This index organizes Alhambra documentation by capability and ownership.
 Detailed files remain at their existing paths during the incremental
-reorganization; use this index rather than searching a single flat README.
+reorganization; use the capability landing pages as the first stop.
+
+## Capability landing pages
+
+- [Foundation and composition](foundation/README.md)
+- [Plugin API and runtime](plugin-runtime/README.md)
+- [UI, layouts, Home and Admin](ui/README.md)
+- [Commerce and POS](commerce/README.md)
+- [Project](project/README.md)
+- [Gantt](gantt/README.md)
+- [Identity, security and authorization](identity-security/README.md)
+- [Platform adapters and SDK compatibility](platform-adapters/README.md)
+- [Hardware and device integration](hardware/README.md)
+- [Workspace, persistence and recovery](workspace-recovery/README.md)
 
 ## Foundation and application composition
 
