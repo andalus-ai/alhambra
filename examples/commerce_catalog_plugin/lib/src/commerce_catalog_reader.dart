@@ -34,9 +34,14 @@ final class CommerceCatalogReaderAdapter implements CommerceCatalogReader {
       );
     }
     final products = await query(limit: limit);
+    if (products.length > limit) {
+      throw StateError('Catalog query returned more products than requested.');
+    }
     final ids = <String>{};
     for (final product in products) {
-      if (product.id.trim().isEmpty || !ids.add(product.id)) {
+      if (product.id.trim().isEmpty ||
+          product.id != product.id.trim() ||
+          !ids.add(product.id)) {
         throw StateError(
           'Catalog query returned an empty or duplicate product ID.',
         );
