@@ -14,8 +14,7 @@ final projectStatusUpdatePreferencesRepositoryProvider =
     Provider<ProjectStatusUpdatePreferencesRepository>((ref) {
       return ProjectStatusUpdatePreferencesRepository(
         store:
-            ref.watch(projectSnapshotStorageContextProvider)?.statusUpdatePreferencesStore ??
-            LocalDbProjectStatusUpdatePreferencesSnapshotStore(),
+            ref.watch(projectSnapshotStorageContextProvider).statusUpdatePreferencesStore,
       );
     });
 

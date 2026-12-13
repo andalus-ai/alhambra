@@ -1,9 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ky_project_management/project/data/project_created_portfolio_repository.dart';
-import 'package:ky_project_management/project/data/project_delivery_command_view_repository.dart';
-import 'package:ky_project_management/project/data/project_portfolio_view_repository.dart';
-import 'package:ky_project_management/project/data/project_status_update_preferences_repository.dart';
+import 'package:ky_project_management/project/ports/project_snapshot_store.dart';
 import 'package:ky_project_management/project/services/project_portfolio_legacy_storage_context.dart';
 import 'package:ky_project_management/project/states/project_delivery_command_provider.dart';
 import 'package:ky_project_management/project/states/project_portfolio_provider.dart';
@@ -62,25 +59,13 @@ void main() {
     );
   });
 
-  test('legacy hosts retain LocalDB fallback when no context is supplied', () {
+  test('missing host context fails closed', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
     expect(
-      container.read(projectCreatedPortfolioRepositoryProvider).store,
-      isA<LocalDbProjectCreatedPortfolioSnapshotStore>(),
-    );
-    expect(
-      container.read(projectPortfolioViewRepositoryProvider).store,
-      isA<LocalDbProjectPortfolioViewSnapshotStore>(),
-    );
-    expect(
-      container.read(projectDeliveryCommandViewRepositoryProvider).store,
-      isA<LocalDbProjectDeliveryCommandViewSnapshotStore>(),
-    );
-    expect(
-      container.read(projectStatusUpdatePreferencesRepositoryProvider).store,
-      isA<LocalDbProjectStatusUpdatePreferencesSnapshotStore>(),
+      () => container.read(projectCreatedPortfolioRepositoryProvider),
+      throwsStateError,
     );
   });
 }

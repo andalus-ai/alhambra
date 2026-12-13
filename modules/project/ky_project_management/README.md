@@ -79,6 +79,7 @@ legacy synchronous providers to the scoped stores.
 Override `projectSnapshotStorageContextProvider` with one
 `ProjectPortfolioLegacyStorageContext` created from the authenticated host
 session. The four legacy repositories then use their matching scoped stores.
-Without an override, the package retains its historical LocalDB fallback for
-compatibility; that fallback is not suitable for multi-tenant production use.
+Without an override, reading any of these repositories throws a configuration
+error. There is no implicit LocalDB or in-memory fallback. This prevents
+unscoped persistence from silently crossing authenticated contexts.
 See [M2.13 scoped provider composition](../../../Docs/PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md).

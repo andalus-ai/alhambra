@@ -16,8 +16,7 @@ final projectDeliveryCommandViewRepositoryProvider =
     Provider<ProjectDeliveryCommandViewRepository>((ref) {
       return ProjectDeliveryCommandViewRepository(
         store:
-            ref.watch(projectSnapshotStorageContextProvider)?.deliveryCommandViewsStore ??
-            LocalDbProjectDeliveryCommandViewSnapshotStore(),
+            ref.watch(projectSnapshotStorageContextProvider).deliveryCommandViewsStore,
       );
     });
 
