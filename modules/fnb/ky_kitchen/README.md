@@ -70,7 +70,14 @@ conditional acknowledgement and retry scheduling. `KitchenOrderDispatchOutboxDis
 provides at-least-once delivery with bounded attempts and backoff. Publishers
 must deduplicate by event ID.
 
-These are integration contracts and a transport-neutral dispatcher, not a
+`KitchenOrderDispatchAcceptanceService` is the host composition coordinator
+for an already-accepted Commerce order. The host supplies authenticated scope,
+a canonical fingerprint over every dispatch-relevant field, and the accepted
+order snapshot. The service maps the snapshot and delegates the atomic commit;
+it does not authorize the caller, calculate the fingerprint, persist data,
+schedule workers or publish messages.
+
+These are contracts and a transport-neutral coordinator/dispatcher, not a
 production database adapter. The host must supply durable transactional
 storage, trusted authentication scope, worker scheduling and a publisher.
 An in-memory or single-isolate fake is suitable only for tests.
