@@ -1,5 +1,4 @@
 // GENERATED FILE. Do not edit by hand; regenerate with `flutter gen-l10n`.
-// ignore_for_file: type=lint
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -24,376 +23,376 @@ abstract class PassengerLocalizations {
     GlobalWidgetsLocalizations.delegate,
   ];
 
-  String get common.continue;
-  String get common.cancel;
-  String get common.save;
-  String get common.confirm;
-  String get common.add;
-  String get common.done;
-  String get login.welcome;
-  String get login.subtitle;
-  String get login.identifier.hint;
-  String get login.or.continue.with;
-  String get login.no.account;
-  String get login.sign.up;
-  String get register.title;
-  String get register.subtitle;
-  String get register.full.name;
-  String get register.email;
-  String get register.phone;
-  String get register.create.account;
-  String get otp.title;
-  String get otp.verify;
-  String get otp.resend;
-  String get maps.search.hint;
-  String get maps.nearby.saved;
-  String get maps.live.gps;
-  String get maps.paused;
-  String get account.title;
-  String get account.wallet;
-  String get account.promotions;
-  String get account.ride.history;
-  String get account.notifications;
-  String get account.safety.center;
-  String get account.support;
-  String get account.address.book;
-  String get account.security;
-  String get account.settings;
-  String get settings.title;
-  String get settings.preferences;
-  String get settings.language;
-  String get settings.theme;
-  String get settings.preferred.vehicle;
-  String get settings.default.payment;
-  String get settings.notifications;
-  String get settings.push.notifications;
-  String get settings.promo.notifications;
-  String get settings.privacy.data;
-  String get settings.data.sharing;
-  String get settings.export.data;
-  String get settings.connectivity;
-  String get settings.network.status;
-  String get settings.account;
-  String get settings.accessibility;
-  String get settings.delete.account;
+  String get commonContinue;
+  String get commonCancel;
+  String get commonSave;
+  String get commonConfirm;
+  String get commonAdd;
+  String get commonDone;
+  String get loginWelcome;
+  String get loginSubtitle;
+  String get loginIdentifierHint;
+  String get loginOrContinueWith;
+  String get loginNoAccount;
+  String get loginSignUp;
+  String get registerTitle;
+  String get registerSubtitle;
+  String get registerFullName;
+  String get registerEmail;
+  String get registerPhone;
+  String get registerCreateAccount;
+  String get otpTitle;
+  String get otpVerify;
+  String get otpResend;
+  String get mapsSearchHint;
+  String get mapsNearbySaved;
+  String get mapsLiveGps;
+  String get mapsPaused;
+  String get accountTitle;
+  String get accountWallet;
+  String get accountPromotions;
+  String get accountRideHistory;
+  String get accountNotifications;
+  String get accountSafetyCenter;
+  String get accountSupport;
+  String get accountAddressBook;
+  String get accountSecurity;
+  String get accountSettings;
+  String get settingsTitle;
+  String get settingsPreferences;
+  String get settingsLanguage;
+  String get settingsTheme;
+  String get settingsPreferredVehicle;
+  String get settingsDefaultPayment;
+  String get settingsNotifications;
+  String get settingsPushNotifications;
+  String get settingsPromoNotifications;
+  String get settingsPrivacyData;
+  String get settingsDataSharing;
+  String get settingsExportData;
+  String get settingsConnectivity;
+  String get settingsNetworkStatus;
+  String get settingsAccount;
+  String get settingsAccessibility;
+  String get settingsDeleteAccount;
 }
 
 class PassengerLocalizationsEn extends PassengerLocalizations {
   PassengerLocalizationsEn([String locale = 'en']) : super(locale);
   @override
-  String get common.continue => "Continue";
+  String get commonContinue => "Continue";
 
   @override
-  String get common.cancel => "Cancel";
+  String get commonCancel => "Cancel";
 
   @override
-  String get common.save => "Save";
+  String get commonSave => "Save";
 
   @override
-  String get common.confirm => "Confirm";
+  String get commonConfirm => "Confirm";
 
   @override
-  String get common.add => "Add";
+  String get commonAdd => "Add";
 
   @override
-  String get common.done => "Done";
+  String get commonDone => "Done";
 
   @override
-  String get login.welcome => "Welcome back";
+  String get loginWelcome => "Welcome back";
 
   @override
-  String get login.subtitle => "Log in to book your next ride";
+  String get loginSubtitle => "Log in to book your next ride";
 
   @override
-  String get login.identifier.hint => "Email or phone number";
+  String get loginIdentifierHint => "Email or phone number";
 
   @override
-  String get login.or.continue.with => "or continue with";
+  String get loginOrContinueWith => "or continue with";
 
   @override
-  String get login.no.account => "Don't have an account? ";
+  String get loginNoAccount => "Don't have an account? ";
 
   @override
-  String get login.sign.up => "Sign up";
+  String get loginSignUp => "Sign up";
 
   @override
-  String get register.title => "Let's get you set up";
+  String get registerTitle => "Let's get you set up";
 
   @override
-  String get register.subtitle => "Just a few details to start booking rides";
+  String get registerSubtitle => "Just a few details to start booking rides";
 
   @override
-  String get register.full.name => "Full name";
+  String get registerFullName => "Full name";
 
   @override
-  String get register.email => "Email address";
+  String get registerEmail => "Email address";
 
   @override
-  String get register.phone => "Phone number";
+  String get registerPhone => "Phone number";
 
   @override
-  String get register.create.account => "Create account";
+  String get registerCreateAccount => "Create account";
 
   @override
-  String get otp.title => "Enter verification code";
+  String get otpTitle => "Enter verification code";
 
   @override
-  String get otp.verify => "Verify";
+  String get otpVerify => "Verify";
 
   @override
-  String get otp.resend => "Didn't get a code? Resend";
+  String get otpResend => "Didn't get a code? Resend";
 
   @override
-  String get maps.search.hint => "Search a place or address";
+  String get mapsSearchHint => "Search a place or address";
 
   @override
-  String get maps.nearby.saved => "Nearby & saved";
+  String get mapsNearbySaved => "Nearby & saved";
 
   @override
-  String get maps.live.gps => "Live GPS";
+  String get mapsLiveGps => "Live GPS";
 
   @override
-  String get maps.paused => "Paused";
+  String get mapsPaused => "Paused";
 
   @override
-  String get account.title => "Account";
+  String get accountTitle => "Account";
 
   @override
-  String get account.wallet => "Wallet";
+  String get accountWallet => "Wallet";
 
   @override
-  String get account.promotions => "Promotions";
+  String get accountPromotions => "Promotions";
 
   @override
-  String get account.ride.history => "Ride history";
+  String get accountRideHistory => "Ride history";
 
   @override
-  String get account.notifications => "Notifications";
+  String get accountNotifications => "Notifications";
 
   @override
-  String get account.safety.center => "Safety Center";
+  String get accountSafetyCenter => "Safety Center";
 
   @override
-  String get account.support => "Help & Support";
+  String get accountSupport => "Help & Support";
 
   @override
-  String get account.address.book => "Address Book";
+  String get accountAddressBook => "Address Book";
 
   @override
-  String get account.security => "Account & Security";
+  String get accountSecurity => "Account & Security";
 
   @override
-  String get account.settings => "Settings";
+  String get accountSettings => "Settings";
 
   @override
-  String get settings.title => "Settings";
+  String get settingsTitle => "Settings";
 
   @override
-  String get settings.preferences => "Preferences";
+  String get settingsPreferences => "Preferences";
 
   @override
-  String get settings.language => "Language";
+  String get settingsLanguage => "Language";
 
   @override
-  String get settings.theme => "Theme";
+  String get settingsTheme => "Theme";
 
   @override
-  String get settings.preferred.vehicle => "Preferred vehicle type";
+  String get settingsPreferredVehicle => "Preferred vehicle type";
 
   @override
-  String get settings.default.payment => "Default payment method";
+  String get settingsDefaultPayment => "Default payment method";
 
   @override
-  String get settings.notifications => "Notifications";
+  String get settingsNotifications => "Notifications";
 
   @override
-  String get settings.push.notifications => "Push notifications";
+  String get settingsPushNotifications => "Push notifications";
 
   @override
-  String get settings.promo.notifications => "Promotional notifications";
+  String get settingsPromoNotifications => "Promotional notifications";
 
   @override
-  String get settings.privacy.data => "Privacy & data";
+  String get settingsPrivacyData => "Privacy & data";
 
   @override
-  String get settings.data.sharing => "Data sharing";
+  String get settingsDataSharing => "Data sharing";
 
   @override
-  String get settings.export.data => "Export my data";
+  String get settingsExportData => "Export my data";
 
   @override
-  String get settings.connectivity => "Connectivity";
+  String get settingsConnectivity => "Connectivity";
 
   @override
-  String get settings.network.status => "Network status";
+  String get settingsNetworkStatus => "Network status";
 
   @override
-  String get settings.account => "Account";
+  String get settingsAccount => "Account";
 
   @override
-  String get settings.accessibility => "Accessibility settings";
+  String get settingsAccessibility => "Accessibility settings";
 
   @override
-  String get settings.delete.account => "Delete account";
+  String get settingsDeleteAccount => "Delete account";
 }
 
 class PassengerLocalizationsId extends PassengerLocalizations {
   PassengerLocalizationsId([String locale = 'id']) : super(locale);
   @override
-  String get common.continue => "Lanjutkan";
+  String get commonContinue => "Lanjutkan";
 
   @override
-  String get common.cancel => "Batal";
+  String get commonCancel => "Batal";
 
   @override
-  String get common.save => "Simpan";
+  String get commonSave => "Simpan";
 
   @override
-  String get common.confirm => "Konfirmasi";
+  String get commonConfirm => "Konfirmasi";
 
   @override
-  String get common.add => "Tambah";
+  String get commonAdd => "Tambah";
 
   @override
-  String get common.done => "Selesai";
+  String get commonDone => "Selesai";
 
   @override
-  String get login.welcome => "Selamat datang kembali";
+  String get loginWelcome => "Selamat datang kembali";
 
   @override
-  String get login.subtitle => "Masuk untuk memesan perjalanan Anda";
+  String get loginSubtitle => "Masuk untuk memesan perjalanan Anda";
 
   @override
-  String get login.identifier.hint => "Email atau nomor telepon";
+  String get loginIdentifierHint => "Email atau nomor telepon";
 
   @override
-  String get login.or.continue.with => "atau lanjutkan dengan";
+  String get loginOrContinueWith => "atau lanjutkan dengan";
 
   @override
-  String get login.no.account => "Belum punya akun? ";
+  String get loginNoAccount => "Belum punya akun? ";
 
   @override
-  String get login.sign.up => "Daftar";
+  String get loginSignUp => "Daftar";
 
   @override
-  String get register.title => "Mari siapkan akun Anda";
+  String get registerTitle => "Mari siapkan akun Anda";
 
   @override
-  String get register.subtitle => "Beberapa detail untuk mulai memesan perjalanan";
+  String get registerSubtitle => "Beberapa detail untuk mulai memesan perjalanan";
 
   @override
-  String get register.full.name => "Nama lengkap";
+  String get registerFullName => "Nama lengkap";
 
   @override
-  String get register.email => "Alamat email";
+  String get registerEmail => "Alamat email";
 
   @override
-  String get register.phone => "Nomor telepon";
+  String get registerPhone => "Nomor telepon";
 
   @override
-  String get register.create.account => "Buat akun";
+  String get registerCreateAccount => "Buat akun";
 
   @override
-  String get otp.title => "Masukkan kode verifikasi";
+  String get otpTitle => "Masukkan kode verifikasi";
 
   @override
-  String get otp.verify => "Verifikasi";
+  String get otpVerify => "Verifikasi";
 
   @override
-  String get otp.resend => "Tidak menerima kode? Kirim ulang";
+  String get otpResend => "Tidak menerima kode? Kirim ulang";
 
   @override
-  String get maps.search.hint => "Cari tempat atau alamat";
+  String get mapsSearchHint => "Cari tempat atau alamat";
 
   @override
-  String get maps.nearby.saved => "Terdekat & tersimpan";
+  String get mapsNearbySaved => "Terdekat & tersimpan";
 
   @override
-  String get maps.live.gps => "GPS Langsung";
+  String get mapsLiveGps => "GPS Langsung";
 
   @override
-  String get maps.paused => "Dijeda";
+  String get mapsPaused => "Dijeda";
 
   @override
-  String get account.title => "Akun";
+  String get accountTitle => "Akun";
 
   @override
-  String get account.wallet => "Dompet";
+  String get accountWallet => "Dompet";
 
   @override
-  String get account.promotions => "Promosi";
+  String get accountPromotions => "Promosi";
 
   @override
-  String get account.ride.history => "Riwayat perjalanan";
+  String get accountRideHistory => "Riwayat perjalanan";
 
   @override
-  String get account.notifications => "Notifikasi";
+  String get accountNotifications => "Notifikasi";
 
   @override
-  String get account.safety.center => "Pusat Keamanan";
+  String get accountSafetyCenter => "Pusat Keamanan";
 
   @override
-  String get account.support => "Bantuan & Dukungan";
+  String get accountSupport => "Bantuan & Dukungan";
 
   @override
-  String get account.address.book => "Buku Alamat";
+  String get accountAddressBook => "Buku Alamat";
 
   @override
-  String get account.security => "Akun & Keamanan";
+  String get accountSecurity => "Akun & Keamanan";
 
   @override
-  String get account.settings => "Pengaturan";
+  String get accountSettings => "Pengaturan";
 
   @override
-  String get settings.title => "Pengaturan";
+  String get settingsTitle => "Pengaturan";
 
   @override
-  String get settings.preferences => "Preferensi";
+  String get settingsPreferences => "Preferensi";
 
   @override
-  String get settings.language => "Bahasa";
+  String get settingsLanguage => "Bahasa";
 
   @override
-  String get settings.theme => "Tema";
+  String get settingsTheme => "Tema";
 
   @override
-  String get settings.preferred.vehicle => "Jenis kendaraan favorit";
+  String get settingsPreferredVehicle => "Jenis kendaraan favorit";
 
   @override
-  String get settings.default.payment => "Metode pembayaran utama";
+  String get settingsDefaultPayment => "Metode pembayaran utama";
 
   @override
-  String get settings.notifications => "Notifikasi";
+  String get settingsNotifications => "Notifikasi";
 
   @override
-  String get settings.push.notifications => "Notifikasi push";
+  String get settingsPushNotifications => "Notifikasi push";
 
   @override
-  String get settings.promo.notifications => "Notifikasi promosi";
+  String get settingsPromoNotifications => "Notifikasi promosi";
 
   @override
-  String get settings.privacy.data => "Privasi & data";
+  String get settingsPrivacyData => "Privasi & data";
 
   @override
-  String get settings.data.sharing => "Berbagi data";
+  String get settingsDataSharing => "Berbagi data";
 
   @override
-  String get settings.export.data => "Ekspor data saya";
+  String get settingsExportData => "Ekspor data saya";
 
   @override
-  String get settings.connectivity => "Konektivitas";
+  String get settingsConnectivity => "Konektivitas";
 
   @override
-  String get settings.network.status => "Status jaringan";
+  String get settingsNetworkStatus => "Status jaringan";
 
   @override
-  String get settings.account => "Akun";
+  String get settingsAccount => "Akun";
 
   @override
-  String get settings.accessibility => "Pengaturan aksesibilitas";
+  String get settingsAccessibility => "Pengaturan aksesibilitas";
 
   @override
-  String get settings.delete.account => "Hapus akun";
+  String get settingsDeleteAccount => "Hapus akun";
 }
 
 class _PassengerLocalizationsDelegate extends LocalizationsDelegate<PassengerLocalizations> {
@@ -405,7 +404,9 @@ class _PassengerLocalizationsDelegate extends LocalizationsDelegate<PassengerLoc
   @override
   Future<PassengerLocalizations> load(Locale locale) {
     return SynchronousFuture<PassengerLocalizations>(
-      locale.languageCode == 'id' ? PassengerLocalizationsId(locale.toString()) : PassengerLocalizationsEn(locale.toString()),
+      locale.languageCode == 'id'
+          ? PassengerLocalizationsId(locale.toString())
+          : PassengerLocalizationsEn(locale.toString()),
     );
   }
 
