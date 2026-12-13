@@ -11,7 +11,9 @@ void main() {
     expect(batch.idempotencyKey, 'commerce-order:order-42:7');
     expect(batch.tickets, hasLength(2));
 
-    final grill = batch.tickets.firstWhere((ticket) => ticket.stationId == 'grill');
+    final grill = batch.tickets.firstWhere(
+      (ticket) => ticket.stationId == 'grill',
+    );
     expect(grill.id, 'kitchen:order-42:grill');
     expect(grill.stage, KitchenTicketStage.queued);
     expect(grill.sourceOrderRevision, 7);
@@ -42,8 +44,10 @@ void main() {
     );
 
     expect(batch.idempotencyKey, 'commerce-order:order-42:8');
-    expect(batch.tickets.singleWhere((ticket) => ticket.stationId == 'grill')
-        .id, 'kitchen:order-42:grill');
+    expect(
+      batch.tickets.singleWhere((ticket) => ticket.stationId == 'grill').id,
+      'kitchen:order-42:grill',
+    );
   });
 
   test('rejects duplicate source line IDs', () {
