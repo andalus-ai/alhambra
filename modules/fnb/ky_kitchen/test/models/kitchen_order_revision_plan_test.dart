@@ -93,7 +93,8 @@ void main() {
       plan.decisions.first.disposition,
       KitchenOrderRevisionDisposition.sameRevisionReplay,
     );
-    expect(plan.canApplyAutomatically, isTrue);
+    expect(plan.requiresPayloadVerification, isTrue);
+    expect(plan.canApplyAutomatically, isFalse);
   });
 
   test('preserves legacy tickets without a source revision for review', () {
