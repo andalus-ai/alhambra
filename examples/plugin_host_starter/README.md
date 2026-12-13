@@ -19,16 +19,19 @@ Run the tests:
 flutter test
 ```
 
-Use the bottom navigation to switch between Home and Admin. The Greeting
-Plugin contributes its own navigation entry; the host projects that entry into
-the active shell and resolves its view from the live runtime registry when
-selected. The same plugin contribution is available in both shells. The feature
+Use the bottom navigation to switch between Home and Admin. The Greeting and
+Gantt plugins contribute navigation entries; the host projects those entries
+into the active shell and resolves their views from the live runtime registry
+when selected. Both plugins are available in both shells. The feature
 plugin itself imports neither shell package nor shell preset; only the host
 composition root depends on `alhambra_ui`.
 
 ## What it demonstrates
 
-- A host-owned plugin instance implementing `AlhambraPlugin`.
+- Host-owned compiled plugin instances implementing `AlhambraPlugin`.
+- KY Gantt composed as an optional feature plugin using the same Alhambra plugin API and runtime (no second plugin manager).
+- Host-injected Gantt schedule reader and project summaries, scoped inside the contributed view with Riverpod overrides.
+- Gantt chart and dashboard navigation contributions registered and cleaned up by plugin owner.
 - Stable plugin metadata and an owner ID.
 - Registration of a command, workbench view, settings page and shell-region
   contribution through `PluginContext`.
