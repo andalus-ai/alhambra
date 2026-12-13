@@ -28,7 +28,10 @@ composition root depends on `alhambra_ui`.
 
 ## What it demonstrates
 
-- A host-owned plugin instance implementing `AlhambraPlugin`.
+- Host-owned compiled plugin instances implementing `AlhambraPlugin`.
+- KY Gantt composed as an optional feature plugin using the same Alhambra plugin API and runtime (no second plugin manager).
+- Host-injected Gantt schedule reader and project summaries, scoped inside the contributed view with Riverpod overrides.
+- Gantt chart and dashboard navigation contributions registered and cleaned up by plugin owner.
 - Stable plugin metadata and an owner ID.
 - Registration of a command, workbench view, settings page and shell-region
   contribution through `PluginContext`.
