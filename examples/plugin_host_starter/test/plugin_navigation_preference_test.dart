@@ -99,6 +99,23 @@ final class _SerialWriteStore implements PluginNavigationPreferenceStore {
   }
 }
 
+final class _MapBackend implements PluginNavigationPreferenceBackend {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
+  }
+}
+
 void main() {
   test('workspace switch fences old routes and selects in the new scope', () async {
     final manager = PluginManager();
@@ -214,6 +231,68 @@ void main() {
       store.value,
       '/workspaces/workspace-a/plugins/test.workspace/test.workspace.destination',
     );
+  });
+
+  test('versioned preference store migrates legacy plain paths', () async {
+    final backend = _MapBackend();
+    const logicalKey = 'alhambra.plugin-navigation/workspace/workspace-a';
+    const storageKey =
+        'alhambra.plugin-navigation/alhambra.plugin-navigation%2Fworkspace%2Fworkspace-a';
+    const destination =
+        '/workspaces/workspace-a/plugins/test.workspace/test.workspace.destination';
+    backend.values[storageKey] = destination;
+    final store = VersionedPluginNavigationPreferenceStore(backend);
+
+    expect(await store.read(logicalKey), destination);
+    expect(
+      backend.values[storageKey],
+      contains('"schemaVersion":2'),
+    );
+    expect(backend.values[storageKey], contains('"destination"'));
+  });
+
+  test('versioned preference store namespaces keys and round trips', () async {
+    final backend = _MapBackend();
+    final store = VersionedPluginNavigationPreferenceStore(backend);
+    const key = 'home/global';
+    const destination = '/home/plugins/test.plugin/dashboard';
+
+    await store.write(key, destination);
+    expect(await store.read(key), destination);
+    expect(backend.values.keys.single, startsWith(
+      'alhambra.plugin-navigation/',
+    ));
+    expect(backend.values.values.single, contains('"schemaVersion":2'));
+    await store.remove(key);
+    expect(backend.values, isEmpty);
+  });
+
+  test('unknown future schema is preserved and fails closed', () async {
+    final backend = _MapBackend();
+    const key = 'alhambra.plugin-navigation/home/global';
+    const storageKey =
+        'alhambra.plugin-navigation/alhambra.plugin-navigation%2Fhome%2Fglobal';
+    const futureValue = '{"schemaVersion":99,"destination":"/future"}';
+    backend.values[storageKey] = futureValue;
+    final store = VersionedPluginNavigationPreferenceStore(backend);
+
+    expect(await store.read(key), isNull);
+    expect(backend.values[storageKey], futureValue);
+  });
+
+  test('versioned preference store rejects query and non-path values', () async {
+    final backend = _MapBackend();
+    final store = VersionedPluginNavigationPreferenceStore(backend);
+
+    await expectLater(
+      store.write('home/global', '/home/plugins/test.plugin/view?token=secret'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      store.write('home/global', 'https://example.com/path'),
+      throwsArgumentError,
+    );
+    expect(backend.values, isEmpty);
   });
 
   test('workspace context cannot be switched through another context', () {
