@@ -86,6 +86,12 @@ keep the dependency graph acyclic.
   production batch. Give each lifecycle one owner and explicit correlation IDs.
 - A kitchen ticket is created from an accepted order/production request; it
   must not create or settle a sale.
+- Use `KitchenOrderDispatchBatch` as the host-adapted Commerce-to-Kitchen
+  mapping boundary. Preserve source order revision, line identity, product and
+  menu references, quantity, modifiers, dietary/allergen tags and notes.
+  Concrete ports must atomically deduplicate by idempotency key and reject
+  same-key/different-payload replays; tenant/workspace scope comes from trusted
+  host context, never from the DTO or plugin UI.
 - Model ticket state transitions explicitly; reject illegal transitions and
   stale revisions rather than silently overwriting them.
 - Preserve idempotency for duplicate order-to-kitchen dispatch, retries,
