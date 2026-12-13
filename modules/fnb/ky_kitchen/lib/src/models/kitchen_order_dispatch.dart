@@ -149,7 +149,7 @@ class KitchenOrderDispatchBatch {
     return KitchenOrderDispatchBatch._(
       orderId: order.orderId,
       orderRevision: order.revision,
-      idempotencyKey: 'commerce-order:${order.orderId}:${order.revision}',
+      idempotencyKey: 'commerce-order:${Uri.encodeComponent(order.orderId)}:${order.revision}',
       tickets: tickets,
     );
   }
