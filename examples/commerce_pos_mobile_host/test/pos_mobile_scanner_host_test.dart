@@ -145,6 +145,49 @@ void main() {
     expect(driver.disposeCalls, 1);
   });
 
+  testWidgets('does not let an old pending start affect a replacement composition',
+      (tester) async {
+    final oldDriver = _FakeDriver()..startGate = Completer<void>();
+    final oldComposition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: oldDriver),
+    );
+    final newDriver = _FakeDriver();
+    final newComposition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: newDriver),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: POSMobileScannerHostView(composition: oldComposition),
+      ),
+    ));
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(oldDriver.startCalls, 1);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: POSMobileScannerHostView(composition: newComposition),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('Camera is idle'), findsOneWidget);
+    expect(newDriver.startCalls, 0);
+
+    oldDriver.startGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(oldDriver.stopCalls, 1);
+    expect(oldDriver.disposeCalls, 1);
+    expect(newDriver.startCalls, 0);
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(find.text('Scanning'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(newDriver.disposeCalls, 1);
+  });
+
   test('injects only the selected optional barcode capability', () {
     final driver = _FakeDriver();
     final composition = POSMobileHardwareComposition(
