@@ -48,7 +48,8 @@ composition root depends on `alhambra_ui`.
 - Preference restoration revalidates the live plugin owner and drops query state; the memory store is test/example-only.
 - Preference writes are serialized per controller, and stale asynchronous restores are discarded after a selection/workspace change (M17).
 - A versioned preference wrapper adds namespacing, schema-v2 envelopes, legacy-path migration and forward-compatible fail-closed reads (M18).
-- A host adapter bridges the shared `alhambra_data` `KeyValueStore` contract to navigation preferences; the starter can compose the existing cross-platform `alhambra_data_prefs` implementation without coupling plugin API/runtime/UI to storage (M19).
+- A host adapter bridges the shared `alhambra_data` `KeyValueStore` contract to navigation preferences; the starter composes the existing cross-platform `alhambra_data_prefs` implementation without coupling plugin API/runtime/UI to storage (M19).
+- The starter restores the last valid destination after controller creation and persists selection changes plus inactive/paused/detached lifecycle transitions; shell switches rebind and restore the matching Home/Admin preference scope (M20).
 - A working `MaterialApp.router` integration with route synchronization, browser history through Flutter's RouteInformationProvider, and unavailable-plugin recovery.
 - Owner-checked command-backed navigation; restoring a deep link never executes plugin commands or actions.
 - Graceful plugin deactivation before host resource disposal.
@@ -94,3 +95,6 @@ The navigation codec stores only canonical destination paths. It does not
 make SharedPreferences transactional or encrypted, and it does not establish
 workspace membership or authorization. The host must still restore through
 the live navigation controller and trusted session scope.
+
+
+See [M20 host lifecycle persistence](../../Docs/PLUGIN_NAVIGATION_HOST_LIFECYCLE_PERSISTENCE_M20.md) for startup, restoration, shell-transition and failure-handling behavior. The starter reports storage failures without crashing navigation; production hosts should connect scope and lifecycle to their authenticated session.
