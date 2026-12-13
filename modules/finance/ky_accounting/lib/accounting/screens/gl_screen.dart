@@ -6,6 +6,7 @@ import 'package:kaysir/features/finance/accounting/widgets/trx/trx_table.dart';
 
 import '../models/ledger_filter.dart';
 import '../models/ledger_trx.dart';
+import '../states/accounting_core_provider.dart';
 import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
 import '../widgets/bank_reconciliation_card.dart';
