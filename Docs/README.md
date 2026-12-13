@@ -19,6 +19,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation route migration and recovery M15](PLUGIN_NAVIGATION_ROUTE_MIGRATION_M15.md) — bounded host-owned aliases for renamed destinations, one-step migration and mandatory live-owner/workspace validation.
 - [Plugin navigation workspace and Router lifecycle M16](PLUGIN_NAVIGATION_WORKSPACE_ROUTER_LIFECYCLE_M16.md) — workspace-switch route reconciliation, stale browser-history fencing and host-scope-aware Router state.
 - [Plugin navigation persistence race safety M17](PLUGIN_NAVIGATION_PERSISTENCE_RACE_SAFETY_M17.md) — serialized preference writes, stale async-restore fencing and host persistence guarantees.
+- [Plugin navigation versioned persistence contract M18](PLUGIN_NAVIGATION_VERSIONED_PERSISTENCE_M18.md) — host-supplied storage backend, versioned values, legacy migration and forward-compatible recovery.
 - [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
@@ -31,6 +32,7 @@ README. Documentation is grouped by capability and ownership.
 
 ## Architecture and ownership
 - [Finance persistence record inventory M1-F](FINANCE_PERSISTENCE_INVENTORY_M1F.md) — records the journal, posted-ledger and approval snapshot shapes, unsafe enum/schema fallback behavior, host-storage unknowns and tenant-scope migration gates. Machine-readable inventory: [JSON](FINANCE_PERSISTENCE_INVENTORY_M1F.json).
+- [Commerce POS outbox domain integration M20](COMMERCE_POS_OUTBOX_DOMAIN_INTEGRATION_M20.md) — integrates the M19 domain extraction onto the current main line while preserving legacy import facades and recording the remaining consumer-audit gate.
 - [Finance posting lifecycle and caller trace M1-E](FINANCE_POSTING_LIFECYCLE_M1E.md) — traces the manual journal posting path and receivable/payable/period-close factories, identifies the non-atomic in-memory-to-snapshot flow, and defines durable coordinator acceptance gates.
 - [Finance monetary serialization and persistence boundary audit M1-C](FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md) — records confirmed legacy JSON amount shapes and separates source evidence from the still-unverified storage, event, export and downstream-consumer inventory.
 - [Project scoped provider composition M2.13](PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md) — binds all four legacy Project snapshot repositories to one host-provided authenticated storage context while retaining the documented legacy fallback.
@@ -57,6 +59,7 @@ README. Documentation is grouped by capability and ownership.
 - [POS mobile barcode scanner M2](capabilities/hardware/POS_MOBILE_BARCODE_SCANNER_M2.md) — implements an optional Android/iOS camera adapter for the existing POS scanner port.
 - [POS mobile host validation M2c](capabilities/hardware/POS_MOBILE_HOST_VALIDATION_M2C.md) — adds a host composition example and Android/iOS native compile smoke gates.
 - [POS mobile scanner lifecycle race hardening M2d](capabilities/hardware/POS_MOBILE_SCANNER_LIFECYCLE_M2D.md) — prevents asynchronous camera startup from restoring an active scanning state after the app has left the foreground.
+- [POS mobile scanner lifecycle generation fencing M2f](capabilities/hardware/POS_MOBILE_SCANNER_LIFECYCLE_GENERATION_M2F.md) — also fences a pause/resume round trip that occurs before asynchronous native startup completes.
 - [POS mobile physical-device release gate M2e](capabilities/hardware/POS_MOBILE_DEVICE_RELEASE_GATE_M2E.md) — defines Android/iOS device acceptance criteria and an evidence record template; no physical-device pass is implied.
 - [KY Gantt durable command operations M9](GANTT_DURABLE_COMMAND_OPERATIONS_M9.md) — wires date-range edits to host commands with observed revisions, host-supplied idempotency keys, retry reuse, and explicit revision-conflict handling.
 - [KY Gantt chart host snapshot M8](GANTT_CHART_HOST_SNAPSHOT_M8.md) — migrates the full chart route to immutable host snapshots, preserves revisions through filtering, and removes local-only schedule edit affordances until durable UI command wiring is complete.

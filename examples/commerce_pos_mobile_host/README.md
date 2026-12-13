@@ -29,7 +29,9 @@ plugin lifecycle system is introduced.
 - Returning to the foreground does not automatically resume capture. The user
   must explicitly start another scan session. If startup is still waiting on a
   permission dialog or native initialization when the app backgrounds, the host
-  stops the scanner rather than reporting a stale active state.
+  stops the scanner rather than reporting a stale active state. A lifecycle
+  generation also fences a pause/resume round trip while native startup is
+  pending; a boolean foreground check alone is insufficient.
 - Permission denial and device errors are mapped to actionable, sanitized UI
   messages; native error strings and barcode payloads are not displayed.
 - Removing the host view cancels the scan subscription and disposes the camera
