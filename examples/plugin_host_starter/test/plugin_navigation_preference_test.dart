@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:flutter/widgets.dart';
@@ -44,6 +46,57 @@ final class _WorkspacePlugin implements AlhambraPlugin {
 
   @override
   Future<void> deactivate(PluginContext context) async {}
+}
+
+final class _DelayedReadStore implements PluginNavigationPreferenceStore {
+  _DelayedReadStore(this.value);
+
+  final String value;
+  final Completer<void> readStarted = Completer<void>();
+  final Completer<void> releaseRead = Completer<void>();
+
+  @override
+  Future<String?> read(String key) async {
+    readStarted.complete();
+    await releaseRead.future;
+    return value;
+  }
+
+  @override
+  Future<void> write(String key, String value) async {}
+
+  @override
+  Future<void> remove(String key) async {}
+}
+
+final class _SerialWriteStore implements PluginNavigationPreferenceStore {
+  final Completer<void> firstWriteStarted = Completer<void>();
+  final Completer<void> releaseFirstWrite = Completer<void>();
+  int activeWrites = 0;
+  int maxConcurrentWrites = 0;
+  String? value;
+
+  @override
+  Future<String?> read(String key) async => value;
+
+  @override
+  Future<void> write(String key, String nextValue) async {
+    activeWrites++;
+    if (activeWrites > maxConcurrentWrites) {
+      maxConcurrentWrites = activeWrites;
+    }
+    if (!firstWriteStarted.isCompleted) {
+      firstWriteStarted.complete();
+      await releaseFirstWrite.future;
+    }
+    value = nextValue;
+    activeWrites--;
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    value = null;
+  }
 }
 
 void main() {
@@ -112,6 +165,55 @@ void main() {
 
     restored.switchWorkspace('workspace-b');
     expect(await restored.restoreSavedSelection(store), isFalse);
+  });
+
+  test('stale preference read cannot override a workspace transition', () async {
+    final manager = PluginManager();
+    await manager.activate(_WorkspacePlugin());
+    final controller = PluginNavigationController(
+      runtime: manager.runtime,
+      context: NavigationContext.workspace,
+      workspaceId: 'workspace-a',
+    );
+    addTearDown(controller.dispose);
+    final store = _DelayedReadStore(
+      '/workspaces/workspace-a/plugins/test.workspace/test.workspace.destination',
+    );
+
+    final restoration = controller.restoreSavedSelection(store);
+    await store.readStarted.future;
+    controller.switchWorkspace('workspace-b');
+    store.releaseRead.complete();
+
+    expect(await restoration, isFalse);
+    expect(controller.workspaceId, 'workspace-b');
+    expect(controller.currentUri?.path,
+        '/workspaces/workspace-b/plugins/test.workspace/test.workspace.destination');
+  });
+
+  test('preference writes are serialized when persistence is triggered rapidly',
+      () async {
+    final manager = PluginManager();
+    await manager.activate(_WorkspacePlugin());
+    final controller = PluginNavigationController(
+      runtime: manager.runtime,
+      context: NavigationContext.workspace,
+      workspaceId: 'workspace-a',
+    );
+    addTearDown(controller.dispose);
+    final store = _SerialWriteStore();
+
+    final first = controller.persistSelection(store);
+    await store.firstWriteStarted.future;
+    final second = controller.persistSelection(store);
+    store.releaseFirstWrite.complete();
+    await Future.wait([first, second]);
+
+    expect(store.maxConcurrentWrites, 1);
+    expect(
+      store.value,
+      '/workspaces/workspace-a/plugins/test.workspace/test.workspace.destination',
+    );
   });
 
   test('workspace context cannot be switched through another context', () {
