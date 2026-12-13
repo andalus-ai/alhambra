@@ -8,6 +8,7 @@ import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import 'greeting_plugin.dart';
+import 'gantt_plugin.dart';
 import 'plugin_navigation_controller.dart';
 import 'plugin_navigation_location.dart';
 import 'plugin_navigation_router_delegate.dart';
@@ -17,6 +18,10 @@ Future<void> main() async {
 
   final pluginManager = PluginManager();
   final plugin = GreetingPlugin();
+  final ganttPlugin = GanttPlugin(
+    scheduleReader: _ExampleScheduleReader(),
+    projects: const [GanttProjectSummary(id: 'project-demo', name: 'Demo Project')],
+  );
   final lifecycle = PluginHostLifecycle(
     startupCoordinator: PluginStartupCoordinator(manager: pluginManager),
     shutdownCoordinator: PluginShutdownCoordinator(manager: pluginManager),
@@ -29,8 +34,19 @@ Future<void> main() async {
         ),
         directory: Directory('.'),
       ),
+      DiscoveredPlugin(
+        manifest: const ExtensionManifest(
+          id: GanttPlugin.pluginId,
+          name: 'Gantt',
+          version: '1.0.0',
+        ),
+        directory: Directory('.'),
+      ),
     ],
-    compiledPlugins: {GreetingPlugin.pluginId: plugin},
+    compiledPlugins: {
+      GreetingPlugin.pluginId: plugin,
+      GanttPlugin.pluginId: ganttPlugin,
+    },
   );
 
   final startup = await lifecycle.start();
@@ -212,5 +228,48 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
       routeInformationParser: _routeParser,
       routerDelegate: _routerDelegate,
     );
+  }
+}
+
+
+/// Deterministic sample data only; a real host replaces this with its
+/// authenticated project/schedule adapter.
+class _ExampleScheduleReader implements GanttScheduleReader {
+  @override
+  Future<List<GanttTask>> readTasks({String? projectId}) async {
+    final tasks = [
+      GanttTask(
+        id: 'task-discovery',
+        title: 'Requirements and discovery',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 4),
+        progress: 1,
+        projectId: 'project-demo',
+        revision: 'demo-r1',
+      ),
+      GanttTask(
+        id: 'task-implementation',
+        title: 'Implementation',
+        startDate: DateTime(2026, 12, 5),
+        endDate: DateTime(2026, 12, 15),
+        progress: 0.45,
+        dependsOn: 'task-discovery',
+        projectId: 'project-demo',
+        revision: 'demo-r1',
+      ),
+      GanttTask(
+        id: 'task-validation',
+        title: 'Validation and handover',
+        startDate: DateTime(2026, 12, 16),
+        endDate: DateTime(2026, 12, 19),
+        progress: 0,
+        dependsOn: 'task-implementation',
+        projectId: 'project-demo',
+        revision: 'demo-r1',
+      ),
+    ];
+    return tasks
+        .where((task) => projectId == null || task.projectId == projectId)
+        .toList(growable: false);
   }
 }
