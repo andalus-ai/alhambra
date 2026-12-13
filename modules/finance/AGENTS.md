@@ -153,3 +153,11 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Unknown invoice statuses must be rejected or quarantined; never silently map an unknown value to `pending`, because that status is collectable.
 - The deprecated `parseBillingInvoiceStatus` fallback exists only for compatibility with existing callers. Do not use it in new code, and remove its callers only after the consumer and persisted-data migration gates are satisfied.
 - Preserve existing known status spellings and normalization behavior with regression tests.
+
+
+## Billing finite-number validation
+
+- Legacy Billing DTOs still use `double`; reject NaN and positive/negative infinity at draft and line-item validation boundaries.
+- Validate computed line subtotals as finite too, because finite operands can overflow during multiplication.
+- Keep this as input validation only: it does not make binary floating-point arithmetic authoritative or replace the canonical exact Money/Currency migration gate.
+- Add regression tests for NaN, infinities and finite-operand multiplication overflow before changing legacy numeric representations.
