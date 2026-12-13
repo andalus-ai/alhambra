@@ -3,6 +3,8 @@
 This is the navigation entry point, not a second copy of the repository
 README. Documentation is grouped by capability and ownership.
 
+- [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
+
 ## Start here
 
 - [Repository overview](../README.md)
@@ -27,26 +29,20 @@ README. Documentation is grouped by capability and ownership.
 - [KY Gantt host integration conformance M16](GANTT_HOST_INTEGRATION_CONFORMANCE_M16.md) — adds a test-only reference host and conformance coverage for idempotency, stale revisions, tenant-partitioned state, and restart recovery; production adapters must verify the same invariants against real storage.
 
 ## Examples
-- [Plugin host starter](../examples/plugin_host_starter/README.md)
-- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers. — runnable Flutter host demonstrating plugin activation and contribution registration.
+- [Plugin host starter](../examples/plugin_host_starter/README.md) — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
-- [Finance durable posting contract M1-G](FINANCE_DURABLE_POSTING_CONTRACT_M1G.md) — defines the storage-independent coordinator, commit receipt, idempotency, tenant/legal-entity/period isolation, audit/outbox atomicity and production verification gates.
-- [Finance persistence record inventory M1-F](FINANCE_PERSISTENCE_INVENTORY_M1F.md) — records the journal, posted-ledger and approval snapshot shapes, unsafe enum/schema fallback behavior, host-storage unknowns and tenant-scope migration gates. Machine-readable inventory: [JSON](FINANCE_PERSISTENCE_INVENTORY_M1F.json).
-- [Commerce POS outbox domain integration M20](COMMERCE_POS_OUTBOX_DOMAIN_INTEGRATION_M20.md) — integrates the M19 domain extraction onto the current main line while preserving legacy import facades and recording the remaining consumer-audit gate.
 - [Finance posting lifecycle and caller trace M1-E](FINANCE_POSTING_LIFECYCLE_M1E.md) — traces the manual journal posting path and receivable/payable/period-close factories, identifies the non-atomic in-memory-to-snapshot flow, and defines durable coordinator acceptance gates.
 - [Finance monetary serialization and persistence boundary audit M1-C](FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md) — records confirmed legacy JSON amount shapes and separates source evidence from the still-unverified storage, event, export and downstream-consumer inventory.
 - [Project scoped provider composition M2.13](PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md) — binds all four legacy Project snapshot repositories to one host-provided authenticated storage context while retaining the documented legacy fallback.
-- [Project required host storage M2.14](PROJECT_REQUIRED_HOST_STORAGE_M2_14.md) — removes unresolved LocalDB coupling and makes authenticated host storage mandatory for all four legacy Project snapshot repositories.
 - [Project snapshot migration safety M2.12](PROJECT_SNAPSHOT_MIGRATION_SAFETY_M2_12.md) — adds a non-destructive, verified migration primitive and scoped stores for all four known legacy snapshot streams; leaves provider cutover gated on host ownership proof.
 - [Finance persistence and integration trace M1-D](FINANCE_PERSISTENCE_INTEGRATION_TRACE_M1D.md) — traces the current LocalDB snapshot paths, confirms hard-coded key defaults and unscoped whole-snapshot storage risks, and gates exact-money migration on host persistence, tenant isolation and transactional posting evidence.
 - [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.
 - [Finance dependency and consumer audit M1](FINANCE_DEPENDENCY_CONSUMER_AUDIT_M1.md) — records package/API defects, confirmed Project/POS/Commerce/host consumers, ownership dispositions and the remaining checkout-backed reference-graph gate.
 - [Finance module inventory and consolidation M0](FINANCE_MODULE_CONSOLIDATION_M0.md) — inventories legacy finance families, records ownership/duplicate evidence, and defines safe accounting-core and plugin-consolidation milestones.
-- [Commerce POS outbox domain extraction M19](COMMERCE_POS_OUTBOX_DOMAIN_EXTRACTION_M19.md) — extracts immutable outbox state, activity and v1 codec into the pure-Dart POS domain package while preserving legacy import facades.
-- [Commerce POS outbox persisted contract M18](COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md) — captures the v1 golden fixture and recovery/serialization invariants consumed by M19.
-- [Commerce POS outbox error policy M17](COMMERCE_POS_OUTBOX_ERROR_POLICY_M17.md) — introduces a host-owned error-message policy and removes Kaysir/Dio dependencies from domain state/codec behavior.
+- [Commerce POS outbox error policy M17](COMMERCE_POS_OUTBOX_ERROR_POLICY_M17.md)
+- [Commerce POS outbox persisted contract M18](COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md) — captures the legacy outbox v1 golden fixture and recovery/serialization invariants before domain extraction. — introduces a host-owned error-message policy and removes Kaysir/Dio dependencies from outbox state/codec behavior.
 - [Commerce POS payload envelope domain M16](COMMERCE_POS_PAYLOAD_ENVELOPE_DOMAIN_M16.md) — extracts the stable POS order payload value object into a pure Dart package while preserving the legacy mapper/import path.
 - [Commerce POS host-owned outbox persistence M14](COMMERCE_POS_HOST_OWNED_OUTBOX_PERSISTENCE_M14.md) — removes the undeclared LocalDB dependency from the POS outbox and requires a durable host-injected persistence adapter.
 - [KY Gantt crash-safe operation journal recovery M15](GANTT_OPERATION_JOURNAL_RECOVERY_M15.md) — adds write-ahead operation journaling, host-ledger reconciliation, safe restart replay, and edit blocking while outcomes are unknown.
@@ -152,5 +148,3 @@ README. Documentation is grouped by capability and ownership.
 Historical milestone and audit documents remain in their existing locations
 while they are migrated incrementally. The capability map is the canonical
 navigation layer; do not add another long inventory to this file.
-
-- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
