@@ -64,7 +64,11 @@ void main() {
     expect(controller.selectedContributionId, 'test.workspace.destination');
 
     controller.switchWorkspace('workspace-b');
-    expect(controller.selectedContributionId, isNull);
+    expect(controller.selectedContributionId, 'test.workspace.destination');
+    expect(
+      controller.currentUri?.path,
+      '/workspaces/workspace-b/plugins/test.workspace/test.workspace.destination',
+    );
     expect(controller.restoreLocation(route), isFalse);
     expect(
       controller.restoreLocation(
