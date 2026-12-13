@@ -3,6 +3,8 @@
 This is the navigation entry point, not a second copy of the repository
 README. Documentation is grouped by capability and ownership.
 
+- [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
+
 ## Start here
 
 - [Repository overview](../README.md)
