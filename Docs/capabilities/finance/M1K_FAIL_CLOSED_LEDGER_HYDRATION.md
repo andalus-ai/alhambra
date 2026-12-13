@@ -24,6 +24,7 @@ No automatic migration, deletion, repair, or overwrite of corrupt data is perfor
 
 - Valid version-1 snapshot hydrates.
 - Unknown schema version is rejected.
+- Unknown journal side/source enum values and non-finite/non-positive line amounts are rejected.
 - Malformed record is rejected instead of skipped.
 - Corrupt snapshot does not partially replace existing in-memory postings.
 - Storage read failure is surfaced.
@@ -35,7 +36,7 @@ No automatic migration, deletion, repair, or overwrite of corrupt data is perfor
 - The host LocalDB SDK implementation remains unavailable; this does not prove database atomicity, tenant isolation, encryption, backup, restore or multi-process concurrency.
 - The default placeholder encryption password remains untouched pending a verified host-managed key and re-key migration.
 - The legacy ledger model still uses `double`; this is not an exact-money migration or proof that historical values are financially authoritative.
-- The hydration status is an observable signal. Existing screens must be migrated to watch it and render loading/recovery/error states before treating ledger projections as authoritative.
+- The hydration status is an observable signal; watching it also activates the ledger provider and starts hydration. Existing screens must render loading/recovery/error states before treating ledger projections as authoritative.
 
 ## Next gate
 

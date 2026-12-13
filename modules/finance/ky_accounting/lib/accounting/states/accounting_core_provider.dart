@@ -76,15 +76,21 @@ final payablePostingServiceProvider = Provider<PayablePostingService>((ref) {
 ///
 /// Consumers must distinguish loading/error from a successfully hydrated
 /// empty ledger before presenting authoritative ledger totals or statements.
-final postedLedgerHydrationStatusProvider =
+final _postedLedgerHydrationStateProvider =
     StateProvider<AsyncValue<void>>((ref) => const AsyncLoading<void>());
+
+/// Watching this provider also starts posted-ledger hydration.
+final postedLedgerHydrationStatusProvider = Provider<AsyncValue<void>>((ref) {
+  ref.watch(postedLedgerProvider);
+  return ref.watch(_postedLedgerHydrationStateProvider);
+});
 
 final postedLedgerProvider =
     StateNotifierProvider<PostedLedgerNotifier, List<LedgerPosting>>((ref) {
       return PostedLedgerNotifier(
         repository: ref.watch(postedLedgerRepositoryProvider),
         onHydrationStatusChanged: (status) {
-          ref.read(postedLedgerHydrationStatusProvider.notifier).state = status;
+          ref.read(_postedLedgerHydrationStateProvider.notifier).state = status;
         },
       );
     });
