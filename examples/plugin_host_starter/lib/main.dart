@@ -6,6 +6,7 @@ import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:ky_gantt/ky_gantt.dart';
 
 import 'greeting_plugin.dart';
 import 'gantt_plugin.dart';
