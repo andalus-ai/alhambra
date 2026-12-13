@@ -13,7 +13,7 @@ modules/ is a transitional, heterogeneous source area. It contains legacy applic
 | `hardware/` | Optional device integration and legacy hardware sources | [Hardware ownership audit](../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
 | `distribution/` | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
 | `farmer/` | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
-| `fnb/`, `coffee/` | Food and beverage vertical family; Restaurant and Kitchen compose shared Commerce/Inventory/Finance capabilities | [F&B family guide](fnb/README.md), [F&B ownership and consolidation baseline](../Docs/FNB_MODULE_CONSOLIDATION_M0.md), [local rules](fnb/AGENTS.md) |
+| `fnb/`, `coffee/` | Food and beverage vertical family; Restaurant and Kitchen compose shared Commerce/Inventory/Finance capabilities | [F&B family guide](fnb/README.md), [F&B ownership and consolidation baseline](../Docs/FNB_MODULE_CONSOLIDATION_M0.md), [source audit M1](../Docs/FNB_MODULE_CONSOLIDATION_M1.md), [local rules](fnb/AGENTS.md) |
 | `security/` | Security capability candidate | [Identity/security documentation](../Docs/capabilities/README.md#identity-security-and-authorization) |
 | `survey/` | Capability candidate | [Capability documentation map](../Docs/capabilities/README.md) |
 | `gallery/`, `household/`, `job/`, `consul/`, `tools/`, `common/` | Legacy or shared areas requiring ownership review before extraction | [Module organization rules](AGENTS.md) |
@@ -27,6 +27,8 @@ For a capability with meaningful independent ownership, add or maintain a local 
 Keep implementation details and long architecture documents in the capability documentation area, not in this catalog or the repository root README. See [documentation structure](../Docs/DOCUMENTATION_STRUCTURE.md).
 
 ## Consolidation rules
+
+- Follow the repository-wide [reuse-first implementation policy](AGENTS.md): search for and extend canonical existing owners before creating new modules or duplicate implementations.
 
 - Classify the directory before changing it: capability, presentation contribution, adapter, vertical/product pack, legacy host, or shared primitive.
 - Keep capabilities independently selectable; verticals compose capabilities rather than fork domain ownership.
