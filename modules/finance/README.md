@@ -26,13 +26,13 @@ Commerce/POS, Project, Workforce and Inventory/Supply Chain integrate through ex
 
 ## Nested package readiness
 
-The six current nested package candidates are acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
+The current nested package candidates include acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core; `ky_money` is a new standalone pure-Dart value-contract package. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
 
 Do not infer installability from a pubspec.yaml. Verify imports, public exports, tests, generated files, path dependencies and downstream consumers.
 
 ## Required engineering rules
 
-- Use exact decimal/minor-unit money with explicit currency; no authoritative double arithmetic.
+- Use `ky_money` for new exact monetary value contracts; no authoritative double arithmetic. Keep legacy adapters until their consumers and persisted payloads are migrated.
 - Keep domain contracts Flutter-independent.
 - Keep screens, providers, routing, persistence and provider SDKs outside domain core.
 - Validate company/tenant scope, permission, period, account state, balanced journal lines and idempotent source identity before posting.
