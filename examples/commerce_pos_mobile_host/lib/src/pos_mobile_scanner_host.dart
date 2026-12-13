@@ -62,7 +62,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     final compositionGeneration = _compositionGeneration;
     _scanSubscription = _scanner.scans.listen(
       (scan) {
-        if (!mounted || compositionGeneration != _compositionGeneration) return;
+        if (!mounted || compositionGeneration != _compositionGeneration) {
+          return;
+        }
         widget.onScan?.call(scan);
         if (mounted) setState(() => _status = 'Barcode received');
       },
@@ -162,7 +164,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     final compositionGeneration = _compositionGeneration;
     try {
       await scanner.stop();
-      if (!mounted || compositionGeneration != _compositionGeneration) return;
+      if (!mounted || compositionGeneration != _compositionGeneration) {
+        return;
+      }
       setState(() {
         _starting = false;
         _scanning = false;
