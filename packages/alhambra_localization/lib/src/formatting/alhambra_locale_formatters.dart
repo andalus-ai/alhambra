@@ -24,12 +24,10 @@ class AlhambraLocaleFormatters {
     Locale locale, {
     required String currencyCode,
     int? decimalDigits,
-    bool name = false,
   }) {
     return NumberFormat.currency(
       locale: LocaleTag.fromLocale(locale).intlLocale,
-      name: name ? currencyCode : null,
-      symbol: name ? '' : currencyCode,
+      name: currencyCode,
       decimalDigits: decimalDigits,
     );
   }
