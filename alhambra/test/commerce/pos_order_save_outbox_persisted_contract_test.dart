@@ -8,7 +8,7 @@ import '../../../modules/commerce/point_of_sales/order/utils/order_save_outbox_a
 import '../../../modules/commerce/point_of_sales/order/utils/order_save_outbox_codec.dart';
 
 void main() {
-  final fixtureFile = File('test/fixtures/commerce/pos_order_save_outbox_v1.json');
+  final fixtureFile = File('../packages/alhambra_commerce_pos_domain/test/fixtures/pos_order_save_outbox_v1.json');
 
   group('POS order outbox v1 persisted compatibility', () {
     test('decodes the captured legacy snapshot without changing its contract', () {
