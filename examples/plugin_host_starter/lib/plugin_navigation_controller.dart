@@ -74,10 +74,14 @@ final class PluginNavigationController extends ChangeNotifier
     final key = _preferenceKey;
     if (key == null) return;
     final revision = ++_preferenceWriteRevision;
+    final selectionRevision = _selectionRevision;
     final value = uri?.replace(queryParameters: {}).toString();
 
     final operation = _preferenceWriteTail.then((_) async {
-      if (revision != _preferenceWriteRevision) return;
+      if (revision != _preferenceWriteRevision ||
+          selectionRevision != _selectionRevision) {
+        return;
+      }
       if (value == null) {
         await store.remove(key);
       } else {
