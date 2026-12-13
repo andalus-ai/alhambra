@@ -27,6 +27,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
 
+- [KY Gantt workspace state isolation M19](GANTT_WORKSPACE_STATE_ISOLATION_M19.md) — separates viewport/selection/search presentation state from the legacy local task store while retaining a compatibility facade.
 - [KY Gantt host integration conformance M16](GANTT_HOST_INTEGRATION_CONFORMANCE_M16.md) — adds a test-only reference host and conformance coverage for idempotency, stale revisions, tenant-partitioned state, and restart recovery; production adapters must verify the same invariants against real storage.
 
 ## Examples
