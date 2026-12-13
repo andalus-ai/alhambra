@@ -9,6 +9,8 @@ Pure Dart contracts for independently composable POS capabilities.
 - `POSOrderSaveErrorMessagePolicy`: host-owned safe error-message policy.
 - `FallbackPOSOrderSaveErrorMessagePolicy`: conservative non-disclosing
   default.
+- `POSOrderSaveOutbox`, entry/status and activity contracts.
+- `POSOrderSaveOutboxCodec` and the `kaysir.pos.order_outbox.v1` snapshot schema.
 
 The package is independent of legacy POS `Order`, Product, Customer, Payment,
 Flutter, routing, Kaysir services, Alhambra plugin runtime and persistence
@@ -25,6 +27,12 @@ that can read queued offline orders.
 The fallback error policy never returns raw exception text. Hosts that need
 transport-aware messages must inject an implementation at the application
 composition boundary.
+
+The outbox state, activity model and codec are pure-Dart domain contracts.
+The host owns snapshot persistence, encryption/key resolution, scheduling and
+network submission. Legacy POS import paths remain forwarding exports during
+consumer migration; do not remove them before the repository and downstream
+consumer audit is complete.
 
 ## Validation
 
