@@ -4,15 +4,15 @@ import 'kitchen_order_dispatch.dart';
 ///
 /// It contains references only; the outbox does not own order or ticket data.
 class KitchenOrderDispatchOutboxEvent {
-  const KitchenOrderDispatchOutboxEvent({
+  KitchenOrderDispatchOutboxEvent({
     required this.eventId,
     required this.scopeId,
     required this.idempotencyKey,
     required this.orderId,
     required this.orderRevision,
-    required this.ticketIds,
+    required Iterable<String> ticketIds,
     required this.occurredAt,
-  });
+  }) : ticketIds = List.unmodifiable(ticketIds);
 
   final String eventId;
 
