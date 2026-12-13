@@ -39,12 +39,28 @@ class KitchenTicketItem {
     required this.name,
     required this.quantity,
     this.modifiers = const [],
+    this.sourceOrderLineId,
+    this.sourceProductId,
+    this.dietaryTags = const [],
+    this.notes,
   });
 
   final String menuItemId;
   final String name;
   final int quantity;
   final List<String> modifiers;
+
+  /// Stable line identity from the accepted Commerce order.
+  final String? sourceOrderLineId;
+
+  /// Commerce product identity; menu identity remains [menuItemId].
+  final String? sourceProductId;
+
+  /// Dietary and allergen context copied from the accepted order line.
+  final List<FnbDietaryTag> dietaryTags;
+
+  /// Kitchen-facing preparation note for this line.
+  final String? notes;
 }
 
 /// Represents a kitchen production ticket with due-time pressure helpers.
@@ -60,6 +76,7 @@ class KitchenTicket {
     required this.items,
     this.notes,
     this.serviceContext,
+    this.sourceOrderRevision,
   });
 
   final String id;
@@ -72,6 +89,9 @@ class KitchenTicket {
   final List<KitchenTicketItem> items;
   final String? notes;
   final FnbServiceContext? serviceContext;
+
+  /// Revision of the Commerce order that produced this ticket.
+  final int? sourceOrderRevision;
 
   bool get isOpen => stage.isOpen;
 
@@ -122,6 +142,7 @@ class KitchenTicket {
       items: items ?? this.items,
       notes: notes ?? this.notes,
       serviceContext: serviceContext ?? this.serviceContext,
+      sourceOrderRevision: sourceOrderRevision ?? this.sourceOrderRevision,
     );
   }
 }
