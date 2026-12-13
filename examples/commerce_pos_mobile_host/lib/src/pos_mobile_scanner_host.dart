@@ -168,7 +168,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = 'Scanning stopped';
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || compositionGeneration != _compositionGeneration) return;
       setState(() {
         _scanning = false;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
