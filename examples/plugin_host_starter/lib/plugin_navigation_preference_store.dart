@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:alhambra_data/alhambra_data.dart';
+
 /// Host-owned persistence port for a plugin navigation preference.
 ///
 /// Implementations may use shared preferences, a database or another host
@@ -163,4 +165,26 @@ final class MemoryPluginNavigationPreferenceBackend
   Future<void> remove(String key) async {
     _values.remove(key);
   }
+}
+
+
+/// Adapts Alhambra's shared KeyValueStore contract to plugin navigation.
+///
+/// Keep the concrete storage implementation in the application host. For
+/// example, a host may supply SharedPrefsKeyValueStore from
+/// alhambra_data_prefs, or its own database-backed KeyValueStore.
+final class KeyValueStorePluginNavigationPreferenceBackend
+    implements PluginNavigationPreferenceBackend {
+  const KeyValueStorePluginNavigationPreferenceBackend(this.store);
+
+  final KeyValueStore store;
+
+  @override
+  Future<String?> read(String key) => store.read(key);
+
+  @override
+  Future<void> write(String key, String value) => store.write(key, value);
+
+  @override
+  Future<void> remove(String key) => store.remove(key);
 }
