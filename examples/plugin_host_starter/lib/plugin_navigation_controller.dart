@@ -35,6 +35,9 @@ final class PluginNavigationController extends ChangeNotifier
 
   String? _selectedContributionId;
   bool _disposed = false;
+  int _selectionRevision = 0;
+  int _preferenceWriteRevision = 0;
+  Future<void> _preferenceWriteTail = Future<void>.value();
 
   String? get selectedContributionId => _selectedContributionId;
 
@@ -53,6 +56,7 @@ final class PluginNavigationController extends ChangeNotifier
     }
     if (_workspaceId == normalized) return;
     _workspaceId = normalized;
+    _selectionRevision++;
     _selectedContributionId = null;
     _selectedQueryParameters = const {};
     // Select a valid destination in the newly trusted workspace, if one
@@ -62,25 +66,50 @@ final class PluginNavigationController extends ChangeNotifier
   }
 
   /// Persists only the selected destination identity, never query state.
+  ///
+  /// Writes are serialized and superseded queued snapshots are skipped. This
+  /// prevents a slow earlier write/remove from overwriting a newer selection.
   Future<void> persistSelection(PluginNavigationPreferenceStore store) async {
     final uri = currentUri;
     final key = _preferenceKey;
     if (key == null) return;
-    if (uri == null) {
-      await store.remove(key);
-      return;
-    }
-    await store.write(key, uri.replace(queryParameters: {}).toString());
+    final revision = ++_preferenceWriteRevision;
+    final value = uri?.replace(queryParameters: {}).toString();
+
+    final operation = _preferenceWriteTail.then((_) async {
+      if (revision != _preferenceWriteRevision) return;
+      if (value == null) {
+        await store.remove(key);
+      } else {
+        await store.write(key, value);
+      }
+    });
+    // Keep the queue usable after a failed write while still returning the
+    // failure to this caller.
+    _preferenceWriteTail = operation.then<void>(
+      (_) {},
+      onError: (Object _) {},
+    );
+    await operation;
   }
 
   /// Restores a saved destination only within the already trusted host scope.
+  ///
+  /// A concurrent user selection or workspace transition wins over a slower
+  /// preference read; stale asynchronous restoration is discarded.
   Future<bool> restoreSavedSelection(
     PluginNavigationPreferenceStore store,
   ) async {
     final key = _preferenceKey;
     if (key == null) return false;
+    final revision = _selectionRevision;
     final saved = await store.read(key);
-    if (_disposed || saved == null) return false;
+    if (_disposed ||
+        saved == null ||
+        revision != _selectionRevision ||
+        key != _preferenceKey) {
+      return false;
+    }
     final uri = Uri.tryParse(saved);
     if (uri == null || uri.hasQuery || uri.hasFragment) return false;
     return restoreLocation(uri);
@@ -135,6 +164,7 @@ final class PluginNavigationController extends ChangeNotifier
         !contribution.contexts.contains(context)) {
       return false;
     }
+    _selectionRevision++;
     _selectedContributionId = contribution.id;
     _selectedQueryParameters = location.queryParameters;
     _notifyIfAlive();
@@ -236,6 +266,7 @@ final class PluginNavigationController extends ChangeNotifier
       return;
     }
 
+    _selectionRevision++;
     _selectedContributionId = current.id;
     _selectedQueryParameters = const {};
     _notifyIfAlive();
@@ -309,6 +340,7 @@ final class PluginNavigationController extends ChangeNotifier
         ? null
         : next.id;
     if (_selectedContributionId == nextId) return;
+    _selectionRevision++;
     _selectedContributionId = nextId;
     _selectedQueryParameters = const {};
     if (notify) _notifyIfAlive();
