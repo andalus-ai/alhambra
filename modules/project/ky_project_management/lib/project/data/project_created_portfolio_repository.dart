@@ -3,11 +3,7 @@ import '../ports/project_snapshot_store.dart';
 import '../models/project_custom_attribute.dart';
 import '../models/project_portfolio_item.dart';
 
-abstract class ProjectCreatedPortfolioSnapshotStore {
-  Future<Map<String, Object?>?> read();
-
-  Future<void> write(Map<String, Object?> snapshot);
-}
+abstract class ProjectCreatedPortfolioSnapshotStore implements ProjectSnapshotStore {}
 
 class LocalDbProjectCreatedPortfolioSnapshotStore
     implements ProjectCreatedPortfolioSnapshotStore {

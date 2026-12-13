@@ -2,11 +2,7 @@ import '../ports/project_snapshot_store.dart';
 
 import '../services/project_status_update_preferences_service.dart';
 
-abstract class ProjectStatusUpdatePreferencesSnapshotStore {
-  Future<Map<String, Object?>?> read();
-
-  Future<void> write(Map<String, Object?> snapshot);
-}
+abstract class ProjectStatusUpdatePreferencesSnapshotStore implements ProjectSnapshotStore {}
 
 class LocalDbProjectStatusUpdatePreferencesSnapshotStore
     implements ProjectStatusUpdatePreferencesSnapshotStore {

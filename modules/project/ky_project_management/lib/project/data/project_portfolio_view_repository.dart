@@ -2,11 +2,7 @@ import '../ports/project_snapshot_store.dart';
 
 import '../services/project_portfolio_view_service.dart';
 
-abstract class ProjectPortfolioViewSnapshotStore {
-  Future<Map<String, Object?>?> read();
-
-  Future<void> write(Map<String, Object?> snapshot);
-}
+abstract class ProjectPortfolioViewSnapshotStore implements ProjectSnapshotStore {}
 
 class LocalDbProjectPortfolioViewSnapshotStore
     implements ProjectPortfolioViewSnapshotStore {
