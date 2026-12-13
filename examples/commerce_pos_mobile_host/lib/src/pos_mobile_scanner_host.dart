@@ -47,6 +47,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   bool _scanning = false;
   bool _foreground = true;
   int _lifecycleGeneration = 0;
+  int _compositionGeneration = 0;
   String? _status;
   MobilePOSBarcodeScanner get _scanner => widget.composition.scanner;
 
@@ -58,12 +59,17 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   void _listenToScans() {
+    final compositionGeneration = _compositionGeneration;
     _scanSubscription = _scanner.scans.listen(
       (scan) {
+        if (!mounted || compositionGeneration != _compositionGeneration) return;
         widget.onScan?.call(scan);
         if (mounted) setState(() => _status = 'Barcode received');
       },
-      onError: _handleStreamError,
+      onError: (error, stackTrace) {
+        if (compositionGeneration != _compositionGeneration) return;
+        _handleStreamError(error, stackTrace);
+      },
     );
   }
 
@@ -71,6 +77,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   void didUpdateWidget(covariant POSMobileScannerHostView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.composition != widget.composition) {
+      _compositionGeneration++;
       unawaited(_scanSubscription?.cancel());
       unawaited(oldWidget.composition.dispose());
       _listenToScans();
@@ -96,23 +103,27 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
 
   Future<void> _startFromUserAction() async {
     if (_starting || _scanning) return;
+    final scanner = _scanner;
+    final compositionGenerationAtStart = _compositionGeneration;
     final lifecycleGenerationAtStart = _lifecycleGeneration;
     setState(() {
       _starting = true;
       _status = 'Requesting camera access…';
     });
     try {
-      await _scanner.start();
-      if (!mounted) {
-        await _scanner.stop();
+      await scanner.start();
+      if (!mounted ||
+          compositionGenerationAtStart != _compositionGeneration) {
+        await scanner.stop();
         return;
       }
       // A permission dialog or camera initialization can outlive the app's
       // foreground session. Never report an active scan after a lifecycle stop.
       if (!_foreground ||
           lifecycleGenerationAtStart != _lifecycleGeneration) {
-        await _scanner.stop();
-        if (!mounted) return;
+        await scanner.stop();
+        if (!mounted ||
+            compositionGenerationAtStart != _compositionGeneration) return;
         setState(() {
           _starting = false;
           _scanning = false;
@@ -126,7 +137,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = 'Scanning';
       });
     } on MobilePOSBarcodeScannerException catch (error) {
-      if (!mounted) return;
+      if (!mounted ||
+          compositionGenerationAtStart != _compositionGeneration) return;
       widget.onFailure?.call(error);
       setState(() {
         _starting = false;
@@ -134,7 +146,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = _messageFor(error.code);
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted ||
+          compositionGenerationAtStart != _compositionGeneration) return;
       setState(() {
         _starting = false;
         _scanning = false;
@@ -144,16 +157,18 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   Future<void> _stopFromUserAction() async {
+    final scanner = _scanner;
+    final compositionGeneration = _compositionGeneration;
     try {
-      await _scanner.stop();
-      if (!mounted) return;
+      await scanner.stop();
+      if (!mounted || compositionGeneration != _compositionGeneration) return;
       setState(() {
         _starting = false;
         _scanning = false;
         _status = 'Scanning stopped';
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || compositionGeneration != _compositionGeneration) return;
       setState(() {
         _scanning = false;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
@@ -163,12 +178,14 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
 
   Future<void> _stopForLifecycle() async {
     if (!_scanning && !_starting) return;
+    final scanner = _scanner;
+    final compositionGeneration = _compositionGeneration;
     try {
-      await _scanner.stop();
+      await scanner.stop();
     } catch (_) {
       // Lifecycle shutdown is best-effort; never expose native error text.
     }
-    if (!mounted) return;
+    if (!mounted || compositionGeneration != _compositionGeneration) return;
     setState(() {
       _starting = false;
       _scanning = false;
@@ -212,6 +229,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
 
   @override
   void dispose() {
+    _compositionGeneration++;
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_scanSubscription?.cancel());
     // The host view owns this composition and releases camera resources.
