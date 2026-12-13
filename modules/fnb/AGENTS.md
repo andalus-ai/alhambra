@@ -94,6 +94,12 @@ keep the dependency graph acyclic.
   host context, never from the DTO or plugin UI.
 - Model ticket state transitions explicitly; reject illegal transitions and
   stale revisions rather than silently overwriting them.
+- Reconcile Commerce order revisions through KitchenOrderRevisionPlan.
+  Automatically replace only queued tickets with a known older revision;
+  require operator review for firing/plating/ready, closed and legacy tickets.
+  Never infer cancellation from a station or line disappearing in a newer
+  order revision. Equal-revision replay still requires canonical payload
+  equality at the host persistence boundary.
 - Preserve idempotency for duplicate order-to-kitchen dispatch, retries,
   offline replay and handoff confirmation.
 - Keep allergy, dietary and food-safety context attached to the relevant
