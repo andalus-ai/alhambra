@@ -7,5 +7,21 @@
   "appDescription": "A modular workspace for building and using your tools.",
   "@appDescription": {
     "description": "Short application description used by host-level metadata."
-  }
+  },
+  "languageSettingsTitle": "Language",
+  "@languageSettingsTitle": {"description": "Title of the host language settings page."},
+  "languageSettingsLabel": "Application language",
+  "@languageSettingsLabel": {"description": "Label for the application language preference."},
+  "languageSettingsTooltip": "Language settings",
+  "@languageSettingsTooltip": {"description": "Tooltip for opening language settings from the toolbar."},
+  "languageSettingsHelp": "Choose System default to follow your device language. Choosing a language applies it immediately.",
+  "@languageSettingsHelp": {"description": "Help text for application language selection."},
+  "followSystemLanguage": "System default",
+  "@followSystemLanguage": {"description": "Option to follow the device locale."},
+  "languageEnglish": "English",
+  "@languageEnglish": {"description": "Native display name for English."},
+  "languageIndonesian": "Bahasa Indonesia",
+  "@languageIndonesian": {"description": "Native display name for Indonesian."},
+  "languageArabic": "العربية",
+  "@languageArabic": {"description": "Native display name for Arabic."}
 }
