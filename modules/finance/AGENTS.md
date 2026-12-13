@@ -145,3 +145,11 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Do not show posted/success UI or emit a posted event before a durable commit receipt exists. Preference snapshot writes or in-memory provider updates are not proof of commit.
 - Keep the coordinator storage-engine independent and host-injected. Do not create a parallel plugin manager or promote current LocalDB preference snapshots to authoritative multi-tenant GL storage.
 - Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
+
+
+## Billing lifecycle decoding
+
+- New persistence and integration readers must use `parseBillingInvoiceStatusStrict` or `tryParseBillingInvoiceStatus`.
+- Unknown invoice statuses must be rejected or quarantined; never silently map an unknown value to `pending`, because that status is collectable.
+- The deprecated `parseBillingInvoiceStatus` fallback exists only for compatibility with existing callers. Do not use it in new code, and remove its callers only after the consumer and persisted-data migration gates are satisfied.
+- Preserve existing known status spellings and normalization behavior with regression tests.
