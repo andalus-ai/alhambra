@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:alhambra_data_prefs/alhambra_data_prefs.dart';
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
@@ -228,6 +229,11 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_preferenceLifecycle.persist());
+    }
     if (state == AppLifecycleState.detached) {
       unawaited(widget.lifecycle.shutdown());
     }
