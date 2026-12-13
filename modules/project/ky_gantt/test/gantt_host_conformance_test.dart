@@ -309,10 +309,12 @@ class _ReferenceHost implements GanttScheduleEditor, GanttScheduleOperationRecon
     return switch (command) {
       GanttScheduleCreateTask() =>
         'create|${command.task.id}|${command.task.projectId}|${command.task.title}|'
+            '${command.task.kind.name}|${command.task.progress}|${command.task.dependsOn}|'
             '${command.task.startDate.toIso8601String()}|${command.task.endDate.toIso8601String()}',
       GanttScheduleUpdateTask() =>
-        'update|${command.task.id}|${command.expectedRevision}|'
-            '${command.task.title}|${command.task.startDate.toIso8601String()}|'
+        'update|${command.task.id}|${command.task.projectId}|${command.expectedRevision}|'
+            '${command.task.title}|${command.task.kind.name}|${command.task.progress}|'
+            '${command.task.dependsOn}|${command.task.startDate.toIso8601String()}|'
             '${command.task.endDate.toIso8601String()}',
       GanttScheduleDeleteTask() =>
         'delete|${command.taskId}|${command.expectedRevision}',
