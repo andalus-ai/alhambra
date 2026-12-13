@@ -12,6 +12,7 @@ POS hardware contracts.
   exclusively controls pause/resume through the adapter port.
 - Starts only when the host explicitly calls `start()`.
 - Serializes start, stop and dispose; repeated start/stop calls are idempotent.
+- A dispose request fences queued starts immediately and waits behind an in-flight native start before stopping and releasing the controller.
 - Maps decoded values and symbology into the existing POS scan event without
   trimming or logging the barcode payload.
 - Provides sanitized, stable failure codes for permission denial, unsupported
