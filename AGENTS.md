@@ -266,3 +266,21 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
 6. Treat .env as sensitive; use .env.example for placeholders and variable names.
 7. Never add secrets, credentials, private keys or production data to source, fixtures, logs or docs.
 8. Keep the user informed of branch, files changed, PR link and validation status.
+
+
+## Localization and internationalization rules
+
+- Treat localization (translated user-facing messages), internationalization (locale-aware behavior), locale identity, regional preferences and translation operations as related but distinct concerns.
+- Reuse the canonical optional `alhambra_localization` capability when it is introduced. Before creating locale enums, locale providers, translation maps, formatting helpers, delegates or catalog loaders, inspect that package and its migration guidance.
+- Do not create module-local global locale singletons/providers or flat string-map translation engines as new implementations. Migrate existing implementations additively and preserve compatibility until consumers and tests are verified.
+- The application host owns supported-locale policy, effective-locale resolution, persistence, runtime switching and composition of the catalogs for the modules it actually ships.
+- Keep module translation catalogs independently owned and optional. A product that does not include a module must not load or depend on that module's translations.
+- Keep `alhambra_core` UI-independent and keep `alhambra_ui` presentation-only. Neither package may require a localization runtime merely to render. Prefer host-provided localized labels and standard Flutter localization context at UI boundaries.
+- Keep plugin API/runtime independent of ARB parsing, translation loading and localization lifecycle. Any future plugin catalog contribution must be an optional host-composed contract, not an implicit runtime dependency.
+- Use generated ARB/ICU-compatible message resources for static catalogs; do not assemble grammatical sentences from translated fragments. Validate placeholders, plural/select semantics and key parity.
+- Preserve BCP 47 language, script and region information. Define deterministic fallback; never silently collapse script-specific locales such as `zh-Hans` and `zh-Hant`.
+- Locale, timezone, currency, measurement system, calendar and legal/business jurisdiction are separate settings. Never infer one from another.
+- Design and test RTL and bidirectional text behavior explicitly; translating strings alone does not establish RTL support.
+- Keep domain entities and domain error messages locale-neutral. Localize stable error codes/structured data in the application or presentation layer.
+- Add translation completeness, generated-code drift, locale fallback, formatting, accessibility and RTL regression tests as the shared capability matures.
+- When migrating legacy localization, trace imports, providers, persisted preference keys, generated files, settings UI and module consumers. Do not delete a legacy implementation until compatibility and migration evidence is recorded.
