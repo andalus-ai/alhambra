@@ -160,8 +160,7 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 
 ## Plugin-host integration M17
 
-- Compose KY Gantt through the existing `AlhambraPlugin`, `PluginContext`, `PluginManager`, and `PluginHostLifecycle` contracts.
-- Import public Gantt presentation widgets through `package:ky_gantt/ky_gantt_ui.dart`; do not import internal `gantt/screens/**` paths from host products. Never add a Gantt-specific plugin manager, registry, manifest, or lifecycle.
+- Compose KY Gantt through the existing `AlhambraPlugin`, `PluginContext`, `PluginManager`, and `PluginHostLifecycle` contracts. Never add a Gantt-specific plugin manager, registry, manifest, or lifecycle.
 - Keep product-specific adapter code in the host/application. The host constructs the compiled plugin and injects schedule reader, project summaries, navigation callbacks, and any durable command infrastructure.
 - Register Gantt chart/dashboard views and navigation under stable, namespaced owner IDs; rely on runtime owner-scoped cleanup during deactivation.
 - Scope Riverpod host overrides to each contributed view. Do not install application-wide overrides or read app-global providers from the reusable Gantt package.

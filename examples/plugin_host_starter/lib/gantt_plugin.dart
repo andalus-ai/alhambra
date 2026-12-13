@@ -1,8 +1,9 @@
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ky_gantt/gantt/screens/gantt_dashboard_screen.dart';
+import 'package:ky_gantt/gantt/screens/gantt_screen.dart';
 import 'package:ky_gantt/ky_gantt.dart';
-import 'package:ky_gantt/ky_gantt_ui.dart';
 
 /// Compiled adapter that exposes KY Gantt through Alhambra's existing plugin
 /// lifecycle and contribution registries.
