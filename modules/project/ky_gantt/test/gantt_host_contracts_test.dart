@@ -458,6 +458,118 @@ void main() {
     expect(await firstAttempt, GanttScheduleOperationOutcome.succeeded);
     expect(editor.commands, hasLength(1));
   });
+  test('journal is written before dispatch and retained for exact retry', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'journal-delete-a', projectId: 'p');
+    final journal = _FakeOperationJournal();
+    final editor = _FailOnceScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: journal,
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.notCommitted)),
+      session: session,
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    expect(await coordinator.submit(operation), GanttScheduleOperationOutcome.retryableFailure);
+    expect(journal.pending?.operation, same(operation));
+    expect(await coordinator.retry(), GanttScheduleOperationOutcome.succeeded);
+    expect(journal.pending, isNull);
+    expect(editor.commands, hasLength(2));
+    expect(identical(editor.commands[0], editor.commands[1]), isTrue);
+  });
+
+  test('journal write failure prevents dispatch and releases reservation', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'journal-failure-a', projectId: 'p');
+    final editor = _FakeScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: _FailingOperationJournal(),
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.notCommitted)),
+      session: session,
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    await expectLater(coordinator.submit(operation), throwsStateError);
+    expect(editor.commands, isEmpty);
+    expect(session.canStart, isTrue);
+  });
+
+  test('occupied journal blocks a second operation without overwriting it', () async {
+    final firstTask = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final secondTask = GanttTask(id: 'b', title: 'B', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final existing = const GanttScheduleCommandFactory().deleteTask(task: firstTask, idempotencyKey: 'existing-delete-a', projectId: 'p');
+    final attempted = const GanttScheduleCommandFactory().deleteTask(task: secondTask, idempotencyKey: 'new-delete-b', projectId: 'p');
+    final journal = _FakeOperationJournal()..pending = GanttScheduleOperationJournalEntry(operation: existing);
+    final editor = _FakeScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: journal,
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.unknown)),
+      session: session,
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    await expectLater(coordinator.submit(attempted), throwsA(isA<GanttScheduleJournalOccupiedException>()));
+    expect(journal.pending?.idempotencyKey, 'existing-delete-a');
+    expect(editor.commands, isEmpty);
+    expect(session.canStart, isTrue);
+  });
+
+  test('restart recovery reconciles and replays exact journaled operation', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'restart-delete-a', projectId: 'p');
+    final journal = _FakeOperationJournal()..pending = GanttScheduleOperationJournalEntry(operation: operation);
+    final editor = _FakeScheduleEditor();
+    final session = GanttScheduleOperationSession();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: journal,
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.notCommitted)),
+      session: session,
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    expect(await coordinator.recover(), GanttScheduleRecoveryOutcome.replayed);
+    expect(editor.commands, hasLength(1));
+    expect(editor.commands.single, same((journal.lastWritten ?? GanttScheduleOperationJournalEntry(operation: operation)).operation.command));
+    expect(journal.pending, isNull);
+  });
+
+  test('recovery clears already committed operation without replay', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'committed-delete-a', projectId: 'p');
+    final journal = _FakeOperationJournal()..pending = GanttScheduleOperationJournalEntry(operation: operation);
+    final editor = _FakeScheduleEditor();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: journal,
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.committed, commandResult: GanttScheduleCommandResult(revision: 'r2'))),
+      session: GanttScheduleOperationSession(),
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    expect(await coordinator.recover(), GanttScheduleRecoveryOutcome.alreadyCommitted);
+    expect(journal.pending, isNull);
+    expect(editor.commands, isEmpty);
+  });
+
+  test('unknown recovery outcome keeps journal and blocks unsafe replay', () async {
+    final task = GanttTask(id: 'a', title: 'A', startDate: DateTime(2026, 12, 1), endDate: DateTime(2026, 12, 2), revision: 'r1');
+    final operation = const GanttScheduleCommandFactory().deleteTask(task: task, idempotencyKey: 'unknown-delete-a', projectId: 'p');
+    final journal = _FakeOperationJournal()..pending = GanttScheduleOperationJournalEntry(operation: operation);
+    final editor = _FakeScheduleEditor();
+    final coordinator = GanttScheduleOperationRecoveryCoordinator(
+      journal: journal,
+      reconciler: _FakeOperationReconciler(const GanttScheduleReconciliationResult(status: GanttScheduleReconciliationStatus.unknown)),
+      session: GanttScheduleOperationSession(),
+      dispatcher: GanttScheduleCommandDispatcher(editor: editor, invalidateSnapshot: (_) {}),
+    );
+
+    expect(await coordinator.recover(), GanttScheduleRecoveryOutcome.unknown);
+    expect(journal.pending?.idempotencyKey, 'unknown-delete-a');
+    expect(editor.commands, isEmpty);
+  });
+
   test('command result exposes the authoritative host revision', () {
     const result = GanttScheduleCommandResult(revision: 'revision-9');
 
@@ -530,4 +642,49 @@ class _BlockingScheduleEditor implements GanttScheduleEditor {
     commands.add(command);
     return _completer.future;
   }
+}
+
+class _FakeOperationJournal implements GanttScheduleOperationJournal {
+  GanttScheduleOperationJournalEntry? pending;
+  GanttScheduleOperationJournalEntry? lastWritten;
+
+  @override
+  Future<GanttScheduleOperationJournalEntry?> readPending() async => pending;
+
+  @override
+  Future<bool> tryWritePending(GanttScheduleOperationJournalEntry entry) async {
+    if (pending != null) return false;
+    lastWritten = entry;
+    pending = entry;
+    return true;
+  }
+
+  @override
+  Future<void> clearPending(String idempotencyKey) async {
+    if (pending?.idempotencyKey == idempotencyKey) pending = null;
+  }
+}
+
+class _FakeOperationReconciler implements GanttScheduleOperationReconciler {
+  const _FakeOperationReconciler(this.result);
+
+  final GanttScheduleReconciliationResult result;
+
+  @override
+  Future<GanttScheduleReconciliationResult> reconcile(
+    GanttScheduleCommandOperation operation,
+  ) async => result;
+}
+
+class _FailingOperationJournal implements GanttScheduleOperationJournal {
+  @override
+  Future<GanttScheduleOperationJournalEntry?> readPending() async => null;
+
+  @override
+  Future<bool> tryWritePending(GanttScheduleOperationJournalEntry entry) async {
+    throw StateError('journal unavailable');
+  }
+
+  @override
+  Future<void> clearPending(String idempotencyKey) async {}
 }

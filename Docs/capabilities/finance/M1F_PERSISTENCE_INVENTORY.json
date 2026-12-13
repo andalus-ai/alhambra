@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "inventory": "Alhambra Finance M1f partial persistence and serialization inventory",
+  "auditedRevision": "9ee9c0b9adc019c1a205da28494ad0708b1e7b50",
+  "auditedRef": "main",
+  "completeness": "partial-source-reviewed",
+  "safety": "No runtime source, manifests, persisted data, schema, keys or migrations changed.",
+  "records": [
+    {
+      "id": "FIN-PERSIST-001",
+      "classification": "confirmed-json-serialization",
+      "owner": "Accounting",
+      "sources": [
+        {
+          "path": "modules/finance/ky_accounting/lib/accounting/accounting_core/models/journal_entry.dart",
+          "blobSha": "11107f03b774f4801c20bdf7b47b9e53b0969ecf"
+        }
+      ],
+      "symbols": [
+        "JournalLineDraft",
+        "JournalDraft"
+      ],
+      "confirmed": {
+        "serializer": "toJson/fromJson",
+        "fields": {
+          "JournalLineDraft.amount": "JSON number from Dart double",
+          "JournalLineDraft.side": "enum .name; unknown/missing defaults to debit",
+          "JournalDraft.date": "ISO-8601 string",
+          "JournalDraft.source": "enum .name; unknown/missing defaults to manualAdjustment",
+          "JournalDraft.lines": "array of line objects"
+        },
+        "schemaVersionField": "not present in inspected model",
+        "currencyField": "not present in inspected model"
+      },
+      "storage": {
+        "engine": "unknown",
+        "container": "unknown",
+        "key": "unknown",
+        "durability": "not established",
+        "tenantCompanyScope": "not established"
+      },
+      "consumers": "Not traced beyond inspected model and selected posting service.",
+      "fixtures": "Historical persisted/export fixtures not inspected.",
+      "confidence": {
+        "sourceBehavior": "high",
+        "runtimeReachability": "unknown",
+        "durablePersistence": "unknown"
+      },
+      "risks": [
+        "Binary floating-point amount representation",
+        "Permissive enum fallback can reinterpret malformed/new values as debit/manual adjustment",
+        "No currency or explicit schema version in inspected DTO"
+      ],
+      "disposition": "Preserve legacy shape; no migration until readers, writers, currency context and fixtures are traced."
+    },
+    {
+      "id": "FIN-PERSIST-002",
+      "classification": "confirmed-json-serialization",
+      "owner": "Accounting",
+      "sources": [
+        {
+          "path": "modules/finance/ky_accounting/lib/accounting/accounting_core/models/ledger_posting.dart",
+          "blobSha": "41934c54d7e7edb09219d7720da1858291c7f254"
+        }
+      ],
+      "symbols": [
+        "LedgerPostingLine",
+        "LedgerPosting"
+      ],
+      "confirmed": {
+        "serializer": "toJson/fromJson",
+        "fields": {
+          "LedgerPostingLine.amount": "JSON number from Dart double",
+          "LedgerPostingLine.side": "enum .name; unknown/missing defaults to debit",
+          "LedgerPosting.entryDate": "ISO-8601 string",
+          "LedgerPosting.postedAt": "ISO-8601 string",
+          "LedgerPosting.source": "enum .name; unknown/missing defaults to manualAdjustment",
+          "LedgerPosting.lines": "array of posting line objects"
+        },
+        "schemaVersionField": "not present in inspected model",
+        "currencyField": "not present in inspected model"
+      },
+      "storage": {
+        "engine": "unknown",
+        "container": "unknown",
+        "key": "unknown",
+        "durability": "not established",
+        "tenantCompanyScope": "not established"
+      },
+      "consumers": "LedgerPostingService constructs this DTO in memory; persistence callers/adapters not traced.",
+      "fixtures": "Historical persisted/export fixtures not inspected.",
+      "confidence": {
+        "sourceBehavior": "high",
+        "runtimeReachability": "partial",
+        "durablePersistence": "unknown"
+      },
+      "risks": [
+        "Binary floating-point amount representation",
+        "No currency or explicit schema version in inspected DTO",
+        "Posted facts require append-only semantics and immutable provenance"
+      ],
+      "disposition": "Preserve as a separate compatibility surface from JournalDraft; no migration until persistence consumers and fixtures are traced."
+    },
+    {
+      "id": "FIN-PERSIST-003",
+      "classification": "in-memory-model-no-serializer-observed",
+      "owner": "Billing",
+      "sources": [
+        {
+          "path": "modules/finance/ky_billing/lib/billing/models/billing_invoice.dart",
+          "blobSha": "09740314c6d82c68683e4e86a0b7d847260d6d61"
+        },
+        {
+          "path": "modules/finance/ky_billing/lib/billing/repositories/billing_invoice_create_repository.dart",
+          "blobSha": "3762d671b23ee91b7aef19ffd9df5c6b58a16980"
+        }
+      ],
+      "symbols": [
+        "BillingInvoice",
+        "DemoBillingInvoiceCreateRepository"
+      ],
+      "confirmed": {
+        "fields": {
+          "BillingInvoice.tenantId": "String",
+          "BillingInvoice.amount": "double",
+          "BillingInvoice.date": "DateTime",
+          "BillingInvoice.status": "BillingInvoiceStatus"
+        },
+        "serializer": "No serializer in inspected model",
+        "repositoryBehavior": "Demo repository waits and returns a newly constructed in-memory pending invoice with timestamp-derived ID",
+        "currencyField": "not present"
+      },
+      "storage": {
+        "engine": "none demonstrated by inspected implementation",
+        "durability": "in-memory return only in inspected demo implementation",
+        "tenantCompanyScope": "tenantId field present; enforcement not established"
+      },
+      "consumers": "Other repository implementations and downstream consumers not traced.",
+      "fixtures": "No persisted fixtures inspected.",
+      "confidence": {
+        "sourceBehavior": "high",
+        "runtimeReachability": "partial",
+        "durablePersistence": "not demonstrated"
+      },
+      "risks": [
+        "Double amount without currency",
+        "Timestamp-derived ID in demo implementation",
+        "No durable write or restart recovery demonstrated"
+      ],
+      "disposition": "Keep as prototype only; replace behind injected durable ports after invoice lifecycle and currency contracts are established."
+    },
+    {
+      "id": "FIN-PERSIST-004",
+      "classification": "in-memory-outbox-implementation",
+      "owner": "Billing",
+      "sources": [
+        {
+          "path": "modules/finance/ky_billing/lib/billing/repositories/billing_invoice_issue_outbox_repository.dart",
+          "blobSha": "3199e0b19bc929dac0863f2ff0c110523226cf59"
+        }
+      ],
+      "symbols": [
+        "BillingInvoiceIssueOutboxRepository",
+        "InMemoryBillingInvoiceIssueOutboxRepository"
+      ],
+      "confirmed": {
+        "storageImplementation": "process-local Map<String, BillingInvoiceIssueOutboxEntry>",
+        "idempotency": "key lookup and draft fingerprint mismatch check in memory",
+        "tenantFilter": "null or empty tenantId returns entries without tenant filtering",
+        "serializer": "No durable serializer/adapter in inspected implementation"
+      },
+      "storage": {
+        "engine": "in-memory Map",
+        "durability": "lost on process termination",
+        "schema": "none demonstrated",
+        "transaction": "none demonstrated"
+      },
+      "consumers": "Concrete adapter registration and production usage not traced.",
+      "fixtures": "Restart/recovery and cross-tenant tests not inspected.",
+      "confidence": {
+        "sourceBehavior": "high",
+        "runtimeReachability": "unknown",
+        "durablePersistence": "not demonstrated"
+      },
+      "risks": [
+        "No restart-safe delivery",
+        "No durable uniqueness/transaction",
+        "Null/empty tenant filter is unscoped and not an authorization boundary"
+      ],
+      "disposition": "Do not treat as production outbox. Implement a host-selected durable adapter with tenant-scoped unique idempotency and atomic state transitions."
+    },
+    {
+      "id": "FIN-PERSIST-005",
+      "classification": "numeric-wire-and-provenance-risk-not-proven-persistence",
+      "owner": "Currency / FX integration",
+      "sources": [
+        {
+          "path": "modules/finance/ky_currency/lib/currency.dart",
+          "blobSha": "412e53b5c0e9e14fd8aa3a64289b4626b5a8573d"
+        }
+      ],
+      "symbols": [
+        "ExchangeRate",
+        "ConversionState",
+        "CurrencyRepository"
+      ],
+      "confirmed": {
+        "numericRepresentation": "Map<String,double> rates and double conversion amounts",
+        "transport": "HTTP response JSON decoded into double rate map",
+        "failureBehavior": "fetch exception returns mock exchange rates as successful result",
+        "persistence": "No durable persistence established in inspected source"
+      },
+      "storage": {
+        "engine": "not established",
+        "durability": "not established",
+        "providerProvenance": "not preserved by mock-success fallback"
+      },
+      "consumers": "UI/provider consumers not traced.",
+      "fixtures": "Provider payload fixtures and stale/error fixtures not inspected.",
+      "confidence": {
+        "sourceBehavior": "high",
+        "runtimeReachability": "partial",
+        "durablePersistence": "unknown"
+      },
+      "risks": [
+        "Binary floating-point FX values",
+        "Mock rates mask provider failure and provenance",
+        "No quote identity/effective-time evidence in inspected model"
+      ],
+      "disposition": "Treat as separate FX integration contract; never migrate mock/demo values as authoritative rates."
+    },
+    {
+      "id": "FIN-PERSIST-006",
+      "classification": "in-memory-report-and-document-export-surface",
+      "owner": "Syirkah specialized policy/report pack",
+      "sources": [
+        {
+          "path": "modules/finance/financial_closing/syirkah.dart",
+          "blobSha": "4e7239e32edd7675d99f66b7811b8c80f8a75e88"
+        }
+      ],
+      "symbols": [
+        "ReportData",
+        "FinancialItem",
+        "ProfitShare",
+        "SyirkahReportForm"
+      ],
+      "confirmed": {
+        "state": "mutable in-memory report form objects",
+        "numericRepresentation": "double revenue, expenditure, profit share and totals",
+        "outputDependencies": [
+          "PDF",
+          "DOCX",
+          "path_provider",
+          "file IO",
+          "share"
+        ],
+        "durableSchema": "not established by inspected source excerpt"
+      },
+      "storage": {
+        "engine": "unknown",
+        "documentOutput": "export code requires full inspection",
+        "authoritativeLedger": "not demonstrated"
+      },
+      "consumers": "Export recipients and later import/rehydration consumers not traced.",
+      "fixtures": "PDF/DOCX golden files and representative historical reports not inspected.",
+      "confidence": {
+        "sourceBehavior": "high",
+        "exportFormat": "partial",
+        "durablePersistence": "unknown"
+      },
+      "risks": [
+        "Floating-point report totals",
+        "Document exports may be retained as business records",
+        "No evidence that report form writes to canonical ledger"
+      ],
+      "disposition": "Preserve as specialized report surface; inspect complete export implementation and golden files before changing document format."
+    }
+  ],
+  "globalUnknowns": [
+    "M1e CI candidate artifact was unavailable at inventory preparation time.",
+    "Repository-wide runtime reachability and downstream external consumers remain untraced.",
+    "Platform-native storage, dynamic keys, remote persistence, generated adapters and host-injected stores require separate inspection.",
+    "Historical production records, backups, import/export payloads and deployed application versions were not inspected."
+  ],
+  "migrationGate": [
+    "Do not infer storage from serializer methods or lexical scanner hits.",
+    "Do not convert legacy double values without evidenced currency, source schema, scale and approved rounding policy.",
+    "Preserve original payload and provenance; quarantine ambiguous records.",
+    "Use exact coefficient-string/scale/currency Money serialization for new authoritative values.",
+    "Keep posted history append-only and correct through reversal/adjustment entries.",
+    "Require deterministic idempotent restart-safe migration, verified backup/restore and tenant/company/currency reconciliation."
+  ]
+}

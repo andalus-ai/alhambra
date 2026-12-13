@@ -46,6 +46,43 @@ void main() {
     expect(driver.disposeCalls, 1);
   });
 
+  testWidgets('does not report scanning when app pauses during camera startup',
+      (tester) async {
+    final driver = _FakeDriver()..startGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: POSMobileScannerHostView(composition: composition)),
+    ));
+
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 1);
+    expect(find.text('Starting…'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+
+    driver.startGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(driver.stopCalls, 1);
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   testWidgets('maps permission denial to actionable host guidance',
       (tester) async {
     final driver = _FakeDriver()
@@ -91,6 +128,7 @@ class _FakeDriver implements MobilePOSScannerDriver {
   int stopCalls = 0;
   int disposeCalls = 0;
   Object? startError;
+  Completer<void>? startGate;
 
   @override
   Stream<MobilePOSScannerReading> get readings => controller.stream;
@@ -104,6 +142,7 @@ class _FakeDriver implements MobilePOSScannerDriver {
   @override
   Future<void> start() async {
     startCalls++;
+    await startGate?.future;
     if (startError case final error?) throw error;
   }
 

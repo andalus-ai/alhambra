@@ -15,6 +15,7 @@ import '../services/project_portfolio_view_service.dart';
 import '../services/project_saved_view_service.dart';
 import '../services/project_table_profile_recommendation_service.dart';
 import '../services/project_table_view_service.dart';
+import 'project_snapshot_storage_providers.dart';
 
 final projectPortfolioRepositoryProvider = Provider<ProjectPortfolioRepository>(
   (ref) => const ProjectPortfolioRepository(),
@@ -23,7 +24,9 @@ final projectPortfolioRepositoryProvider = Provider<ProjectPortfolioRepository>(
 final projectPortfolioViewRepositoryProvider =
     Provider<ProjectPortfolioViewRepository>((ref) {
       return ProjectPortfolioViewRepository(
-        store: LocalDbProjectPortfolioViewSnapshotStore(),
+        store:
+            ref.watch(projectSnapshotStorageContextProvider)?.portfolioViewsStore ??
+            LocalDbProjectPortfolioViewSnapshotStore(),
       );
     });
 
@@ -75,7 +78,9 @@ final projectFormCreationServiceProvider = Provider<ProjectFormCreationService>(
 final projectCreatedPortfolioRepositoryProvider =
     Provider<ProjectCreatedPortfolioRepository>((ref) {
       return ProjectCreatedPortfolioRepository(
-        store: LocalDbProjectCreatedPortfolioSnapshotStore(),
+        store:
+            ref.watch(projectSnapshotStorageContextProvider)?.createdProjectsStore ??
+            LocalDbProjectCreatedPortfolioSnapshotStore(),
       );
     });
 
