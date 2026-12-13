@@ -52,3 +52,5 @@ A Finance-only product may compose accounting and selected sub-capabilities. POS
 Do not advertise current nested packages as production-ready plugins or publish placeholder packages. Establish canonical package boundaries, public barrels, accurate manifests, durable posting ports, compatibility adapters and consumer/test evidence before source retirement or release.
 
 See [Finance module family](../../../modules/finance/README.md), [module catalog](../../../modules/README.md) and [documentation structure](../../DOCUMENTATION_STRUCTURE.md).
+
+See [M1-L ledger consumer hydration boundary](M1L_LEDGER_CONSUMER_HYDRATION.md) for the first UI migration of General Ledger, Trial Balance and Journal Approval to the observable hydration lifecycle.
