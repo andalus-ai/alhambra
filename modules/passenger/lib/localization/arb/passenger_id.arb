@@ -1,0 +1,211 @@
+{
+  "@@locale": "id",
+  "common.continue": "Lanjutkan",
+  "common.cancel": "Batal",
+  "common.save": "Simpan",
+  "common.confirm": "Konfirmasi",
+  "common.add": "Tambah",
+  "common.done": "Selesai",
+  "login.welcome": "Selamat datang kembali",
+  "login.subtitle": "Masuk untuk memesan perjalanan Anda",
+  "login.identifier.hint": "Email atau nomor telepon",
+  "login.or.continue.with": "atau lanjutkan dengan",
+  "login.no.account": "Belum punya akun? ",
+  "login.sign.up": "Daftar",
+  "register.title": "Mari siapkan akun Anda",
+  "register.subtitle": "Beberapa detail untuk mulai memesan perjalanan",
+  "register.full.name": "Nama lengkap",
+  "register.email": "Alamat email",
+  "register.phone": "Nomor telepon",
+  "register.create.account": "Buat akun",
+  "otp.title": "Masukkan kode verifikasi",
+  "otp.verify": "Verifikasi",
+  "otp.resend": "Tidak menerima kode? Kirim ulang",
+  "maps.search.hint": "Cari tempat atau alamat",
+  "maps.nearby.saved": "Terdekat & tersimpan",
+  "maps.live.gps": "GPS Langsung",
+  "maps.paused": "Dijeda",
+  "account.title": "Akun",
+  "account.wallet": "Dompet",
+  "account.promotions": "Promosi",
+  "account.ride.history": "Riwayat perjalanan",
+  "account.notifications": "Notifikasi",
+  "account.safety.center": "Pusat Keamanan",
+  "account.support": "Bantuan & Dukungan",
+  "account.address.book": "Buku Alamat",
+  "account.security": "Akun & Keamanan",
+  "account.settings": "Pengaturan",
+  "settings.title": "Pengaturan",
+  "settings.preferences": "Preferensi",
+  "settings.language": "Bahasa",
+  "settings.theme": "Tema",
+  "settings.preferred.vehicle": "Jenis kendaraan favorit",
+  "settings.default.payment": "Metode pembayaran utama",
+  "settings.notifications": "Notifikasi",
+  "settings.push.notifications": "Notifikasi push",
+  "settings.promo.notifications": "Notifikasi promosi",
+  "settings.privacy.data": "Privasi & data",
+  "settings.data.sharing": "Berbagi data",
+  "settings.export.data": "Ekspor data saya",
+  "settings.connectivity": "Konektivitas",
+  "settings.network.status": "Status jaringan",
+  "settings.account": "Akun",
+  "settings.accessibility": "Pengaturan aksesibilitas",
+  "settings.delete.account": "Hapus akun",
+  "@common.continue": {
+    "description": "Passenger common message."
+  },
+  "@common.cancel": {
+    "description": "Passenger common message."
+  },
+  "@common.save": {
+    "description": "Passenger common message."
+  },
+  "@common.confirm": {
+    "description": "Passenger common message."
+  },
+  "@common.add": {
+    "description": "Passenger common message."
+  },
+  "@common.done": {
+    "description": "Passenger common message."
+  },
+  "@login.welcome": {
+    "description": "Passenger login message."
+  },
+  "@login.subtitle": {
+    "description": "Passenger login message."
+  },
+  "@login.identifier.hint": {
+    "description": "Passenger login message."
+  },
+  "@login.or.continue.with": {
+    "description": "Passenger login message."
+  },
+  "@login.no.account": {
+    "description": "Passenger login message."
+  },
+  "@login.sign.up": {
+    "description": "Passenger login message."
+  },
+  "@register.title": {
+    "description": "Passenger register message."
+  },
+  "@register.subtitle": {
+    "description": "Passenger register message."
+  },
+  "@register.full.name": {
+    "description": "Passenger register message."
+  },
+  "@register.email": {
+    "description": "Passenger register message."
+  },
+  "@register.phone": {
+    "description": "Passenger register message."
+  },
+  "@register.create.account": {
+    "description": "Passenger register message."
+  },
+  "@otp.title": {
+    "description": "Passenger otp message."
+  },
+  "@otp.verify": {
+    "description": "Passenger otp message."
+  },
+  "@otp.resend": {
+    "description": "Passenger otp message."
+  },
+  "@maps.search.hint": {
+    "description": "Passenger maps message."
+  },
+  "@maps.nearby.saved": {
+    "description": "Passenger maps message."
+  },
+  "@maps.live.gps": {
+    "description": "Passenger maps message."
+  },
+  "@maps.paused": {
+    "description": "Passenger maps message."
+  },
+  "@account.title": {
+    "description": "Passenger account message."
+  },
+  "@account.wallet": {
+    "description": "Passenger account message."
+  },
+  "@account.promotions": {
+    "description": "Passenger account message."
+  },
+  "@account.ride.history": {
+    "description": "Passenger account message."
+  },
+  "@account.notifications": {
+    "description": "Passenger account message."
+  },
+  "@account.safety.center": {
+    "description": "Passenger account message."
+  },
+  "@account.support": {
+    "description": "Passenger account message."
+  },
+  "@account.address.book": {
+    "description": "Passenger account message."
+  },
+  "@account.security": {
+    "description": "Passenger account message."
+  },
+  "@account.settings": {
+    "description": "Passenger account message."
+  },
+  "@settings.title": {
+    "description": "Passenger settings message."
+  },
+  "@settings.preferences": {
+    "description": "Passenger settings message."
+  },
+  "@settings.language": {
+    "description": "Passenger settings message."
+  },
+  "@settings.theme": {
+    "description": "Passenger settings message."
+  },
+  "@settings.preferred.vehicle": {
+    "description": "Passenger settings message."
+  },
+  "@settings.default.payment": {
+    "description": "Passenger settings message."
+  },
+  "@settings.notifications": {
+    "description": "Passenger settings message."
+  },
+  "@settings.push.notifications": {
+    "description": "Passenger settings message."
+  },
+  "@settings.promo.notifications": {
+    "description": "Passenger settings message."
+  },
+  "@settings.privacy.data": {
+    "description": "Passenger settings message."
+  },
+  "@settings.data.sharing": {
+    "description": "Passenger settings message."
+  },
+  "@settings.export.data": {
+    "description": "Passenger settings message."
+  },
+  "@settings.connectivity": {
+    "description": "Passenger settings message."
+  },
+  "@settings.network.status": {
+    "description": "Passenger settings message."
+  },
+  "@settings.account": {
+    "description": "Passenger settings message."
+  },
+  "@settings.accessibility": {
+    "description": "Passenger settings message."
+  },
+  "@settings.delete.account": {
+    "description": "Passenger settings message."
+  }
+}
