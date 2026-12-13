@@ -66,4 +66,6 @@ flutter test --reporter expanded
 ```
 
 The native build workflow runs on GitHub Actions. Physical Android/iOS device
-tests remain a release gate and are not claimed by this package.
+tests remain a release gate and are not claimed by this package. Follow the
+[device release gate](../../Docs/capabilities/hardware/POS_MOBILE_DEVICE_RELEASE_GATE_M2E.md)
+and record each device session with the [test record template](../../Docs/capabilities/hardware/POS_MOBILE_DEVICE_TEST_RECORD_TEMPLATE_M2E.md).

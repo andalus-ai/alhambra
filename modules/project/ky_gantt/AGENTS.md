@@ -135,3 +135,13 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Task deletion requires explicit user confirmation and the exact opaque revision from the current host snapshot. Do not delete by ID alone or locally remove tasks optimistically.
 - Both create and delete use the shared operation session and dispatcher. Ambiguous retries replay the exact operation; revision conflicts require a refreshed snapshot and a new user decision.
 - A successful command invalidates the host snapshot. The UI must not claim the task is visible/removed until the refreshed host snapshot confirms it.
+
+
+## Crash-safe schedule operation recovery M15
+
+- Production schedule edits require both a host-owned `GanttScheduleOperationJournal` and a `GanttScheduleOperationReconciler`, in addition to the editor and key source. Do not enable edits until startup reconciliation reaches a safe terminal outcome.
+- Persist the exact typed command, idempotency key, and project scope to the journal before dispatch. Journal writes must be durable and atomic; a journal-write failure means the command must not be dispatched.
+- On startup, reconcile the journaled key against the same durable idempotency ledger used by the command editor. Never use an eventually-consistent schedule read as proof that a command did or did not commit.
+- Replay only when the host definitively reports `notCommitted`. Reuse the exact operation and key. Clear only after definitive commit or revision conflict.
+- Keep entries for `inProgress`, `unknown`, and ambiguous transport outcomes. Block new schedule edits until the host can resolve the outcome; do not generate a replacement command/key.
+- Host journal storage must be partitioned by tenant, workspace, principal/session, and schedule as appropriate. Persist a versioned command representation and protect sensitive schedule data at rest. The Gantt package does not provide a production journal adapter.

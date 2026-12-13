@@ -8,6 +8,49 @@ import '../lib/plugin_navigation_controller.dart';
 import '../lib/plugin_navigation_location.dart';
 import '../lib/plugin_navigation_router_delegate.dart';
 
+final class _WorkspaceRoutePlugin implements AlhambraPlugin {
+  static const pluginId = 'test.workspace-route';
+
+  @override
+  PluginMetadata get metadata => const PluginMetadata(
+        id: pluginId,
+        name: 'Workspace route test',
+        version: '1.0.0',
+      );
+
+  @override
+  Future<void> activate(PluginContext context) async {
+    context.ui.views.register(
+      ViewContribution(
+        id: 'test.workspace-route.view',
+        ownerId: pluginId,
+        title: 'Workspace route',
+        defaultRegion: UiRegion.primarySidebar,
+        builder: (_) => const Text('Workspace route view'),
+      ),
+    );
+    context.ui.navigation.registerGroup(
+      const NavigationGroup(
+        id: 'test.workspace-route.group',
+        title: 'Workspace',
+      ),
+    );
+    context.ui.navigation.register(
+      const NavigationContribution(
+        id: 'test.workspace-route.destination',
+        ownerId: pluginId,
+        groupId: 'test.workspace-route.group',
+        label: 'Workspace route',
+        viewId: 'test.workspace-route.view',
+        contexts: {NavigationContext.workspace},
+      ),
+    );
+  }
+
+  @override
+  Future<void> deactivate(PluginContext context) async {}
+}
+
 void main() {
   group('PluginNavigationRouterDelegate', () {
     testWidgets('restores a live route and exposes it as router configuration',
@@ -136,6 +179,60 @@ void main() {
       await delegate.setNewRoutePath(rejected);
       expect(delegate.currentConfiguration, rejected);
       expect(controller.selectedContributionId, 'example.greeting.navigation');
+    });
+
+    test('workspace switch replaces old route and browser history stays fenced',
+        () async {
+      final manager = PluginManager();
+      await manager.activate(_WorkspaceRoutePlugin());
+      final controller = PluginNavigationController(
+        runtime: manager.runtime,
+        context: NavigationContext.workspace,
+        workspaceId: 'workspace-a',
+      );
+      final delegate = PluginNavigationRouterDelegate(
+        controller: controller,
+        buildShell: (_) => const SizedBox.shrink(),
+        buildUnavailable: (_, location) =>
+            Text('Unavailable: ${location.workspaceId}'),
+      );
+      addTearDown(delegate.dispose);
+      addTearDown(controller.dispose);
+
+      final routeA = PluginNavigationLocation(
+        context: NavigationContext.workspace,
+        workspaceId: 'workspace-a',
+        pluginId: _WorkspaceRoutePlugin.pluginId,
+        contributionId: 'test.workspace-route.destination',
+      );
+      final routeB = PluginNavigationLocation(
+        context: NavigationContext.workspace,
+        workspaceId: 'workspace-b',
+        pluginId: _WorkspaceRoutePlugin.pluginId,
+        contributionId: 'test.workspace-route.destination',
+      );
+
+      await delegate.setNewRoutePath(routeA);
+      expect(delegate.currentConfiguration?.workspaceId, 'workspace-a');
+
+      // The host has accepted a trusted workspace switch. The selected
+      // destination is reconciled into B, never left pointing at A.
+      controller.switchWorkspace('workspace-b');
+      expect(controller.workspaceId, 'workspace-b');
+      expect(delegate.currentConfiguration?.workspaceId, 'workspace-b');
+
+      // Simulate browser back to A. The route remains unavailable and cannot
+      // switch the trusted session back to workspace A.
+      await delegate.setNewRoutePath(routeA);
+      expect(delegate.currentConfiguration?.workspaceId, 'workspace-a');
+      expect(controller.workspaceId, 'workspace-b');
+      expect(controller.selectedContributionId,
+          'test.workspace-route.destination');
+
+      // A valid history entry for the current scope restores normally.
+      await delegate.setNewRoutePath(routeB);
+      expect(delegate.currentConfiguration?.workspaceId, 'workspace-b');
+      expect(controller.workspaceId, 'workspace-b');
     });
 
     test('changing host context rebinds the delegate to the new controller',

@@ -11,7 +11,7 @@ Finance is an optional, independently composable capability. It owns financial t
 - Project owns project budgets and operational cost attribution; Finance owns accounting treatment and ledger records.
 - Inventory/Supply Chain owns stock products, warehouses, movements and quantities. Finance consumes approved valuation events.
 - Payment-provider execution is a host/adapter concern. A payment attempt or callback is not itself a ledger posting.
-- Syirkah is a specialized finance policy/domain pack. Keep its contract and profit-allocation rules explicit.
+- Syirkah is a specialized Finance policy/domain pack. Keep its contract and profit-allocation rules explicit.
 
 ## Dependency direction
 
@@ -57,7 +57,6 @@ For each milestone, record ownership/package boundaries, consumer evidence, dupl
 
 The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`.
 
-
 ## Monetary serialization migration gate
 
 The source-level JSON serializers for journal drafts and ledger postings currently expose legacy double-based numeric amounts. Treat their `toJson`/`fromJson` shapes as compatibility contracts until callers, repositories, storage adapters, event/API payloads, backups and downstream consumers are traced.
@@ -69,17 +68,15 @@ The source-level JSON serializers for journal drafts and ledger postings current
 - Keep compatibility readers and historical fixtures until storage and consumer migration is verified.
 
 See `Docs/FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md` for the targeted evidence and remaining acceptance gates.
-The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATION_M0.md`. The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_CONTRACT_M2A.md`; implementation must follow the migration gates in that document.
+The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_CONTRACT_M2A.md`; implementation must follow its migration gates.
+
 ## Persistence discovery and tenant-scope safeguards
 
 - Use the existing repository-wide source dependency graph scanner for lexical JSON, Hive, preferences, SQL/Drift, object-store and file-backed persistence candidates. Treat every hit as a review lead, not proof of active runtime storage; absence of a hit is not proof of absence.
 - Keep the generated Finance persistence candidate artifact with the M1 audit evidence. Complete manual schema/key/adapter/backup/export and legacy-fixture review before changing persisted formats.
 - Add regression fixtures for old serializer fields, enum values, schema versions and financial precision before introducing a migration.
-
-## Persistence and tenant-scope safeguards
-
 - Treat local preference snapshots as prototypes or explicitly local-only caches unless their transaction, durability, backup, encryption and recovery guarantees are proven. They are not automatically suitable as an authoritative general-ledger store.
-- Never use a hard-coded/default encryption password or key in a production repository/provider. Require host-managed secret/key injection; preserve compatibility through a verified, tested re-key migration rather than silently changing keys.
+- Never use a hard-coded/default encryption password or key in a production repository. Require host-managed secret/key injection; preserve compatibility through a verified, tested re-key migration rather than silently changing keys.
 - Every authoritative financial read/write must carry explicit tenant and legal-entity/company scope. Global preference keys and unscoped repositories are not acceptable for multi-tenant financial records.
 - Do not report posting success until the durable transaction has committed. Posting, source idempotency, period guard, immutable audit and outbox state must share a documented atomic boundary.
 - Hydration, persistence, corruption and unsupported-schema failures must be observable and fail closed. Never silently treat failed ledger hydration as a valid empty ledger or skip malformed financial records without quarantine/recovery evidence.
@@ -94,3 +91,10 @@ The inventory and staged plan are maintained in `Docs/FINANCE_MODULE_CONSOLIDATI
 - Preserve reversal lineage and enforce one reversal command per original posting at the durable boundary.
 - Keep demo/manual ledger transactions visibly separate from the authoritative general ledger and exclude them from financial statements unless explicitly classified as non-posting sample data.
 - Add failure-injection and concurrency tests for ledger/approval atomicity, retries, duplicate source identity and closed-period races before production cutover.
+## M1f inventory rules
+
+- Maintain a per-record inventory with source path and blob identity, serializer/model, exact field shape, schema/key version, storage engine, tenant/company scope, migration path, fixtures, consumers, confidence and unknowns.
+- Separate confirmed serializers from in-memory repositories, document exports and lexical scanner candidates. A `toJson` method or scanner hit does not prove durable storage.
+- Mark unverified storage, reachability and external consumers as `unknown`; never infer their absence from a bounded source inspection.
+- Keep the machine-readable inventory synchronized with the human-readable review. Do not invent schema versions, keys, adapters, production usage or migration fixtures.
+- No source retirement or data migration until every relevant candidate has adapter, backup/restore, historical fixture and consumer evidence plus an approved rollback plan.

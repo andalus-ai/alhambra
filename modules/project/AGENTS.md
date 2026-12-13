@@ -87,3 +87,16 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
   distributed lock or compare-and-swap implementation.
 - Legacy keys are unscoped. Never copy them into a tenant/workspace/principal
   until the host proves ownership of the old local data.
+
+## Project scoped provider composition
+
+- Bind all four Project snapshot repositories through the single
+  `projectSnapshotStorageContextProvider`; do not override individual stores
+  with independently sourced tenant/workspace/principal values.
+- Multi-tenant hosts must supply the context from the authenticated session
+  before mounting Project providers. The compatibility LocalDB fallback is
+  not tenant-safe.
+- Replace the Project ProviderScope/container on tenant, workspace or
+  principal changes; do not reuse notifier state across identities.
+- Do not run the M2.12 legacy migration until the host proves ownership of the
+  old unscoped LocalDB snapshot. Provider binding does not migrate data.
