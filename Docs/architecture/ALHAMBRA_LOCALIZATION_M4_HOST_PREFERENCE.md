@@ -1,6 +1,6 @@
 # Alhambra Localization M4 — Host Preference and Runtime Switching
 
-**Status:** implementation proposal in draft PR  
+**Status:** implementation in draft PR  
 **Scope:** standalone Flutter host locale preference lifecycle  
 **Depends on:** M1 shared locale contracts, M2 federated catalogs and M3 host catalog integration
 
@@ -32,4 +32,4 @@ The language settings page exposes system language and each host-supported local
 
 ## Validation
 
-The provider tests cover system default, persistence/restore, unsupported/malformed stored values and selection validation. Full Flutter generation, analyzer and widget tests must run in an environment with the repository's local path dependencies available.
+The provider tests cover system default, persistence/restore, unsupported/malformed stored values, selection validation and rapid consecutive selections. Full Flutter generation, analyzer and widget tests must run in an environment with the repository's local path dependencies available.
