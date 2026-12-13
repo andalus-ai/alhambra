@@ -92,6 +92,11 @@ keep the dependency graph acyclic.
   Concrete ports must atomically deduplicate by idempotency key and reject
   same-key/different-payload replays; tenant/workspace scope comes from trusted
   host context, never from the DTO or plugin UI.
+- `KitchenOrderDispatchAcceptanceService` may only be invoked after Commerce
+  accepts an order revision. The host supplies authenticated scope and a
+  canonical fingerprint; the service is not an authorization boundary and
+  must delegate to the host transaction that commits tickets and outbox
+  atomically.
 - Model ticket state transitions explicitly; reject illegal transitions and
   stale revisions rather than silently overwriting them.
 - Preserve idempotency for duplicate order-to-kitchen dispatch, retries,
