@@ -1,0 +1,37 @@
+name: Alhambra Localization
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_localization/**"
+      - ".github/workflows/alhambra-localization.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_localization/**"
+      - ".github/workflows/alhambra-localization.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  localization-package:
+    name: Analyze and test localization package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_localization
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test --reporter expanded
