@@ -47,7 +47,7 @@ final class _WorkspacePlugin implements AlhambraPlugin {
 }
 
 void main() {
-  test('workspace switch fences old routes and clears old selection', () async {
+  test('workspace switch fences old routes and selects in the new scope', () async {
     final manager = PluginManager();
     await manager.activate(_WorkspacePlugin());
     final controller = PluginNavigationController(
