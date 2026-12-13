@@ -35,9 +35,9 @@ enum KitchenDispatchCommitOutcome {
 class KitchenDispatchCommitResult {
   const KitchenDispatchCommitResult({
     required this.outcome,
-    required this.ticketIds,
+    required Iterable<String> ticketIds,
     this.outboxEventId,
-  });
+  }) : ticketIds = List.unmodifiable(ticketIds);
 
   final KitchenDispatchCommitOutcome outcome;
   final List<String> ticketIds;
@@ -120,4 +120,100 @@ abstract interface class KitchenOrderDispatchOutboxPort {
 abstract interface class KitchenOrderDispatchPublisher {
   /// Must be safe for duplicate eventId delivery (at-least-once semantics).
   Future<void> publish(KitchenOrderDispatchOutboxEvent event);
+}
+
+
+class KitchenOrderDispatchOutboxReport {
+  const KitchenOrderDispatchOutboxReport({
+    required this.claimed,
+    required this.delivered,
+    required this.rescheduled,
+    required this.deadLettered,
+  });
+
+  final int claimed;
+  final int delivered;
+  final int rescheduled;
+  final int deadLettered;
+}
+
+/// Leased, bounded-retry dispatcher for host-persisted kitchen outbox events.
+class KitchenOrderDispatchOutboxDispatcher {
+  KitchenOrderDispatchOutboxDispatcher({
+    required this.store,
+    required this.publisher,
+    required this.workerId,
+    this.leaseDuration = const Duration(seconds: 30),
+    this.maxAttempts = 8,
+    Duration Function(int attempt)? backoff,
+    DateTime Function()? clock,
+  }) : backoff = backoff ?? _defaultBackoff,
+       clock = clock ?? DateTime.now {
+    if (workerId.trim().isEmpty ||
+        leaseDuration <= Duration.zero ||
+        maxAttempts < 1) {
+      throw ArgumentError('Invalid kitchen outbox dispatcher configuration.');
+    }
+  }
+
+  final KitchenOrderDispatchOutboxPort store;
+  final KitchenOrderDispatchPublisher publisher;
+  final String workerId;
+  final Duration leaseDuration;
+  final int maxAttempts;
+  final Duration Function(int attempt) backoff;
+  final DateTime Function() clock;
+
+  static Duration _defaultBackoff(int attempt) {
+    final exponent = attempt.clamp(0, 8) as int;
+    return Duration(seconds: 1 << exponent);
+  }
+
+  Future<KitchenOrderDispatchOutboxReport> dispatchBatch({int limit = 50}) async {
+    if (limit < 1) throw ArgumentError.value(limit, 'limit', 'Must be positive.');
+    final claimed = await store.claim(
+      workerId: workerId,
+      now: clock().toUtc(),
+      leaseDuration: leaseDuration,
+      limit: limit,
+      maxAttempts: maxAttempts,
+    );
+    var delivered = 0;
+    var rescheduled = 0;
+    var deadLettered = 0;
+    for (final lease in claimed) {
+      try {
+        await publisher.publish(lease.event);
+        if (await store.markDelivered(
+          eventId: lease.event.eventId,
+          leaseToken: lease.leaseToken,
+          deliveredAt: clock().toUtc(),
+        )) {
+          delivered++;
+        }
+      } catch (error) {
+        final isDead = lease.attempt >= maxAttempts;
+        final saved = await store.reschedule(
+          eventId: lease.event.eventId,
+          leaseToken: lease.leaseToken,
+          nextAttemptAt: clock().toUtc().add(backoff(lease.attempt)),
+          errorCode: error.runtimeType.toString(),
+          maxAttempts: maxAttempts,
+        );
+        if (saved) {
+          if (isDead) {
+            deadLettered++;
+          } else {
+            rescheduled++;
+          }
+        }
+      }
+    }
+    return KitchenOrderDispatchOutboxReport(
+      claimed: claimed.length,
+      delivered: delivered,
+      rescheduled: rescheduled,
+      deadLettered: deadLettered,
+    );
+  }
 }
