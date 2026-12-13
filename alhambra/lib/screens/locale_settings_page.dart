@@ -42,7 +42,7 @@ class LocaleSettingsPage extends ConsumerWidget {
                   : AppLocalizations.supportedLocales.firstWhere(
                       (item) => item.toLanguageTag() == value,
                     );
-              ref.read(localePreferenceProvider.notifier).select(locale);
+              try {\n                await ref.read(localePreferenceProvider.notifier).select(locale);\n              } catch (_) {\n                if (context.mounted) {\n                  ScaffoldMessenger.of(context).showSnackBar(\n                    SnackBar(content: Text(strings.languageSettingsSaveError)),\n                  );\n                }\n              }
             },
           ),
           const SizedBox(height: 12),
