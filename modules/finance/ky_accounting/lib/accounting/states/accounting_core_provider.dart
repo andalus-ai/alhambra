@@ -72,31 +72,54 @@ final payablePostingServiceProvider = Provider<PayablePostingService>((ref) {
   );
 });
 
+/// Observable status for the local posted-ledger hydration lifecycle.
+///
+/// Consumers must distinguish loading/error from a successfully hydrated
+/// empty ledger before presenting authoritative ledger totals or statements.
+final postedLedgerHydrationStatusProvider =
+    StateProvider<AsyncValue<void>>((ref) => const AsyncLoading<void>());
+
 final postedLedgerProvider =
     StateNotifierProvider<PostedLedgerNotifier, List<LedgerPosting>>((ref) {
       return PostedLedgerNotifier(
         repository: ref.watch(postedLedgerRepositoryProvider),
+        onHydrationStatusChanged: (status) {
+          ref.read(postedLedgerHydrationStatusProvider.notifier).state = status;
+        },
       );
     });
 
 class PostedLedgerNotifier extends StateNotifier<List<LedgerPosting>> {
   final PostedLedgerRepository repository;
+  final void Function(AsyncValue<void>)? onHydrationStatusChanged;
   var _isDisposed = false;
 
-  PostedLedgerNotifier({required this.repository})
-    : super(repository.loadPostings()) {
+  PostedLedgerNotifier({
+    required this.repository,
+    this.onHydrationStatusChanged,
+  }) : super(repository.loadPostings()) {
     unawaited(_hydrateFromRepository());
   }
 
   Future<void> _hydrateFromRepository() async {
     final repository = this.repository;
     if (repository is! HydratablePostedLedgerRepository) {
+      if (!_isDisposed) {
+        onHydrationStatusChanged?.call(const AsyncData<void>(null));
+      }
       return;
     }
 
-    await repository.hydrate();
-    if (!_isDisposed) {
-      state = repository.loadPostings();
+    try {
+      await repository.hydrate();
+      if (!_isDisposed) {
+        state = repository.loadPostings();
+        onHydrationStatusChanged?.call(const AsyncData<void>(null));
+      }
+    } catch (error, stackTrace) {
+      if (!_isDisposed) {
+        onHydrationStatusChanged?.call(AsyncError<void>(error, stackTrace));
+      }
     }
   }
 
