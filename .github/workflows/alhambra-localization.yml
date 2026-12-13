@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "packages/alhambra_localization/**"
+      - "alhambra/lib/config/translations/**"
+      - "alhambra/l10n.yaml"
+      - "alhambra/scripts/validate_arb_catalogs.py"
       - ".github/workflows/alhambra-localization.yml"
   pull_request:
     paths:
@@ -15,6 +18,17 @@ permissions:
   contents: read
 
 jobs:
+  host-arb-catalog:
+    name: Validate host ARB catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate locale tags, message keys and placeholders
+        run: python alhambra/scripts/validate_arb_catalogs.py
+
   localization-package:
     name: Analyze and test localization package
     runs-on: ubuntu-latest
