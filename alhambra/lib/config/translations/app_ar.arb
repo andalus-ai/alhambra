@@ -1,11 +1,23 @@
 {
   "@@locale": "ar",
   "appName": "Alhambra",
-  "@appName": {
-    "description": "اسم التطبيق الذي يظهر في بيانات التطبيق ونظام التشغيل."
-  },
+  "@appName": {"description": "اسم التطبيق الذي يظهر في بيانات التطبيق ونظام التشغيل."},
   "appDescription": "مساحة عمل معيارية لبناء أدواتك واستخدامها.",
-  "@appDescription": {
-    "description": "وصف موجز للتطبيق يُستخدم في بيانات التطبيق على مستوى المضيف."
-  }
+  "@appDescription": {"description": "وصف موجز للتطبيق يُستخدم في بيانات التطبيق على مستوى المضيف."},
+  "languageSettingsTitle": "اللغة",
+  "@languageSettingsTitle": {"description": "عنوان صفحة إعدادات لغة التطبيق."},
+  "languageSettingsLabel": "لغة التطبيق",
+  "@languageSettingsLabel": {"description": "تسمية اختيار لغة التطبيق."},
+  "languageSettingsTooltip": "إعدادات اللغة",
+  "@languageSettingsTooltip": {"description": "تلميح فتح إعدادات اللغة من شريط الأدوات."},
+  "languageSettingsHelp": "اختر لغة النظام لاستخدام لغة جهازك. يتم تطبيق اختيار اللغة فوراً.",
+  "@languageSettingsHelp": {"description": "إرشادات اختيار لغة التطبيق."},
+  "followSystemLanguage": "لغة النظام",
+  "@followSystemLanguage": {"description": "خيار اتباع لغة الجهاز."},
+  "languageEnglish": "English",
+  "@languageEnglish": {"description": "الاسم المحلي للغة الإنجليزية."},
+  "languageIndonesian": "Bahasa Indonesia",
+  "@languageIndonesian": {"description": "الاسم المحلي للغة الإندونيسية."},
+  "languageArabic": "العربية",
+  "@languageArabic": {"description": "الاسم المحلي للغة العربية."}
 }
