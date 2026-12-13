@@ -21,6 +21,51 @@ rules.
 - Catering, Coffee and Bakery are optional vertical extensions, not mandatory
   dependencies of the shared core.
 
+## Reuse-first F&B implementation
+
+Before implementing any restaurant, kitchen, menu, recipe, reservation,
+catering, coffee, bakery or F&B reporting feature:
+
+1. Search the whole repository, not only `modules/fnb/`, for existing
+   capability owners and reusable APIs.
+2. Inspect Commerce Product/Catalog, Cart, Checkout, Order, POS, Payment and
+   Inventory; Finance; Customer/Identity; Workforce; Logistics; Hardware;
+   Home/Admin/Workspace shells; Alhambra UI and plugin API/runtime/host.
+3. Reuse the existing public package API, model, controller, service, widget,
+   adapter, shell or plugin contract wherever it already satisfies the need.
+4. If the existing implementation is incomplete, extend its canonical owner
+   or introduce a narrow adapter/contribution. Do not copy its code into F&B.
+5. Record any new F&B-owned type or package with its domain owner, reason an
+   existing capability cannot own it, dependency direction and migration plan.
+
+Specific reuse expectations:
+- Reuse Commerce Product/Catalog for sellable identity, categories and catalog
+  metadata; F&B menu models may add meal-service presentation, availability,
+  variants/modifiers and dietary context without cloning product master data.
+- Reuse Commerce Order/Checkout/Cart/POS/Payment for sale lifecycle, cashier
+  and payment. Kitchen consumes accepted order lines through an explicit
+  adapter and owns only preparation tickets.
+- Reuse Inventory for ingredient stock, reservations, consumption, waste and
+  movements. Recipes express ingredient requirements; they do not implement
+  another stock ledger.
+- Reuse Finance for accounting, tax/financial records and authoritative
+  costing outcomes. F&B may provide operational costing inputs/projections.
+- Reuse Customer/Identity for people and organizations; F&B keeps scoped
+  service/reservation references and workflow context.
+- Reuse Workforce for staff identity/assignment where suitable; F&B may own
+  station-specific work allocation rules only when they are genuinely distinct.
+- Reuse Logistics/delivery capabilities for fulfillment and dispatch; do not
+  create another generic fleet/driver/tracking system.
+- Reuse Hardware adapters for printers, scanners, cash drawers and terminals;
+  device integrations remain optional and host-authorized.
+- Reuse Home/Admin/Workspace shells, layout contracts and Alhambra UI
+  primitives. Restaurant/Kitchen dashboards are optional feature contributions,
+  not new application shells.
+
+Never import another package's private implementation or create mutual
+package dependencies to achieve reuse. Use public APIs and host-injected ports;
+keep the dependency graph acyclic.
+
 ## External capability boundaries
 
 - Reuse Commerce Product/Catalog, Cart, Checkout, Order and POS. Do not add a
