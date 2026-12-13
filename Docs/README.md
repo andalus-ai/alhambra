@@ -159,3 +159,4 @@ while they are migrated incrementally. The capability map is the canonical
 navigation layer; do not add another long inventory to this file.
 
 - [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
+- [KY Gantt legacy schedule-state retirement M20](GANTT_LEGACY_STATE_RETIREMENT_M20.md) — adds an architecture test preventing active screens from depending on the retired local task store while preserving compatibility APIs pending a full consumer audit.
