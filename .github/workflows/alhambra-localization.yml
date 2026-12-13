@@ -11,6 +11,9 @@ on:
   pull_request:
     paths:
       - "packages/alhambra_localization/**"
+      - "alhambra/lib/config/translations/**"
+      - "alhambra/l10n.yaml"
+      - "alhambra/scripts/validate_arb_catalogs.py"
       - ".github/workflows/alhambra-localization.yml"
   workflow_dispatch:
 
