@@ -41,6 +41,10 @@ Do not infer installability from a pubspec.yaml. Verify imports, public exports,
 - Preserve old import paths with tested compatibility facades during migration.
 - Never delete based only on matching hashes or missing code-search results.
 
+## Billing ownership and next gate
+
+Billing is a Finance-owned, independently composable capability. The legacy `billing/` source and placeholder `ky_billing/` package are not yet a canonical installable Billing SDK. Follow the [Billing consolidation baseline](../../Docs/capabilities/finance/BILLING_CAPABILITY_CONSOLIDATION_M0.md) and its audit gates before changing either tree.
+
 ## Documentation and next gate
 
 - [M1 source and consumer audit](../../Docs/capabilities/finance/M1_SOURCE_AND_CONSUMER_AUDIT.md) — initial source evidence; repository-wide consumer tracing remains incomplete.

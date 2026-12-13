@@ -25,8 +25,7 @@ final projectPortfolioViewRepositoryProvider =
     Provider<ProjectPortfolioViewRepository>((ref) {
       return ProjectPortfolioViewRepository(
         store:
-            ref.watch(projectSnapshotStorageContextProvider)?.portfolioViewsStore ??
-            LocalDbProjectPortfolioViewSnapshotStore(),
+            ref.watch(projectSnapshotStorageContextProvider).portfolioViewsStore,
       );
     });
 
@@ -79,8 +78,7 @@ final projectCreatedPortfolioRepositoryProvider =
     Provider<ProjectCreatedPortfolioRepository>((ref) {
       return ProjectCreatedPortfolioRepository(
         store:
-            ref.watch(projectSnapshotStorageContextProvider)?.createdProjectsStore ??
-            LocalDbProjectCreatedPortfolioSnapshotStore(),
+            ref.watch(projectSnapshotStorageContextProvider).createdProjectsStore,
       );
     });
 
