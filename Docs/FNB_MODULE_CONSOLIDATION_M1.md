@@ -155,3 +155,101 @@ audit. No formatter, analyzer, unit test, source dependency scanner, app build,
 database migration or physical-device test is claimed as run. This document
 records inspected GitHub manifests, public barrels, READMEs and directory
 layout only.
+
+## M1B — Source-level kitchen ownership findings
+
+This pass inspected the current `main` source files and package README,
+not only manifests and directory names. It narrows several earlier hypotheses
+but does not complete the external consumer or persistence trace.
+
+### Kitchen `Order` is a legacy sale-shaped model, not a preparation ticket
+
+The public `ky_kitchen.dart` barrel exports `models/order.dart`. That model
+contains `customerName`, `totalAmount`, `OrderStatus`, and line-level `price`.
+Its `OrderItem` is keyed by `recipeId`. These are sale/order-shaped fields and
+overlap the responsibility that the Commerce Order capability must own.
+
+The newer `src/models/kitchen_ticket.dart` is a distinct preparation model:
+it carries `orderId`, `stationId`, `dueAt`, a kitchen stage, and menu-item
+references. The package README describes KitchenTicket and its action plan
+as the kitchen execution API.
+
+**Disposition:** treat the old exported `Order` / `OrderItem` types as legacy
+compatibility surface, not the canonical sale model and not the preferred
+kitchen workflow. New kitchen integrations must consume an accepted Commerce
+order through a host adapter and create/use KitchenTicket for preparation.
+Do not remove the legacy export or alter its serialized shape until every
+consumer and persistence format is mapped. A later additive deprecation and
+forwarding strategy must be tested before retirement.
+
+### Other legacy kitchen roots are broader than kitchen execution
+
+The current `ky_kitchen/lib` root still contains large prototype files for
+customer, branch management/dashboard, menu, room layout, room reservation,
+staff assignment and suppliers, alongside `models/` and `screens/`. These
+names indicate candidate overlaps with Customer, Organization/Branch,
+Commerce Menu/Catalog, Restaurant floor/reservation, Workforce and
+Supply/Procurement capabilities. Filenames alone do not prove ownership or
+active use.
+
+**Disposition:** classify these as frozen legacy/prototype areas pending a
+path-by-path import, route, provider, behavior and persistence trace. The
+target modular Kitchen package should retain preparation tickets, stations,
+pacing, firing, handoff and kitchen operator presentation. Move no code yet.
+
+### Shared recipe and inventory model overlap
+
+`ky_kitchen` publicly re-exports recipe and production types from
+`ky_fnb_core`; its old `models/recipe.dart` and
+`models/recipe_ingredient.dart` are additional legacy candidates. The old
+`models/inventory_item.dart` is also a candidate duplicate of Inventory-owned
+stock concepts. `models/staff.dart` is a candidate overlap with Workforce.
+Their actual consumers and data contracts remain unverified.
+
+**Disposition:** keep `ky_fnb_core` as the current F&B recipe contract owner,
+keep Inventory authoritative for stock, and Workforce authoritative for staff
+identity/lifecycle. Do not delete wrappers or legacy types before proving
+consumer and persistence compatibility.
+
+### Consumer-search limitation
+
+GitHub code-search requests for selected package imports and symbols returned
+zero matches with `incomplete_results: true`. This is not evidence that there
+are no consumers. The complete recursive repository tree confirms the files
+and package layout, but cannot replace a local source scan or AST-aware import
+search.
+
+### Revised M1B disposition register
+
+| Source area | Evidence-backed direction | Current action |
+|---|---|---|
+| `ky_kitchen/src/models/kitchen_ticket.dart` and ticket workflow | Canonical kitchen preparation concepts | Keep and build new kitchen behavior here |
+| `ky_kitchen/lib/models/order.dart` | Sale-shaped legacy API exported publicly | Freeze; compatibility only; do not use for new sale flows |
+| `ky_kitchen/lib/models/recipe*.dart` | Overlaps shared F&B recipe exports | Freeze; migrate only with consumer/data evidence |
+| `ky_kitchen/lib/models/inventory_item.dart` | Overlaps Inventory ownership | Freeze; use Inventory contracts for new stock behavior |
+| `ky_kitchen/lib/models/staff.dart` | Potential Workforce identity duplication | Freeze; use Workforce references for new behavior |
+| `ky_kitchen/lib/{customer,branch_*,menu,room_*,staff_assignment,supplier*}.dart` | Cross-domain legacy prototype surface | Freeze; map each file to canonical owner before moving |
+| `ky_restaurant/lib/src/**` | Current modular restaurant workspace | Keep; continue extracting small internal components only when useful |
+| `modules/fnb/restaurant/**` | Older overlapping restaurant feature root | Freeze; consumer and persistence trace required |
+
+### Next safe implementation boundary
+
+The next source milestone should introduce an explicit, host-injected adapter
+from accepted Commerce order lines to kitchen preparation tickets. It must
+preserve the Commerce order ID, line identity, quantities, modifiers and
+dietary/allergen context; route to stations; carry tenant/workspace scope from
+the trusted host; and be idempotent under retries. The adapter must not
+import Commerce private implementation or make Kitchen own payment, pricing,
+customer master data or inventory movements.
+
+Before implementing it, inspect the actual Commerce Order public contracts,
+F&B host/plugin interfaces and existing integration tests. The current audit
+does not yet establish those concrete APIs, so no guessed adapter or
+dependency has been added.
+
+## Validation update
+
+The source-level evidence above was read from GitHub `main` files and the
+recursive repository tree. The GitHub code-search endpoint marked its results
+incomplete. No local checkout, Dart AST scan, source dependency scanner,
+formatter, analyzer, Flutter test, app build or runtime migration was executed.

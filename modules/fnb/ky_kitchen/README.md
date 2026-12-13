@@ -51,6 +51,10 @@ restaurant modules.
   and menu catalogs to show station-scoped production review inside the kitchen
   board.
 
+## Legacy order compatibility
+
+`models/order.dart` is retained as a legacy, sale-shaped compatibility API. It exposes customer and monetary fields and must not become the source of truth for sales or payments. New kitchen preparation workflows should use `KitchenTicket` and its explicit action model, correlated to an accepted Commerce order through a host-owned adapter. Do not remove or change the old model/export until consumers and persisted formats have been traced and a compatibility migration is tested.
+
 ## Migration note
 
 Older prototype screens remain in `lib/` while the package is being migrated to
