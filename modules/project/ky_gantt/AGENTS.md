@@ -156,3 +156,16 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Test that task mutation, idempotency result, revision assignment, and required audit/outbox records share the host transaction.
 - Keep storage technology and database dependencies out of `ky_gantt`; the host implements the ports and runs equivalent conformance tests against its real adapter.
 - The in-memory M16 fixture proves only test-process contract behavior. It does not prove durability, isolation, encryption, or production security.
+
+
+## Plugin-host integration M17
+
+- Compose KY Gantt through the existing `AlhambraPlugin`, `PluginContext`, `PluginManager`, and `PluginHostLifecycle` contracts.
+- Import public Gantt presentation widgets through `package:ky_gantt/ky_gantt_ui.dart`; do not import internal `gantt/screens/**` paths from host products. Never add a Gantt-specific plugin manager, registry, manifest, or lifecycle.
+- Keep product-specific adapter code in the host/application. The host constructs the compiled plugin and injects schedule reader, project summaries, navigation callbacks, and any durable command infrastructure.
+- Register Gantt chart/dashboard views and navigation under stable, namespaced owner IDs; rely on runtime owner-scoped cleanup during deactivation.
+- Scope Riverpod host overrides to each contributed view. Do not install application-wide overrides or read app-global providers from the reusable Gantt package.
+- The host reader must derive tenant/workspace/principal scope from authenticated host context and authorize each operation. Route values and plugin capability declarations are not trusted authorization inputs.
+- Keep sample fixtures confined to examples/tests. Do not present sample schedule data or in-memory adapters as production persistence.
+- Leave durable editing disabled unless the host supplies the editor, stable operation-key source, durable journal, authoritative reconciler, and task ID source required by the screen.
+- Hosts that do not use Gantt must not acquire a dependency on `ky_gantt` or register the plugin.
