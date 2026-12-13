@@ -8,10 +8,12 @@ import 'package:tenun/registry/bundle_core.dart';
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'config/translations/app_localizations.dart';
 import 'screens/main_home_screen.dart';
+import 'screens/locale_settings_page.dart';
 import 'theme/app_colors.dart';
 import 'core/license/edition.dart';
 import 'core/license/license_service.dart';
 import 'providers/module_manager_provider.dart';
+import 'providers/locale_preference_provider.dart';
 
 class _NoProxyOverrides extends HttpOverrides {
   @override
@@ -39,7 +41,6 @@ Future<void> _initHiveStorage(AlhambraEdition edition) async {
     storageDir.createSync(recursive: true);
   }
 
-  // Clean any orphaned lock files from prior ungraceful shutdowns
   try {
     for (final entity in storageDir.listSync()) {
       if (entity is File && entity.path.endsWith('.lock')) {
@@ -52,25 +53,17 @@ Future<void> _initHiveStorage(AlhambraEdition edition) async {
 
   await Hive.initFlutter(storageDir.path);
 
-  try {
-    await Hive.openBox('alhambra_prefs');
-  } catch (_) {
-    File('${storageDir.path}/alhambra_prefs.lock').deleteSync();
-    await Hive.openBox('alhambra_prefs');
-  }
-
-  try {
-    await Hive.openBox('alhambra_sessions');
-  } catch (_) {
-    File('${storageDir.path}/alhambra_sessions.lock').deleteSync();
-    await Hive.openBox('alhambra_sessions');
-  }
-
-  try {
-    await Hive.openBox('alhambra_chat_history');
-  } catch (_) {
-    File('${storageDir.path}/alhambra_chat_history.lock').deleteSync();
-    await Hive.openBox('alhambra_chat_history');
+  for (final boxName in [
+    'alhambra_prefs',
+    'alhambra_sessions',
+    'alhambra_chat_history',
+  ]) {
+    try {
+      await Hive.openBox(boxName);
+    } catch (_) {
+      File('${storageDir.path}/$boxName.lock').deleteSync();
+      await Hive.openBox(boxName);
+    }
   }
 }
 
@@ -92,8 +85,6 @@ Future<void> runAlhambraApp({
 
   final licenseNotifier = container.read(licenseProvider.notifier);
   licenseNotifier.switchEdition(edition);
-
-  // Eagerly trigger plugin managers to load built-in and edition plugins
   container.read(pluginManagerProvider);
   container.read(proPluginHostProvider);
 
@@ -113,20 +104,25 @@ final _localizationConfig = AlhambraLocalizationConfig(
   delegates: AppLocalizations.localizationsDelegates,
 );
 
-class AlhambraApp extends StatelessWidget {
+class AlhambraApp extends ConsumerWidget {
   const AlhambraApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final localePreference = ref.watch(localePreferenceProvider);
     return MaterialApp(
       onGenerateTitle: (context) =>
           AppLocalizations.of(context)?.appName ?? 'Alhambra',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      locale: localePreference.locale,
       localizationsDelegates: _localizationConfig.delegates,
       supportedLocales: _localizationConfig.supportedLocales,
       localeListResolutionCallback: (preferredLocales, _) =>
           _localizationConfig.resolve(preferredLocales),
+      routes: {
+        '/settings/language': (_) => const LocaleSettingsPage(),
+      },
       home: const MainHomeScreen(),
     );
   }

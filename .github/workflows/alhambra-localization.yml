@@ -5,6 +5,11 @@ on:
     paths:
       - "packages/alhambra_localization/**"
       - "alhambra/lib/config/translations/**"
+      - "alhambra/lib/main.dart"
+      - "alhambra/lib/providers/locale_preference_provider.dart"
+      - "alhambra/lib/screens/locale_settings_page.dart"
+      - "alhambra/lib/widgets/app_toolbar.dart"
+      - "alhambra/test/localization/**"
       - "alhambra/l10n.yaml"
       - "alhambra/scripts/validate_arb_catalogs.py"
       - ".github/workflows/alhambra-localization.yml"
@@ -12,6 +17,11 @@ on:
     paths:
       - "packages/alhambra_localization/**"
       - "alhambra/lib/config/translations/**"
+      - "alhambra/lib/main.dart"
+      - "alhambra/lib/providers/locale_preference_provider.dart"
+      - "alhambra/lib/screens/locale_settings_page.dart"
+      - "alhambra/lib/widgets/app_toolbar.dart"
+      - "alhambra/test/localization/**"
       - "alhambra/l10n.yaml"
       - "alhambra/scripts/validate_arb_catalogs.py"
       - ".github/workflows/alhambra-localization.yml"
@@ -46,7 +56,7 @@ jobs:
         run: flutter gen-l10n
       - name: Format host localization integration
         working-directory: alhambra
-        run: dart format --output=none --set-exit-if-changed lib/main.dart test/localization/app_localizations_test.dart
+        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/providers/locale_preference_provider.dart lib/screens/locale_settings_page.dart lib/widgets/app_toolbar.dart lib/config/translations/app_localizations.dart lib/config/translations/app_localizations_en.dart lib/config/translations/app_localizations_id.dart lib/config/translations/app_localizations_ar.dart test/localization
 
   localization-package:
     name: Analyze and test localization package
