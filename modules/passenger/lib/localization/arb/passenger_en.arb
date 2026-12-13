@@ -1,211 +1,211 @@
 {
   "@@locale": "en",
-  "common.continue": "Continue",
-  "common.cancel": "Cancel",
-  "common.save": "Save",
-  "common.confirm": "Confirm",
-  "common.add": "Add",
-  "common.done": "Done",
-  "login.welcome": "Welcome back",
-  "login.subtitle": "Log in to book your next ride",
-  "login.identifier.hint": "Email or phone number",
-  "login.or.continue.with": "or continue with",
-  "login.no.account": "Don't have an account? ",
-  "login.sign.up": "Sign up",
-  "register.title": "Let's get you set up",
-  "register.subtitle": "Just a few details to start booking rides",
-  "register.full.name": "Full name",
-  "register.email": "Email address",
-  "register.phone": "Phone number",
-  "register.create.account": "Create account",
-  "otp.title": "Enter verification code",
-  "otp.verify": "Verify",
-  "otp.resend": "Didn't get a code? Resend",
-  "maps.search.hint": "Search a place or address",
-  "maps.nearby.saved": "Nearby & saved",
-  "maps.live.gps": "Live GPS",
-  "maps.paused": "Paused",
-  "account.title": "Account",
-  "account.wallet": "Wallet",
-  "account.promotions": "Promotions",
-  "account.ride.history": "Ride history",
-  "account.notifications": "Notifications",
-  "account.safety.center": "Safety Center",
-  "account.support": "Help & Support",
-  "account.address.book": "Address Book",
-  "account.security": "Account & Security",
-  "account.settings": "Settings",
-  "settings.title": "Settings",
-  "settings.preferences": "Preferences",
-  "settings.language": "Language",
-  "settings.theme": "Theme",
-  "settings.preferred.vehicle": "Preferred vehicle type",
-  "settings.default.payment": "Default payment method",
-  "settings.notifications": "Notifications",
-  "settings.push.notifications": "Push notifications",
-  "settings.promo.notifications": "Promotional notifications",
-  "settings.privacy.data": "Privacy & data",
-  "settings.data.sharing": "Data sharing",
-  "settings.export.data": "Export my data",
-  "settings.connectivity": "Connectivity",
-  "settings.network.status": "Network status",
-  "settings.account": "Account",
-  "settings.accessibility": "Accessibility settings",
-  "settings.delete.account": "Delete account",
-  "@common.continue": {
-    "description": "Passenger common message."
+  "commonContinue": "Continue",
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonConfirm": "Confirm",
+  "commonAdd": "Add",
+  "commonDone": "Done",
+  "loginWelcome": "Welcome back",
+  "loginSubtitle": "Log in to book your next ride",
+  "loginIdentifierHint": "Email or phone number",
+  "loginOrContinueWith": "or continue with",
+  "loginNoAccount": "Don't have an account? ",
+  "loginSignUp": "Sign up",
+  "registerTitle": "Let's get you set up",
+  "registerSubtitle": "Just a few details to start booking rides",
+  "registerFullName": "Full name",
+  "registerEmail": "Email address",
+  "registerPhone": "Phone number",
+  "registerCreateAccount": "Create account",
+  "otpTitle": "Enter verification code",
+  "otpVerify": "Verify",
+  "otpResend": "Didn't get a code? Resend",
+  "mapsSearchHint": "Search a place or address",
+  "mapsNearbySaved": "Nearby & saved",
+  "mapsLiveGps": "Live GPS",
+  "mapsPaused": "Paused",
+  "accountTitle": "Account",
+  "accountWallet": "Wallet",
+  "accountPromotions": "Promotions",
+  "accountRideHistory": "Ride history",
+  "accountNotifications": "Notifications",
+  "accountSafetyCenter": "Safety Center",
+  "accountSupport": "Help & Support",
+  "accountAddressBook": "Address Book",
+  "accountSecurity": "Account & Security",
+  "accountSettings": "Settings",
+  "settingsTitle": "Settings",
+  "settingsPreferences": "Preferences",
+  "settingsLanguage": "Language",
+  "settingsTheme": "Theme",
+  "settingsPreferredVehicle": "Preferred vehicle type",
+  "settingsDefaultPayment": "Default payment method",
+  "settingsNotifications": "Notifications",
+  "settingsPushNotifications": "Push notifications",
+  "settingsPromoNotifications": "Promotional notifications",
+  "settingsPrivacyData": "Privacy & data",
+  "settingsDataSharing": "Data sharing",
+  "settingsExportData": "Export my data",
+  "settingsConnectivity": "Connectivity",
+  "settingsNetworkStatus": "Network status",
+  "settingsAccount": "Account",
+  "settingsAccessibility": "Accessibility settings",
+  "settingsDeleteAccount": "Delete account",
+  "@commonContinue": {
+    "description": "Passenger commonContinue message."
   },
-  "@common.cancel": {
-    "description": "Passenger common message."
+  "@commonCancel": {
+    "description": "Passenger commonCancel message."
   },
-  "@common.save": {
-    "description": "Passenger common message."
+  "@commonSave": {
+    "description": "Passenger commonSave message."
   },
-  "@common.confirm": {
-    "description": "Passenger common message."
+  "@commonConfirm": {
+    "description": "Passenger commonConfirm message."
   },
-  "@common.add": {
-    "description": "Passenger common message."
+  "@commonAdd": {
+    "description": "Passenger commonAdd message."
   },
-  "@common.done": {
-    "description": "Passenger common message."
+  "@commonDone": {
+    "description": "Passenger commonDone message."
   },
-  "@login.welcome": {
-    "description": "Passenger login message."
+  "@loginWelcome": {
+    "description": "Passenger loginWelcome message."
   },
-  "@login.subtitle": {
-    "description": "Passenger login message."
+  "@loginSubtitle": {
+    "description": "Passenger loginSubtitle message."
   },
-  "@login.identifier.hint": {
-    "description": "Passenger login message."
+  "@loginIdentifierHint": {
+    "description": "Passenger loginIdentifierHint message."
   },
-  "@login.or.continue.with": {
-    "description": "Passenger login message."
+  "@loginOrContinueWith": {
+    "description": "Passenger loginOrContinueWith message."
   },
-  "@login.no.account": {
-    "description": "Passenger login message."
+  "@loginNoAccount": {
+    "description": "Passenger loginNoAccount message."
   },
-  "@login.sign.up": {
-    "description": "Passenger login message."
+  "@loginSignUp": {
+    "description": "Passenger loginSignUp message."
   },
-  "@register.title": {
-    "description": "Passenger register message."
+  "@registerTitle": {
+    "description": "Passenger registerTitle message."
   },
-  "@register.subtitle": {
-    "description": "Passenger register message."
+  "@registerSubtitle": {
+    "description": "Passenger registerSubtitle message."
   },
-  "@register.full.name": {
-    "description": "Passenger register message."
+  "@registerFullName": {
+    "description": "Passenger registerFullName message."
   },
-  "@register.email": {
-    "description": "Passenger register message."
+  "@registerEmail": {
+    "description": "Passenger registerEmail message."
   },
-  "@register.phone": {
-    "description": "Passenger register message."
+  "@registerPhone": {
+    "description": "Passenger registerPhone message."
   },
-  "@register.create.account": {
-    "description": "Passenger register message."
+  "@registerCreateAccount": {
+    "description": "Passenger registerCreateAccount message."
   },
-  "@otp.title": {
-    "description": "Passenger otp message."
+  "@otpTitle": {
+    "description": "Passenger otpTitle message."
   },
-  "@otp.verify": {
-    "description": "Passenger otp message."
+  "@otpVerify": {
+    "description": "Passenger otpVerify message."
   },
-  "@otp.resend": {
-    "description": "Passenger otp message."
+  "@otpResend": {
+    "description": "Passenger otpResend message."
   },
-  "@maps.search.hint": {
-    "description": "Passenger maps message."
+  "@mapsSearchHint": {
+    "description": "Passenger mapsSearchHint message."
   },
-  "@maps.nearby.saved": {
-    "description": "Passenger maps message."
+  "@mapsNearbySaved": {
+    "description": "Passenger mapsNearbySaved message."
   },
-  "@maps.live.gps": {
-    "description": "Passenger maps message."
+  "@mapsLiveGps": {
+    "description": "Passenger mapsLiveGps message."
   },
-  "@maps.paused": {
-    "description": "Passenger maps message."
+  "@mapsPaused": {
+    "description": "Passenger mapsPaused message."
   },
-  "@account.title": {
-    "description": "Passenger account message."
+  "@accountTitle": {
+    "description": "Passenger accountTitle message."
   },
-  "@account.wallet": {
-    "description": "Passenger account message."
+  "@accountWallet": {
+    "description": "Passenger accountWallet message."
   },
-  "@account.promotions": {
-    "description": "Passenger account message."
+  "@accountPromotions": {
+    "description": "Passenger accountPromotions message."
   },
-  "@account.ride.history": {
-    "description": "Passenger account message."
+  "@accountRideHistory": {
+    "description": "Passenger accountRideHistory message."
   },
-  "@account.notifications": {
-    "description": "Passenger account message."
+  "@accountNotifications": {
+    "description": "Passenger accountNotifications message."
   },
-  "@account.safety.center": {
-    "description": "Passenger account message."
+  "@accountSafetyCenter": {
+    "description": "Passenger accountSafetyCenter message."
   },
-  "@account.support": {
-    "description": "Passenger account message."
+  "@accountSupport": {
+    "description": "Passenger accountSupport message."
   },
-  "@account.address.book": {
-    "description": "Passenger account message."
+  "@accountAddressBook": {
+    "description": "Passenger accountAddressBook message."
   },
-  "@account.security": {
-    "description": "Passenger account message."
+  "@accountSecurity": {
+    "description": "Passenger accountSecurity message."
   },
-  "@account.settings": {
-    "description": "Passenger account message."
+  "@accountSettings": {
+    "description": "Passenger accountSettings message."
   },
-  "@settings.title": {
-    "description": "Passenger settings message."
+  "@settingsTitle": {
+    "description": "Passenger settingsTitle message."
   },
-  "@settings.preferences": {
-    "description": "Passenger settings message."
+  "@settingsPreferences": {
+    "description": "Passenger settingsPreferences message."
   },
-  "@settings.language": {
-    "description": "Passenger settings message."
+  "@settingsLanguage": {
+    "description": "Passenger settingsLanguage message."
   },
-  "@settings.theme": {
-    "description": "Passenger settings message."
+  "@settingsTheme": {
+    "description": "Passenger settingsTheme message."
   },
-  "@settings.preferred.vehicle": {
-    "description": "Passenger settings message."
+  "@settingsPreferredVehicle": {
+    "description": "Passenger settingsPreferredVehicle message."
   },
-  "@settings.default.payment": {
-    "description": "Passenger settings message."
+  "@settingsDefaultPayment": {
+    "description": "Passenger settingsDefaultPayment message."
   },
-  "@settings.notifications": {
-    "description": "Passenger settings message."
+  "@settingsNotifications": {
+    "description": "Passenger settingsNotifications message."
   },
-  "@settings.push.notifications": {
-    "description": "Passenger settings message."
+  "@settingsPushNotifications": {
+    "description": "Passenger settingsPushNotifications message."
   },
-  "@settings.promo.notifications": {
-    "description": "Passenger settings message."
+  "@settingsPromoNotifications": {
+    "description": "Passenger settingsPromoNotifications message."
   },
-  "@settings.privacy.data": {
-    "description": "Passenger settings message."
+  "@settingsPrivacyData": {
+    "description": "Passenger settingsPrivacyData message."
   },
-  "@settings.data.sharing": {
-    "description": "Passenger settings message."
+  "@settingsDataSharing": {
+    "description": "Passenger settingsDataSharing message."
   },
-  "@settings.export.data": {
-    "description": "Passenger settings message."
+  "@settingsExportData": {
+    "description": "Passenger settingsExportData message."
   },
-  "@settings.connectivity": {
-    "description": "Passenger settings message."
+  "@settingsConnectivity": {
+    "description": "Passenger settingsConnectivity message."
   },
-  "@settings.network.status": {
-    "description": "Passenger settings message."
+  "@settingsNetworkStatus": {
+    "description": "Passenger settingsNetworkStatus message."
   },
-  "@settings.account": {
-    "description": "Passenger settings message."
+  "@settingsAccount": {
+    "description": "Passenger settingsAccount message."
   },
-  "@settings.accessibility": {
-    "description": "Passenger settings message."
+  "@settingsAccessibility": {
+    "description": "Passenger settingsAccessibility message."
   },
-  "@settings.delete.account": {
-    "description": "Passenger settings message."
+  "@settingsDeleteAccount": {
+    "description": "Passenger settingsDeleteAccount message."
   }
 }
