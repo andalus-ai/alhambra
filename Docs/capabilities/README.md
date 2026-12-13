@@ -133,3 +133,4 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [Localization and internationalization M0 repository audit](../architecture/ALHAMBRA_LOCALIZATION_M0_REPOSITORY_AUDIT.md) — records the existing host and legacy module implementations, gaps and consolidation boundaries.
 - [Shared localization foundation M1](../architecture/ALHAMBRA_LOCALIZATION_M1_SHARED_FOUNDATION.md) — documents the optional locale contracts, host composition and formatting API.
 - [Federated localization catalogs M2](../architecture/ALHAMBRA_LOCALIZATION_M2_FEDERATED_CATALOGS.md) — establishes module-owned ARB resources, generated delegates, product composition and locale-coverage rules.
+- [Host shell localization M3](../architecture/ALHAMBRA_LOCALIZATION_M3_HOST_SHELL.md) — integrates generated shell catalogs, supported locales and deterministic host resolution.
