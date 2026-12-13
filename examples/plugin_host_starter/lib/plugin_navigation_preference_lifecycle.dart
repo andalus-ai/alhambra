@@ -60,7 +60,11 @@ final class PluginNavigationPreferenceLifecycle {
   }
 
   void _report(Object error, StackTrace stackTrace) {
-    onError?.call(error, stackTrace);
+    try {
+      onError?.call(error, stackTrace);
+    } catch (_) {
+      // Diagnostics must never turn a preference failure into a host failure.
+    }
   }
 
   Future<void> dispose() async {
