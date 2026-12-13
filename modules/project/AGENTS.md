@@ -88,7 +88,6 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Legacy keys are unscoped. Never copy them into a tenant/workspace/principal
   until the host proves ownership of the old local data.
 
-
 ## Project scoped provider composition
 
 - Bind all four Project snapshot repositories through the single

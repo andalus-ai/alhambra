@@ -9,12 +9,12 @@ import '../services/project_status_update_preferences_service.dart';
 import '../services/project_status_update_service.dart';
 import 'project_portfolio_provider.dart';
 import 'project_snapshot_storage_providers.dart';
-import '../services/project_portfolio_legacy_storage_context.dart';
 
 final projectStatusUpdatePreferencesRepositoryProvider =
     Provider<ProjectStatusUpdatePreferencesRepository>((ref) {
       return ProjectStatusUpdatePreferencesRepository(
-        store: ref.watch(projectSnapshotStorageContextProvider)?.statusUpdatePreferencesStore ??
+        store:
+            ref.watch(projectSnapshotStorageContextProvider)?.statusUpdatePreferencesStore ??
             LocalDbProjectStatusUpdatePreferencesSnapshotStore(),
       );
     });

@@ -74,7 +74,6 @@ are unscoped, so the host must establish ownership before migrating them into
 an authenticated tenant/workspace/principal scope. This does not yet wire the
 legacy synchronous providers to the scoped stores.
 
-
 ## Scoped provider composition
 
 Override `projectSnapshotStorageContextProvider` with one
