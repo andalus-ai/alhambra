@@ -55,6 +55,9 @@ final class PluginNavigationController extends ChangeNotifier
     _workspaceId = normalized;
     _selectedContributionId = null;
     _selectedQueryParameters = const {};
+    // Select a valid destination in the newly trusted workspace, if one
+    // exists. The router must never retain a URL from the previous workspace.
+    _reconcileSelection(notify: false);
     _notifyIfAlive();
   }
 
@@ -278,7 +281,7 @@ final class PluginNavigationController extends ChangeNotifier
     _reconcileSelection();
   }
 
-  void _reconcileSelection() {
+  void _reconcileSelection({bool notify = true}) {
     final current = _selectedContributionId == null
         ? null
         : runtime.navigation.get(_selectedContributionId!);
@@ -308,7 +311,7 @@ final class PluginNavigationController extends ChangeNotifier
     if (_selectedContributionId == nextId) return;
     _selectedContributionId = nextId;
     _selectedQueryParameters = const {};
-    _notifyIfAlive();
+    if (notify) _notifyIfAlive();
   }
 
   void _notifyIfAlive() {
