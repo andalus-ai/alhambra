@@ -19,5 +19,7 @@
   "languageIndonesian": "Bahasa Indonesia",
   "@languageIndonesian": {"description": "الاسم المحلي للغة الإندونيسية."},
   "languageArabic": "العربية",
-  "@languageArabic": {"description": "الاسم المحلي للغة العربية."}
-}
+  "@languageArabic": {"description": "الاسم المحلي للغة العربية."},
+  "languageSettingsSaveError": "تعذر حفظ تفضيل اللغة. يرجى المحاولة مرة أخرى.",
+  "@languageSettingsSaveError": {"description": "رسالة عند فشل حفظ اللغة المحددة."}
+} 
