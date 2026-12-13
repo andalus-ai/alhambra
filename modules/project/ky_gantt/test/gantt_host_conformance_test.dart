@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
@@ -307,17 +309,34 @@ class _ReferenceHost implements GanttScheduleEditor, GanttScheduleOperationRecon
 
   String _fingerprint(GanttScheduleCommand command) {
     return switch (command) {
-      GanttScheduleCreateTask() =>
-        'create|${command.task.id}|${command.task.projectId}|${command.task.title}|'
-            '${command.task.kind.name}|${command.task.progress}|${command.task.dependsOn}|'
-            '${command.task.startDate.toIso8601String()}|${command.task.endDate.toIso8601String()}',
-      GanttScheduleUpdateTask() =>
-        'update|${command.task.id}|${command.task.projectId}|${command.expectedRevision}|'
-            '${command.task.title}|${command.task.kind.name}|${command.task.progress}|'
-            '${command.task.dependsOn}|${command.task.startDate.toIso8601String()}|'
-            '${command.task.endDate.toIso8601String()}',
-      GanttScheduleDeleteTask() =>
-        'delete|${command.taskId}|${command.expectedRevision}',
+      GanttScheduleCreateTask() => jsonEncode([
+          'create',
+          command.task.id,
+          command.task.projectId,
+          command.task.title,
+          command.task.kind.name,
+          command.task.progress,
+          command.task.dependsOn,
+          command.task.startDate.toIso8601String(),
+          command.task.endDate.toIso8601String(),
+        ]),
+      GanttScheduleUpdateTask() => jsonEncode([
+          'update',
+          command.task.id,
+          command.task.projectId,
+          command.expectedRevision,
+          command.task.title,
+          command.task.kind.name,
+          command.task.progress,
+          command.task.dependsOn,
+          command.task.startDate.toIso8601String(),
+          command.task.endDate.toIso8601String(),
+        ]),
+      GanttScheduleDeleteTask() => jsonEncode([
+          'delete',
+          command.taskId,
+          command.expectedRevision,
+        ]),
     };
   }
 }
