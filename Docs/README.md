@@ -154,3 +154,5 @@ while they are migrated incrementally. The capability map is the canonical
 navigation layer; do not add another long inventory to this file.
 
 - [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
+
+- [Finance posting adapter conformance fixture M1-I](FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md) — adds test-only conformance scenarios for idempotency, concurrency, tenant/legal-entity isolation, period revision conflicts and abort/retry; not a production database adapter.
