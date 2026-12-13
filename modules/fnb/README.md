@@ -125,6 +125,7 @@ inspected and the canonical owners reused.
 - [Kitchen operations](ky_kitchen/README.md)
 - [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
+- [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
 
 ## Validation
 
