@@ -69,6 +69,9 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Keep persisted-format fixtures and compatibility tests with the owning host
   until the extracted package can run them without importing host frameworks;
   retain a host integration test for legacy import paths and storage composition.
+- When extracting state/codec contracts, keep one canonical golden fixture in
+  the pure-Dart package, have host compatibility tests consume that fixture, and
+  retain forwarding exports until downstream import migration is verified.
 
 ### Host composition
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
