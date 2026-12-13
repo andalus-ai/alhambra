@@ -125,3 +125,9 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [Developer guidelines](../DEVELOPER_GUIDELINES.md)
 - [Package API and compatibility governance](../PACKAGE_API_COMPATIBILITY_GOVERNANCE.md)
 - [Documentation structure and ownership](../DOCUMENTATION_STRUCTURE.md)
+
+
+## Localization and internationalization
+
+- [Localization and internationalization M0 repository audit](../architecture/ALHAMBRA_LOCALIZATION_M0_REPOSITORY_AUDIT.md) — records the existing host and legacy module implementations, gaps and consolidation boundaries.
+- [Shared localization foundation M1](../architecture/ALHAMBRA_LOCALIZATION_M1_SHARED_FOUNDATION.md) — documents the optional locale contracts, host composition and formatting API.
