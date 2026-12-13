@@ -100,6 +100,17 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - No source retirement or data migration until every relevant candidate has adapter, backup/restore, historical fixture and consumer evidence plus an approved rollback plan.
 
 
+## Billing-specific rules
+
+- Billing owns invoice and billing-document lifecycle; AR owns receivable balances/allocations, Accounting owns GL posting, and Payment/host adapters own provider execution. Do not duplicate these domains inside Billing.
+- An issued invoice is an immutable, versioned legal/business snapshot. Corrections use linked credit/debit notes or a governed cancellation flow; never mutate issued totals or lines in place.
+- Keep invoice number allocation tenant/legal-entity scoped and durable. A UI-generated number or local counter is not authoritative.
+- Preserve tax evidence and distinguish issue date, due date, service period, tax point, timezone, locale and currency.
+- A payment callback or delivery receipt is not proof of receivable settlement. Mark paid only after an authoritative AR allocation is committed.
+- Recurring schedules and usage metering create billable intents; they do not prove invoice issuance. Use stable source/idempotency identities and reconcile ambiguous retries before repeating external effects.
+- Do not introduce Billing-owned Money/Currency, customer master, payment processor, AR ledger or GL posting path. Reuse canonical Finance contracts and host-injected ports.
+- Keep offline drafts explicitly non-authoritative until the host durably issues the invoice and reserves its number.
+- See `Docs/capabilities/finance/BILLING_CAPABILITY_CONSOLIDATION_M0.md` for the canonical ownership matrix, lifecycle invariants, audit requirements and staged plan.
 ## M1-F record compatibility rules
 
 - Preserve legacy enum values as opaque data until a version-aware decoder can validate them. Unknown journal side/source or approval status/action values must be rejected or quarantined; never silently map an unknown value to debit, manual adjustment or another valid business state.
