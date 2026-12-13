@@ -1,3 +1,4 @@
+import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -32,7 +33,7 @@ final class PluginNavigationRouterDelegate
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   PluginNavigationLocation? _unavailableLocation;
   PluginNavigationLocation? _lastKnownLocation;
-  NavigationContext _lastKnownContext;
+  late NavigationContext _lastKnownContext;
   String? _lastKnownWorkspaceId;
   bool _applyingRoute = false;
   bool _disposed = false;
