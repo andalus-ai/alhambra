@@ -98,3 +98,14 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Mark unverified storage, reachability and external consumers as `unknown`; never infer their absence from a bounded source inspection.
 - Keep the machine-readable inventory synchronized with the human-readable review. Do not invent schema versions, keys, adapters, production usage or migration fixtures.
 - No source retirement or data migration until every relevant candidate has adapter, backup/restore, historical fixture and consumer evidence plus an approved rollback plan.
+
+
+## M1g local snapshot safeguards
+
+- Treat the eight local snapshot adapters documented in `Docs/capabilities/finance/M1G_LOCAL_SNAPSHOT_AND_RUNTIME_WIRING.md` as confirmed persistence paths, not as proof of production-grade durability.
+- Never rely on a fixed/global preference key as tenant or legal-entity isolation. Storage and authorization boundaries must carry trusted tenant/company scope.
+- The literal `your-secure-password` is not an acceptable production encryption key. Do not rotate or remove it in place; require host-managed key injection plus a verified re-key, backup and restore migration.
+- Snapshot readers must validate `schemaVersion`; unsupported versions, malformed records and storage failures must be observable and fail closed. Do not turn failed ledger hydration into an empty ledger.
+- Authoritative writes must be awaited and return a durable commit receipt. Do not use unawaited preference writes as proof of a committed financial operation.
+- The authoritative posted ledger is append-only. Do not expose or call a clear/delete operation that can replace persisted history with an empty snapshot; use reversal/adjustment entries and isolate demo reset behavior.
+- Inspect the external `LocalDBService` implementation and platform adapters before claiming encryption, atomicity, durability, backup or restore guarantees.
