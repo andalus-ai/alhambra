@@ -5,27 +5,45 @@ Pure Dart contracts for independently composable POS capabilities.
 ## Current scope
 
 - `POSOrderPayloadEnvelope`: stable serializable POS order submission snapshot.
-- `posOrderPayloadSchemaVersion`: persisted schema identifier.
 - `POSOrderSaveErrorMessagePolicy`: host-owned safe error-message policy.
-- `FallbackPOSOrderSaveErrorMessagePolicy`: conservative non-disclosing
-  default.
+- `POSOrderSaveOutbox`, entry and activity value objects: immutable outbox state transitions.
+- `POSOrderSaveOutboxCodec`: compatibility-preserving v1 snapshot encoder/decoder.
 
-The package is independent of legacy POS `Order`, Product, Customer, Payment,
-Flutter, routing, Kaysir services, Alhambra plugin runtime and persistence
-engines. The legacy application remains responsible for mapping its order
-model into the stable payload contract and for providing transport-specific
-error classification.
+The package has no runtime dependency on Flutter, Riverpod, Kaysir, transport
+clients, persistence engines or the Alhambra plugin runtime. The legacy POS
+application owns Order mapping, Kaysir-specific error classification, host
+snapshot storage, encryption/key resolution, scheduling and network submission.
 
-## Compatibility
+## Persisted compatibility
 
-The payload schema identifier remains `kaysir.pos.order.v1`. Do not change
-its JSON shape or idempotency-key derivation without a versioned migration
-that can read queued offline orders.
+The payload schema remains `kaysir.pos.order.v1`; the outbox snapshot schema
+remains `kaysir.pos.order_outbox.v1`. Keep field names, enum names, idempotency
+keys, status recovery and activity retention compatible. A versioned migration
+is required before changing persisted shapes or key derivation.
 
-The fallback error policy never returns raw exception text. Hosts that need
-transport-aware messages must inject an implementation at the application
-composition boundary.
+The default decoder resets interrupted `sending` entries to `pending`, matching
+the legacy recovery behavior. Hosts may explicitly disable this for inspection
+or deterministic round-trip tests. The default error policy never persists raw
+exception text; the application injects transport-aware classification.
+
+## Compatibility imports
+
+Legacy source paths under
+`modules/commerce/point_of_sales/order/utils/` remain forwarding exports for
+outbox state, activity and codec types. New code should depend directly on this
+package. Remove those facades only after all in-repository and downstream
+consumers have migrated and the deprecation window is agreed.
 
 ## Validation
 
-Run `dart analyze` and `dart test` from this package directory.
+From this package directory run:
+
+```sh
+dart format --output=none --set-exit-if-changed .
+dart analyze
+dart test
+```
+
+The Flutter host also retains a persisted-fixture compatibility test and a
+storage-composition test. The domain package does not claim to provide durable
+storage, encryption, cross-process coordination or exactly-once delivery.
