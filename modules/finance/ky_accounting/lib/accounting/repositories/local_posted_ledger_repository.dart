@@ -1,55 +1,27 @@
 import 'dart:async';
 
-import 'package:kaysir/services/local_database/local_storage_service.dart';
-
 import '../accounting_core/models/ledger_posting.dart';
 import 'posted_ledger_repository.dart';
 
+/// Storage port for the legacy local posted-ledger snapshot.
 abstract class PostedLedgerSnapshotStore {
   Future<Map<String, dynamic>?> read();
 
   Future<void> write(Map<String, dynamic> snapshot);
 }
 
-class LocalDbPostedLedgerSnapshotStore implements PostedLedgerSnapshotStore {
-  static const defaultStorageKey = 'accounting.posted_ledger.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbPostedLedgerSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'your-secure-password',
+/// Raised when a persisted ledger snapshot cannot be safely loaded.
+class PostedLedgerSnapshotException implements Exception {
+  const PostedLedgerSnapshotException({
+    required this.message,
+    required this.cause,
   });
 
-  @override
-  Future<Map<String, dynamic>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    if (stored == null) {
-      return null;
-    }
-    if (stored is Map<String, dynamic>) {
-      return stored;
-    }
-    if (stored is Map) {
-      return Map<String, dynamic>.from(stored);
-    }
-    return null;
-  }
+  final String message;
+  final Object cause;
 
   @override
-  Future<void> write(Map<String, dynamic> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
+  String toString() => 'PostedLedgerSnapshotException: $message ($cause)';
 }
 
 class LocalPostedLedgerRepository extends InMemoryPostedLedgerRepository
@@ -93,8 +65,11 @@ class LocalPostedLedgerRepository extends InMemoryPostedLedgerRepository
     final Map<String, dynamic>? data;
     try {
       data = await store.read();
-    } catch (_) {
-      return;
+    } catch (error) {
+      throw PostedLedgerSnapshotException(
+        message: 'Unable to read the posted-ledger snapshot.',
+        cause: error,
+      );
     }
 
     if (data == null) {
@@ -104,10 +79,14 @@ class LocalPostedLedgerRepository extends InMemoryPostedLedgerRepository
     final PostedLedgerRepositorySnapshot snapshot;
     try {
       snapshot = PostedLedgerRepositorySnapshot.fromJson(data);
-    } catch (_) {
-      return;
+    } catch (error) {
+      throw PostedLedgerSnapshotException(
+        message: 'The posted-ledger snapshot is corrupt or unsupported.',
+        cause: error,
+      );
     }
 
+    // Do not overwrite local changes made while the initial read was pending.
     if (_dirtyDuringHydrate) {
       await _queuePersist();
       return;
@@ -126,22 +105,50 @@ class LocalPostedLedgerRepository extends InMemoryPostedLedgerRepository
   }
 }
 
+/// Strict, version-aware reader for the current legacy snapshot format.
+///
+/// Version 1 is retained for compatibility. Unknown versions and malformed
+/// records are rejected as a whole; individual postings are never skipped.
 class PostedLedgerRepositorySnapshot {
   final List<LedgerPosting> postings;
 
   const PostedLedgerRepositorySnapshot({required this.postings});
 
   factory PostedLedgerRepositorySnapshot.fromJson(Map<String, dynamic> json) {
-    final postings = <LedgerPosting>[];
+    final schemaVersion = json['schemaVersion'];
+    if (schemaVersion != 1) {
+      throw FormatException(
+        'Unsupported posted-ledger snapshot schemaVersion: $schemaVersion',
+      );
+    }
+
     final rawPostings = json['postings'];
-    if (rawPostings is Iterable) {
-      for (final rawPosting in rawPostings) {
-        final value = _asJsonMap(rawPosting);
-        if (value != null) {
-          postings.add(LedgerPosting.fromJson(value));
-        }
+    if (rawPostings is! List) {
+      throw const FormatException(
+        'Posted-ledger snapshot postings must be a list.',
+      );
+    }
+
+    final postings = <LedgerPosting>[];
+    for (var index = 0; index < rawPostings.length; index++) {
+      final rawPosting = rawPostings[index];
+      if (rawPosting is! Map) {
+        throw FormatException(
+          'Posted-ledger snapshot posting at index $index is not an object.',
+        );
+      }
+
+      try {
+        postings.add(
+          LedgerPosting.fromJson(Map<String, dynamic>.from(rawPosting)),
+        );
+      } catch (error) {
+        throw FormatException(
+          'Invalid posted-ledger record at index $index: $error',
+        );
       }
     }
+
     return PostedLedgerRepositorySnapshot(postings: postings);
   }
 
@@ -151,14 +158,4 @@ class PostedLedgerRepositorySnapshot {
       'postings': postings.map((posting) => posting.toJson()).toList(),
     };
   }
-}
-
-Map<String, dynamic>? _asJsonMap(Object? value) {
-  if (value is Map<String, dynamic>) {
-    return value;
-  }
-  if (value is Map) {
-    return Map<String, dynamic>.from(value);
-  }
-  return null;
 }
