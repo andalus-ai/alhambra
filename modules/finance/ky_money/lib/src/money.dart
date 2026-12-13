@@ -8,15 +8,16 @@ const int maxMoneyScale = 1000;
 ///
 /// No binary floating-point input or implicit rounding is accepted.
 final class Money implements Comparable<Money> {
-  Money({
+  factory Money({
     required CurrencyCode currency,
     required BigInt coefficient,
     required int scale,
-  }) : currency = currency,
-       _coefficient = _normalizeCoefficient(coefficient, scale).$1,
-       scale = _normalizeCoefficient(coefficient, scale).$2 {
-    _validateScale(scale);
+  }) {
+    final normalized = _normalizeCoefficient(coefficient, scale);
+    return Money._(currency, normalized.$1, normalized.$2);
   }
+
+  Money._(this.currency, this._coefficient, this.scale);
 
   factory Money.zero(CurrencyCode currency) =>
       Money(currency: currency, coefficient: BigInt.zero, scale: 0);
