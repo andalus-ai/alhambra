@@ -145,3 +145,15 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Do not show posted/success UI or emit a posted event before a durable commit receipt exists. Preference snapshot writes or in-memory provider updates are not proof of commit.
 - Keep the coordinator storage-engine independent and host-injected. Do not create a parallel plugin manager or promote current LocalDB preference snapshots to authoritative multi-tenant GL storage.
 - Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
+
+
+## M1h storage boundary and migration architecture
+
+- Do not replace the legacy `LocalDBService` import until its source, actual backend, deployed keys/payloads, consumers and platform behavior are recovered or explicitly classified as unavailable legacy state.
+- `ky_accounting/pubspec.yaml` currently does not declare the imported `kaysir` package; do not paper over this with an invented path or version. Reconcile direct imports and package manifests from actual source evidence.
+- Use Alhambra `KeyValueStore`, `LocalStore`, `SecureStore` and `Database` only behind Finance-owned ports. Generic key/value or local record APIs do not provide financial transaction, tenant authorization or append-only guarantees by themselves.
+- A Finance persistence contract must require trusted non-null tenant and legal-entity scope, stable idempotency, period concurrency, immutable audit and outbox within one database transaction, and an awaited durable commit receipt.
+- Do not treat `Sqlite3LocalStore` or preferences as authoritative ledger storage. The generic `Sqlite3LocalRecordStore` null-organization fallback (`_`) is not an authorization boundary.
+- Do not claim SQLite encryption because `SecureStore` exists. Secret storage and database encryption are separate concerns; require an explicit threat model and vetted platform-appropriate encryption/key lifecycle.
+- Legacy snapshot migration is read-only until historical payloads, key behavior, backup/restore, tenant/company scope and consumers are verified. Preserve raw evidence, quarantine ambiguous records and reconcile before cutover.
+- See `Docs/capabilities/finance/M1H_STORAGE_BOUNDARY_AND_MIGRATION_ARCHITECTURE.md` for the architecture decision, test gates and implementation sequence.
