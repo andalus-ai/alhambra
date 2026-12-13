@@ -109,3 +109,20 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Authoritative writes must be awaited and return a durable commit receipt. Do not use unawaited preference writes as proof of a committed financial operation.
 - The authoritative posted ledger is append-only. Do not expose or call a clear/delete operation that can replace persisted history with an empty snapshot; use reversal/adjustment entries and isolate demo reset behavior.
 - Inspect the external `LocalDBService` implementation and platform adapters before claiming encryption, atomicity, durability, backup or restore guarantees.
+## Billing-specific rules
+
+- Billing owns invoice and billing-document lifecycle; AR owns receivable balances/allocations, Accounting owns GL posting, and Payment/host adapters own provider execution. Do not duplicate these domains inside Billing.
+- An issued invoice is an immutable, versioned legal/business snapshot. Corrections use linked credit/debit notes or a governed cancellation flow; never mutate issued totals or lines in place.
+- Keep invoice number allocation tenant/legal-entity scoped and durable. A UI-generated number or local counter is not authoritative.
+- Preserve tax evidence and distinguish issue date, due date, service period, tax point, timezone, locale and currency.
+- A payment callback or delivery receipt is not proof of receivable settlement. Mark paid only after an authoritative AR allocation is committed.
+- Recurring schedules and usage metering create billable intents; they do not prove invoice issuance. Use stable source/idempotency identities and reconcile ambiguous retries before repeating external effects.
+- Do not introduce Billing-owned Money/Currency, customer master, payment processor, AR ledger or GL posting path. Reuse canonical Finance contracts and host-injected ports.
+- Keep offline drafts explicitly non-authoritative until the host durably issues the invoice and reserves its number.
+- See `Docs/capabilities/finance/BILLING_CAPABILITY_CONSOLIDATION_M0.md` for the canonical ownership matrix, lifecycle invariants, audit requirements and staged plan.
+## M1-F record compatibility rules
+
+- Preserve legacy enum values as opaque data until a version-aware decoder can validate them. Unknown journal side/source or approval status/action values must be rejected or quarantined; never silently map an unknown value to debit, manual adjustment or another valid business state.
+- Treat the current `JournalDraft`, `LedgerPosting` and `JournalApprovalRequest` JSON shapes as legacy compatibility contracts. The `schemaVersion: 1` snapshot marker is not enforced by the current readers.
+- Keep the manual/demo `LedgerTransaction` stream separate from authoritative posted-ledger records and financial statements.
+- The M1-F machine-readable record inventory must stay synchronized with its human-readable audit. Unknown host storage semantics and incomplete caller graphs must remain explicitly marked unknown.
