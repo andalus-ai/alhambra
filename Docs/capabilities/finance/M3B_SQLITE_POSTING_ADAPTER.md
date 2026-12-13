@@ -4,7 +4,7 @@
 
 ## Implementation
 
-The new SQLite unit of work implements the M3-A persistence port using the repository's existing sqlite3 technology. It is an optional embedded/local adapter; it does not make SQLite mandatory for every Finance composition.
+The new ky_accounting_sqlite package implements the M3-A persistence port using the repository's existing sqlite3 technology. Keeping it in a separate package preserves the database-vendor-independent ky_accounting core and lets product compositions opt into SQLite only when appropriate. See the package README for setup.
 
 - Uses BEGIN IMMEDIATE before replay lookup to serialize competing writers.
 - Persists posting JSON, the composite tenant/company/source/event-version idempotency key, audit and outbox records in one transaction.
