@@ -23,5 +23,7 @@
   "languageIndonesian": "Bahasa Indonesia",
   "@languageIndonesian": {"description": "Native display name for Indonesian."},
   "languageArabic": "العربية",
-  "@languageArabic": {"description": "Native display name for Arabic."}
-}
+  "@languageArabic": {"description": "Native display name for Arabic."},
+  "languageSettingsSaveError": "Your language preference could not be saved. Please try again.",
+  "@languageSettingsSaveError": {"description": "Error shown when persisting the selected language fails."}
+} 
