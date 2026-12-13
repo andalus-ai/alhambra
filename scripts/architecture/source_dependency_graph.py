@@ -207,6 +207,7 @@ def markdown_report(graph: dict[str, Any]) -> str:
         f"- Files with route/provider/persistence markers: **{summary['registrationFileCount']}**",
         f"- Exact-content duplicate groups: **{summary['exactDuplicateGroupCount']}**",
         f"- Non-resolved edges: **{summary['unresolvedEdgeCount']}**", "",
+        f"- Scanner review mode: **{graph['scannerMode']}**", "",
         "## Review requirements", "",
         "- Resolve local-file-not-found, escapes-repository and package-file-not-found edges.",
         "- Inspect conditional imports, generated sources, reflection, string-based route names,",

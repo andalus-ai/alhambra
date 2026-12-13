@@ -82,6 +82,15 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Hydration, persistence, corruption and unsupported-schema failures must be observable and fail closed. Never silently treat failed ledger hydration as a valid empty ledger or skip malformed financial records without quarantine/recovery evidence.
 - Snapshot schemaVersion fields require version-aware readers and migration fixtures; a version number that is written but ignored is not a migration strategy.
 
+## Posting lifecycle safeguards
+
+- Treat LedgerPostingService.post as draft validation/construction only; never describe its return value as a committed posting.
+- Production posting must flow through one awaited coordinator that owns idempotency, tenant/legal-entity scope, period concurrency, durable ledger write, approval transition, immutable audit and outbox.
+- Do not mark an approval posted or show posting success until the durable coordinator returns a committed receipt.
+- Keep payable, receivable and period-close journal factories separate from the durable posting authority; they may create commands/drafts but must not create competing commit paths.
+- Preserve reversal lineage and enforce one reversal command per original posting at the durable boundary.
+- Keep demo/manual ledger transactions visibly separate from the authoritative general ledger and exclude them from financial statements unless explicitly classified as non-posting sample data.
+- Add failure-injection and concurrency tests for ledger/approval atomicity, retries, duplicate source identity and closed-period races before production cutover.
 ## M1f inventory rules
 
 - Maintain a per-record inventory with source path and blob identity, serializer/model, exact field shape, schema/key version, storage engine, tenant/company scope, migration path, fixtures, consumers, confidence and unknowns.
