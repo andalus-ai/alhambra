@@ -145,3 +145,14 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Replay only when the host definitively reports `notCommitted`. Reuse the exact operation and key. Clear only after definitive commit or revision conflict.
 - Keep entries for `inProgress`, `unknown`, and ambiguous transport outcomes. Block new schedule edits until the host can resolve the outcome; do not generate a replacement command/key.
 - Host journal storage must be partitioned by tenant, workspace, principal/session, and schedule as appropriate. Persist a versioned command representation and protect sensitive schedule data at rest. The Gantt package does not provide a production journal adapter.
+
+
+## Host integration conformance M16
+
+- Keep reference host adapters and conformance fixtures under `test/`; never export them or present in-memory behavior as production persistence.
+- Verify idempotency keys are bound to the full canonical command payload; same-key/different-payload reuse must fail.
+- Verify revision checks happen inside the host's mutation transaction, and tenant/workspace/principal scope is derived from trusted host context.
+- Exercise the actual host journal and idempotency ledger together, including lost responses after commit and recovery from a newly constructed coordinator/session.
+- Test that task mutation, idempotency result, revision assignment, and required audit/outbox records share the host transaction.
+- Keep storage technology and database dependencies out of `ky_gantt`; the host implements the ports and runs equivalent conformance tests against its real adapter.
+- The in-memory M16 fixture proves only test-process contract behavior. It does not prove durability, isolation, encryption, or production security.
