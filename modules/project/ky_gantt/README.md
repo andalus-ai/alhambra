@@ -4,7 +4,9 @@ KY Gantt provides schedule visualization and task-timeline interactions for Alha
 
 ## Public API
 
-Import `package:ky_gantt/ky_gantt.dart` for:
+Import `package:ky_gantt/ky_gantt.dart` for schedule models and host contracts. Import `package:ky_gantt/ky_gantt_ui.dart` for `GanttChartScreen` and `GanttDashboardScreen`.
+
+The contract barrel exports:
 
 - `GanttTask`, `GanttTaskKind`, and `KyGanttTaskDateRangeValidation` — presentation/schedule snapshot contracts.
 - `GanttProjectSummary` — minimal project labels; not a project aggregate.
