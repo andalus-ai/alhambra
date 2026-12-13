@@ -32,6 +32,22 @@ jobs:
       - name: Validate locale tags, message keys and placeholders
         run: python alhambra/scripts/validate_arb_catalogs.py
 
+  host-localization-codegen:
+    name: Generate and format host localizations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate host localization classes
+        working-directory: alhambra
+        run: flutter gen-l10n
+      - name: Format host localization integration
+        working-directory: alhambra
+        run: dart format --output=none --set-exit-if-changed lib/main.dart test/localization/app_localizations_test.dart
+
   localization-package:
     name: Analyze and test localization package
     runs-on: ubuntu-latest
