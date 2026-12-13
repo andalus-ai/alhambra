@@ -4,44 +4,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
 import '../services/gantt_task_dependency_option_service.dart';
-
-enum ViewMode { day, week, month, quarter }
-
-enum GanttTaskEditKind {
-  details,
-  progress,
-  taskType,
-  startDate,
-  endDate,
-  milestoneDate,
-  dependency,
-  undo,
-}
-
-class GanttTaskEditActivity {
-  const GanttTaskEditActivity({
-    required this.taskId,
-    required this.taskTitle,
-    required this.kind,
-    required this.label,
-    required this.timestamp,
-  });
-
-  final String taskId;
-  final String taskTitle;
-  final GanttTaskEditKind kind;
-  final String label;
-  final DateTime timestamp;
-}
-
-final dateRangeProvider = StateProvider<DateTimeRange>((ref) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  return DateTimeRange(
-    start: today.subtract(const Duration(days: 7)),
-    end: today.add(const Duration(days: 30)),
-  );
-});
+import 'gantt_workspace_state.dart';
 
 final tasksProvider = StateNotifierProvider<TasksNotifier, List<GanttTask>>((
   ref,
@@ -65,11 +28,6 @@ final filteredTasksProvider = Provider<List<GanttTask>>((ref) {
       if (task.title.toLowerCase().contains(searchQuery)) task,
   ];
 });
-
-final selectedTaskProvider = StateProvider<String?>((ref) => null);
-final searchQueryProvider = StateProvider<String>((ref) => '');
-final zoomLevelProvider = StateProvider<double>((ref) => 1);
-final viewModeProvider = StateProvider<ViewMode>((ref) => ViewMode.week);
 
 class TasksNotifier extends StateNotifier<List<GanttTask>> {
   TasksNotifier() : super(const <GanttTask>[]);
