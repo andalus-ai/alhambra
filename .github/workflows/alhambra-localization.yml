@@ -5,6 +5,7 @@ on:
     paths:
       - "packages/alhambra_localization/**"
       - "alhambra/lib/config/translations/**"
+      - "alhambra/lib/main.dart"
       - "alhambra/lib/providers/locale_preference_provider.dart"
       - "alhambra/lib/screens/locale_settings_page.dart"
       - "alhambra/lib/widgets/app_toolbar.dart"
