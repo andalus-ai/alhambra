@@ -1,7 +1,7 @@
-import 'pos_order_payload_envelope.dart';
+import '../order/pos_order_payload_envelope.dart';
 import 'pos_order_save_outbox.dart';
 import 'pos_order_save_outbox_activity.dart';
-import 'pos_order_save_error_message_policy.dart';
+import '../errors/pos_order_save_error_message_policy.dart';
 
 const posOrderSaveOutboxSchemaVersion = 'kaysir.pos.order_outbox.v1';
 
