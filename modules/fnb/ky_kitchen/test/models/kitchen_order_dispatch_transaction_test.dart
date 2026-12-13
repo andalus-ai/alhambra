@@ -56,7 +56,7 @@ void main() {
 
     expect(report.rescheduled, 1);
     expect(store.savedErrorCode, 'StateError');
-    expect(store.savedNextAttemptAt, DateTime.utc(2026, 12, 13, 0, 0, 20));
+    expect(store.savedNextAttemptAt, DateTime.utc(2026, 12, 13, 0, 0, 10));
     expect(store.acknowledgedToken, isNull);
   });
 
