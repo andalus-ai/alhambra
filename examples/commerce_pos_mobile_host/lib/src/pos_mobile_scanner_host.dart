@@ -46,6 +46,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   bool _starting = false;
   bool _scanning = false;
   bool _foreground = true;
+  int _lifecycleGeneration = 0;
   String? _status;
   MobilePOSBarcodeScanner get _scanner => widget.composition.scanner;
 
@@ -81,6 +82,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    // Fence an in-flight start even if the app resumes before it completes.
+    // A foreground boolean alone would miss a pause/resume round trip.
+    if (!_foreground) _lifecycleGeneration++;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
@@ -92,6 +96,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
 
   Future<void> _startFromUserAction() async {
     if (_starting || _scanning) return;
+    final lifecycleGenerationAtStart = _lifecycleGeneration;
     setState(() {
       _starting = true;
       _status = 'Requesting camera access…';
@@ -104,7 +109,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       }
       // A permission dialog or camera initialization can outlive the app's
       // foreground session. Never report an active scan after a lifecycle stop.
-      if (!_foreground) {
+      if (!_foreground ||
+          lifecycleGenerationAtStart != _lifecycleGeneration) {
         await _scanner.stop();
         if (!mounted) return;
         setState(() {
