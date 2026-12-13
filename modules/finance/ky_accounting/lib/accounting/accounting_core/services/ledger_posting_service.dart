@@ -67,6 +67,11 @@ class LedgerPostingService {
     }
 
     if (period != null) {
+      if (period.periodStart == null || period.periodEnd == null) {
+        issues.add('Financial period start and end dates are required for posting');
+      } else if (period.periodStart!.isAfter(period.periodEnd!)) {
+        issues.add('Financial period start date must not be after its end date');
+      }
       if (period.status == FinancialPeriodCloseStatus.closed) {
         issues.add('Posting is not allowed in a closed financial period');
       }
