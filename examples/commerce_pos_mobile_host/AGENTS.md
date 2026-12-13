@@ -10,5 +10,7 @@
 - Never log or persist barcode values in this example.
 - Do not add a second plugin manager, device registry or permission framework.
 - Run formatting, analysis, widget tests and native host build checks.
-- Physical-device validation is a separate release gate; never equate simulator/native compilation with camera permission or hardware validation. Record each device session using the M2e template and omit customer barcode payloads.\n
-- Guard asynchronous scanner startup against lifecycle changes; startup completing after backgrounding must not reactivate capture.\n
+- Physical-device validation is a separate release gate; never equate simulator/native compilation with camera permission or hardware validation. Record each device session using the M2e template and omit customer barcode payloads.
+
+- Guard asynchronous scanner startup against lifecycle changes; startup completing after backgrounding must not reactivate capture.
+- Fence every pending camera start with a lifecycle generation; a pause/inactive transition invalidates the start even if the app resumes before native startup completes.

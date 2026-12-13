@@ -83,6 +83,44 @@ void main() {
     expect(driver.disposeCalls, 1);
   });
 
+  testWidgets(
+      'keeps a pending start stopped after a pause and quick resume',
+      (tester) async {
+    final driver = _FakeDriver()..startGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: POSMobileScannerHostView(composition: composition)),
+    ));
+
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 1);
+
+    // The app returns to foreground before the native start future resolves.
+    // The lifecycle transition must still invalidate that pending start.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    driver.startGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(driver.stopCalls, 1);
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
+
+    // Resume never auto-starts. A fresh user action is required.
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   testWidgets('maps permission denial to actionable host guidance',
       (tester) async {
     final driver = _FakeDriver()
