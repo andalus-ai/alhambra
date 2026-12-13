@@ -19,6 +19,8 @@ Legacy hardware UI and drivers must not become mandatory dependencies of Commerc
 - [Commerce hardware ownership rules](../../../modules/commerce/AGENTS.md)
 - [Capability map](../README.md)
 
+- [POS mobile host composition replacement race M2g](POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
+
 ## Optional implementations
 
 - [POS hardware contracts](../../../examples/commerce_pos_hardware_plugin/README.md)
