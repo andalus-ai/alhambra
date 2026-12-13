@@ -12,7 +12,8 @@ Commerce/POS, Project, Workforce and Inventory/Supply Chain integrate through ex
 
 | Path | Observed role | Current assessment |
 |---|---|---|
-| ky_accounting/ | Accounting candidate with accounting-core models/services and legacy UI | Best starting point for accounting consolidation; public barrel empty and manifest work remains |
+| ky_accounting/ | Accounting candidate with accounting-core models/services and legacy UI | Canonical vendor-neutral posting contract; legacy double models still block production posting |
+| ky_accounting_sqlite/ | Optional SQLite adapter package for ky_accounting posting ports | Embedded/single-host adapter; not required by core and not a multi-host server database |
 | ky_financial_core/ | Legacy Finance UI/providers: AP, AR, journal, payment, tax, budget, bank, assets and trial balance | Split by ownership before extraction; not canonical domain core |
 | accounting/ | Legacy GL, ledger and statement screens/providers | Overlaps ky_accounting; trace consumers before migration |
 | billing/ | Legacy billing UI/source | Trace against AR/AP and ky_billing |
@@ -26,7 +27,7 @@ Commerce/POS, Project, Workforce and Inventory/Supply Chain integrate through ex
 
 ## Nested package readiness
 
-The six current nested package candidates are acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
+The six legacy nested package candidates are acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core. ky_accounting_sqlite is a separate optional adapter package, not a seventh legacy capability placeholder. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
 
 Do not infer installability from a pubspec.yaml. Verify imports, public exports, tests, generated files, path dependencies and downstream consumers.
 
@@ -37,7 +38,8 @@ Do not infer installability from a pubspec.yaml. Verify imports, public exports,
 - Keep screens, providers, routing, persistence and provider SDKs outside domain core.
 - Validate company/tenant scope, permission, period, account state, balanced journal lines and idempotent source identity before posting.
 - Posted entries are immutable; correct them with reversal/adjustment entries.
-- Durable posting, audit, idempotency and outbox semantics require explicit transactional guarantees.
+- Durable posting, audit, idempotency and outbox semantics require explicit transactional guarantees. The optional ky_accounting_sqlite adapter is scoped to embedded/single-host use; server deployments need a database-specific adapter with equivalent guarantees.
+- Keep database adapters in separate optional packages; do not add SQLite/native database dependencies to the ky_accounting domain package.
 - Preserve old import paths with tested compatibility facades during migration.
 - Never delete based only on matching hashes or missing code-search results.
 
@@ -51,6 +53,7 @@ Billing is a Finance-owned, independently composable capability. The legacy `bil
 - [M1d ownership and migration disposition](../../Docs/capabilities/finance/M1D_OWNERSHIP_AND_MIGRATION_DISPOSITION.md) — family-level keep/canonicalize/migrate/forward/freeze/retire guidance and migration gates.
 - [M1e persistence and serialization evidence](../../Docs/capabilities/finance/M1E_PERSISTENCE_AND_SERIALIZATION_EVIDENCE.md) — lexical persistence markers, CI artifact and manual compatibility inventory requirements.
 
+- [M3-A atomic posting ports](../../Docs/capabilities/finance/M3A_ATOMIC_POSTING_PORTS.md) and [M3-B SQLite adapter](../../Docs/capabilities/finance/M3B_SQLITE_POSTING_ADAPTER.md) — transactional persistence boundary and optional embedded adapter.
 - [Finance capability architecture](../../Docs/capabilities/finance/README.md)
 - [M0 inventory and staged consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [Finance-specific rules](AGENTS.md)
