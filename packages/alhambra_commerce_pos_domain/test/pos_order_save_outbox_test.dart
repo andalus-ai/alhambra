@@ -45,6 +45,27 @@ void main() {
       );
     });
 
+    test('sanitizes previously persisted failure messages during decoding', () {
+      final snapshot = readFixture();
+      final firstEntry = (snapshot['entries']! as List<Object?>).first
+          as Map<String, Object?>;
+      firstEntry['lastError'] = 'database password leaked';
+      snapshot['activityCount'] = 5;
+      (snapshot['activity']! as List<Object?>).add({
+        'type': 'failed',
+        'occurredAt': '2026-12-12T09:55:00.000Z',
+        'idempotencyKey': firstEntry['idempotencyKey'],
+        'orderId': 'order-100',
+        'message': 'private request payload leaked',
+        'count': null,
+      });
+
+      final restored = const POSOrderSaveOutboxCodec().decode(snapshot);
+
+      expect(restored.entries.first.lastError, posOrderSaveFailureFallback);
+      expect(restored.activity.last.message, posOrderSaveFailureFallback);
+    });
+
     test('rejects corrupt counts, unknown statuses and non-string map keys', () {
       final badCount = readFixture()..['entryCount'] = 7;
       expect(
