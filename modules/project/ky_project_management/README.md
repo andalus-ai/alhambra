@@ -73,3 +73,13 @@ target, and verifies the target by reading it back. The old global LocalDB keys
 are unscoped, so the host must establish ownership before migrating them into
 an authenticated tenant/workspace/principal scope. This does not yet wire the
 legacy synchronous providers to the scoped stores.
+
+
+## Scoped provider composition
+
+Override `projectSnapshotStorageContextProvider` with one
+`ProjectPortfolioLegacyStorageContext` created from the authenticated host
+session. The four legacy repositories then use their matching scoped stores.
+Without an override, the package retains its historical LocalDB fallback for
+compatibility; that fallback is not suitable for multi-tenant production use.
+See [M2.13 scoped provider composition](../../../Docs/PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md).
