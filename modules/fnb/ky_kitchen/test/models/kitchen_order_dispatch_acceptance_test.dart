@@ -100,7 +100,7 @@ AcceptedCommerceOrderSnapshot _acceptedOrder() {
         stationId: 'hot',
         stationName: 'Hot kitchen',
         modifiers: const ['less spicy'],
-        dietaryTags: const ['halal'],
+        dietaryTags: const [FnbDietaryTag.halalFriendly],
         notes: 'No peanuts',
       ),
       KitchenOrderLineSnapshot(
