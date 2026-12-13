@@ -1,7 +1,7 @@
+import '../errors/pos_order_save_error_message_policy.dart';
 import '../order/pos_order_payload_envelope.dart';
 import 'pos_order_save_outbox.dart';
 import 'pos_order_save_outbox_activity.dart';
-import '../errors/pos_order_save_error_message_policy.dart';
 
 const posOrderSaveOutboxSchemaVersion = 'kaysir.pos.order_outbox.v1';
 
@@ -66,7 +66,7 @@ class POSOrderSaveOutboxCodec {
     Object? value, {
     required bool resetInFlight,
   }) {
-    if (value is! Map) {
+    if (value is! Map<Object?, Object?>) {
       throw const FormatException('Outbox entry must be a map.');
     }
 
@@ -114,7 +114,7 @@ class POSOrderSaveOutboxCodec {
   }
 
   POSOrderSaveOutboxActivity _decodeActivity(Object? value) {
-    if (value is! Map) {
+    if (value is! Map<Object?, Object?>) {
       throw const FormatException('Outbox activity must be a map.');
     }
 
@@ -199,7 +199,7 @@ List<Object?> _optionalList(Map<String, Object?> json, String field) {
 
 Map<String, Object?> _requiredMap(Map<String, Object?> json, String field) {
   final value = json[field];
-  if (value is Map) return _jsonMap(value, field);
+  if (value is Map<Object?, Object?>) return _jsonMap(value, field);
 
   throw FormatException('Missing required map field "$field".');
 }
@@ -223,7 +223,7 @@ Object? _jsonValue(Object? value) {
   if (value is List) {
     return List<Object?>.unmodifiable(value.map(_jsonValue));
   }
-  if (value is Map) {
+  if (value is Map<Object?, Object?>) {
     return _jsonMap(value, 'entry');
   }
 
