@@ -98,3 +98,21 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Mark unverified storage, reachability and external consumers as `unknown`; never infer their absence from a bounded source inspection.
 - Keep the machine-readable inventory synchronized with the human-readable review. Do not invent schema versions, keys, adapters, production usage or migration fixtures.
 - No source retirement or data migration until every relevant candidate has adapter, backup/restore, historical fixture and consumer evidence plus an approved rollback plan.
+
+
+## M1-F record compatibility rules
+
+- Preserve legacy enum values as opaque data until a version-aware decoder can validate them. Unknown journal side/source or approval status/action values must be rejected or quarantined; never silently map an unknown value to debit, manual adjustment or another valid business state.
+- Treat the current `JournalDraft`, `LedgerPosting` and `JournalApprovalRequest` JSON shapes as legacy compatibility contracts. The `schemaVersion: 1` snapshot marker is not enforced by the current readers.
+- Keep the manual/demo `LedgerTransaction` stream separate from authoritative posted-ledger records and financial statements.
+- The M1-F machine-readable record inventory must stay synchronized with its human-readable audit. Unknown host storage semantics and incomplete caller graphs must remain explicitly marked unknown.
+
+
+## M1-G durable posting boundary
+
+- All production journal, payable, receivable, period-close and reversal posting flows must converge on one awaited posting coordinator; domain posting factories may build drafts/posting proposals but must not imply durable commit.
+- A generated posting UUID is not an idempotency key. Use stable tenant + legal entity + source identity/revision/action, persist the receipt, and replay the same receipt for an identical retry.
+- Revalidate approval, tenant/legal-entity scope and financial period inside the same durable transaction boundary as posting, approval transition, append-only audit and outbox enqueue.
+- Do not show posted/success UI or emit a posted event before a durable commit receipt exists. Preference snapshot writes or in-memory provider updates are not proof of commit.
+- Keep the coordinator storage-engine independent and host-injected. Do not create a parallel plugin manager or promote current LocalDB preference snapshots to authoritative multi-tenant GL storage.
+- Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
