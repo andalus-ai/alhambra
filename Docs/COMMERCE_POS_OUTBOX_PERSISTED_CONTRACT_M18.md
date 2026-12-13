@@ -48,3 +48,10 @@ flutter test test/commerce/pos_order_save_outbox_persisted_contract_test.dart
 
 Then run the full host test/analyzer checks and the pure-Dart package checks
 when the package extraction is performed.
+
+
+## Follow-up
+
+M19 consumes this fixture and extracts the state, activity and codec into
+`packages/alhambra_commerce_pos_domain`. The original schema and recovery
+invariants remain unchanged; see the package README and M19 milestone record.

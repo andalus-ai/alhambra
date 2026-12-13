@@ -71,12 +71,12 @@ architecture document.
 - M7: harden Checkout quote-expiry handling while host-owned Cart, Checkout, Payment, Fulfillment and Order services remain unavailable; service composition and route migration stay gated.
 - M8: add the host-composed POS terminal plugin boundary; sale launch delegates to shared capabilities, while legacy cashier migration remains gated.
 
-The POS offline-order outbox remains a legacy application adapter. Its v1
-persisted format and recovery behavior are now captured by the [M18 compatibility
-contract](../../Docs/COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md). Do not move
-its state/codec/activity implementation into a package until the golden tests
-pass and the extraction retains the legacy import paths. The host still owns
-snapshot persistence and encryption-key resolution.
+The POS offline-order outbox state, activity model and v1 codec are now owned by
+the pure-Dart [Commerce POS domain package](../../packages/alhambra_commerce_pos_domain/README.md).
+The [M18 persisted contract](../../Docs/COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md)
+and M19 package tests protect the legacy schema and recovery behavior. Existing
+source imports remain available as forwarding exports. The host still owns
+snapshot persistence, encryption/key resolution, scheduling and network submission.
 
 - M9: audit POS legacy behavior/data contracts; add optional scanner, printer and cash-drawer ports as a separate host-composed plugin. Legacy screen/provider migration and outbox key/corruption remediation remain gated.
 - M10: split Inventory to its Supply Chain owner and retire legacy paths only after consumer migration.
