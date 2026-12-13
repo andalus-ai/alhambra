@@ -145,3 +145,11 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Do not show posted/success UI or emit a posted event before a durable commit receipt exists. Preference snapshot writes or in-memory provider updates are not proof of commit.
 - Keep the coordinator storage-engine independent and host-injected. Do not create a parallel plugin manager or promote current LocalDB preference snapshots to authoritative multi-tenant GL storage.
 - Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
+
+
+## M1-J append-only posted-ledger guard
+
+- `LocalPostedLedgerRepository.clear()` must fail without mutating memory or writing an empty snapshot. Posted history is corrected through reversal/adjustment postings.
+- Keep any destructive reset behavior confined to an explicitly non-authoritative in-memory/demo repository; never expose it through the production local snapshot adapter.
+- Preserve the legacy method signature for source compatibility while making the authoritative adapter fail closed. Before removing the method from the interface, trace every caller and provide a documented migration window.
+- This guard does not make the current snapshot adapter durable, tenant-scoped, encrypted, or transactionally safe. The external LocalDB implementation remains an unresolved prerequisite.

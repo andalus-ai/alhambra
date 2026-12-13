@@ -78,11 +78,15 @@ class LocalPostedLedgerRepository extends InMemoryPostedLedgerRepository
     unawaited(_queuePersist());
   }
 
+  /// Posted financial history is append-only.
+  ///
+  /// Use reversal or adjustment postings to correct history. Demo/reset
+  /// behavior belongs in a separate in-memory repository, never this adapter.
   @override
   void clear() {
-    super.clear();
-    _dirtyDuringHydrate = true;
-    unawaited(_queuePersist());
+    throw UnsupportedError(
+      'Posted ledger history is append-only; use a reversal or adjustment posting.',
+    );
   }
 
   Future<void> _hydrateFromStore() async {
