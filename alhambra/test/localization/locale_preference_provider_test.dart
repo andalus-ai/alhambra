@@ -61,6 +61,22 @@ void main() {
     );
   });
 
+  test('rapid consecutive selections persist the latest choice', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(localePreferenceProvider.notifier);
+
+    final first = controller.select(const Locale('id'));
+    final second = controller.select(const Locale('ar'));
+    await Future.wait([first, second]);
+
+    expect(container.read(localePreferenceProvider).locale, const Locale('ar'));
+    expect(
+      preferences.get('localization.localePreference.v1'),
+      'ar',
+    );
+  });
+
   test('only locales shipped by the host can be selected', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
