@@ -39,12 +39,12 @@ void main() {
         }
       }
       for (final provider in forbiddenProviders) {
-        if (RegExp(r'\\b' + RegExp.escape(provider) + r'\\b').hasMatch(source)) {
+        if (RegExp(r'\b' + RegExp.escape(provider) + r'\b').hasMatch(source)) {
           violations.add('${file.path}: references $provider');
         }
       }
     }
 
-    expect(violations, isEmpty, reason: violations.join('\\n'));
+    expect(violations, isEmpty, reason: violations.join('\n'));
   });
 }
