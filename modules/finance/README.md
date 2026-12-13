@@ -21,18 +21,18 @@ Commerce/POS, Project, Workforce and Inventory/Supply Chain integrate through ex
 | ewallet/ | Minimal wallet source area | Stored-value semantics and ownership require audit |
 | financial_closing/ | Closing reports and Syirkah report app | Closing belongs to Accounting; Syirkah remains specialized |
 | inventory/ | Product, warehouse, stock movement and inventory screens | Domain leakage; migrate to Inventory/Supply Chain after consumer audit |
-| ky_currency/ | Nested placeholder plus legacy currency UI | No canonical currency contract established |
+| ky_currency/ | Legacy currency converter UI/provider package | Not the canonical value contract; FX mock fallback and UI dependencies remain legacy concerns |
 | acc_core/, acc_gl/ | Nested Calculator starter packages | Not Finance Core or GL; do not depend on or publish as such |
 
 ## Nested package readiness
 
-The six current nested package candidates are acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
+The current nested package candidates include acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core. `ky_money` is a new standalone pure-Dart value-contract package. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
 
 Do not infer installability from a pubspec.yaml. Verify imports, public exports, tests, generated files, path dependencies and downstream consumers.
 
 ## Required engineering rules
 
-- Use exact decimal/minor-unit money with explicit currency; no authoritative double arithmetic.
+- Use `ky_money` for new exact monetary value contracts; no authoritative double arithmetic. Keep legacy adapters until their consumers and persisted payloads are migrated.
 - Keep domain contracts Flutter-independent.
 - Keep screens, providers, routing, persistence and provider SDKs outside domain core.
 - Validate company/tenant scope, permission, period, account state, balanced journal lines and idempotent source identity before posting.
