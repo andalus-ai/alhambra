@@ -36,6 +36,7 @@ plugin lifecycle system is introduced.
   messages; native error strings and barcode payloads are not displayed.
 - Removing the host view cancels the scan subscription and disposes the camera
   composition.
+- If the host replaces its hardware composition while camera startup is pending, callbacks from the old composition are fenced. The old scanner is stopped/disposed; it cannot mark the new composition as scanning or stop the new scanner.
 
 ## Native host smoke builds
 
