@@ -13,7 +13,7 @@ modules/ is a transitional, heterogeneous source area. It contains legacy applic
 | `hardware/` | Optional device integration and legacy hardware sources | [Hardware ownership audit](../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
 | `distribution/` | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
 | `farmer/` | Vertical/product composition candidate | [Capability documentation map](../Docs/capabilities/README.md) |
-| `fnb/`, `coffee/` | Food and beverage vertical/application modules | [Capability documentation map](../Docs/capabilities/README.md) |
+| `fnb/`, `coffee/` | Food and beverage vertical family; Restaurant and Kitchen compose shared Commerce/Inventory/Finance capabilities | [F&B family guide](fnb/README.md), [F&B ownership and consolidation baseline](../Docs/FNB_MODULE_CONSOLIDATION_M0.md), [local rules](fnb/AGENTS.md) |
 | `security/` | Security capability candidate | [Identity/security documentation](../Docs/capabilities/README.md#identity-security-and-authorization) |
 | `survey/` | Capability candidate | [Capability documentation map](../Docs/capabilities/README.md) |
 | `gallery/`, `household/`, `job/`, `consul/`, `tools/`, `common/` | Legacy or shared areas requiring ownership review before extraction | [Module organization rules](AGENTS.md) |
