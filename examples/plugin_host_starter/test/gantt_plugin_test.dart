@@ -2,6 +2,7 @@ import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
+import 'package:ky_gantt/ky_gantt.dart';
 
 import '../lib/gantt_plugin.dart';
 
