@@ -188,7 +188,7 @@ class SettingsScreen extends ConsumerWidget {
                     // Drives both what actually renders (localeProvider) and
                     // the human-readable label persisted in AppSettings.
                     ref.read(localeProvider.notifier).state = locale;
-                    ref.read(settingsProvider.notifier).setLanguage(locale.displayName);
+                    ref.read(settingsProvider.notifier).setLanguage(locale.code);
                     Navigator.of(sheetContext).pop();
                   },
                 ),
