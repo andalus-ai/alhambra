@@ -34,6 +34,10 @@ void main() {
         ]),
       );
       expect(
+        manager.runtime.navigation.groups.map((group) => group.id),
+        contains(GanttPlugin.navigationGroupId),
+      );
+      expect(
         manager.runtime.navigation.getAll().map((item) => item.id),
         containsAll([
           'andalus.project.gantt.chart.navigation',
@@ -50,6 +54,10 @@ void main() {
       expect(
         manager.runtime.navigation.getAll().map((item) => item.id),
         isNot(contains('andalus.project.gantt.chart.navigation')),
+      );
+      expect(
+        manager.runtime.navigation.groups.map((group) => group.id),
+        isNot(contains(GanttPlugin.navigationGroupId)),
       );
     });
 
