@@ -100,6 +100,15 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - No source retirement or data migration until every relevant candidate has adapter, backup/restore, historical fixture and consumer evidence plus an approved rollback plan.
 
 
+## Billing M1 source findings
+
+- Treat `ky_billing/lib/billing/**` as substantial legacy implementation to audit and selectively harvest, not as an empty placeholder and not as a ready-to-publish SDK.
+- The package root currently exports only a Calculator placeholder. Do not expose the entire internal billing barrel as a stable API without splitting domain contracts from Flutter/Riverpod UI and application adapters.
+- Current invoice/draft/line/issue-plan monetary fields use `double`; do not use them for authoritative financial calculations or persisted issue totals. Migrate only through the canonical Finance Money/Currency contract and versioned compatibility readers.
+- Default invoice creation, outbox persistence and sync adapters are demo/in-memory implementations. Never claim durable issuance, cross-process idempotency, server authorization or transactional outbox semantics from these defaults.
+- The current Calculator-only package test is not Billing behavior coverage. Require domain invariant, serialization, tenant/legal-entity scope, issue idempotency, replay, persistence-adapter and host-composition tests.
+- Keep product catalogue/cart/checkout, business-domain release/diagnostics workspaces, generic policy-relief workflows, AR allocation and payment execution outside core Billing unless a reviewed ownership decision proves otherwise.
+- See `Docs/capabilities/finance/BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md` for evidence and unresolved consumer/persistence gates.
 ## M1g local snapshot safeguards
 
 - Treat the eight local snapshot adapters documented in `Docs/capabilities/finance/M1G_LOCAL_SNAPSHOT_AND_RUNTIME_WIRING.md` as confirmed persistence paths, not as proof of production-grade durability.
