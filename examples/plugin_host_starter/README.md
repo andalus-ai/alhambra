@@ -19,10 +19,10 @@ Run the tests:
 flutter test
 ```
 
-Use the bottom navigation to switch between Home and Admin. The Greeting
-Plugin contributes its own navigation entry; the host projects that entry into
-the active shell and resolves its view from the live runtime registry when
-selected. The same plugin contribution is available in both shells. The feature
+Use the bottom navigation to switch between Home and Admin. The Greeting and
+Gantt plugins contribute navigation entries; the host projects those entries
+into the active shell and resolves their views from the live runtime registry
+when selected. Both plugins are available in both shells. The feature
 plugin itself imports neither shell package nor shell preset; only the host
 composition root depends on `alhambra_ui`.
 
