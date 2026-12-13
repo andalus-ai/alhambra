@@ -10,3 +10,4 @@
 - Never log or persist barcode values in this example.
 - Do not add a second plugin manager, device registry or permission framework.
 - Run formatting, analysis, widget tests and native host build checks.
+- Guard asynchronous scanner startup against lifecycle changes; startup completing after backgrounding must not reactivate capture.\n

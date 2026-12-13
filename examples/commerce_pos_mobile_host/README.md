@@ -27,7 +27,9 @@ plugin lifecycle system is introduced.
 - The host view observes Flutter app lifecycle and stops capture when the app
   becomes inactive, hidden, paused or detached.
 - Returning to the foreground does not automatically resume capture. The user
-  must explicitly start another scan session.
+  must explicitly start another scan session. If startup is still waiting on a
+  permission dialog or native initialization when the app backgrounds, the host
+  stops the scanner rather than reporting a stale active state.
 - Permission denial and device errors are mapped to actionable, sanitized UI
   messages; native error strings and barcode payloads are not displayed.
 - Removing the host view cancels the scan subscription and disposes the camera
