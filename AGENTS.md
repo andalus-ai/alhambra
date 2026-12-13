@@ -285,3 +285,16 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
 - Keep domain entities and domain error messages locale-neutral. Localize stable error codes/structured data in the application or presentation layer.
 - Add translation completeness, generated-code drift, locale fallback, formatting, accessibility and RTL regression tests as the shared capability matures.
 - When migrating legacy localization, trace imports, providers, persisted preference keys, generated files, settings UI and module consumers. Do not delete a legacy implementation until compatibility and migration evidence is recorded.
+
+
+### Federated localization catalog ownership
+- Store static translation resources beside the module that owns the user-facing concept; do not grow one application-wide ARB file with module-specific keys.
+- Use a module-local ARB directory (for example, `modules/<module>/lib/src/l10n/arb/` or `packages/<package>/lib/src/l10n/arb/`) and a module-local `l10n.yaml`. Use a unique generated localization class name per module.
+- The module owns source ARB files, message descriptions, placeholder types, plural/select semantics, supported-language coverage and generated delegate API. Generated code must remain in that module's source tree and must not be hand-edited.
+- The application host owns the selected/effective locale and composes only delegates from modules included in that product. A product must not import or load catalogs for capabilities it does not ship.
+- The host must explicitly handle locale coverage differences. Every composed delegate must support the host's effective locale, or be wrapped by a tested fallback adapter that maps to that module's declared fallback. Never assume Flutter's generated delegate automatically falls back across arbitrary module locale sets.
+- Keep shared/common shell messages in the host or a genuinely shared capability; do not duplicate common keys into every module. Shared terminology is governed centrally as terminology metadata/glossary, not by centralizing all translated strings.
+- Module catalogs must use stable, module-scoped key namespaces and ICU placeholders/plurals/selects. Avoid sentence-fragment concatenation and runtime string-map engines.
+- Translation completeness is measured per module and locale. A locale may be supported by the host while a particular optional module has incomplete coverage; expose that status and apply the documented fallback.
+- Keep dynamic/remote translation delivery out of the static ARB path. It requires a separate versioned, validated, cache-aware optional capability and must not silently override generated catalogs.
+- During migration, keep legacy maps/providers behind compatibility facades until imports, persisted preference behavior, widget call sites and tests have been migrated.
