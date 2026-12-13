@@ -6,33 +6,6 @@ import 'package:ky_gantt/ky_gantt.dart';
 import '../services/gantt_task_dependency_option_service.dart';
 import 'gantt_workspace_state.dart';
 
-enum GanttTaskEditKind {
-  details,
-  progress,
-  taskType,
-  startDate,
-  endDate,
-  milestoneDate,
-  dependency,
-  undo,
-}
-
-class GanttTaskEditActivity {
-  const GanttTaskEditActivity({
-    required this.taskId,
-    required this.taskTitle,
-    required this.kind,
-    required this.label,
-    required this.timestamp,
-  });
-
-  final String taskId;
-  final String taskTitle;
-  final GanttTaskEditKind kind;
-  final String label;
-  final DateTime timestamp;
-}
-
 final tasksProvider = StateNotifierProvider<TasksNotifier, List<GanttTask>>((
   ref,
 ) {
