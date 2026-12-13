@@ -119,7 +119,9 @@ class KitchenOrderDispatchBatch {
       final stationLines = entry.value;
       tickets.add(
         KitchenTicket(
-          id: 'kitchen:${Uri.encodeComponent(order.orderId)}:${Uri.encodeComponent(stationId)}',
+          id:
+              'kitchen:${Uri.encodeComponent(order.orderId)}:'
+              '${Uri.encodeComponent(stationId)}',
           orderId: order.orderId,
           sourceOrderRevision: order.revision,
           stationId: stationId,
@@ -149,7 +151,9 @@ class KitchenOrderDispatchBatch {
     return KitchenOrderDispatchBatch._(
       orderId: order.orderId,
       orderRevision: order.revision,
-      idempotencyKey: 'commerce-order:${Uri.encodeComponent(order.orderId)}:${order.revision}',
+      idempotencyKey:
+          'commerce-order:${Uri.encodeComponent(order.orderId)}:'
+          '${order.revision}',
       tickets: tickets,
     );
   }
@@ -184,8 +188,10 @@ class KitchenOrderDispatchResult {
 
 /// Host-owned persistence/dispatch boundary for accepted Commerce orders.
 ///
-/// Implementations MUST atomically deduplicate by [KitchenOrderDispatchBatch.idempotencyKey].
-/// Replays with the same key and payload return [KitchenOrderDispatchOutcome.duplicate]
+/// Implementations MUST atomically deduplicate by
+/// [KitchenOrderDispatchBatch.idempotencyKey].
+/// Replays with the same key and payload return
+/// [KitchenOrderDispatchOutcome.duplicate]
 /// and the original ticket IDs. Reuse of a key with a different payload must be
 /// rejected. The host derives tenant/workspace/principal scope from trusted
 /// authentication context; it must never accept scope from this DTO.
