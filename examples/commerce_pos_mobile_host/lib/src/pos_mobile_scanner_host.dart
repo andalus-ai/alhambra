@@ -83,6 +83,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       _listenToScans();
       _scanning = false;
       _starting = false;
+      _status = null;
     }
   }
 
