@@ -32,6 +32,14 @@ on:
       - "alhambra/test/localization/**"
       - "alhambra/l10n.yaml"
       - "alhambra/scripts/validate_arb_catalogs.py"
+      - "modules/passenger/lib/localization/**"
+      - "modules/passenger/lib/main.dart"
+      - "modules/passenger/lib/providers/settings_provider.dart"
+      - "modules/passenger/lib/screens/settings_screen.dart"
+      - "modules/passenger/lib/models/support_notification_settings_model.dart"
+      - "modules/passenger/test/**"
+      - "modules/passenger/l10n.yaml"
+      - "modules/passenger/pubspec.yaml"
       - ".github/workflows/alhambra-localization.yml"
   workflow_dispatch:
 
