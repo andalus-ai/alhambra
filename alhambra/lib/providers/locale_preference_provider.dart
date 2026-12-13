@@ -59,11 +59,13 @@ class LocalePreferenceController extends Notifier<LocalePreferenceState> {
     final nextValue = nextState.storageValue;
     final revision = ++_revision;
 
-    _writes = _writes.then((_) async {
-      await Hive.box('alhambra_prefs')
-          .put(_localePreferenceKey, nextValue);
+    final write = _writes.then((_) async {
+      await Hive.box('alhambra_prefs').put(_localePreferenceKey, nextValue);
       if (revision == _revision) state = nextState;
     });
-    return _writes;
+    // Keep the queue usable after a failed write while still returning the
+    // original failure to the caller that initiated it.
+    _writes = write.catchError((Object _) {});
+    return write;
   }
 }
