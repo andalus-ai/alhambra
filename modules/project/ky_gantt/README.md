@@ -57,3 +57,18 @@ Task creation requires host-provided task-ID and idempotency-key sources in addi
 ## Development
 
 Run `dart format`, `flutter analyze`, and `flutter test` from the package in its resolved workspace. Do not report checks as passing unless they have actually run.
+
+
+## Alhambra plugin-host composition
+
+KY Gantt is an optional compiled feature plugin, not a second application
+runtime. The repository's
+[`plugin_host_starter`](../../../examples/plugin_host_starter/README.md)
+shows a host constructing `GanttPlugin`, registering its chart/dashboard views
+and navigation contributions through the existing Alhambra plugin lifecycle,
+and supplying schedule/project providers at the contributed-view boundary.
+
+The example adapter is host-owned. Applications that do not need Gantt should
+not depend on `ky_gantt` or register the plugin. See
+[`GANTT_PLUGIN_HOST_INTEGRATION_M17.md`](../../../Docs/GANTT_PLUGIN_HOST_INTEGRATION_M17.md)
+for the ownership and verification contract.
