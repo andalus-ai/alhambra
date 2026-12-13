@@ -1,5 +1,5 @@
 name: alhambra_commerce_pos_domain
-description: Pure Dart POS domain contracts and serialized payload value objects.
+description: Pure Dart POS payload, outbox state and serialization contracts.
 version: 0.1.0
 publish_to: none
 

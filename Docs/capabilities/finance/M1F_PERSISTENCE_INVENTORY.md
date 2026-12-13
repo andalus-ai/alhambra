@@ -1,6 +1,6 @@
 # Finance M1f — persistence and serialization inventory
 
-**Status:** Partial, source-reviewed inventory; runtime storage coverage is not complete.  
+**Status:** Partial, source-reviewed inventory; runtime storage coverage is not complete. M1g adds source-confirmed local snapshot adapters and default provider wiring; see [M1g local snapshot and runtime wiring](M1G_LOCAL_SNAPSHOT_AND_RUNTIME_WIRING.md).  
 **Audited revision:** `main` at `9ee9c0b9adc019c1a205da28494ad0708b1e7b50`.  
 **Branch:** `docs/finance-persistence-inventory-m1f`.  
 **Safety:** No runtime source, package manifest, stored record, schema, key or migration was changed.
@@ -50,11 +50,11 @@ Currency conversion and Syirkah report code contain floating-point financial val
 - Source paths and blob SHAs in the JSON file identify the exact inspected files.
 - Confidence is **high** for the source-level facts explicitly visible in those files.
 - Confidence is **low/unknown** for runtime reachability, production usage, durable storage, external consumers and historical records where no direct evidence was inspected.
-- M1e's CI artifact remains a lexical candidate index. It is not a substitute for runtime adapter review. The last observed GitHub Actions jobs were queued and no artifact was available at the time this inventory was prepared.
+- M1e's CI artifact remains a lexical candidate index. It is not a substitute for runtime adapter review. The relevant GitHub Actions jobs were still queued at the latest check and no artifact was available.
 
 ## Remaining M1f work before this inventory can be called complete
 
-- [ ] Obtain and review the merged M1e `finance-persistence-candidates.json` artifact; disposition every Finance candidate.
+- [ ] Obtain and review the merged M1e `finance-persistence-candidates.json` artifact; disposition every Finance candidate. M1g documents eight known local snapshot adapters, but this is not a substitute for the full candidate artifact.
 - [ ] Trace every caller, repository implementation, provider registration, route and package consumer of the journal and ledger JSON models.
 - [ ] Search all Finance source for adapters not visible in the selected files: preferences, Hive, SQLite/Drift, object stores, files, secure storage, remote APIs, events and generated serializers.
 - [ ] Inspect platform-specific Android/iOS/web storage and any host-provided persistence adapters.
@@ -77,7 +77,7 @@ No legacy amount is eligible for automatic conversion until its currency, source
 
 ## Decision
 
-M1f establishes a **partial verified source inventory**, not a complete runtime persistence map. Keep all existing formats and source files unchanged. Continue to M1g only after the M1e artifact and repository-wide consumer/adapter tracing are available. Do not begin destructive migration or source retirement on the strength of this inventory alone.
+M1f establishes a **partial verified source inventory**, not a complete runtime persistence map. Keep all existing formats and source files unchanged. M1g has now source-reviewed eight default local snapshot adapters and documented their keys, provider wiring and material failure/security risks. The overall inventory remains incomplete until the M1e candidate artifact, external LocalDBService implementation, host/platform backends, consumers and historical records are traced. Do not begin destructive migration or source retirement on the strength of this inventory alone.
 
 ## Related documents
 

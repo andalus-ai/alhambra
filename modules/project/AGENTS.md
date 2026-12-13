@@ -93,9 +93,12 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Bind all four Project snapshot repositories through the single
   `projectSnapshotStorageContextProvider`; do not override individual stores
   with independently sourced tenant/workspace/principal values.
-- Multi-tenant hosts must supply the context from the authenticated session
-  before mounting Project providers. The compatibility LocalDB fallback is
-  not tenant-safe.
+- Every host must supply the context from the authenticated session before
+  mounting legacy Project providers. The provider default throws a clear
+  configuration error; there is no implicit LocalDB, memory or demo fallback.
+- Never restore an unscoped LocalDB fallback to preserve apparent compatibility.
+  Hosts must explicitly implement a scoped adapter and separately migrate old
+  data only after ownership is proven.
 - Replace the Project ProviderScope/container on tenant, workspace or
   principal changes; do not reuse notifier state across identities.
 - Do not run the M2.12 legacy migration until the host proves ownership of the

@@ -19,6 +19,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation route migration and recovery M15](PLUGIN_NAVIGATION_ROUTE_MIGRATION_M15.md) — bounded host-owned aliases for renamed destinations, one-step migration and mandatory live-owner/workspace validation.
 - [Plugin navigation workspace and Router lifecycle M16](PLUGIN_NAVIGATION_WORKSPACE_ROUTER_LIFECYCLE_M16.md) — workspace-switch route reconciliation, stale browser-history fencing and host-scope-aware Router state.
 - [Plugin navigation persistence race safety M17](PLUGIN_NAVIGATION_PERSISTENCE_RACE_SAFETY_M17.md) — serialized preference writes, stale async-restore fencing and host persistence guarantees.
+- [Plugin navigation versioned persistence contract M18](PLUGIN_NAVIGATION_VERSIONED_PERSISTENCE_M18.md) — host-supplied storage backend, versioned values, legacy migration and forward-compatible recovery.
 - [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
@@ -26,20 +27,26 @@ README. Documentation is grouped by capability and ownership.
 - [KY Gantt host integration conformance M16](GANTT_HOST_INTEGRATION_CONFORMANCE_M16.md) — adds a test-only reference host and conformance coverage for idempotency, stale revisions, tenant-partitioned state, and restart recovery; production adapters must verify the same invariants against real storage.
 
 ## Examples
-- [Plugin host starter](../examples/plugin_host_starter/README.md) — runnable Flutter host demonstrating plugin activation and contribution registration.
+- [Plugin host starter](../examples/plugin_host_starter/README.md)
+- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Finance durable posting contract M1-G](FINANCE_DURABLE_POSTING_CONTRACT_M1G.md) — defines the storage-independent coordinator, commit receipt, idempotency, tenant/legal-entity/period isolation, audit/outbox atomicity and production verification gates.
+- [Finance persistence record inventory M1-F](FINANCE_PERSISTENCE_INVENTORY_M1F.md) — records the journal, posted-ledger and approval snapshot shapes, unsafe enum/schema fallback behavior, host-storage unknowns and tenant-scope migration gates. Machine-readable inventory: [JSON](FINANCE_PERSISTENCE_INVENTORY_M1F.json).
+- [Commerce POS outbox domain integration M20](COMMERCE_POS_OUTBOX_DOMAIN_INTEGRATION_M20.md) — integrates the M19 domain extraction onto the current main line while preserving legacy import facades and recording the remaining consumer-audit gate.
 - [Finance posting lifecycle and caller trace M1-E](FINANCE_POSTING_LIFECYCLE_M1E.md) — traces the manual journal posting path and receivable/payable/period-close factories, identifies the non-atomic in-memory-to-snapshot flow, and defines durable coordinator acceptance gates.
 - [Finance monetary serialization and persistence boundary audit M1-C](FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md) — records confirmed legacy JSON amount shapes and separates source evidence from the still-unverified storage, event, export and downstream-consumer inventory.
 - [Project scoped provider composition M2.13](PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md) — binds all four legacy Project snapshot repositories to one host-provided authenticated storage context while retaining the documented legacy fallback.
+- [Project required host storage M2.14](PROJECT_REQUIRED_HOST_STORAGE_M2_14.md) — removes unresolved LocalDB coupling and makes authenticated host storage mandatory for all four legacy Project snapshot repositories.
 - [Project snapshot migration safety M2.12](PROJECT_SNAPSHOT_MIGRATION_SAFETY_M2_12.md) — adds a non-destructive, verified migration primitive and scoped stores for all four known legacy snapshot streams; leaves provider cutover gated on host ownership proof.
 - [Finance persistence and integration trace M1-D](FINANCE_PERSISTENCE_INTEGRATION_TRACE_M1D.md) — traces the current LocalDB snapshot paths, confirms hard-coded key defaults and unscoped whole-snapshot storage risks, and gates exact-money migration on host persistence, tenant isolation and transactional posting evidence.
 - [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.
 - [Finance dependency and consumer audit M1](FINANCE_DEPENDENCY_CONSUMER_AUDIT_M1.md) — records package/API defects, confirmed Project/POS/Commerce/host consumers, ownership dispositions and the remaining checkout-backed reference-graph gate.
 - [Finance module inventory and consolidation M0](FINANCE_MODULE_CONSOLIDATION_M0.md) — inventories legacy finance families, records ownership/duplicate evidence, and defines safe accounting-core and plugin-consolidation milestones.
-- [Commerce POS outbox error policy M17](COMMERCE_POS_OUTBOX_ERROR_POLICY_M17.md)
-- [Commerce POS outbox persisted contract M18](COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md) — captures the legacy outbox v1 golden fixture and recovery/serialization invariants before domain extraction. — introduces a host-owned error-message policy and removes Kaysir/Dio dependencies from outbox state/codec behavior.
+- [Commerce POS outbox domain extraction M19](COMMERCE_POS_OUTBOX_DOMAIN_EXTRACTION_M19.md) — extracts immutable outbox state, activity and v1 codec into the pure-Dart POS domain package while preserving legacy import facades.
+- [Commerce POS outbox persisted contract M18](COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md) — captures the v1 golden fixture and recovery/serialization invariants consumed by M19.
+- [Commerce POS outbox error policy M17](COMMERCE_POS_OUTBOX_ERROR_POLICY_M17.md) — introduces a host-owned error-message policy and removes Kaysir/Dio dependencies from domain state/codec behavior.
 - [Commerce POS payload envelope domain M16](COMMERCE_POS_PAYLOAD_ENVELOPE_DOMAIN_M16.md) — extracts the stable POS order payload value object into a pure Dart package while preserving the legacy mapper/import path.
 - [Commerce POS host-owned outbox persistence M14](COMMERCE_POS_HOST_OWNED_OUTBOX_PERSISTENCE_M14.md) — removes the undeclared LocalDB dependency from the POS outbox and requires a durable host-injected persistence adapter.
 - [KY Gantt crash-safe operation journal recovery M15](GANTT_OPERATION_JOURNAL_RECOVERY_M15.md) — adds write-ahead operation journaling, host-ledger reconciliation, safe restart replay, and edit blocking while outcomes are unknown.
@@ -56,6 +63,7 @@ README. Documentation is grouped by capability and ownership.
 - [POS mobile barcode scanner M2](capabilities/hardware/POS_MOBILE_BARCODE_SCANNER_M2.md) — implements an optional Android/iOS camera adapter for the existing POS scanner port.
 - [POS mobile host validation M2c](capabilities/hardware/POS_MOBILE_HOST_VALIDATION_M2C.md) — adds a host composition example and Android/iOS native compile smoke gates.
 - [POS mobile scanner lifecycle race hardening M2d](capabilities/hardware/POS_MOBILE_SCANNER_LIFECYCLE_M2D.md) — prevents asynchronous camera startup from restoring an active scanning state after the app has left the foreground.
+- [POS mobile scanner lifecycle generation fencing M2f](capabilities/hardware/POS_MOBILE_SCANNER_LIFECYCLE_GENERATION_M2F.md) — also fences a pause/resume round trip that occurs before asynchronous native startup completes.
 - [POS mobile physical-device release gate M2e](capabilities/hardware/POS_MOBILE_DEVICE_RELEASE_GATE_M2E.md) — defines Android/iOS device acceptance criteria and an evidence record template; no physical-device pass is implied.
 - [KY Gantt durable command operations M9](GANTT_DURABLE_COMMAND_OPERATIONS_M9.md) — wires date-range edits to host commands with observed revisions, host-supplied idempotency keys, retry reuse, and explicit revision-conflict handling.
 - [KY Gantt chart host snapshot M8](GANTT_CHART_HOST_SNAPSHOT_M8.md) — migrates the full chart route to immutable host snapshots, preserves revisions through filtering, and removes local-only schedule edit affordances until durable UI command wiring is complete.

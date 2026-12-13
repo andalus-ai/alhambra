@@ -1,0 +1,197 @@
+{
+  "milestone": "M1-F",
+  "repository": "andalus-ai/alhambra",
+  "evidence_ref": "main after PR #348",
+  "scope": "bounded source inventory; not a repository-wide storage inventory",
+  "records": [
+    {
+      "id": "journal-draft",
+      "model": "JournalDraft",
+      "source_paths": [
+        "modules/finance/ky_accounting/lib/accounting/accounting_core/models/journal_entry.dart"
+      ],
+      "serializer": "JournalDraft.toJson/fromJson; nested JournalLineDraft",
+      "fields": {
+        "amount": {
+          "json_type": "number",
+          "dart_type": "double"
+        },
+        "side": {
+          "json_type": "string",
+          "enum": "JournalSide"
+        },
+        "source": {
+          "json_type": "string",
+          "enum": "JournalSource"
+        }
+      },
+      "schema_version": null,
+      "storage": {
+        "status": "embedded_in_approval_snapshot_in_inspected_provider_path",
+        "engine": "unknown_external_LocalDBService"
+      },
+      "tenant_scope": "not_present_in_inspected_model",
+      "legal_entity_scope": "not_present_in_inspected_model",
+      "currency_scope": "not_present_in_inspected_model",
+      "consumers": [
+        "JournalApprovalRequest.draft",
+        "JournalApprovalScreen._postAction"
+      ],
+      "migration": "blocked; exact currency/scale/rounding and legacy fixtures required",
+      "confidence": "confirmed_serializer; bounded consumer trace"
+    },
+    {
+      "id": "posted-ledger-snapshot",
+      "model": "LedgerPosting and LedgerPostingLine",
+      "source_paths": [
+        "modules/finance/ky_accounting/lib/accounting/accounting_core/models/ledger_posting.dart",
+        "modules/finance/ky_accounting/lib/accounting/repositories/local_posted_ledger_repository.dart",
+        "modules/finance/ky_accounting/lib/accounting/repositories/posted_ledger_repository.dart",
+        "modules/finance/ky_accounting/lib/accounting/repositories/posted_ledger_repository_provider.dart"
+      ],
+      "serializer": "LedgerPosting.toJson/fromJson; LedgerPostingLine.toJson/fromJson; PostedLedgerRepositorySnapshot wrapper",
+      "fields": {
+        "amount": {
+          "json_type": "number",
+          "dart_type": "double"
+        },
+        "side": {
+          "json_type": "string",
+          "enum": "JournalSide"
+        },
+        "source": {
+          "json_type": "string",
+          "enum": "JournalSource"
+        }
+      },
+      "schema_version": 1,
+      "storage": {
+        "status": "provider_wired_to_LocalDB_preference_snapshot",
+        "key": "accounting.posted_ledger.snapshot.v1",
+        "engine": "unknown_external_LocalDBService",
+        "transaction_semantics": "unknown",
+        "backup_restore": "unknown",
+        "encryption": "unknown"
+      },
+      "tenant_scope": "not_present_in_record_or_repository_contract",
+      "legal_entity_scope": "not_present_in_record_or_repository_contract",
+      "currency_scope": "not_present_in_record",
+      "consumers": [
+        "postedLedgerRepositoryProvider",
+        "postedLedgerProvider",
+        "JournalApprovalScreen._postAction",
+        "combinedLedgerProvider"
+      ],
+      "migration": "blocked; version-aware reader, strict enum decoding, tenant partitioning, durable coordinator and fixtures required",
+      "confidence": "confirmed serializer and adapter wiring; durable storage unverified"
+    },
+    {
+      "id": "journal-approval-snapshot",
+      "model": "JournalApprovalRequest and JournalApprovalAuditEvent",
+      "source_paths": [
+        "modules/finance/ky_accounting/lib/accounting/models/journal_approval.dart",
+        "modules/finance/ky_accounting/lib/accounting/repositories/local_journal_approval_repository.dart",
+        "modules/finance/ky_accounting/lib/accounting/repositories/journal_approval_repository.dart",
+        "modules/finance/ky_accounting/lib/accounting/repositories/journal_approval_repository_provider.dart",
+        "modules/finance/ky_accounting/lib/accounting/states/journal_approval_provider.dart"
+      ],
+      "serializer": "JournalApprovalRequest.toJson/fromJson with nested JournalDraft and auditTrail; JournalApprovalRepositorySnapshot wrapper",
+      "fields": {
+        "status": {
+          "json_type": "string",
+          "enum": "JournalApprovalStatus"
+        },
+        "audit_action": {
+          "json_type": "string",
+          "enum": "JournalApprovalAuditAction"
+        },
+        "draft_amount": {
+          "json_type": "number",
+          "dart_type": "double"
+        }
+      },
+      "schema_version": 1,
+      "storage": {
+        "status": "provider_wired_to_LocalDB_preference_snapshot",
+        "key": "accounting.journal_approval.snapshot.v1",
+        "engine": "unknown_external_LocalDBService",
+        "transaction_semantics": "unknown",
+        "backup_restore": "unknown",
+        "encryption": "unknown",
+        "seed_data": "seedJournalApprovals()"
+      },
+      "tenant_scope": "not_present_in_record_or_repository_contract",
+      "legal_entity_scope": "not_present_in_record_or_repository_contract",
+      "currency_scope": "not_present_in_nested_draft",
+      "consumers": [
+        "journalApprovalRepositoryProvider",
+        "journalApprovalQueueProvider",
+        "JournalApprovalScreen._postAction",
+        "JournalApprovalQueueNotifier.markPosted"
+      ],
+      "migration": "blocked; separate append-only audit, version-aware reader, strict enum decoding, tenant partitioning and atomic posting transition required",
+      "confidence": "confirmed serializer and adapter wiring; durable storage unverified"
+    },
+    {
+      "id": "legacy-manual-ledger",
+      "model": "LedgerTransaction",
+      "source_paths": [
+        "modules/finance/ky_accounting/lib/accounting/states/gl/ledger_provider.dart",
+        "modules/finance/ky_accounting/lib/accounting/trx_dummy.dart"
+      ],
+      "serializer": "not established in inspected provider path",
+      "fields": {
+        "amount": {
+          "json_type": "in_memory_numeric",
+          "dart_type": "double"
+        }
+      },
+      "schema_version": null,
+      "storage": {
+        "status": "in_memory_provider_seeded_with_demo_data"
+      },
+      "tenant_scope": "not_present_in_inspected_provider",
+      "legal_entity_scope": "not_present_in_inspected_provider",
+      "currency_scope": "not_established",
+      "consumers": [
+        "ledgerProvider",
+        "combinedLedgerProvider"
+      ],
+      "migration": "keep visibly separate from authoritative GL; no persistence migration inferred",
+      "confidence": "confirmed in-memory provider wiring"
+    }
+  ],
+  "cross_cutting_findings": [
+    "Snapshot schemaVersion 1 is written but not validated by the inspected readers.",
+    "Unknown JournalSide values default to debit; unknown JournalSource values default to manualAdjustment; approval enums also have fallback decoding.",
+    "Both LocalDB snapshot-store constructors default encryptionPassword to the literal your-secure-password; providers do not inject a host-managed key.",
+    "Ledger append and approval replacement are separate asynchronous snapshot writes; UI success does not await a durable receipt.",
+    "Tenant and legal-entity scope are absent from inspected records, repository APIs and global preference keys.",
+    "The LocalDBService implementation is external and its engine, encryption, transactions, backup and restore semantics are unknown."
+  ],
+  "ci": {
+    "pr_348": {
+      "url": "https://github.com/andalus-ai/alhambra/pull/348",
+      "state": "merged"
+    },
+    "dependency_audit_run": {
+      "id": 49047585686,
+      "status_at_check": "queued",
+      "artifacts": []
+    },
+    "package_architecture_run": {
+      "id": 49047585719,
+      "status_at_check": "queued",
+      "artifacts": []
+    }
+  },
+  "validation": {
+    "source_inspection": true,
+    "local_flutter_tests": false,
+    "dart_analyzer": false,
+    "dart_formatter": false,
+    "runtime_database_tests": false,
+    "backup_restore_tests": false,
+    "key_rotation_tests": false
+  }
+}
