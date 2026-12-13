@@ -17,6 +17,8 @@ dependencies:
     path: ../../packages/alhambra_plugin_host
   alhambra_ui:
     path: ../../packages/alhambra_ui
+  ky_gantt:
+    path: ../../modules/project/ky_gantt
 
 dev_dependencies:
   flutter_test:
