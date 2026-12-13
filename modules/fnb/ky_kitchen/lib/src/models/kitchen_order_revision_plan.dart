@@ -94,8 +94,15 @@ class KitchenOrderRevisionPlan {
   bool get requiresOperatorReview =>
       decisions.any((decision) => decision.requiresOperatorReview);
 
+  /// Equal revisions require a canonical payload comparison by the host.
+  bool get requiresPayloadVerification => decisions.any((decision) =>
+      decision.disposition ==
+      KitchenOrderRevisionDisposition.sameRevisionReplay);
+
   bool get canApplyAutomatically =>
-      !hasStaleRevision && !requiresOperatorReview;
+      !hasStaleRevision &&
+      !requiresOperatorReview &&
+      !requiresPayloadVerification;
 
   static KitchenOrderRevisionDisposition _disposition({
     required KitchenTicket incoming,
