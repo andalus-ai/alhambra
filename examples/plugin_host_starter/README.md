@@ -43,6 +43,7 @@ composition root depends on `alhambra_ui`.
 - Canonical deep-link URLs, Flutter Router parsing/restoration and active-workspace route fencing.
 - Trusted workspace switching with selection reset and injected, workspace-partitioned navigation preference storage.
 - Preference restoration revalidates the live plugin owner and drops query state; the memory store is test/example-only.
+- Preference writes are serialized per controller, and stale asynchronous restores are discarded after a selection/workspace change (M17).
 - A working `MaterialApp.router` integration with route synchronization, browser history through Flutter's RouteInformationProvider, and unavailable-plugin recovery.
 - Owner-checked command-backed navigation; restoring a deep link never executes plugin commands or actions.
 - Graceful plugin deactivation before host resource disposal.
