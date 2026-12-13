@@ -17,6 +17,8 @@ final class PluginNavigationRouterDelegate
     required this.buildUnavailable,
   }) : _controller = controller {
     _lastKnownLocation = _locationFromController();
+    _lastKnownContext = _controller.context;
+    _lastKnownWorkspaceId = _controller.workspaceId;
     _controller.addListener(_onControllerChanged);
   }
 
@@ -30,6 +32,8 @@ final class PluginNavigationRouterDelegate
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   PluginNavigationLocation? _unavailableLocation;
   PluginNavigationLocation? _lastKnownLocation;
+  NavigationContext _lastKnownContext;
+  String? _lastKnownWorkspaceId;
   bool _applyingRoute = false;
   bool _disposed = false;
 
@@ -45,6 +49,8 @@ final class PluginNavigationRouterDelegate
     _controller = controller;
     _unavailableLocation = null;
     _lastKnownLocation = _locationFromController();
+    _lastKnownContext = _controller.context;
+    _lastKnownWorkspaceId = _controller.workspaceId;
     _controller.addListener(_onControllerChanged);
     notifyListeners();
   }
@@ -115,8 +121,20 @@ final class PluginNavigationRouterDelegate
 
   void _onControllerChanged() {
     if (_disposed || _applyingRoute) return;
+
+    // A trusted host scope transition (for example, workspace A -> B) is not
+    // plugin deactivation. Never preserve the previous scope's route as an
+    // unavailable destination in the newly active workspace.
+    final scopeChanged = _lastKnownContext != _controller.context ||
+        _lastKnownWorkspaceId != _controller.workspaceId;
+    _lastKnownContext = _controller.context;
+    _lastKnownWorkspaceId = _controller.workspaceId;
+
     final current = _locationFromController();
-    if (current == null && _lastKnownLocation != null) {
+    if (scopeChanged) {
+      _unavailableLocation = null;
+      _lastKnownLocation = current;
+    } else if (current == null && _lastKnownLocation != null) {
       _unavailableLocation = _lastKnownLocation;
     } else {
       _unavailableLocation = null;
