@@ -1,0 +1,134 @@
+# Food & Beverage (F&B) capability family
+
+The F&B family composes reusable Alhambra capabilities for restaurant, café,
+coffee, bakery, catering and hospitality products. It is a vertical/product
+family, not a second owner of Commerce, Payment, Inventory, Finance, Customer,
+Identity or generic application-shell domains.
+
+## Current source map
+
+| Area | Current role | Direction |
+|---|---|---|
+| `ky_fnb_core/` | Shared F&B models, summaries and small shared widgets | Keep the canonical F&B vocabulary here; progressively separate pure domain contracts from Flutter presentation where evidence warrants it. |
+| `ky_restaurant/` | Restaurant workspace, floor, reservations, menu and operational UI | Keep restaurant-specific workflows; consume shared F&B and Commerce contracts through ports. |
+| `ky_kitchen/` | Kitchen board, tickets, stations, handoffs and production UI | Keep kitchen execution and preparation workflow; do not own Commerce orders, inventory or duplicate recipe records. |
+| `restaurant/` | Older restaurant repositories, services and widgets | Treat as a legacy migration source; trace imports and persistence before forwarding, moving or retiring. |
+| `../coffee/` | Legacy coffee-specific app/module source | Audit as a specialized F&B contribution; do not make it a dependency of restaurant or F&B core. |
+
+A package name or directory is not proof of plugin readiness. The current
+packages expose Dart/Flutter APIs, but their runtime plugin registration,
+host-injected service boundaries and standalone composition must be verified
+before claiming they are independently installable plugins.
+
+## Capability ownership
+
+- **F&B Core:** shared F&B vocabulary, service context, dietary tags, attention
+  signals, menu/recipe references and cross-surface operational summaries.
+- **Restaurant:** venue service configuration, floor zones, tables, seating,
+  dining sessions and restaurant-specific operational coordination.
+- **Menu:** sellable menu presentation, categories, variants, modifiers,
+  availability windows and channel visibility. Product/Catalog remains the
+  Commerce source of truth for sellable product identity and catalog data.
+- **Reservation:** booking lifecycle, waitlist, arrival, seating allocation and
+  reservation communications. Keep it within Restaurant until independent
+  adoption and lifecycle justify extraction.
+- **Kitchen:** preparation tickets, station routing, firing, pacing, dispatch,
+  handoff verification and kitchen operator workflow.
+- **Recipe & Production:** recipe composition, ingredient quantities, yield,
+  production instructions and recipe costing contracts. Inventory remains the
+  source of truth for stock and movements; Finance owns financial records.
+- **Catering:** event/package planning, quotation coordination, production
+  batches, delivery and fulfillment. Reuse Commerce ordering, Customer,
+  Inventory, Finance and logistics capabilities.
+- **Coffee & Bakery:** optional specialized workflows (for example brew
+  recipes, roast/batch tracking, bakery production and waste). These extend
+  common F&B concepts and must not fork restaurant or kitchen core.
+
+These are logical capabilities, not a mandate to create a package for every
+row. Split only when domain ownership, dependency direction, independent
+adoption, test isolation or release lifecycle requires it.
+
+## Cross-capability boundaries
+
+- Commerce Product/Catalog owns sellable product identity and catalog.
+- Commerce Cart/Checkout/Order owns cart, checkout and canonical order
+  lifecycle. Restaurant orders are contextualized Commerce orders.
+- POS owns register, cashier, shift and terminal operations; restaurant
+  service may use POS but must not embed another cashier/checkout engine.
+- Payment owns payment authorization/capture/refund outcomes.
+- Inventory owns stock ledger, reservations, recipes' stock consumption
+  integration and stock movements. F&B may provide ingredient demand or
+  consumption commands through an explicit contract.
+- Finance owns accounting, tax policy records and financial truth. F&B may
+  supply operational facts, not create a second ledger.
+- Customer/Identity own customer and principal identity. F&B stores scoped
+  references and service-specific context, not duplicate master records.
+- Host owns persistence adapters, trusted tenant/workspace/principal scope,
+  authorization, routing, feature activation and deployment configuration.
+
+Kitchen tickets are preparation work derived from an accepted order or other
+authorized production request. They are not another sale or payment. A kitchen
+state transition must not silently settle an order or mutate inventory without
+an explicit host command and outcome.
+
+## Product composition profiles
+
+- **Restaurant POS:** Commerce POS + Product/Catalog + Order/Checkout +
+  Payment + Inventory + Restaurant + Kitchen (optional).
+- **Kitchen display:** Kitchen + F&B Core + host-provided ticket feed; no
+  restaurant workspace, cashier or full Commerce UI required.
+- **Restaurant operations:** Restaurant + Reservation + Kitchen + Customer
+  references + selected Commerce read/command ports.
+- **Coffee shop:** Commerce POS + Menu + Kitchen + optional Coffee/Beverage
+  workflows.
+- **Cloud kitchen:** Commerce Order + Menu + Kitchen + Inventory + delivery
+  integration; no floor/table capability required.
+- **Catering:** Catering + Customer + Commerce Order/Checkout + Inventory +
+  Finance + optional logistics/workforce.
+- **F&B analytics:** read-only operational and commercial projections; no
+  duplicated write-side domain.
+
+Each host chooses only the capabilities it needs. UI is optional: a host can
+consume F&B ports without adopting the default screens.
+
+## Migration and compatibility policy
+
+1. Preserve existing package names, public barrels, routes and serialized
+   formats while inventory and consumer tracing are incomplete.
+2. Mark canonical ownership before moving a type. Do not duplicate a type to
+   avoid a dependency; introduce a narrow contract or host adapter instead.
+3. Keep legacy import paths as forwarding exports only after the canonical
+   target and downstream consumers are verified.
+4. Do not delete old kitchen or restaurant screens/providers merely because a
+   modular replacement exists. Trace routes, providers, generated files,
+   persisted keys, tests and external consumers first.
+5. Keep demo fixtures out of production providers and never present demo data
+   as live operational state.
+6. Treat migration of persisted restaurant, reservation, QR, kitchen-ticket
+   and workspace-preference data as a separate, verified, non-destructive
+   operation.
+
+## Reuse-first rule
+
+F&B implementations must reuse existing Alhambra capabilities before adding
+new code. See [repository-wide module rules](../AGENTS.md) and
+[F&B-specific agent rules](AGENTS.md). In particular, Commerce owns the sale,
+Inventory owns stock movements, Finance owns financial truth, Customer/Identity
+own master identities, and the host owns authorization and persistence
+composition. A PR adding an F&B feature must document the existing modules
+inspected and the canonical owners reused.
+
+## Local packages
+
+- [Shared F&B core](ky_fnb_core/README.md)
+- [Restaurant operations](ky_restaurant/README.md)
+- [Kitchen operations](ky_kitchen/README.md)
+- [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
+- [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
+
+## Validation
+
+For a package change, run its own formatter, analyzer and tests in the actual
+Flutter workspace. Also run relevant cross-package tests and host composition
+tests. A package-level test does not prove standalone app, plugin lifecycle,
+database durability or native-platform readiness.
