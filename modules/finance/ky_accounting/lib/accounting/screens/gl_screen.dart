@@ -23,6 +23,8 @@ class GLScreen extends ConsumerStatefulWidget {
 class _GLScreenState extends ConsumerState<GLScreen> {
   @override
   Widget build(BuildContext context) {
+    final ledgerHydration = ref.watch(postedLedgerHydrationStatusProvider);
+    final ledgerReady = ledgerHydration is AsyncData<void>;
     final filter = ref.watch(ledgerFilterProvider);
     final allTransactions = ref.watch(combinedLedgerProvider);
     final transactions = ref.watch(filteredLedgerProvider(filter));
@@ -49,7 +51,7 @@ class _GLScreenState extends ConsumerState<GLScreen> {
       floatingActionButton: FloatingActionButton(
         elevation: 4,
         child: const Icon(Icons.add),
-        onPressed: () => _showAddTransactionDialog(context, ref),
+        onPressed: ledgerReady ? () => _showAddTransactionDialog(context, ref) : null,
       ),
       body: PostedLedgerHydrationGate(
         child: Column(
