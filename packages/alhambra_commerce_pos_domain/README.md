@@ -6,8 +6,10 @@ Pure Dart contracts for independently composable POS capabilities.
 
 - `POSOrderPayloadEnvelope`: stable serializable POS order submission snapshot.
 - `POSOrderSaveErrorMessagePolicy`: host-owned safe error-message policy.
-- `POSOrderSaveOutbox`, entry and activity value objects: immutable outbox state transitions.
-- `POSOrderSaveOutboxCodec`: compatibility-preserving v1 snapshot encoder/decoder.
+- `FallbackPOSOrderSaveErrorMessagePolicy`: conservative non-disclosing
+  default.
+- `POSOrderSaveOutbox`, entry/status and activity contracts.
+- `POSOrderSaveOutboxCodec` and the `kaysir.pos.order_outbox.v1` snapshot schema.
 
 The package has no runtime dependency on Flutter, Riverpod, Kaysir, transport
 clients, persistence engines or the Alhambra plugin runtime. The legacy POS
@@ -33,6 +35,12 @@ Legacy source paths under
 outbox state, activity and codec types. New code should depend directly on this
 package. Remove those facades only after all in-repository and downstream
 consumers have migrated and the deprecation window is agreed.
+
+The outbox state, activity model and codec are pure-Dart domain contracts.
+The host owns snapshot persistence, encryption/key resolution, scheduling and
+network submission. Legacy POS import paths remain forwarding exports during
+consumer migration; do not remove them before the repository and downstream
+consumer audit is complete.
 
 ## Validation
 

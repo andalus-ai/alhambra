@@ -51,6 +51,16 @@ restaurant modules.
   and menu catalogs to show station-scoped production review inside the kitchen
   board.
 
+## Commerce order dispatch
+
+`KitchenOrderDispatchBatch.fromAcceptedOrder` maps a host-adapted accepted Commerce order snapshot into one preparation ticket per routed station. The contract preserves the source order ID/revision, source line ID, product ID, menu item ID, quantity, modifiers, dietary/allergen tags and kitchen notes. The host supplies station routing and trusted tenant/workspace scope; those are not inferred or accepted from plugin UI.
+
+`KitchenOrderDispatchPort` is a host-owned persistence boundary. Implementations must atomically deduplicate retries by the batch idempotency key, return the original ticket IDs for duplicate deliveries, and reject reuse of a key with a different payload. This package defines the contract and deterministic mapping only; it does not claim a concrete Commerce backend adapter or durable outbox is installed.
+
+## Legacy order compatibility
+
+`models/order.dart` is retained as a legacy, sale-shaped compatibility API. It exposes customer and monetary fields and must not become the source of truth for sales or payments. New kitchen preparation workflows should use `KitchenTicket` and its explicit action model, correlated to an accepted Commerce order through a host-owned adapter. Do not remove or change the old model/export until consumers and persisted formats have been traced and a compatibility migration is tested.
+
 ## Migration note
 
 Older prototype screens remain in `lib/` while the package is being migrated to

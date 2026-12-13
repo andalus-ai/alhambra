@@ -16,6 +16,10 @@ class NavigationContribution implements OrderedContribution {
   final IconData? icon;
   final String? viewId;
 
+  /// Optional plugin-owned command executed when this destination is selected.
+  /// The runtime host verifies command ownership before dispatch.
+  final String? commandId;
+
   /// Shell surfaces on which this entry may be presented.
   ///
   /// This is a visibility hint only; authorization must be enforced by the
@@ -34,6 +38,7 @@ class NavigationContribution implements OrderedContribution {
     required this.label,
     this.icon,
     this.viewId,
+    this.commandId,
     this.contexts = const {
       NavigationContext.home,
       NavigationContext.admin,
@@ -41,5 +46,8 @@ class NavigationContribution implements OrderedContribution {
     },
     this.order = 0,
     this.action,
-  });
+  }) : assert(
+         commandId == null || action == null,
+         'A navigation contribution cannot define both commandId and action.',
+       );
 }

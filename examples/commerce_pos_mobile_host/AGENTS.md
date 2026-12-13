@@ -1,0 +1,16 @@
+# POS Mobile Host Example Instructions
+
+- Demonstrate host composition using the existing POS hardware ports and mobile adapter.
+- The host explicitly opts into camera scanning; do not make it a default POS dependency.
+- Keep camera permission prompts behind the user's explicit scan action.
+- Mount exactly one scanner preview before starting capture.
+- The host owns app lifecycle; never auto-resume capture on app resume.
+- Stop capture on inactive, paused, hidden or detached lifecycle states.
+- Dispose the scanner and cancel subscriptions when the host releases the composition.
+- Never log or persist barcode values in this example.
+- Do not add a second plugin manager, device registry or permission framework.
+- Run formatting, analysis, widget tests and native host build checks.
+- Physical-device validation is a separate release gate; never equate simulator/native compilation with camera permission or hardware validation. Record each device session using the M2e template and omit customer barcode payloads.
+
+- Guard asynchronous scanner startup against lifecycle changes; startup completing after backgrounding must not reactivate capture.
+- Fence every pending camera start with a lifecycle generation; a pause/inactive transition invalidates the start even if the app resumes before native startup completes.

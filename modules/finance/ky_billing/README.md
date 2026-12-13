@@ -1,39 +1,13 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# ky_billing
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+**Status: substantial legacy Billing implementation inside an unready package shell.**
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+The package root (`lib/ky_billing.dart`) still exposes only a generated Calculator placeholder, and its manifest/test are not production package metadata or Billing coverage. However, `lib/billing/` contains a substantial legacy implementation: invoice models and issue commands, line/tax/payment-schedule models, repositories, an issue outbox abstraction, Riverpod providers, route registry, utilities and UI.
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+Do not discard or rewrite this implementation wholesale. It is a migration source to audit and selectively canonicalize. It is also not yet a stable, installable Billing SDK: the public root barrel, dependencies, money contract, durable adapters, tenant/legal-entity enforcement, compatibility and tests need remediation.
 
-## Features
+Billing owns invoice documents and lifecycle. AR owns receivable balances/allocations; Accounting owns GL posting; Payment owns provider execution/settlement evidence; Tax owns jurisdictional decisions; Customer owns party identity. Commerce and Project provide billable source documents. Reuse canonical Finance contracts rather than adding duplicate Money/Currency or ledgers.
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+The default create/outbox providers currently use demo/in-memory adapters. They are not evidence of durable invoice issuance or production persistence.
 
-## Getting started
-
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
-
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
-
-```dart
-const like = 'sample';
-```
-
-## Additional information
-
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+See [Billing M1 source and consumer audit](../../../Docs/capabilities/finance/BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md), [Billing M0 target contract](../../../Docs/capabilities/finance/BILLING_CAPABILITY_CONSOLIDATION_M0.md), [Finance module family](../README.md) and [Finance capability](../../../Docs/capabilities/finance/README.md).

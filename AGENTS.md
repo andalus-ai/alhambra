@@ -77,6 +77,10 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
 - Register only compiled plugin/layout contributions the host intends to ship.
 - Keep product plugin bundles out of generic Alhambra loaders.
+- Persisted navigation preferences are host-owned convenience state only: partition them by trusted workspace scope, exclude query/private payloads, and revalidate restored destinations against the live plugin registry. Never let a URL or preference establish workspace membership or authorization.
+- Host navigation preference adapters must define write ordering and failure behavior. Controllers must discard stale asynchronous restores after a newer selection or trusted scope transition; process-local serialization is not cross-process durability.
+- Version persisted navigation values explicitly. Migrations must preserve unknown future formats, reject query/private payloads, and keep concrete storage dependencies in the host. Wrapper/codec tests do not prove a backend survives restart or is atomic.
+- Keep RouterDelegate, RouteInformationParser, browser-history policy and route-to-runtime resolution in the application host. `alhambra_ui` must not depend on Flutter Router policy or plugin runtime. Restore routes read-only; render unknown/deactivated destinations as unavailable rather than dispatching actions or silently selecting an unrelated feature.
 - Runtime plugin registration selects compiled implementations; it is NOT a mechanism
   for downloading and executing arbitrary Dart code.
 - Layout capabilities express compatibility, not authorization, licensing or security.
@@ -125,6 +129,12 @@ Plugin code may perform side effects. Changes in this area require explicit fail
 - Fence leased worker acknowledgements with unique lease tokens and reject stale tokens.
 - Never persist credentials, tokens, arbitrary plugin payloads, raw exception messages or secrets
   in checkpoints, journals, audit events or diagnostics. Use sanitized summaries and stable codes.
+
+### Plugin navigation compatibility
+- Route aliases are explicit host-owned compatibility configuration, never plugin-controlled metadata or URL input.
+- Keep aliases exact, context-scoped, bounded and one-step; reject duplicate sources and never chain aliases.
+- After any route migration, revalidate the canonical destination against the live contribution owner and trusted active context/workspace. An alias is not authorization or proof of plugin ownership.
+- Preserve the unavailable/not-found state for unresolved routes; do not silently redirect to an unrelated destination.
 
 ## Documentation ownership
 
@@ -260,3 +270,34 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
 6. Treat .env as sensitive; use .env.example for placeholders and variable names.
 7. Never add secrets, credentials, private keys or production data to source, fixtures, logs or docs.
 8. Keep the user informed of branch, files changed, PR link and validation status.
+
+
+## Localization and internationalization rules
+
+- Treat localization (translated user-facing messages), internationalization (locale-aware behavior), locale identity, regional preferences and translation operations as related but distinct concerns.
+- Reuse the canonical optional `alhambra_localization` capability when it is introduced. Before creating locale enums, locale providers, translation maps, formatting helpers, delegates or catalog loaders, inspect that package and its migration guidance.
+- Do not create module-local global locale singletons/providers or flat string-map translation engines as new implementations. Migrate existing implementations additively and preserve compatibility until consumers and tests are verified.
+- The application host owns supported-locale policy, effective-locale resolution, persistence, runtime switching and composition of the catalogs for the modules it actually ships.
+- Keep module translation catalogs independently owned and optional. A product that does not include a module must not load or depend on that module's translations.
+- Keep `alhambra_core` UI-independent and keep `alhambra_ui` presentation-only. Neither package may require a localization runtime merely to render. Prefer host-provided localized labels and standard Flutter localization context at UI boundaries.
+- Keep plugin API/runtime independent of ARB parsing, translation loading and localization lifecycle. Any future plugin catalog contribution must be an optional host-composed contract, not an implicit runtime dependency.
+- Use generated ARB/ICU-compatible message resources for static catalogs; do not assemble grammatical sentences from translated fragments. Validate placeholders, plural/select semantics and key parity.
+- Preserve BCP 47 language, script and region information. Define deterministic fallback; never silently collapse script-specific locales such as `zh-Hans` and `zh-Hant`.
+- Locale, timezone, currency, measurement system, calendar and legal/business jurisdiction are separate settings. Never infer one from another.
+- Design and test RTL and bidirectional text behavior explicitly; translating strings alone does not establish RTL support.
+- Keep domain entities and domain error messages locale-neutral. Localize stable error codes/structured data in the application or presentation layer.
+- Add translation completeness, generated-code drift, locale fallback, formatting, accessibility and RTL regression tests as the shared capability matures.
+- When migrating legacy localization, trace imports, providers, persisted preference keys, generated files, settings UI and module consumers. Do not delete a legacy implementation until compatibility and migration evidence is recorded.
+
+
+### Federated localization catalog ownership
+- Store static translation resources beside the module that owns the user-facing concept; do not grow one application-wide ARB file with module-specific keys.
+- Use a module-local ARB directory (for example, `modules/<module>/lib/src/l10n/arb/` or `packages/<package>/lib/src/l10n/arb/`) and a module-local `l10n.yaml`. Use a unique generated localization class name per module.
+- The module owns source ARB files, message descriptions, placeholder types, plural/select semantics, supported-language coverage and generated delegate API. Generated code must remain in that module's source tree and must not be hand-edited.
+- The application host owns the selected/effective locale and composes only delegates from modules included in that product. A product must not import or load catalogs for capabilities it does not ship.
+- The host must explicitly handle locale coverage differences. Every composed delegate must support the host's effective locale, or be wrapped by a tested fallback adapter that maps to that module's declared fallback. Never assume Flutter's generated delegate automatically falls back across arbitrary module locale sets.
+- Keep shared/common shell messages in the host or a genuinely shared capability; do not duplicate common keys into every module. Shared terminology is governed centrally as terminology metadata/glossary, not by centralizing all translated strings.
+- Module catalogs must use stable, module-scoped key namespaces and ICU placeholders/plurals/selects. Avoid sentence-fragment concatenation and runtime string-map engines.
+- Translation completeness is measured per module and locale. A locale may be supported by the host while a particular optional module has incomplete coverage; expose that status and apply the documented fallback.
+- Keep dynamic/remote translation delivery out of the static ARB path. It requires a separate versioned, validated, cache-aware optional capability and must not silently override generated catalogs.
+- During migration, keep legacy maps/providers behind compatibility facades until imports, persisted preference behavior, widget call sites and tests have been migrated.

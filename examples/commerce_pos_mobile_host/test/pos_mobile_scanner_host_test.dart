@@ -1,0 +1,197 @@
+import 'dart:async';
+
+import 'package:commerce_pos_hardware_mobile_adapter/commerce_pos_hardware_mobile_adapter.dart';
+import 'package:commerce_pos_mobile_host/commerce_pos_mobile_host.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('mounts preview before explicit user start and stops on pause',
+      (tester) async {
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: POSMobileScannerHostView(composition: composition)),
+    ));
+
+    expect(driver.previewCalls, 1);
+    expect(driver.startCalls, 0);
+    expect(find.text('Start scanning'), findsOneWidget);
+
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+
+    expect(driver.startCalls, 1);
+    expect(find.text('Stop scanning'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pumpAndSettle();
+
+    expect(driver.stopCalls, 1);
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
+
+    // Returning to foreground must not restart the camera.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  testWidgets('does not report scanning when app pauses during camera startup',
+      (tester) async {
+    final driver = _FakeDriver()..startGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: POSMobileScannerHostView(composition: composition)),
+    ));
+
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 1);
+    expect(find.text('Starting…'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+
+    driver.startGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(driver.stopCalls, 1);
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  testWidgets(
+      'keeps a pending start stopped after a pause and quick resume',
+      (tester) async {
+    final driver = _FakeDriver()..startGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: POSMobileScannerHostView(composition: composition)),
+    ));
+
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 1);
+
+    // The app returns to foreground before the native start future resolves.
+    // The lifecycle transition must still invalidate that pending start.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    driver.startGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(driver.stopCalls, 1);
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
+
+    // Resume never auto-starts. A fresh user action is required.
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  testWidgets('maps permission denial to actionable host guidance',
+      (tester) async {
+    final driver = _FakeDriver()
+      ..startError = const MobilePOSBarcodeScannerException(
+        MobilePOSBarcodeScannerFailure.permissionDenied,
+      );
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: POSMobileScannerHostView(composition: composition)),
+    ));
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Camera permission denied'), findsOneWidget);
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  test('injects only the selected optional barcode capability', () {
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    expect(composition.adapters.barcodeScanner, same(composition.scanner));
+    expect(composition.adapters.receiptPrinter, isNull);
+    expect(composition.adapters.cashDrawer, isNull);
+  });
+}
+
+class _FakeDriver implements MobilePOSScannerDriver {
+  final StreamController<MobilePOSScannerReading> controller =
+      StreamController<MobilePOSScannerReading>.broadcast();
+
+  int previewCalls = 0;
+  int startCalls = 0;
+  int stopCalls = 0;
+  int disposeCalls = 0;
+  Object? startError;
+  Completer<void>? startGate;
+
+  @override
+  Stream<MobilePOSScannerReading> get readings => controller.stream;
+
+  @override
+  Widget buildPreview() {
+    previewCalls++;
+    return const ColoredBox(color: Colors.black);
+  }
+
+  @override
+  Future<void> start() async {
+    startCalls++;
+    await startGate?.future;
+    if (startError case final error?) throw error;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCalls++;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposeCalls++;
+    await controller.close();
+  }
+}

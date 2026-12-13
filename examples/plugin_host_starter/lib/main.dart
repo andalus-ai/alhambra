@@ -6,15 +6,23 @@ import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:ky_gantt/ky_gantt.dart';
 
 import 'greeting_plugin.dart';
+import 'gantt_plugin.dart';
 import 'plugin_navigation_controller.dart';
+import 'plugin_navigation_location.dart';
+import 'plugin_navigation_router_delegate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final pluginManager = PluginManager();
   final plugin = GreetingPlugin();
+  final ganttPlugin = GanttPlugin(
+    scheduleReader: _ExampleScheduleReader(),
+    projects: const [GanttProjectSummary(id: 'project-demo', name: 'Demo Project')],
+  );
   final lifecycle = PluginHostLifecycle(
     startupCoordinator: PluginStartupCoordinator(manager: pluginManager),
     shutdownCoordinator: PluginShutdownCoordinator(manager: pluginManager),
@@ -27,8 +35,19 @@ Future<void> main() async {
         ),
         directory: Directory('.'),
       ),
+      DiscoveredPlugin(
+        manifest: const ExtensionManifest(
+          id: GanttPlugin.pluginId,
+          name: 'Gantt',
+          version: '1.0.0',
+        ),
+        directory: Directory('.'),
+      ),
     ],
-    compiledPlugins: {GreetingPlugin.pluginId: plugin},
+    compiledPlugins: {
+      GreetingPlugin.pluginId: plugin,
+      GanttPlugin.pluginId: ganttPlugin,
+    },
   );
 
   final startup = await lifecycle.start();
@@ -44,7 +63,8 @@ Future<void> main() async {
   );
 }
 
-/// Minimal host demonstrating runtime navigation projection and view lookup.
+/// Minimal host demonstrating runtime navigation projection, Router history
+/// and live plugin view lookup.
 class AlhambraPluginHostApp extends StatefulWidget {
   const AlhambraPluginHostApp({
     required this.pluginManager,
@@ -63,6 +83,8 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     with WidgetsBindingObserver {
   bool _showAdmin = false;
   late PluginNavigationController _navigation;
+  late PluginNavigationRouteInformationParser _routeParser;
+  late PluginNavigationRouterDelegate _routerDelegate;
   BuildContext? _hostBuildContext;
 
   NavigationContext get _navigationContext =>
@@ -73,6 +95,13 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _navigation = _createNavigationController();
+    final initialLocation = const PluginNavigationLocationCodec().tryParse(
+      _navigation.currentUri ?? Uri.parse('/'),
+    );
+    _routeParser = PluginNavigationRouteInformationParser(
+      initialLocation: initialLocation,
+    );
+    _routerDelegate = _createRouterDelegate();
   }
 
   PluginNavigationController _createNavigationController() =>
@@ -88,14 +117,92 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
         },
       );
 
+  PluginNavigationRouterDelegate _createRouterDelegate() =>
+      PluginNavigationRouterDelegate(
+        controller: _navigation,
+        buildShell: _buildShell,
+        buildUnavailable: (context, location) => Scaffold(
+          appBar: AppBar(title: const Text('Destination unavailable')),
+          body: Center(
+            child: Text(
+              'The plugin destination "${location.contributionId}" is '
+              'unavailable in this host context.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+
   void _selectShell(int index) {
     final showAdmin = index == 1;
     if (_showAdmin == showAdmin) return;
+    final previous = _navigation;
     setState(() {
       _showAdmin = showAdmin;
-      _navigation.dispose();
       _navigation = _createNavigationController();
+      _routerDelegate.updateController(_navigation);
     });
+    previous.dispose();
+  }
+
+  Widget _buildShell(BuildContext context) {
+    _hostBuildContext = context;
+    final shell = ShellConfig(
+      title: _showAdmin ? 'Alhambra Admin' : 'Alhambra Home',
+      enableSearch: true,
+      navigationSections: _navigation.sections,
+    );
+    final feature = Builder(builder: _navigation.buildSelectedView);
+
+    return Scaffold(
+      body: _showAdmin
+          ? AdminShell(
+              config: AdminShellConfig(
+                shell: shell,
+                overview: feature,
+                moduleAdministration: const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('Plugin host: Greeting Plugin is active'),
+                  ),
+                ),
+              ),
+              navigationService: _navigation,
+            )
+          : HomeShell(
+              config: HomeShellConfig(
+                shell: shell,
+                welcome: const Text(
+                  'Welcome to the Alhambra plugin host',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                primaryContent: feature,
+                secondaryContent: const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('The same plugin view is reusable in Admin.'),
+                  ),
+                ),
+              ),
+              navigationService: _navigation,
+            ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _showAdmin ? 1 : 0,
+        onDestinationSelected: _selectShell,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.admin_panel_settings_outlined),
+            selectedIcon: Icon(Icons.admin_panel_settings),
+            label: 'Admin',
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -108,6 +215,7 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _routerDelegate.dispose();
     _navigation.dispose();
     _hostBuildContext = null;
     unawaited(widget.lifecycle.shutdown());
@@ -116,79 +224,53 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _navigation,
-      builder: (context, _) {
-        final shell = ShellConfig(
-          title: _showAdmin ? 'Alhambra Admin' : 'Alhambra Home',
-          enableSearch: true,
-          navigationSections: _navigation.sections,
-        );
-        final feature = Builder(builder: _navigation.buildSelectedView);
-
-        return MaterialApp(
-          title: 'Alhambra Plugin Host Starter',
-          home: Builder(
-            builder: (hostContext) {
-              _hostBuildContext = hostContext;
-              return Scaffold(
-            body: _showAdmin
-                ? AdminShell(
-                    config: AdminShellConfig(
-                      shell: shell,
-                      overview: feature,
-                      moduleAdministration: const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text('Plugin host: Greeting Plugin is active'),
-                        ),
-                      ),
-                    ),
-                    navigationService: _navigation,
-                  )
-                : HomeShell(
-                    config: HomeShellConfig(
-                      shell: shell,
-                      welcome: const Text(
-                        'Welcome to the Alhambra plugin host',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      primaryContent: feature,
-                      secondaryContent: const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(
-                            'The same plugin view is reusable in Admin.',
-                          ),
-                        ),
-                      ),
-                    ),
-                    navigationService: _navigation,
-                  ),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: _showAdmin ? 1 : 0,
-              onDestinationSelected: _selectShell,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Home',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.admin_panel_settings_outlined),
-                  selectedIcon: Icon(Icons.admin_panel_settings),
-                  label: 'Admin',
-                ),
-              ],
-            ),
-              );
-            },
-          ),
-        );
-      },
+    return MaterialApp.router(
+      title: 'Alhambra Plugin Host Starter',
+      routeInformationParser: _routeParser,
+      routerDelegate: _routerDelegate,
     );
+  }
+}
+
+
+/// Deterministic sample data only; a real host replaces this with its
+/// authenticated project/schedule adapter.
+class _ExampleScheduleReader implements GanttScheduleReader {
+  @override
+  Future<List<GanttTask>> readTasks({String? projectId}) async {
+    final tasks = [
+      GanttTask(
+        id: 'task-discovery',
+        title: 'Requirements and discovery',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 4),
+        progress: 1,
+        projectId: 'project-demo',
+        revision: 'demo-r1',
+      ),
+      GanttTask(
+        id: 'task-implementation',
+        title: 'Implementation',
+        startDate: DateTime(2026, 12, 5),
+        endDate: DateTime(2026, 12, 15),
+        progress: 0.45,
+        dependsOn: 'task-discovery',
+        projectId: 'project-demo',
+        revision: 'demo-r1',
+      ),
+      GanttTask(
+        id: 'task-validation',
+        title: 'Validation and handover',
+        startDate: DateTime(2026, 12, 16),
+        endDate: DateTime(2026, 12, 19),
+        progress: 0,
+        dependsOn: 'task-implementation',
+        projectId: 'project-demo',
+        revision: 'demo-r1',
+      ),
+    ];
+    return tasks
+        .where((task) => projectId == null || task.projectId == projectId)
+        .toList(growable: false);
   }
 }

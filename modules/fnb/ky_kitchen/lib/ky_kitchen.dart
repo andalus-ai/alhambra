@@ -67,3 +67,4 @@ export 'src/widgets/ticket_action_history_list.dart';
 export 'src/widgets/ticket_card.dart';
 export 'src/widgets/ticket_detail_panel.dart';
 export 'src/widgets/ticket_queue_list.dart';
+export 'src/models/kitchen_order_dispatch.dart';

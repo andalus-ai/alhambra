@@ -3,44 +3,7 @@ import '../ports/project_snapshot_store.dart';
 import '../models/project_custom_attribute.dart';
 import '../models/project_portfolio_item.dart';
 
-abstract class ProjectCreatedPortfolioSnapshotStore {
-  Future<Map<String, Object?>?> read();
-
-  Future<void> write(Map<String, Object?> snapshot);
-}
-
-class LocalDbProjectCreatedPortfolioSnapshotStore
-    implements ProjectCreatedPortfolioSnapshotStore {
-  static const defaultStorageKey = 'project.created_portfolio.snapshot.v1';
-
-  LocalDbProjectCreatedPortfolioSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'kaysir-project-created-portfolio-local',
-  });
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  @override
-  Future<Map<String, Object?>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    return _asJsonMap(stored);
-  }
-
-  @override
-  Future<void> write(Map<String, Object?> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
-}
+abstract class ProjectCreatedPortfolioSnapshotStore implements ProjectSnapshotStore {}
 
 class MemoryProjectCreatedPortfolioSnapshotStore
     implements ProjectCreatedPortfolioSnapshotStore {

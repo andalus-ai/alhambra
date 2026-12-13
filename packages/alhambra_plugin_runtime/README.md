@@ -13,6 +13,15 @@ optional installation, recovery, and revocation subsystems. This keeps the
 basic plugin activation dependency narrow; hosts that need additional runtime
 features can import their focused libraries explicitly.
 
+## Command ownership
+
+`CommandRegistry.ownerOf(commandId)` exposes the current owner for host-side
+contribution validation. The host can use it to reject a navigation entry
+that attempts to dispatch a command registered by another plugin. Ownership
+is runtime bookkeeping, not authorization: the command implementation and
+its backend must still validate tenant, workspace, principal and permission
+context before applying protected operations.
+
 ## Composition lifecycle observability
 
 `DefaultCompositionRuntime` implements

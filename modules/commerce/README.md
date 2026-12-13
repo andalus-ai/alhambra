@@ -15,6 +15,8 @@ download-and-execute support or sandboxing.
 Read [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
 before changing ownership or moving files.
 
+- [POS package extraction map M15](../../Docs/COMMERCE_POS_PACKAGE_EXTRACTION_MAP_M15.md) — documents the 286-file POS source inventory, current dependencies and staged package boundaries.
+
 ## Current inventory
 
 | Existing area | Current responsibility observed | Target owner |

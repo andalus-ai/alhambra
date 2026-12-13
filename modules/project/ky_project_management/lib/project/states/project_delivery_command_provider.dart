@@ -10,11 +10,13 @@ import '../services/project_delivery_command_service.dart';
 import '../services/project_delivery_command_view_service.dart';
 import '../services/project_delivery_saved_lens_service.dart';
 import 'project_portfolio_provider.dart';
+import 'project_snapshot_storage_providers.dart';
 
 final projectDeliveryCommandViewRepositoryProvider =
     Provider<ProjectDeliveryCommandViewRepository>((ref) {
       return ProjectDeliveryCommandViewRepository(
-        store: LocalDbProjectDeliveryCommandViewSnapshotStore(),
+        store:
+            ref.watch(projectSnapshotStorageContextProvider).deliveryCommandViewsStore,
       );
     });
 

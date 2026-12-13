@@ -1,0 +1,35 @@
+name: passenger_app
+description: Passenger App - Maps, Booking & Ride Monitoring modules
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.5.1      # State management - no build_runner needed, providers written by hand
+  google_fonts: ^6.2.1          # Modern typography (Plus Jakarta Sans / Inter style)
+  intl: ^0.19.0                 # Currency / time formatting
+  shared_preferences: ^2.2.3    # Lightweight local persistence (session + settings), no codegen
+  google_maps_flutter: ^2.9.0   # Real map rendering - see lib/widgets/map/real_google_map_widget.dart
+  geolocator: ^13.0.1           # Real device GPS for current-location detection
+  url_launcher: ^6.3.1          # Real tel: links for support call / native dialer fallback
+  go_router: ^14.6.2            # Top-level routing + real deep link handling
+  dio: ^5.7.0                   # Real HTTP client for a production API layer (see core/network)
+  local_auth: ^2.3.0            # Biometric login (Face ID / fingerprint)
+  flutter_secure_storage: ^9.2.2 # Encrypted storage for tokens (vs shared_preferences for flags)
+  firebase_core: ^3.8.0         # Required by messaging/analytics/crashlytics below
+  firebase_messaging: ^15.1.6   # Real push notifications
+  firebase_analytics: ^11.3.6   # Real usage analytics
+  firebase_crashlytics: ^4.1.6  # Real crash reporting
+  flutter_stripe: ^11.4.0       # Real payment sheet integration (see repositories/payment)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

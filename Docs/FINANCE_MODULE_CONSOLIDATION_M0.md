@@ -75,6 +75,8 @@ Finance remains optional. Project-only must not transitively require Finance; Pr
 - Make no source moves or deletions.
 
 ### M1 — Source graph and consumer audit
+
+- Initial source evidence is recorded in [M1 source and consumer audit](capabilities/finance/M1_SOURCE_AND_CONSUMER_AUDIT.md). This is partial: the full repository-wide import/route/provider/persistence consumer graph and per-file matrix remain required.
 - Run the repository dependency graph scanner on `modules/finance`; retain JSON/Markdown evidence.
 - Trace imports, exports, `part` declarations, routes, Riverpod registrations, app entry points, generated files, persisted keys and tests across the repository.
 - Inspect all six manifests, public barrels, READMEs and consumers.
@@ -121,3 +123,8 @@ Finance remains optional. Project-only must not transitively require Finance; Pr
 - Compared Git blob SHAs for exact-content groups; semantic duplication remains unproven.
 - Read module/root guidance, package manifests, selected barrels, journal model/posting service, cash transaction model and Syirkah entry point.
 - Formatter/analyzer/tests were not run: documentation-only milestone.
+
+
+## Follow-up audit milestones
+
+- [M1c — Persistence and compatibility audit](capabilities/finance/M1_PERSISTENCE_COMPATIBILITY_AUDIT.md) defines the serialization, storage, migration and historical-data review required before any Finance source retirement.

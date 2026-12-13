@@ -107,3 +107,65 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Create operations must not invent a revision; delete/update operations require the exact non-empty snapshot revision.
 - Allocate one host-supplied idempotency key per new user intent and retain the same operation envelope for retries.
 - These factories do not enable inspector UI callbacks by themselves. Keep the inspector read-only until an operation lifecycle, conflict/retry feedback, and host capability gate are wired and tested.
+
+
+## Shared schedule operation lifecycle M11
+
+- All schedule command surfaces must use `GanttScheduleOperationSession` rather than implementing independent pending/retry state.
+- A new intent is accepted only when the session is idle. While an operation is in flight or awaiting confirmation, reject additional edits.
+- Ambiguous failures retain the exact operation object and idempotency key; retry must call `retry`, never rebuild the command.
+- Definitive revision conflicts clear the stale operation after the dispatcher invalidates the snapshot; require a refreshed snapshot and a new user intent.
+- The session is in-memory only. Do not describe it as crash-safe or durable across route/process loss; durable recovery belongs to a host operation journal.
+
+
+## Inspector host-command integration M12
+
+- Inspector task-kind, date, milestone-date, dependency-assignment, and progress edits must be absent unless both the host schedule editor and host idempotency-key source are configured.
+- Build every inspector update from the exact selected task in the current host snapshot; use the validated command factory and its observed revision.
+- Route inspector commands through the shared `GanttScheduleOperationSession` and dispatcher. Never write to legacy `TasksNotifier` or mutate a host snapshot optimistically.
+- A new user intent receives one key; ambiguous retries reuse the exact operation. Revision conflicts discard the stale operation and require a refreshed snapshot.
+- Dependency clearing uses `GanttTask.copyWith(clearDependency: true)`; do not overload `dependsOn: null` to mean clear because null also means unchanged.
+- Task creation and confirmed deletion are enabled only through the M14 host-backed flows below. Undo remains disabled until a host compensating-command contract exists.
+
+
+## Host-backed task creation and deletion M14
+
+- Task creation is available only when the host supplies a schedule editor, operation-key source, and task-ID source. The host ID source must allocate IDs unique in the host's identity domain; never derive IDs from labels, timestamps, or process-local counters.
+- Create commands carry a new task with no revision and use the host-supplied operation key. The host assigns the authoritative revision and enforces authorization, scope, dependency integrity, and idempotency transactionally.
+- Task deletion requires explicit user confirmation and the exact opaque revision from the current host snapshot. Do not delete by ID alone or locally remove tasks optimistically.
+- Both create and delete use the shared operation session and dispatcher. Ambiguous retries replay the exact operation; revision conflicts require a refreshed snapshot and a new user decision.
+- A successful command invalidates the host snapshot. The UI must not claim the task is visible/removed until the refreshed host snapshot confirms it.
+
+
+## Crash-safe schedule operation recovery M15
+
+- Production schedule edits require both a host-owned `GanttScheduleOperationJournal` and a `GanttScheduleOperationReconciler`, in addition to the editor and key source. Do not enable edits until startup reconciliation reaches a safe terminal outcome.
+- Persist the exact typed command, idempotency key, and project scope to the journal before dispatch. Journal writes must be durable and atomic; a journal-write failure means the command must not be dispatched.
+- On startup, reconcile the journaled key against the same durable idempotency ledger used by the command editor. Never use an eventually-consistent schedule read as proof that a command did or did not commit.
+- Replay only when the host definitively reports `notCommitted`. Reuse the exact operation and key. Clear only after definitive commit or revision conflict.
+- Keep entries for `inProgress`, `unknown`, and ambiguous transport outcomes. Block new schedule edits until the host can resolve the outcome; do not generate a replacement command/key.
+- Host journal storage must be partitioned by tenant, workspace, principal/session, and schedule as appropriate. Persist a versioned command representation and protect sensitive schedule data at rest. The Gantt package does not provide a production journal adapter.
+
+
+## Host integration conformance M16
+
+- Keep reference host adapters and conformance fixtures under `test/`; never export them or present in-memory behavior as production persistence.
+- Verify idempotency keys are bound to the full canonical command payload; same-key/different-payload reuse must fail.
+- Verify revision checks happen inside the host's mutation transaction, and tenant/workspace/principal scope is derived from trusted host context.
+- Exercise the actual host journal and idempotency ledger together, including lost responses after commit and recovery from a newly constructed coordinator/session.
+- Test that task mutation, idempotency result, revision assignment, and required audit/outbox records share the host transaction.
+- Keep storage technology and database dependencies out of `ky_gantt`; the host implements the ports and runs equivalent conformance tests against its real adapter.
+- The in-memory M16 fixture proves only test-process contract behavior. It does not prove durability, isolation, encryption, or production security.
+
+
+## Plugin-host integration M17
+
+- Compose KY Gantt through the existing `AlhambraPlugin`, `PluginContext`, `PluginManager`, and `PluginHostLifecycle` contracts.
+- Import public Gantt presentation widgets through `package:ky_gantt/ky_gantt_ui.dart`; do not import internal `gantt/screens/**` paths from host products. Never add a Gantt-specific plugin manager, registry, manifest, or lifecycle.
+- Keep product-specific adapter code in the host/application. The host constructs the compiled plugin and injects schedule reader, project summaries, navigation callbacks, and any durable command infrastructure.
+- Register Gantt chart/dashboard views and navigation under stable, namespaced owner IDs; rely on runtime owner-scoped cleanup during deactivation.
+- Scope Riverpod host overrides to each contributed view. Do not install application-wide overrides or read app-global providers from the reusable Gantt package.
+- The host reader must derive tenant/workspace/principal scope from authenticated host context and authorize each operation. Route values and plugin capability declarations are not trusted authorization inputs.
+- Keep sample fixtures confined to examples/tests. Do not present sample schedule data or in-memory adapters as production persistence.
+- Leave durable editing disabled unless the host supplies the editor, stable operation-key source, durable journal, authoritative reconciler, and task ID source required by the screen.
+- Hosts that do not use Gantt must not acquire a dependency on `ky_gantt` or register the plugin.

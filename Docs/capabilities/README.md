@@ -7,13 +7,27 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Foundation and composition](foundation/README.md)
 - [Plugin API and runtime](plugin-runtime/README.md)
 - [UI, layouts, Home and Admin](ui/README.md)
+- [Dashboard](dashboard/README.md)
 - [Commerce and POS](commerce/README.md)
 - [Project](project/README.md)
 - [Gantt](gantt/README.md)
+- [Finance and Accounting](finance/README.md)
 - [Identity, security and authorization](identity-security/README.md)
 - [Platform adapters and SDK compatibility](platform-adapters/README.md)
 - [Hardware and device integration](hardware/README.md)
 - [Workspace, persistence and recovery](workspace-recovery/README.md)
+
+## Food & Beverage
+
+- [F&B capability family guide](../../modules/fnb/README.md)
+- [F&B module consolidation baseline M0](../FNB_MODULE_CONSOLIDATION_M0.md)
+- [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
+
+## Finance and Accounting
+
+- [Finance capability family guide](../../modules/finance/README.md)
+- [Accounting core domain contract M2-B](../ACCOUNTING_CORE_DOMAIN_CONTRACT_M2B.md)
+- [Finance module inventory and consolidation baseline M0](../FINANCE_MODULE_CONSOLIDATION_M0.md)
 
 ## Foundation and application composition
 
@@ -46,7 +60,8 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Home experience M5](../HOME_EXPERIENCE_M5.md)
 - [Admin experience M6](../ADMIN_EXPERIENCE_M6.md)
 - [Home/Admin plugin host composition M8](../HOME_ADMIN_PLUGIN_HOST_COMPOSITION_M8.md)
-- [Dashboard Tenun integration M2–M6](../TENUN_CHART_INTEGRATION_M2.md)
+- [Reusable dashboard presentation M9](../REUSABLE_DASHBOARD_PRESENTATION_M9.md)
+- [Tenun chart integration](../TENUN_CHART_INTEGRATION_M2.md)
 
 ## Commerce and POS
 
@@ -66,9 +81,9 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [POS outbox domain extraction M19](../COMMERCE_POS_OUTBOX_DOMAIN_EXTRACTION_M19.md)
 - [POS outbox persisted contract M18](../COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md)
 
-## Project and Gantt
+## Project, Gantt and Finance
 
-Use the [Project capability index](project/README.md) and [Gantt capability index](gantt/README.md) for ownership, composition guidance and the full milestone history. Their module-family overview is [modules/project](../../modules/project/README.md).
+Use the [Project capability index](project/README.md), [Gantt capability index](gantt/README.md) and [Finance capability index](finance/README.md) for ownership and composition guidance. The Project package-family overview is [modules/project](../../modules/project/README.md); the Finance package-family overview is [modules/finance](../../modules/finance/README.md).
 
 ## Identity, security and authorization
 
@@ -92,6 +107,8 @@ Use the [Project capability index](project/README.md) and [Gantt capability inde
 
 - [Hardware ownership and consolidation M1b](../HARDWARE_MODULE_CONSOLIDATION_M1B.md)
 - [Hardware source trace M1c](../HARDWARE_SOURCE_TRACE_M1C.md)
+- [Hardware module guide](../../modules/hardware/README.md)
+- [POS mobile barcode scanner M2](hardware/POS_MOBILE_BARCODE_SCANNER_M2.md)
 
 ## Workspace, storage, installation and recovery
 
@@ -109,3 +126,10 @@ Use the [Project capability index](project/README.md) and [Gantt capability inde
 - [Developer guidelines](../DEVELOPER_GUIDELINES.md)
 - [Package API and compatibility governance](../PACKAGE_API_COMPATIBILITY_GOVERNANCE.md)
 - [Documentation structure and ownership](../DOCUMENTATION_STRUCTURE.md)
+
+
+## Localization and internationalization
+
+- [Localization and internationalization M0 repository audit](../architecture/ALHAMBRA_LOCALIZATION_M0_REPOSITORY_AUDIT.md) — records the existing host and legacy module implementations, gaps and consolidation boundaries.
+- [Shared localization foundation M1](../architecture/ALHAMBRA_LOCALIZATION_M1_SHARED_FOUNDATION.md) — documents the optional locale contracts, host composition and formatting API.
+- [Federated localization catalogs M2](../architecture/ALHAMBRA_LOCALIZATION_M2_FEDERATED_CATALOGS.md) — establishes module-owned ARB resources, generated delegates, product composition and locale-coverage rules.

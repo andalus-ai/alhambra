@@ -2,44 +2,7 @@ import '../ports/project_snapshot_store.dart';
 
 import '../services/project_portfolio_view_service.dart';
 
-abstract class ProjectPortfolioViewSnapshotStore {
-  Future<Map<String, Object?>?> read();
-
-  Future<void> write(Map<String, Object?> snapshot);
-}
-
-class LocalDbProjectPortfolioViewSnapshotStore
-    implements ProjectPortfolioViewSnapshotStore {
-  static const defaultStorageKey = 'project.portfolio_view.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbProjectPortfolioViewSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'kaysir-project-portfolio-view-local',
-  });
-
-  @override
-  Future<Map<String, Object?>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    return _asJsonMap(stored);
-  }
-
-  @override
-  Future<void> write(Map<String, Object?> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
-}
+abstract class ProjectPortfolioViewSnapshotStore implements ProjectSnapshotStore {}
 
 class MemoryProjectPortfolioViewSnapshotStore
     implements ProjectPortfolioViewSnapshotStore {
@@ -88,10 +51,3 @@ class ProjectPortfolioViewRepository {
   }
 }
 
-Map<String, Object?>? _asJsonMap(Object? value) {
-  if (value == null) return null;
-  if (value is Map<String, Object?>) return value;
-  if (value is Map) return Map<String, Object?>.from(value);
-
-  return null;
-}

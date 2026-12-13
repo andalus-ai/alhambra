@@ -19,16 +19,19 @@ Run the tests:
 flutter test
 ```
 
-Use the bottom navigation to switch between Home and Admin. The Greeting
-Plugin contributes its own navigation entry; the host projects that entry into
-the active shell and resolves its view from the live runtime registry when
-selected. The same plugin contribution is available in both shells. The feature
+Use the bottom navigation to switch between Home and Admin. The Greeting and
+Gantt plugins contribute navigation entries; the host projects those entries
+into the active shell and resolves their views from the live runtime registry
+when selected. Both plugins are available in both shells. The feature
 plugin itself imports neither shell package nor shell preset; only the host
 composition root depends on `alhambra_ui`.
 
 ## What it demonstrates
 
-- A host-owned plugin instance implementing `AlhambraPlugin`.
+- Host-owned compiled plugin instances implementing `AlhambraPlugin`.
+- KY Gantt composed as an optional feature plugin using the same Alhambra plugin API and runtime (no second plugin manager).
+- Host-injected Gantt schedule reader and project summaries, scoped inside the contributed view with Riverpod overrides.
+- Gantt chart and dashboard navigation contributions registered and cleaned up by plugin owner.
 - Stable plugin metadata and an owner ID.
 - Registration of a command, workbench view, settings page and shell-region
   contribution through `PluginContext`.
@@ -40,6 +43,13 @@ composition root depends on `alhambra_ui`.
   selection, including safe fallback after plugin deactivation.
 - Deactivation cleanup of plugin-owned navigation and view contributions.
 - Home/Admin/Workspace context filtering and stale navigation selection tests.
+- Canonical deep-link URLs, Flutter Router parsing/restoration and active-workspace route fencing.
+- Trusted workspace switching with selection reset and injected, workspace-partitioned navigation preference storage.
+- Preference restoration revalidates the live plugin owner and drops query state; the memory store is test/example-only.
+- Preference writes are serialized per controller, and stale asynchronous restores are discarded after a selection/workspace change (M17).
+- A versioned preference wrapper adds namespacing, schema-v2 envelopes, legacy-path migration and forward-compatible fail-closed reads; concrete durable backends remain host supplied (M18).
+- A working `MaterialApp.router` integration with route synchronization, browser history through Flutter's RouteInformationProvider, and unavailable-plugin recovery.
+- Owner-checked command-backed navigation; restoring a deep link never executes plugin commands or actions.
 - Graceful plugin deactivation before host resource disposal.
 
 ## Trust boundary
@@ -54,3 +64,12 @@ access control. Production hosts should stop accepting new work and drain
 in-flight operations before shutdown. Flutter's detached callback is
 best-effort; service hosts should use their process supervisor and enforce a
 termination deadline.
+
+See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md) for the route contract, host integration boundary and security limitations.
+
+## Navigation route compatibility
+
+The host may configure bounded, one-step aliases for retired plugin destination IDs. See [Plugin navigation route migration and recovery M15](../../Docs/PLUGIN_NAVIGATION_ROUTE_MIGRATION_M15.md). Aliases preserve context and workspace scope but never replace live plugin ownership or backend authorization checks.
+See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WORKSPACE_NAVIGATION_M12.md), [M13 navigation state lifecycle](../../Docs/PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md), [M14 Router integration](../../Docs/PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) and [M15 route migration](../../Docs/PLUGIN_NAVIGATION_ROUTE_MIGRATION_M15.md) for the route contract, host integration boundary and security limitations.
+
+Workspace route transitions and browser-history scope fencing are documented in [M16](../../Docs/PLUGIN_NAVIGATION_WORKSPACE_ROUTER_LIFECYCLE_M16.md).
