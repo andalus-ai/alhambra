@@ -41,6 +41,11 @@ void main() {
       final right = Money.parse(currency: idr, value: '0.75');
       expect(left.add(right).toString(), '11 IDR');
       expect(left.compareTo(right), greaterThan(0));
+      expect(left.subtract(right).toString(), '9.5 IDR');
+      expect(
+        Money.parse(currency: idr, value: '1.20'),
+        Money.parse(currency: idr, value: '1.2'),
+      );
       expect(
         () => left.add(Money.parse(currency: usd, value: '1')),
         throwsArgumentError,
@@ -85,6 +90,20 @@ void main() {
         '-1.2 IDR',
       );
       expect(
+        Money.parse(currency: idr, value: '1.35').roundToScale(
+          targetScale: 1,
+          mode: MoneyRoundingMode.halfEven,
+        ).toString(),
+        '1.4 IDR',
+      );
+      expect(
+        Money.parse(currency: idr, value: '-1.35').roundToScale(
+          targetScale: 1,
+          mode: MoneyRoundingMode.halfEven,
+        ).toString(),
+        '-1.4 IDR',
+      );
+      expect(
         negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.towardZero).toString(),
         '-1.2 IDR',
       );
@@ -95,6 +114,10 @@ void main() {
       expect(
         positive.roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling).toString(),
         '1.3 IDR',
+      );
+      expect(
+        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling).toString(),
+        '-1.2 IDR',
       );
     });
 
