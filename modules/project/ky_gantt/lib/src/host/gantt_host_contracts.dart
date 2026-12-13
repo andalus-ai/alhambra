@@ -255,6 +255,26 @@ class GanttScheduleOperationSession {
     return _attempt(dispatcher);
   }
 
+  /// Restores a journaled operation after process/route restart.
+  /// Returns false when this session is already occupied.
+  bool restore(GanttScheduleCommandOperation operation) {
+    if (!canStart) return false;
+    _pendingOperation = operation;
+    _lastError = null;
+    _lastResult = null;
+    return true;
+  }
+
+  /// Discards a reserved operation only when it is the same object and has
+  /// not started executing. Used when the write-ahead journal cannot be saved.
+  void discardPending(GanttScheduleCommandOperation operation) {
+    if (!_inFlight && identical(_pendingOperation, operation)) {
+      _pendingOperation = null;
+      _lastError = null;
+      _lastResult = null;
+    }
+  }
+
   Future<GanttScheduleOperationOutcome> retry(
     GanttScheduleCommandDispatcher dispatcher,
   ) async {
@@ -287,6 +307,193 @@ class GanttScheduleOperationSession {
       _inFlight = false;
     }
   }
+}
+
+/// Durable host-side storage for the exact pending logical operation.
+///
+/// Implementations must atomically replace the entry and persist the complete
+/// typed command payload, project scope, and idempotency key before dispatch.
+abstract interface class GanttScheduleOperationJournal {
+  Future<GanttScheduleOperationJournalEntry?> readPending();
+  /// Atomically stores [entry] only when no unresolved entry occupies this
+  /// journal scope. Returns false instead of overwriting another operation.
+  Future<bool> tryWritePending(GanttScheduleOperationJournalEntry entry);
+  Future<void> clearPending(String idempotencyKey);
+}
+
+/// The journal stores one in-flight logical operation per Gantt schedule
+/// editing session. Hosts may partition storage by tenant, workspace, user,
+/// and schedule; that partitioning is mandatory in multi-tenant deployments.
+class GanttScheduleOperationJournalEntry {
+  const GanttScheduleOperationJournalEntry({
+    required this.operation,
+    this.schemaVersion = 1,
+  });
+
+  /// Version of the host's durable command-envelope representation.
+  final int schemaVersion;
+  final GanttScheduleCommandOperation operation;
+  String get idempotencyKey => operation.command.idempotencyKey;
+}
+
+/// Authoritative result of reconciling an idempotency key with the host.
+enum GanttScheduleReconciliationStatus {
+  committed,
+  notCommitted,
+  revisionConflict,
+  inProgress,
+  unknown,
+}
+
+class GanttScheduleReconciliationResult {
+  const GanttScheduleReconciliationResult({
+    required this.status,
+    this.commandResult,
+  });
+
+  final GanttScheduleReconciliationStatus status;
+  final GanttScheduleCommandResult? commandResult;
+}
+
+/// Host lookup for the durable outcome of a previously dispatched operation.
+///
+/// The implementation must consult the same durable idempotency ledger used by
+/// [GanttScheduleEditor.execute], not an eventually-consistent read model.
+abstract interface class GanttScheduleOperationReconciler {
+  Future<GanttScheduleReconciliationResult> reconcile(
+    GanttScheduleCommandOperation operation,
+  );
+}
+
+final ganttScheduleOperationJournalProvider =
+    Provider<GanttScheduleOperationJournal?>((ref) => null);
+final ganttScheduleOperationReconcilerProvider =
+    Provider<GanttScheduleOperationReconciler?>((ref) => null);
+
+enum GanttScheduleRecoveryOutcome {
+  noPendingOperation,
+  alreadyCommitted,
+  replayed,
+  revisionConflict,
+  inProgress,
+  unknown,
+  unavailable,
+}
+
+/// Coordinates write-ahead journaling, command execution, and restart recovery.
+///
+/// Journal persistence must complete before a command is dispatched. A journal
+/// entry is cleared only after a definitive success or revision conflict. An
+/// ambiguous failure, in-progress request, or unknown reconciliation outcome
+/// keeps the exact command for later reconciliation; it is never regenerated.
+class GanttScheduleOperationRecoveryCoordinator {
+  const GanttScheduleOperationRecoveryCoordinator({
+    required this.journal,
+    required this.reconciler,
+    required this.session,
+    required this.dispatcher,
+  });
+
+  final GanttScheduleOperationJournal? journal;
+  final GanttScheduleOperationReconciler? reconciler;
+  final GanttScheduleOperationSession session;
+  final GanttScheduleCommandDispatcher dispatcher;
+
+  Future<GanttScheduleOperationOutcome> submit(
+    GanttScheduleCommandOperation operation,
+  ) async {
+    final store = journal;
+    if (store == null) throw const GanttScheduleJournalUnavailableException();
+    if (!session.restore(operation)) return GanttScheduleOperationOutcome.busy;
+    try {
+      final written = await store.tryWritePending(
+        GanttScheduleOperationJournalEntry(operation: operation),
+      );
+      if (!written) {
+        session.discardPending(operation);
+        throw const GanttScheduleJournalOccupiedException();
+      }
+    } catch (_) {
+      session.discardPending(operation);
+      rethrow;
+    }
+    final outcome = await session.retry(dispatcher);
+    await _clearIfDefinitive(store, operation, outcome);
+    return outcome;
+  }
+
+  Future<GanttScheduleOperationOutcome> retry() async {
+    final store = journal;
+    final operation = session.pendingOperation;
+    if (store == null) throw const GanttScheduleJournalUnavailableException();
+    if (operation == null) return GanttScheduleOperationOutcome.busy;
+    final outcome = await session.retry(dispatcher);
+    await _clearIfDefinitive(store, operation, outcome);
+    return outcome;
+  }
+
+  Future<GanttScheduleRecoveryOutcome> recover() async {
+    final store = journal;
+    final hostReconciler = reconciler;
+    if (store == null || hostReconciler == null) {
+      return GanttScheduleRecoveryOutcome.unavailable;
+    }
+    final entry = await store.readPending();
+    if (entry == null) return GanttScheduleRecoveryOutcome.noPendingOperation;
+
+    final reconciliation = await hostReconciler.reconcile(entry.operation);
+    switch (reconciliation.status) {
+      case GanttScheduleReconciliationStatus.committed:
+        dispatcher.invalidateSnapshot(entry.operation.projectId);
+        await store.clearPending(entry.idempotencyKey);
+        return GanttScheduleRecoveryOutcome.alreadyCommitted;
+      case GanttScheduleReconciliationStatus.revisionConflict:
+        dispatcher.invalidateSnapshot(entry.operation.projectId);
+        await store.clearPending(entry.idempotencyKey);
+        return GanttScheduleRecoveryOutcome.revisionConflict;
+      case GanttScheduleReconciliationStatus.inProgress:
+        return GanttScheduleRecoveryOutcome.inProgress;
+      case GanttScheduleReconciliationStatus.unknown:
+        return GanttScheduleRecoveryOutcome.unknown;
+      case GanttScheduleReconciliationStatus.notCommitted:
+        if (!session.restore(entry.operation)) {
+          return GanttScheduleRecoveryOutcome.inProgress;
+        }
+        final outcome = await session.retry(dispatcher);
+        await _clearIfDefinitive(store, entry.operation, outcome);
+        return switch (outcome) {
+          GanttScheduleOperationOutcome.succeeded => GanttScheduleRecoveryOutcome.replayed,
+          GanttScheduleOperationOutcome.revisionConflict => GanttScheduleRecoveryOutcome.revisionConflict,
+          GanttScheduleOperationOutcome.retryableFailure => GanttScheduleRecoveryOutcome.unknown,
+          GanttScheduleOperationOutcome.busy => GanttScheduleRecoveryOutcome.inProgress,
+        };
+    }
+  }
+
+  Future<void> _clearIfDefinitive(
+    GanttScheduleOperationJournal store,
+    GanttScheduleCommandOperation operation,
+    GanttScheduleOperationOutcome outcome,
+  ) async {
+    if (outcome == GanttScheduleOperationOutcome.succeeded ||
+        outcome == GanttScheduleOperationOutcome.revisionConflict) {
+      await store.clearPending(operation.command.idempotencyKey);
+    }
+  }
+}
+
+class GanttScheduleJournalOccupiedException implements Exception {
+  const GanttScheduleJournalOccupiedException();
+
+  @override
+  String toString() => 'Another unresolved schedule operation occupies the host journal.';
+}
+
+class GanttScheduleJournalUnavailableException implements Exception {
+  const GanttScheduleJournalUnavailableException();
+
+  @override
+  String toString() => 'Gantt schedule operation journal is not configured by the host.';
 }
 
 /// Builds safe schedule operations from an observed host snapshot.
