@@ -9,6 +9,7 @@ import '../models/ledger_trx.dart';
 import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
 import '../widgets/bank_reconciliation_card.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 enum _LedgerPeriodPreset { all, dataMonth, dataQuarter, dataYear }
 
@@ -50,7 +51,8 @@ class _GLScreenState extends ConsumerState<GLScreen> {
         child: const Icon(Icons.add),
         onPressed: () => _showAddTransactionDialog(context, ref),
       ),
-      body: Column(
+      body: PostedLedgerHydrationGate(
+        child: Column(
         children: [
           // Summary Cards
           _buildLedgerOverview(context, transactions, isDarkMode),
@@ -105,6 +107,7 @@ class _GLScreenState extends ConsumerState<GLScreen> {
                     : TrxTable(transactions: transactions),
           ),
         ],
+      ),
       ),
     );
   }
