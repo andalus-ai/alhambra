@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:alhambra_localization/alhambra_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:tenun/registry/bundle_core.dart';
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
+import 'config/translations/app_localizations.dart';
 import 'screens/main_home_screen.dart';
 import 'theme/app_colors.dart';
 import 'core/license/edition.dart';
@@ -105,15 +107,26 @@ void main() async {
   await runAlhambraApp(edition: AlhambraEdition.community);
 }
 
+final _localizationConfig = AlhambraLocalizationConfig(
+  supportedLocales: AppLocalizations.supportedLocales,
+  fallbackLocale: const Locale('en'),
+  delegates: AppLocalizations.localizationsDelegates,
+);
+
 class AlhambraApp extends StatelessWidget {
   const AlhambraApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Alhambra',
+      onGenerateTitle: (context) =>
+          AppLocalizations.of(context)?.appName ?? 'Alhambra',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      localizationsDelegates: _localizationConfig.delegates,
+      supportedLocales: _localizationConfig.supportedLocales,
+      localeListResolutionCallback: (preferredLocales, _) =>
+          _localizationConfig.resolve(preferredLocales),
       home: const MainHomeScreen(),
     );
   }

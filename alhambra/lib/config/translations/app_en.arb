@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "appName": "Alhambra",
+  "@appName": {
+    "description": "The localized application name shown in operating-system and application metadata."
+  },
+  "appDescription": "A modular workspace for building and using your tools.",
+  "@appDescription": {
+    "description": "Short application description used by host-level metadata."
+  }
+}
