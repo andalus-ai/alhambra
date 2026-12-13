@@ -19,5 +19,7 @@
   "languageIndonesian": "Bahasa Indonesia",
   "@languageIndonesian": {"description": "Nama asli bahasa Indonesia."},
   "languageArabic": "العربية",
-  "@languageArabic": {"description": "Nama asli bahasa Arab."}
-}
+  "@languageArabic": {"description": "Nama asli bahasa Arab."},
+  "languageSettingsSaveError": "Preferensi bahasa tidak dapat disimpan. Silakan coba lagi.",
+  "@languageSettingsSaveError": {"description": "Pesan ketika penyimpanan pilihan bahasa gagal."}
+} 
