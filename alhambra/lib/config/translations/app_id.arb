@@ -1,0 +1,11 @@
+{
+  "@@locale": "id",
+  "appName": "Alhambra",
+  "@appName": {
+    "description": "Nama aplikasi yang ditampilkan pada metadata aplikasi dan sistem operasi."
+  },
+  "appDescription": "Ruang kerja modular untuk membangun dan menggunakan perangkat kerja Anda.",
+  "@appDescription": {
+    "description": "Deskripsi singkat aplikasi untuk metadata tingkat host."
+  }
+}
