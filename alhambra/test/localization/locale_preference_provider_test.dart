@@ -10,13 +10,16 @@ void main() {
 
   late Box<dynamic> preferences;
 
-  setUp(() async {
+  setUpAll(() async {
     Hive.init('./test/.hive_locale_preferences');
     preferences = await Hive.openBox('alhambra_prefs');
   });
 
-  tearDown(() async {
+  setUp(() async {
     await preferences.clear();
+  });
+
+  tearDownAll(() async {
     await preferences.close();
     await Hive.deleteFromDisk();
   });
