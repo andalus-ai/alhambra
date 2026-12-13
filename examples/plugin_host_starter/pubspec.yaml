@@ -19,6 +19,7 @@ dependencies:
     path: ../../packages/alhambra_ui
   ky_gantt:
     path: ../../modules/project/ky_gantt
+  flutter_riverpod: ^3.4.2
 
 dev_dependencies:
   flutter_test:
