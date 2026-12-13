@@ -163,3 +163,13 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Consumers that present authoritative ledger balances/statements must observe `postedLedgerHydrationStatusProvider` and render loading/error/recovery states.
 - Do not auto-repair, overwrite or delete corrupt snapshots. Preserve source data for recovery and audit.
 - This milestone does not prove LocalDB durability, transaction atomicity, encryption, tenant isolation, backup or restore; inspect the actual host implementation before making those claims.
+
+## M1-L ledger consumer hydration boundary
+
+- Any UI/provider/export that presents posted-ledger balances, general-ledger rows, trial balances, close readiness or financial statements must observe `postedLedgerHydrationStatusProvider` (or the shared `PostedLedgerHydrationGate`) before presenting values.
+- Distinguish loading, failed/corrupt/unsupported storage and successfully hydrated states. An empty list is not evidence of a successfully empty ledger.
+- On hydration failure, suppress ledger totals and statement output; do not silently substitute dummy/manual transactions or zero balances as an authoritative result.
+- Keep approval review available when possible, but disable posting until hydration succeeds. Hydration success is not proof of a durable commit; the posting coordinator/receipt remains a separate gate.
+- Retry must restart hydration and visibly return to loading before showing data. Do not auto-clear, repair or overwrite the stored snapshot.
+- Keep the manual/demo ledger stream explicitly non-authoritative. Do not mix it into financial statements or describe it as posted GL history.
+- M1-L covers GL, trial balance and journal approval entry points only. Trace and gate every remaining report/export consumer before calling the migration complete.
