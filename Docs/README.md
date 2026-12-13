@@ -144,3 +144,5 @@ README. Documentation is grouped by capability and ownership.
 Historical milestone and audit documents remain in their existing locations
 while they are migrated incrementally. The capability map is the canonical
 navigation layer; do not add another long inventory to this file.
+
+- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
