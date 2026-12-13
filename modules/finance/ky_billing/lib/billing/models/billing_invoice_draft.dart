@@ -30,7 +30,9 @@ class BillingInvoiceDraft {
       errors.add('Choose a tenant before creating an invoice.');
     }
 
-    if (amount <= 0 && !hasBillableLineItems) {
+    if (!amount.isFinite) {
+      errors.add('Invoice amount must be a finite number.');
+    } else if (amount <= 0 && !hasBillableLineItems) {
       errors.add('Enter an invoice amount greater than zero.');
     }
 
