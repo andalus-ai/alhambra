@@ -57,6 +57,24 @@ restaurant modules.
 
 `KitchenOrderDispatchPort` is a host-owned persistence boundary. Implementations must atomically deduplicate retries by the batch idempotency key, return the original ticket IDs for duplicate deliveries, and reject reuse of a key with a different payload. This package defines the contract and deterministic mapping only; it does not claim a concrete Commerce backend adapter or durable outbox is installed.
 
+## Host-owned transactional dispatch and outbox
+
+`KitchenOrderDispatchTransactionPort` defines the atomic host write boundary:
+a trusted scope + idempotency claim, all station tickets, and one outbox event
+must commit in the same database transaction. The host computes a canonical
+payload fingerprint; a reused scope/key with a different fingerprint is a
+conflict, while an exact replay returns the original ticket and event IDs.
+
+`KitchenOrderDispatchOutboxPort` defines atomic worker claims, lease-token
+conditional acknowledgement and retry scheduling. `KitchenOrderDispatchOutboxDispatcher`
+provides at-least-once delivery with bounded attempts and backoff. Publishers
+must deduplicate by event ID.
+
+These are integration contracts and a transport-neutral dispatcher, not a
+production database adapter. The host must supply durable transactional
+storage, trusted authentication scope, worker scheduling and a publisher.
+An in-memory or single-isolate fake is suitable only for tests.
+
 ## Legacy order compatibility
 
 `models/order.dart` is retained as a legacy, sale-shaped compatibility API. It exposes customer and monetary fields and must not become the source of truth for sales or payments. New kitchen preparation workflows should use `KitchenTicket` and its explicit action model, correlated to an accepted Commerce order through a host-owned adapter. Do not remove or change the old model/export until consumers and persisted formats have been traced and a compatibility migration is tested.
