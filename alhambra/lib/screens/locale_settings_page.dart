@@ -35,14 +35,22 @@ class LocaleSettingsPage extends ConsumerWidget {
                   child: Text(_displayName(strings, locale.languageCode)),
                 ),
             ],
-            onChanged: (value) {
+            onChanged: (value) async {
               if (value == null) return;
               final locale = value == 'system'
                   ? null
                   : AppLocalizations.supportedLocales.firstWhere(
                       (item) => item.toLanguageTag() == value,
                     );
-              try {\n                await ref.read(localePreferenceProvider.notifier).select(locale);\n              } catch (_) {\n                if (context.mounted) {\n                  ScaffoldMessenger.of(context).showSnackBar(\n                    SnackBar(content: Text(strings.languageSettingsSaveError)),\n                  );\n                }\n              }
+              try {
+                await ref.read(localePreferenceProvider.notifier).select(locale);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(strings.languageSettingsSaveError)),
+                  );
+                }
+              }
             },
           ),
           const SizedBox(height: 12),
