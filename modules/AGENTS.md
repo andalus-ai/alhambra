@@ -16,6 +16,42 @@ Before work, classify the target as one of:
 
 Record uncertain ownership as an explicit audit question; do not silently relocate it.
 
+## Reuse-first implementation policy
+
+Before adding, extracting, renaming or replacing any capability, search the
+entire repository for an existing implementation and read its nearest
+`AGENTS.md`, README, public barrel, package manifest, tests and consumers.
+Do not start by creating a new package, model, service, controller, widget,
+provider, route, persistence table or plugin contract.
+
+For every proposed feature, record a reuse decision before implementation:
+
+1. **Existing owner:** identify the canonical module/package and exact public
+   API, model, service, widget, adapter or plugin contract to reuse.
+2. **Composition:** explain how the target module consumes it through its
+   public API or a narrow host-injected port. Do not import another module's
+   private `src/` files or persistence entities.
+3. **Gap:** state the concrete missing behavior that cannot be met by
+   configuration, composition, extension points or a compatibility adapter.
+4. **New ownership:** create a new implementation only when no suitable owner
+   exists or a documented domain boundary proves that ownership is distinct.
+5. **Lifecycle:** define versioning, migration, compatibility, tests and
+   deprecation/removal evidence for any replaced implementation.
+
+Reuse is not permission to create cyclic dependencies or couple unrelated
+products. Keep one canonical owner and integrate through stable contracts,
+host adapters, events or read models. Prefer capability composition over
+copy/paste, forked models, duplicate business rules or a new "common" package
+that merely relocates duplication.
+
+When functionality already exists in another module, extend that owner or
+add an adapter/contribution there rather than cloning it. If ownership is
+unclear, stop and record the ambiguity as an audit item; do not guess.
+
+Every implementation PR must include a concise **Reuse and ownership** section
+listing existing modules inspected, canonical owners reused, integration
+contracts, and any intentionally new capability with its justification.
+
 ## Product composition
 
 Alhambra must support products that select only the capabilities they need, including Commerce-only, POS-only, Project-only and Project + Finance. Therefore:
