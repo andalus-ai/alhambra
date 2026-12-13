@@ -21,6 +21,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 
 - [F&B capability family guide](../../modules/fnb/README.md)
 - [F&B module consolidation baseline M0](../FNB_MODULE_CONSOLIDATION_M0.md)
+- [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
 
 ## Finance and Accounting
 
