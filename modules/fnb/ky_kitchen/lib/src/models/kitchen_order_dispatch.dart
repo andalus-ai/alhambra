@@ -119,7 +119,7 @@ class KitchenOrderDispatchBatch {
       final stationLines = entry.value;
       tickets.add(
         KitchenTicket(
-          id: 'kitchen:${order.orderId}:$stationId',
+          id: 'kitchen:${Uri.encodeComponent(order.orderId)}:${Uri.encodeComponent(stationId)}',
           orderId: order.orderId,
           sourceOrderRevision: order.revision,
           stationId: stationId,
