@@ -108,12 +108,23 @@ consume F&B ports without adopting the default screens.
    and workspace-preference data as a separate, verified, non-destructive
    operation.
 
+## Reuse-first rule
+
+F&B implementations must reuse existing Alhambra capabilities before adding
+new code. See [repository-wide module rules](../AGENTS.md) and
+[F&B-specific agent rules](AGENTS.md). In particular, Commerce owns the sale,
+Inventory owns stock movements, Finance owns financial truth, Customer/Identity
+own master identities, and the host owns authorization and persistence
+composition. A PR adding an F&B feature must document the existing modules
+inspected and the canonical owners reused.
+
 ## Local packages
 
 - [Shared F&B core](ky_fnb_core/README.md)
 - [Restaurant operations](ky_restaurant/README.md)
 - [Kitchen operations](ky_kitchen/README.md)
 - [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
+- [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
 
 ## Validation
 
