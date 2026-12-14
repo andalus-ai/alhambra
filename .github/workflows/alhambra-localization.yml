@@ -15,9 +15,10 @@ on:
       - "modules/passenger/lib/localization/**"
       - "modules/passenger/lib/main.dart"
       - "modules/passenger/lib/providers/settings_provider.dart"
-      - "modules/passenger/lib/screens/settings_screen.dart"
+      - "modules/passenger/lib/screens/**"
       - "modules/passenger/lib/models/support_notification_settings_model.dart"
       - "modules/passenger/test/**"
+      - "modules/passenger/scripts/**"
       - "modules/passenger/l10n.yaml"
       - "modules/passenger/pubspec.yaml"
       - ".github/workflows/alhambra-localization.yml"
@@ -92,6 +93,8 @@ jobs:
         run: flutter gen-l10n
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed lib/localization/app_strings.dart lib/localization/locale_provider.dart lib/localization/passenger_localizations.dart lib/main.dart lib/providers/settings_provider.dart lib/screens/settings_screen.dart test/localization_test.dart
+      - name: Enforce generated localization in presentation code
+        run: python3 scripts/check_localization_usage.py
       - name: Analyze Passenger
         run: flutter analyze --fatal-infos
       - name: Run Passenger tests
