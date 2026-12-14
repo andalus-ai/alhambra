@@ -1,13 +1,11 @@
-import 'dart:async';
-
 import 'package:commerce_pos_hardware_mobile_adapter/commerce_pos_hardware_mobile_adapter.dart';
 import 'package:commerce_pos_hardware_plugin/commerce_pos_hardware_plugin.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Host-owned composition for an explicitly selected mobile camera scanner.
 final class POSMobileHardwareComposition {
   POSMobileHardwareComposition({MobilePOSBarcodeScanner? scanner})
-      : scanner = scanner ?? MobilePOSBarcodeScanner();
+    : scanner = scanner ?? MobilePOSBarcodeScanner();
 
   final MobilePOSBarcodeScanner scanner;
 
@@ -94,7 +92,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     _foreground = state == AppLifecycleState.resumed;
     // Fence an in-flight start even if the app resumes before it completes.
     // A foreground boolean alone would miss a pause/resume round trip.
-    if (!_foreground) _lifecycleGeneration++;
+    if (!_foreground) {
+      _lifecycleGeneration++;
+    }
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
@@ -105,7 +105,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   Future<void> _startFromUserAction() async {
-    if (_starting || _scanning) return;
+    if (_starting || _scanning) {
+      return;
+    }
     final scanner = _scanner;
     final compositionGenerationAtStart = _compositionGeneration;
     final lifecycleGenerationAtStart = _lifecycleGeneration;
@@ -115,18 +117,16 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     });
     try {
       await scanner.start();
-      if (!mounted ||
-          compositionGenerationAtStart != _compositionGeneration) {
+      if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
         await scanner.stop();
         return;
       }
       // A permission dialog or camera initialization can outlive the app's
       // foreground session. Never report an active scan after a lifecycle stop.
-      if (!_foreground ||
-          lifecycleGenerationAtStart != _lifecycleGeneration) {
+      if (!_foreground || lifecycleGenerationAtStart != _lifecycleGeneration) {
         await scanner.stop();
-        if (!mounted ||
-            compositionGenerationAtStart != _compositionGeneration) return;
+        if (!mounted || compositionGenerationAtStart != _compositionGeneration)
+          return;
         setState(() {
           _starting = false;
           _scanning = false;
@@ -140,8 +140,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = 'Scanning';
       });
     } on MobilePOSBarcodeScannerException catch (error) {
-      if (!mounted ||
-          compositionGenerationAtStart != _compositionGeneration) return;
+      if (!mounted || compositionGenerationAtStart != _compositionGeneration)
+        return;
       widget.onFailure?.call(error);
       setState(() {
         _starting = false;
@@ -149,8 +149,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = _messageFor(error.code);
       });
     } catch (_) {
-      if (!mounted ||
-          compositionGenerationAtStart != _compositionGeneration) return;
+      if (!mounted || compositionGenerationAtStart != _compositionGeneration)
+        return;
       setState(() {
         _starting = false;
         _scanning = false;
@@ -218,19 +218,19 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   String _messageFor(MobilePOSBarcodeScannerFailure code) => switch (code) {
-        MobilePOSBarcodeScannerFailure.permissionDenied =>
-          'Camera permission denied. Enable camera access in system settings.',
-        MobilePOSBarcodeScannerFailure.unsupported =>
-          'Camera scanning is not supported on this device.',
-        MobilePOSBarcodeScannerFailure.previewNotMounted =>
-          'Scanner preview is not ready. Reopen the scan view and try again.',
-        MobilePOSBarcodeScannerFailure.busy =>
-          'Camera is busy. Wait a moment and try again.',
-        MobilePOSBarcodeScannerFailure.disposed =>
-          'Scanner is no longer available. Reopen this POS view.',
-        MobilePOSBarcodeScannerFailure.unknown =>
-          'Unable to start the camera. Check camera access and try again.',
-      };
+    MobilePOSBarcodeScannerFailure.permissionDenied =>
+      'Camera permission denied. Enable camera access in system settings.',
+    MobilePOSBarcodeScannerFailure.unsupported =>
+      'Camera scanning is not supported on this device.',
+    MobilePOSBarcodeScannerFailure.previewNotMounted =>
+      'Scanner preview is not ready. Reopen the scan view and try again.',
+    MobilePOSBarcodeScannerFailure.busy =>
+      'Camera is busy. Wait a moment and try again.',
+    MobilePOSBarcodeScannerFailure.disposed =>
+      'Scanner is no longer available. Reopen this POS view.',
+    MobilePOSBarcodeScannerFailure.unknown =>
+      'Unable to start the camera. Check camera access and try again.',
+  };
 
   @override
   void dispose() {
@@ -244,36 +244,40 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(
-            aspectRatio: 4 / 3,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: _scanner.preview,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(_status ?? 'Camera is idle'),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _starting
-                ? null
-                : _scanning
-                    ? _stopFromUserAction
-                    : _startFromUserAction,
-            icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
-            label: Text(_starting
-                ? 'Starting…'
-                : _scanning
-                    ? 'Stop scanning'
-                    : 'Start scanning'),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Camera access is requested only after you tap Start. '
-            'Scanning pauses when this app leaves the foreground.',
-          ),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AspectRatio(
+        aspectRatio: 4 / 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: _scanner.preview,
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(_status ?? 'Camera is idle'),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: _starting
+            ? null
+            : _scanning
+            ? _stopFromUserAction
+            : _startFromUserAction,
+        icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
+        label: Text(
+          _starting
+              ? 'Starting…'
+              : _scanning
+              ? 'Stop scanning'
+              : 'Start scanning',
+        ),
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'Camera access is requested only after you tap Start. '
+        'Scanning pauses when this app leaves the foreground.',
+      ),
+    ],
+  );
 }
+import 'dart:async';
+
