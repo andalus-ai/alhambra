@@ -44,7 +44,8 @@ composition root depends on `alhambra_ui`.
 - Trusted workspace switching with selection reset and injected, workspace-partitioned navigation preference storage.
 - Preference restoration revalidates the live plugin owner and drops query state; the memory store is test/example-only.
 - Preference writes are serialized per controller, and stale asynchronous restores are discarded after a selection/workspace change (M17).
-- A versioned preference wrapper adds namespacing, schema-v2 envelopes, legacy-path migration and forward-compatible fail-closed reads; concrete durable backends remain host supplied (M18).
+- A versioned preference wrapper adds namespacing, schema-v2 envelopes, legacy-path migration and forward-compatible fail-closed reads (M18).
+- A host adapter bridges the shared `alhambra_data` `KeyValueStore` contract to navigation preferences; the starter can compose the existing cross-platform `alhambra_data_prefs` implementation without coupling plugin API/runtime/UI to storage (M19).
 - A working `MaterialApp.router` integration with route synchronization, browser history through Flutter's RouteInformationProvider, and unavailable-plugin recovery.
 - Owner-checked command-backed navigation; restoring a deep link never executes plugin commands or actions.
 - Graceful plugin deactivation before host resource disposal.
@@ -80,3 +81,22 @@ host. This keeps host integration stable when Gantt reorganizes its internal
 directory layout.
 
 See [Gantt public UI boundary M18](../../Docs/GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md).
+
+## Navigation preference storage (M19)
+
+The host owns the concrete storage choice. The starter exposes an adapter from
+Alhambra's shared `KeyValueStore` contract to the navigation preference
+backend, then wraps it with the M18 versioned codec:
+
+```dart
+final keyValueStore = await SharedPrefsKeyValueStore.create();
+final backend = KeyValueStorePluginNavigationPreferenceBackend(keyValueStore);
+final preferences = VersionedPluginNavigationPreferenceStore(backend);
+```
+
+Import `alhambra_data_prefs` for the SharedPreferences-backed implementation,
+or pass another `KeyValueStore` backed by the product's existing database.
+The navigation codec stores only canonical destination paths. It does not
+make SharedPreferences transactional or encrypted, and it does not establish
+workspace membership or authorization. The host must still restore through
+the live navigation controller and trusted session scope.

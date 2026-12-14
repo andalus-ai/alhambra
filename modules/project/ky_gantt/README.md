@@ -83,3 +83,21 @@ Product hosts must import Gantt presentation entry points from
 package's internal implementation may reorganize without forcing application
 hosts to change imports. See
 [`GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md`](../../../Docs/GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md).
+
+## Workspace state isolation M19
+
+Timeline viewport, search, selection, zoom, and display-scale providers now live
+in `gantt/states/gantt_workspace_state.dart`. The chart and dashboard import
+this presentation-only state directly; they no longer import the old
+`gantt_dashboard.dart` compatibility barrel that also exposes the local
+`TasksNotifier` store.
+
+The former local task-derived operational providers are isolated in
+`gantt_legacy_task_state_adapter.dart`. The old `gantt_dashboard.dart`
+barrel continues exporting both new workspace state and the legacy adapter
+for compatibility during migration. New screens must not depend on the
+legacy adapter or use its local task store as schedule data.
+
+This milestone isolates dependencies; it does not delete the legacy task
+store or claim every in-package consumer has been migrated. See
+[`GANTT_WORKSPACE_STATE_ISOLATION_M19.md`](../../../Docs/GANTT_WORKSPACE_STATE_ISOLATION_M19.md).

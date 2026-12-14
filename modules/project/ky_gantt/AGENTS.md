@@ -176,3 +176,11 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Never import `package:ky_gantt/gantt/`, `package:ky_gantt/src/`, or relative paths into the Gantt package from an application/plugin host.
 - Keep implementation-path imports internal to the Gantt package itself. Public barrels are the compatibility boundary; update them deliberately when adding supported host-facing APIs.
 - Compile the plugin-host starter and its tests after changing public exports. Do not claim API-boundary validation from a text-only inspection.
+## Workspace state isolation M19
+
+- Put selection, search, viewport range, zoom, and timeline display scale in `gantt_workspace_state.dart`; these are presentation state, not project schedule records.
+- New chart/dashboard screens must import workspace state directly and must not import the legacy `gantt_dashboard.dart` barrel.
+- Keep host schedule snapshots as the only chart/dashboard schedule source. Never use `TasksNotifier`, `operationalGanttTasksProvider`, or `ganttTaskTitlesByIdProvider` as a host schedule substitute.
+- Legacy task-derived providers are quarantined in `gantt_legacy_task_state_adapter.dart` and are compatibility-only. Do not add new consumers; remove them only after a repository-wide consumer audit.
+- Preserve the old `gantt_dashboard.dart` barrel temporarily for compatibility, but do not expand its legacy exports.
+- This extraction is not a full Riverpod 3 migration; StateProvider/StateNotifier cleanup requires a separate compatibility-reviewed milestone.
