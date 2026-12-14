@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:alhambra_data_prefs/alhambra_data_prefs.dart';
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
@@ -41,7 +40,7 @@ Future<void> main() async {
           name: 'Greeting Plugin',
           version: '1.0.0',
         ),
-        directory: Directory('.'),
+        directoryPath: 'compiled:greeting',
       ),
       DiscoveredPlugin(
         manifest: const ExtensionManifest(
@@ -49,7 +48,7 @@ Future<void> main() async {
           name: 'Gantt',
           version: '1.0.0',
         ),
-        directory: Directory('.'),
+        directoryPath: 'compiled:gantt',
       ),
     ],
     compiledPlugins: {
