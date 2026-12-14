@@ -14,3 +14,4 @@
 
 - Guard asynchronous scanner startup against lifecycle changes; startup completing after backgrounding must not reactivate capture.
 - Fence every pending camera start with a lifecycle generation; a pause/inactive transition invalidates the start even if the app resumes before native startup completes.
+- Treat a replacement composition as a new ownership generation. Pending starts, stops and scan-stream callbacks from the previous composition must never mutate the replacement host state or operate on the replacement scanner.
