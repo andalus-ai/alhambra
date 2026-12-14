@@ -5,6 +5,8 @@ README. Documentation is grouped by capability and ownership.
 
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
 
+- [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
+
 ## Start here
 
 - [Repository overview](../README.md)
@@ -23,6 +25,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation persistence race safety M17](PLUGIN_NAVIGATION_PERSISTENCE_RACE_SAFETY_M17.md) — serialized preference writes, stale async-restore fencing and host persistence guarantees.
 - [Plugin navigation versioned persistence contract M18](PLUGIN_NAVIGATION_VERSIONED_PERSISTENCE_M18.md) — host-supplied storage backend, versioned values, legacy migration and forward-compatible recovery.
 - [Plugin navigation SharedPreferences host adapter M19](PLUGIN_NAVIGATION_SHARED_PREFERENCES_HOST_ADAPTER_M19.md) — bridges the shared KeyValueStore abstraction to the existing cross-platform preferences adapter without adding storage coupling to plugin API/runtime/UI.
+- [Plugin navigation cross-platform verification M21](PLUGIN_NAVIGATION_CROSS_PLATFORM_VERIFICATION_M21.md) — adds Dart VM and Chrome execution lanes for the SharedPreferences adapter and documents the limits of platform durability claims.
 - [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
@@ -32,7 +35,8 @@ README. Documentation is grouped by capability and ownership.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
-- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers. — runnable Flutter host demonstrating plugin activation and contribution registration.
+- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
+- [KY Gantt public UI host boundary M18](GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md) — removes internal screen-path imports from the plugin host and establishes stable public package barrels for contracts and widgets. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
@@ -160,3 +164,6 @@ navigation layer; do not add another long inventory to this file.
 
 - [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
 - [KY Gantt legacy schedule-state retirement M20](GANTT_LEGACY_STATE_RETIREMENT_M20.md) — adds an architecture test preventing active screens from depending on the retired local task store while preserving compatibility APIs pending a full consumer audit.
+
+- [Finance posting adapter conformance fixture M1-I](FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md) — adds test-only conformance scenarios for idempotency, concurrency, tenant/legal-entity isolation, period revision conflicts and abort/retry; not a production database adapter.
+- [Finance posting coordinator contract implementation M1-H](FINANCE_POSTING_COORDINATOR_M1H.md) — adds the host-injected posting coordinator command/receipt API and fail-closed envelope validation; does not claim a production transaction adapter.

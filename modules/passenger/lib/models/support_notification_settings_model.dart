@@ -92,7 +92,7 @@ class AppSettings {
     this.notificationsEnabled = true,
     this.promoNotificationsEnabled = true,
     this.darkMode = false,
-    this.language = 'English',
+    this.language = 'en',
     this.defaultPaymentMethodId = 'cash',
     this.preferredVehicleType = 'Economy',
     this.dataSharingEnabled = true,

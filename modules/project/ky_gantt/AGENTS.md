@@ -170,6 +170,12 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Hosts that do not use Gantt must not acquire a dependency on `ky_gantt` or register the plugin.
 
 
+## Public host integration imports M18
+
+- Product hosts must import schedule models/contracts only from `package:ky_gantt/ky_gantt.dart` and presentation widgets only from `package:ky_gantt/ky_gantt_ui.dart`.
+- Never import `package:ky_gantt/gantt/`, `package:ky_gantt/src/`, or relative paths into the Gantt package from an application/plugin host.
+- Keep implementation-path imports internal to the Gantt package itself. Public barrels are the compatibility boundary; update them deliberately when adding supported host-facing APIs.
+- Compile the plugin-host starter and its tests after changing public exports. Do not claim API-boundary validation from a text-only inspection.
 ## Workspace state isolation M19
 
 - Put selection, search, viewport range, zoom, and timeline display scale in `gantt_workspace_state.dart`; these are presentation state, not project schedule records.

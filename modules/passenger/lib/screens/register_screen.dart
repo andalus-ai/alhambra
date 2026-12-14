@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
-import '../localization/locale_provider.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/observability_provider.dart';
 import '../widgets/auth/auth_widgets.dart';
@@ -23,6 +23,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = PassengerLocalizations.of(context)!;
     final auth = ref.watch(authProvider);
     final notifier = ref.read(authProvider.notifier);
 
@@ -39,14 +40,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           children: [
-            Text(ref.tr('register.title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(l10n.registerTitle, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text(ref.tr('register.subtitle'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            Text(l10n.registerSubtitle, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
             const SizedBox(height: 24),
-            AuthTextField(label: ref.tr('register.fullName'), hint: 'Jasmine Sari', controller: _nameController, icon: Icons.person_rounded),
+            AuthTextField(label: l10n.registerFullName, hint: 'Jasmine Sari', controller: _nameController, icon: Icons.person_rounded),
             const SizedBox(height: 16),
             AuthTextField(
-              label: ref.tr('register.email'),
+              label: l10n.registerEmail,
               hint: 'you@example.com',
               controller: _emailController,
               icon: Icons.email_rounded,
@@ -54,7 +55,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
             const SizedBox(height: 16),
             AuthTextField(
-              label: ref.tr('register.phone'),
+              label: l10n.registerPhone,
               hint: '+62 812-0000-0000',
               controller: _phoneController,
               icon: Icons.phone_rounded,
@@ -74,7 +75,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               valueListenable: _emailController,
               builder: (context, value, _) {
                 return AppPrimaryButton(
-                  label: ref.tr('register.createAccount'),
+                  label: l10n.registerCreateAccount,
                   icon: Icons.arrow_forward_rounded,
                   isLoading: auth.isLoading,
                   onPressed: value.text.trim().isEmpty
