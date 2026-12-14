@@ -13,13 +13,20 @@ String _normalizeStoredLanguage(Object? value) {
 
 class SettingsNotifier extends StateNotifier<AppSettings> {
   final Set<String> _editedFields = <String>{};
+  final Future<Map<String, dynamic>?> Function() _loadSettings;
+  final Future<void> Function(Map<String, dynamic>) _saveSettings;
 
-  SettingsNotifier() : super(const AppSettings()) {
+  SettingsNotifier({
+    Future<Map<String, dynamic>?> Function()? loadSettings,
+    Future<void> Function(Map<String, dynamic>)? saveSettings,
+  })  : _loadSettings = loadSettings ?? (() => LocalStore.getJson(_settingsKey)),
+        _saveSettings = saveSettings ?? ((value) => LocalStore.setJson(_settingsKey, value)),
+        super(const AppSettings()) {
     _restore();
   }
 
   Future<void> _restore() async {
-    final saved = await LocalStore.getJson(_settingsKey);
+    final saved = await _loadSettings();
     if (saved == null) return;
     final current = state;
     state = AppSettings(
@@ -48,7 +55,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   }
 
   void _persist() {
-    LocalStore.setJson(_settingsKey, {
+    _saveSettings({
       'notificationsEnabled': state.notificationsEnabled,
       'promoNotificationsEnabled': state.promoNotificationsEnabled,
       'darkMode': state.darkMode,
