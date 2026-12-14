@@ -204,7 +204,7 @@ final class SqliteKitchenDispatchStore
       if (existingClaim.isNotEmpty) {
         final row = existingClaim.first;
         if (row['payload_fingerprint'] != payloadFingerprint) {
-          return const KitchenDispatchCommitResult(
+          return KitchenDispatchCommitResult(
             outcome: KitchenDispatchCommitOutcome.idempotencyConflict,
             ticketIds: [],
           );
