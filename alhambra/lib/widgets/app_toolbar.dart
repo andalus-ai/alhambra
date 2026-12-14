@@ -1,28 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:alhambra_extension/alhambra_extension.dart';
+import '../config/translations/app_localizations.dart';
 import '../providers/module_manager_provider.dart';
 import '../theme/app_colors.dart';
 import 'platform_breakpoints.dart';
 import 'workbench/modes/workspace_mode_segmented_switch.dart';
 
-/// The application-level top toolbar.
-///
-/// Renders three zones — [ToolbarAlignment.start] / [center] / [end] —
-/// driven by contributed [ToolbarContribution] items.  On small screens the
-/// center zone (which hosts the workspace-mode switcher) is hidden to save
-/// horizontal space.
-///
-/// ### Extension points
-///
-/// * Contribute toolbar items via [ToolbarContribution] from any plugin —
-///   they are picked up automatically by [_ToolbarSlot].
-/// * Override [targetId] to scope the toolbar to a sub-region (defaults to
-///   [ToolbarTargets.app]).
-/// * Pass a [contextData] for fine-grained context propagation.
-/// * Swap the mode switcher entirely: contribute a widget-kind item to the
-///   [ToolbarAlignment.center] slot — it will appear in addition to (or
-///   instead of) [WorkspaceModeSegmentedSwitch].
 class AppToolbar extends ConsumerWidget {
   final String targetId;
   final ToolbarContext? contextData;
@@ -38,6 +22,7 @@ class AppToolbar extends ConsumerWidget {
     final ctx = contextData ?? ToolbarContext(targetId: targetId);
     final screenClass = PlatformBreakpoints.of(context);
     final isSmall = screenClass == ScreenClass.small;
+    final strings = AppLocalizations.of(context)!;
 
     return Container(
       height: 42,
@@ -48,16 +33,12 @@ class AppToolbar extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          // ── Start zone ──────────────────────────────────────────────────
           _ToolbarSlot(
             targetId: targetId,
             alignment: ToolbarAlignment.start,
             toolbarContext: ctx,
           ),
-
           const Spacer(),
-
-          // ── Centre zone (hidden on small screens) ───────────────────────
           if (!isSmall)
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -71,24 +52,25 @@ class AppToolbar extends ConsumerWidget {
                 ),
               ],
             ),
-
           const Spacer(),
-
-          // ── End zone ────────────────────────────────────────────────────
           _ToolbarSlot(
             targetId: targetId,
             alignment: ToolbarAlignment.end,
             toolbarContext: ctx,
+          ),
+          IconButton(
+            tooltip: strings.languageSettingsTooltip,
+            icon: const Icon(Icons.language, size: 18),
+            splashRadius: 16,
+            onPressed: () => Navigator.of(context).pushNamed(
+              '/settings/language',
+            ),
           ),
         ],
       ),
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Internal slot widget
-// ---------------------------------------------------------------------------
 
 class _ToolbarSlot extends ConsumerWidget {
   final String targetId;
@@ -118,10 +100,6 @@ class _ToolbarSlot extends ConsumerWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Internal item widget
-// ---------------------------------------------------------------------------
-
 class _ToolbarItem extends ConsumerWidget {
   final ToolbarContribution item;
   final ToolbarContext toolbarContext;
@@ -136,7 +114,6 @@ class _ToolbarItem extends ConsumerWidget {
     switch (item.kind) {
       case ToolbarItemKind.command:
         return _CommandToolbarButton(item: item);
-
       case ToolbarItemKind.action:
         return IconButton(
           tooltip: item.tooltip,
@@ -144,16 +121,12 @@ class _ToolbarItem extends ConsumerWidget {
           splashRadius: 16,
           onPressed: item.isEnabled?.call(toolbarContext) == false
               ? null
-              : () async {
-                  await item.action?.call(context);
-                },
+              : () async => await item.action?.call(context),
         );
-
       case ToolbarItemKind.widget:
         return item.builder != null
             ? item.builder!(context)
             : const SizedBox.shrink();
-
       case ToolbarItemKind.menu:
         return IconButton(
           tooltip: item.tooltip,
@@ -166,22 +139,15 @@ class _ToolbarItem extends ConsumerWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Command toolbar button
-// ---------------------------------------------------------------------------
-
 class _CommandToolbarButton extends ConsumerWidget {
   final ToolbarContribution item;
 
-  const _CommandToolbarButton({
-    required this.item,
-  });
+  const _CommandToolbarButton({required this.item});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (item.commandId == null) return const SizedBox.shrink();
     final command = ref.read(commandRegistryProvider).get(item.commandId!);
-
     if (command == null) return const SizedBox.shrink();
 
     return IconButton(
