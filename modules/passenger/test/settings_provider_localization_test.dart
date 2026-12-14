@@ -22,7 +22,7 @@ void main() {
     test(
       'early user edits win over asynchronous restore without losing other settings',
       () async {
-          final restore = Completer<Map<String, dynamic>?>();
+        final restore = Completer<Map<String, dynamic>?>();
         final notifier = SettingsNotifier(
           loadSettings: () => restore.future,
           saveSettings: (_) async {},
