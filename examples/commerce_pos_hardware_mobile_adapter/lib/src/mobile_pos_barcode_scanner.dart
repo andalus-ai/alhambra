@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:commerce_pos_hardware_plugin/commerce_pos_hardware_plugin.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
 import 'package:mobile_scanner/mobile_scanner.dart';
