@@ -17,3 +17,5 @@
 - Treat a replacement composition as a new ownership generation. Pending starts, stops and scan-stream callbacks from the previous composition must never mutate the replacement host state or operate on the replacement scanner.
 
 - Target Flutter 3.50+ and use the standalone `material_ui` package for Material widgets; keep adapter-only widget contracts on `package:flutter/widgets.dart`.
+
+- Treat a scanner stream error as the end of the current scan session: invalidate pending startup, stop the captured scanner instance before showing recovery, and require a fresh user action to restart. If stop fails, never present the camera as safely idle.
