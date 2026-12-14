@@ -49,7 +49,9 @@ void main() {
       Map<String, dynamic>? persisted;
       final notifier = SettingsNotifier(
         loadSettings: () => restore.future,
-        saveSettings: (value) async => persisted = value,
+        saveSettings: (value) async {
+          persisted = value;
+        },
       );
       addTearDown(notifier.dispose);
 
