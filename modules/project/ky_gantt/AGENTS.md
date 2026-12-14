@@ -184,3 +184,11 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Legacy task-derived providers are quarantined in `gantt_legacy_task_state_adapter.dart` and are compatibility-only. Do not add new consumers; remove them only after a repository-wide consumer audit.
 - Preserve the old `gantt_dashboard.dart` barrel temporarily for compatibility, but do not expand its legacy exports.
 - This extraction is not a full Riverpod 3 migration; StateProvider/StateNotifier cleanup requires a separate compatibility-reviewed milestone.
+
+## Legacy schedule-state retirement M20
+
+- Active screens under `lib/gantt/screens/` must read schedule records only from host snapshot contracts and must never import `gantt_dashboard.dart`, `gantt_timeline_state.dart`, or `gantt_legacy_task_state_adapter.dart`.
+- Do not reference `tasksProvider`, `operationalGanttTasksProvider`, `selectedOperationalGanttTaskProvider`, `ganttTaskTitlesByIdProvider`, `ganttVisibleBranchTaskIdsProvider`, or `recentTaskEditsProvider` from active screens.
+- Keep compatibility providers isolated until a complete package, example, and downstream consumer graph has been reviewed. The screen architecture test is not proof that all consumers have migrated.
+- Do not delete legacy providers, barrels, or public symbols solely because active screens no longer use them. Provide a migration path and compatibility window first.
+- Local undo and recent-edit history are not durable schedule operations. Any future undo feature requires a host-owned compensating command with revision, idempotency, authorization, and recovery semantics.
