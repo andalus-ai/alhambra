@@ -45,7 +45,7 @@ class _GLScreenState extends ConsumerState<GLScreen> {
           IconButton(
             icon: const Icon(Icons.download_rounded),
             tooltip: 'Export Data',
-            onPressed: () => _showExportDialog(context),
+            onPressed: ledgerReady ? () => _showExportDialog(context) : null,
           ),
         ],
       ),
@@ -59,58 +59,49 @@ class _GLScreenState extends ConsumerState<GLScreen> {
       body: PostedLedgerHydrationGate(
         child: Column(
           children: [
-          // Summary Cards
-          _buildLedgerOverview(context, transactions, isDarkMode),
-
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: BankReconciliationCard(),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _buildQuickFilters(context, ref, filter, allTransactions),
-          ),
-          const SizedBox(height: 8),
-
-          // Filter Chips (if any active)
-          if (filter.hasActiveFilters)
-            Container(
+            // Summary Cards
+            _buildLedgerOverview(context, transactions, isDarkMode),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: BankReconciliationCard(),
+            ),
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              margin: const EdgeInsets.only(bottom: 8),
-              child: _buildActiveFilters(context, ref, filter),
+              child: _buildQuickFilters(context, ref, filter, allTransactions),
             ),
-
-          // Transactions Table Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Transactions',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+            const SizedBox(height: 8),
+            if (filter.hasActiveFilters)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                margin: const EdgeInsets.only(bottom: 8),
+                child: _buildActiveFilters(context, ref, filter),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Transactions',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                Text(
-                  '${transactions.length} entries',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  Text(
+                    '${transactions.length} entries',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-
-          // Ledger Table
-          Expanded(
-            child:
-                transactions.isEmpty
-                    ? _buildEmptyState(context)
-                    : TrxTable(transactions: transactions),
-          ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: transactions.isEmpty
+                  ? _buildEmptyState(context)
+                  : TrxTable(transactions: transactions),
+            ),
           ],
         ),
       ),
