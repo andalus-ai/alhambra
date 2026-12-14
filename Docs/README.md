@@ -6,6 +6,7 @@ README. Documentation is grouped by capability and ownership.
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
 
 - [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
+- [POS mobile CI remediation M2i](capabilities/hardware/POS_MOBILE_CI_REMEDIATION_M2I.md)
 
 ## Start here
 
