@@ -8,10 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 /// A decoded reading from a platform scanner, before it enters the POS port.
 final class MobilePOSScannerReading {
-  const MobilePOSScannerReading({
-    required this.value,
-    required this.symbology,
-  });
+  const MobilePOSScannerReading({required this.value, required this.symbology});
 
   final String value;
   final String symbology;
@@ -38,14 +35,14 @@ abstract interface class MobilePOSScannerDriver {
 /// Constructing this object does not request permissions or start the camera.
 /// The host must mount [buildPreview] before invoking [start].
 final class MobileScannerPOSDriver implements MobilePOSScannerDriver {
-  MobileScannerPOSDriver({
-    MobileScannerController? controller,
-  }) : _controller = controller ??
-            MobileScannerController(
-              autoStart: false,
-              returnImage: false,
-              detectionSpeed: DetectionSpeed.normal,
-            );
+  MobileScannerPOSDriver({MobileScannerController? controller})
+    : _controller =
+          controller ??
+          MobileScannerController(
+            autoStart: false,
+            returnImage: false,
+            detectionSpeed: DetectionSpeed.normal,
+          );
 
   final MobileScannerController _controller;
 
@@ -74,10 +71,8 @@ final class MobileScannerPOSDriver implements MobilePOSScannerDriver {
   Future<void> dispose() => _controller.dispose();
 
   @override
-  Widget buildPreview() => MobileScanner(
-        controller: _controller,
-        useAppLifecycleState: false,
-      );
+  Widget buildPreview() =>
+      MobileScanner(controller: _controller, useAppLifecycleState: false);
 }
 
 /// POS barcode scanner port backed by an explicitly controlled mobile camera.
@@ -88,8 +83,8 @@ final class MobilePOSBarcodeScanner implements POSBarcodeScannerPort {
   MobilePOSBarcodeScanner({
     MobilePOSScannerDriver? driver,
     DateTime Function()? clock,
-  })  : _driver = driver ?? MobileScannerPOSDriver(),
-        _clock = clock ?? DateTime.now;
+  }) : _driver = driver ?? MobileScannerPOSDriver(),
+       _clock = clock ?? DateTime.now;
 
   final MobilePOSScannerDriver _driver;
   final DateTime Function() _clock;
@@ -131,8 +126,8 @@ final class MobilePOSBarcodeScanner implements POSBarcodeScannerPort {
                   MobilePOSBarcodeScannerFailure.unsupported,
                 ),
               _ => const MobilePOSBarcodeScannerException(
-                  MobilePOSBarcodeScannerFailure.unknown,
-                ),
+                MobilePOSBarcodeScannerFailure.unknown,
+              ),
             };
             sink.addError(failure, stackTrace);
           },
@@ -141,27 +136,27 @@ final class MobilePOSBarcodeScanner implements POSBarcodeScannerPort {
 
   @override
   Future<void> start() => _serialize(() async {
-        if (_disposeRequested || _disposed) {
-          throw StateError('The mobile barcode scanner has been disposed.');
-        }
-        if (_running) {
-          return;
-        }
-        await _invokeDriver(_driver.start);
-        _running = true;
-      });
+    if (_disposeRequested || _disposed) {
+      throw StateError('The mobile barcode scanner has been disposed.');
+    }
+    if (_running) {
+      return;
+    }
+    await _invokeDriver(_driver.start);
+    _running = true;
+  });
 
   @override
   Future<void> stop() => _serialize(() async {
-        if (_disposed) {
-          return;
-        }
-        if (!_running) {
-          return;
-        }
-        await _invokeDriver(_driver.stop);
-        _running = false;
-      });
+    if (_disposed) {
+      return;
+    }
+    if (!_running) {
+      return;
+    }
+    await _invokeDriver(_driver.stop);
+    _running = false;
+  });
 
   /// Stops capture and releases camera resources. Safe to call more than once.
   Future<void> dispose() {
@@ -213,10 +208,7 @@ final class MobilePOSBarcodeScanner implements POSBarcodeScannerPort {
   Future<void> _serialize(Future<void> Function() action) {
     final result = _tail.then((_) => action());
     // A failed operation must not poison the queue and block later cleanup.
-    _tail = result.then<void>(
-      (_) {},
-      onError: (Object _, StackTrace __) {},
-    );
+    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
   }
 }
