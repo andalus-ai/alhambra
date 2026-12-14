@@ -42,3 +42,28 @@ repository-level `AGENTS.md`.
 - Add tests for public API, serialization compatibility, failure handling and
   lifecycle/restart behavior where applicable.
 - Update the capability documentation and package compatibility inventory.
+
+## POS outbox persistence and encryption safety
+
+- The POS domain package owns outbox state and codec only; it does not own
+  storage, encryption, key management, backup or transport.
+- Production composition must inject a durable host-owned snapshot store and
+  host-managed key resolver. Keep missing-adapter behavior fail-closed; never
+  fall back to an in-memory store for offline sales.
+- Never select the deprecated embedded legacy key resolver as a production
+  default. Do not log or copy key material into source, fixtures or docs.
+- Do not assume `SecureStore` means a platform secure-storage implementation
+  is present. Verify the concrete adapter and target platform.
+- Do not treat the generic `Sqlite3LocalStore` as encrypted. Its inspected
+  implementation stores JSON in a regular SQLite table; encryption and key
+  handling require a separately verified adapter.
+- A snapshot-store port does not imply atomic read-modify-write, revision
+  fencing, cross-process locking, backup/restore or crash durability. State
+  and test guarantees at the concrete adapter boundary.
+- Preserve the original snapshot on decode, authentication or migration
+  failure. Never silently replace corrupt/unknown data with an empty outbox.
+- Any key rotation, storage-engine change or persisted-schema migration must
+  be a separate, versioned, non-destructive migration with verified backup,
+  read-back, rollback and old-key compatibility gates.
+- See [POS outbox storage and encryption safety audit M21](../../../Docs/COMMERCE_POS_OUTBOX_STORAGE_ENCRYPTION_AUDIT_M21.md)
+  for the confirmed source findings and required acceptance tests.
