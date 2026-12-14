@@ -83,6 +83,42 @@ void main() {
       await expectLater(scanner.start(), throwsStateError);
     });
 
+    test('dispose waits for an in-flight start then stops before release',
+        () async {
+      final driver = _FakeDriver()..startGate = Completer<void>();
+      final scanner = MobilePOSBarcodeScanner(driver: driver);
+
+      final starting = scanner.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(driver.startCalls, 1);
+
+      final disposing = scanner.dispose();
+      expect(driver.stopCalls, 0);
+      expect(driver.disposeCalls, 0);
+
+      driver.startGate!.complete();
+      await Future.wait([starting, disposing]);
+
+      expect(driver.startCalls, 1);
+      expect(driver.stopCalls, 1);
+      expect(driver.disposeCalls, 1);
+    });
+
+    test('dispose request prevents a not-yet-started operation', () async {
+      final driver = _FakeDriver();
+      final scanner = MobilePOSBarcodeScanner(driver: driver);
+
+      final starting = scanner.start();
+      final disposing = scanner.dispose();
+
+      await expectLater(starting, throwsStateError);
+      await disposing;
+
+      expect(driver.startCalls, 0);
+      expect(driver.stopCalls, 0);
+      expect(driver.disposeCalls, 1);
+    });
+
     test(
       'sanitizes stream errors instead of exposing native messages',
       () async {
