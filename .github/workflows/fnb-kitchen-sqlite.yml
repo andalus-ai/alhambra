@@ -1,0 +1,64 @@
+name: F&B Kitchen SQLite
+
+on:
+  push:
+    paths:
+      - "modules/fnb/ky_kitchen_sqlite/**"
+      - "modules/fnb/ky_kitchen/**"
+      - "modules/fnb/ky_fnb_core/**"
+      - ".github/workflows/fnb-kitchen-sqlite.yml"
+  pull_request:
+    paths:
+      - "modules/fnb/ky_kitchen_sqlite/**"
+      - "modules/fnb/ky_kitchen/**"
+      - "modules/fnb/ky_fnb_core/**"
+      - ".github/workflows/fnb-kitchen-sqlite.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kitchen-domain:
+    name: Test Kitchen domain package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/fnb/ky_kitchen
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test
+
+  kitchen-sqlite:
+    name: Analyze and test Kitchen SQLite adapter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/fnb/ky_kitchen_sqlite
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Resolve dependencies
+        run: dart pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: dart analyze
+      - name: Run tests
+        run: dart test
