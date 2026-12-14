@@ -110,3 +110,13 @@ available temporarily; this is deliberate until package, example, and
 application consumers are fully inventoried. The guard does not claim a
 repository-wide migration. See
 [`GANTT_LEGACY_STATE_RETIREMENT_M20.md`](../../../Docs/GANTT_LEGACY_STATE_RETIREMENT_M20.md).
+
+## Package consumer audit M21
+
+The package-wide source audit confines the old local task store and its derived
+providers to the explicit compatibility libraries. New code must use the
+stable contract/UI barrels and host schedule snapshots. The compatibility
+chain remains available while downstream consumers and the breaking-change
+window are reviewed; this package-level guard does not prove external
+applications have migrated. See
+[`GANTT_PACKAGE_CONSUMER_AUDIT_M21.md`](../../../Docs/GANTT_PACKAGE_CONSUMER_AUDIT_M21.md).

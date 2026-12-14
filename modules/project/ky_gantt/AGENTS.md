@@ -186,3 +186,11 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Keep compatibility providers isolated until a complete package, example, and downstream consumer graph has been reviewed. The screen architecture test is not proof that all consumers have migrated.
 - Do not delete legacy providers, barrels, or public symbols solely because active screens no longer use them. Provide a migration path and compatibility window first.
 - Local undo and recent-edit history are not durable schedule operations. Any future undo feature requires a host-owned compensating command with revision, idempotency, authorization, and recovery semantics.
+
+## Package consumer audit M21
+
+- Keep legacy task-store symbols (`TasksNotifier`, `tasksProvider`, recent-edit and derived local task providers) confined to `gantt_timeline_state.dart` and `gantt_legacy_task_state_adapter.dart`.
+- Do not import or export `gantt_main.dart`, `gantt_dashboard.dart`, `gantt_timeline_state.dart`, or `gantt_legacy_task_state_adapter.dart` from new feature code. The only allowed internal forwarding chain is `gantt_main.dart` -> `gantt_dashboard.dart`, `gantt_dashboard.dart` -> the timeline state/legacy adapter, and the legacy adapter -> timeline state.
+- Use `ky_gantt.dart` for host contracts/models and `ky_gantt_ui.dart` for contributed screens. Use `gantt_workspace_state.dart` and the focused filter provider for presentation state.
+- Keep compatibility exports until a repository/downstream consumer inventory and deprecation window justify removal. A package `lib/` test does not prove external applications have migrated.
+- The M21 package consumer audit test must remain updated whenever a deliberate compatibility exception is introduced; exceptions require a documented owner and removal condition.
