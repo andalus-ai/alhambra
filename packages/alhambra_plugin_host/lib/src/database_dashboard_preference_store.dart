@@ -12,9 +12,9 @@ const _tableName = 'alhambra_dashboard_preferences';
 /// durable commits. This adapter uses a conditional write and verifies its
 /// generated revision before reporting success. In-memory database mocks do
 /// not establish crash durability or cross-process guarantees.
-final class DatabaseDashboardPreferenceStore
+final class SqliteDashboardPreferenceStore
     implements DashboardPreferenceStore {
-  DatabaseDashboardPreferenceStore({
+  SqliteDashboardPreferenceStore({
     required Database database,
     required DashboardPreferenceCodec codec,
     String Function()? revisionGenerator,
