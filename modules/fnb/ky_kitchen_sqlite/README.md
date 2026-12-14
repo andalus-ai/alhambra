@@ -67,8 +67,9 @@ stations, schedule workers or provide a broker.
 The adapter also persists ticket stage transitions and immutable operator
 history. The host must authorize each command, resolve the operator identity,
 and provide a unique command ID plus the ticket's expected stage and state
-version. Replayed command IDs are idempotent; stale versions return
-`staleState` with the current ticket and never overwrite a newer action. The
+version. Replayed command IDs with the same command payload are idempotent; reusing an
+ID with a different payload returns `idempotencyConflict`. Stale versions
+return `staleState` with the current ticket and never overwrite a newer action. The
 adapter reuses `KitchenTicketActionPlan` for legal transitions. The in-memory
 `KitchenBoardController` remains a presentation/controller utility; production
 hosts should call this port from their authorized command service and refresh
