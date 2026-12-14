@@ -151,6 +151,36 @@ final class SqliteKitchenDispatchStore
         [state],
       ).first['n'] as int;
 
+  /// Reads tickets only within the caller's trusted scope. The host must
+  /// authorize the scope before invoking this method.
+  Future<List<KitchenTicket>> listTickets({
+    required String trustedScopeId,
+    String? orderId,
+  }) async {
+    _requireStable(trustedScopeId, 'trustedScopeId');
+    _assertOpen();
+    final rows = orderId == null
+        ? _database.select(
+            '''
+            SELECT payload_json FROM kitchen_ticket
+            WHERE scope_id = ?
+            ORDER BY updated_at ASC, ticket_id ASC
+            ''',
+            [trustedScopeId],
+          )
+        : _database.select(
+            '''
+            SELECT payload_json FROM kitchen_ticket
+            WHERE scope_id = ? AND order_id = ?
+            ORDER BY updated_at ASC, ticket_id ASC
+            ''',
+            [trustedScopeId, orderId],
+          );
+    return rows
+        .map((row) => _decodeTicket(row['payload_json'] as String))
+        .toList(growable: false);
+  }
+
   @override
   Future<KitchenDispatchCommitResult> commitAcceptedBatch({
     required String trustedScopeId,
@@ -430,7 +460,7 @@ final class SqliteKitchenDispatchStore
         [
           dead ? 'deadLetter' : 'pending',
           nextAttemptAt.toUtc().toIso8601String(),
-          errorCode.substring(0, min(errorCode.length, 160)),
+          errorCode.length > 160 ? errorCode.substring(0, 160) : errorCode,
           eventId,
           leaseToken,
         ],
