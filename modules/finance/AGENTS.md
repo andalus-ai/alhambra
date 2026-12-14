@@ -146,6 +146,17 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Keep the coordinator storage-engine independent and host-injected. Do not create a parallel plugin manager or promote current LocalDB preference snapshots to authoritative multi-tenant GL storage.
 - Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
 
+## M1-H posting coordinator implementation
+
+- Route new posting application commands through the storage-independent PostingCoordinator and its single PostingTransactionPort boundary.
+- Require trusted tenant/legal-entity scope, actor, stable source identity/revision/action, idempotency key and canonical payload fingerprint before adapter invocation.
+- Treat PostingCommitReceipt as evidence only when returned by a real adapter after commit. Never synthesize a receipt from an in-memory append or snapshot write.
+- Keep the existing JournalApprovalScreen and legacy repositories explicitly non-authoritative until trusted host context and a transactionally verified adapter are wired; do not imply this contract alone fixes their lifecycle.
+- The coordinator's envelope validation is not authorization, period validation, idempotency enforcement or persistence. The adapter must atomically enforce those controls with ledger, approval, audit and outbox writes.
+- Keep canonical fingerprinting versioned and trusted. Do not fingerprint legacy double-based JournalDraft JSON as an authoritative money representation; complete exact-Money and migration gates first.
+- Keep the test recording adapter as a unit-test double only. Production readiness requires database-level concurrency, rollback, replay, tenant isolation, backup and restore evidence.
+
+See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 
 ## Canonical exact Money package (M2-B)
 
