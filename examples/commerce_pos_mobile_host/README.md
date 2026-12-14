@@ -72,3 +72,7 @@ The native build workflow runs on GitHub Actions. Physical Android/iOS device
 tests remain a release gate and are not claimed by this package. Follow the
 [device release gate](../../Docs/capabilities/hardware/POS_MOBILE_DEVICE_RELEASE_GATE_M2E.md)
 and record each device session with the [test record template](../../Docs/capabilities/hardware/POS_MOBILE_DEVICE_TEST_RECORD_TEMPLATE_M2E.md).
+
+## Flutter UI dependency
+
+This host targets Flutter 3.50+ and uses the standalone `material_ui` package for Material widgets. The optional camera adapter depends only on Flutter's widget layer and does not add a Material UI dependency to the POS hardware contract.
