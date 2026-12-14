@@ -1,6 +1,6 @@
 # Passenger App — Full Spec: Modules 2.1 → 2.22
 
-Flutter + **flutter_riverpod** (hand-written providers, **no build_runner / no code generation**).
+Flutter + **flutter_riverpod** (hand-written providers; static UI localization uses Flutter `gen_l10n` with module-owned ARB catalogs).
 
 ## Screens included
 
@@ -82,8 +82,7 @@ lib/
 ├── localization/
 │   ├── arb/                         # Module-owned English and Indonesian ARB catalogs
 │   ├── passenger_localizations.dart # Generated Flutter localization API
-│   ├── app_strings.dart             # Temporary legacy-key compatibility facade
-│   └── locale_provider.dart         # Temporary legacy Riverpod compatibility state
+│   └── passenger_localizations.dart # Generated Flutter localization API
 ├── services/                       # Thin wrappers around real device/platform capabilities
 │   ├── location_service.dart       # geolocator (real GPS)
 │   └── phone_service.dart          # url_launcher (real tel: dialer)
