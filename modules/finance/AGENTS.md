@@ -146,6 +146,15 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Keep the coordinator storage-engine independent and host-injected. Do not create a parallel plugin manager or promote current LocalDB preference snapshots to authoritative multi-tenant GL storage.
 - Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
 
+## M1-I adapter conformance safeguards
+
+- Keep `ReferencePostingTransactionPort` under the test tree. Never wire it into production providers or describe its in-memory behavior as durable, multi-process, or crash-safe.
+- Require host transaction adapters to pass equivalent conformance scenarios against their actual database, including concurrent duplicate requests, same-key/different-payload conflict, tenant/legal-entity partitioning, stale-period rejection and abort/retry.
+- A passing in-memory fixture is necessary behavioral guidance only; it does not prove database uniqueness, transaction isolation, atomic rollback across ledger/approval/audit/outbox, backup or restore.
+- Do not wire JournalApprovalScreen or other posting flows until the real host adapter and trusted tenant/legal-entity/actor context are available and verified.
+- Keep the current double-based JournalDraft outside authoritative fingerprinting until canonical exact-Money payload serialization is implemented.
+
+See Docs/FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md for the conformance scenarios and production acceptance gate.
 ## M1-H posting coordinator implementation
 
 - Route new posting application commands through the storage-independent PostingCoordinator and its single PostingTransactionPort boundary.
