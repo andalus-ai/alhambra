@@ -3,8 +3,9 @@ import 'plugin_dependency_resolver.dart';
 import 'plugin_loader_platform_stub.dart'
     if (dart.library.io) 'plugin_loader_platform_io.dart' as platform;
 
-export 'discovered_plugin.dart';
 import 'discovered_plugin.dart';
+
+export 'discovered_plugin.dart';
 
 /// Discovers plugin manifests through the current platform adapter.
 ///
