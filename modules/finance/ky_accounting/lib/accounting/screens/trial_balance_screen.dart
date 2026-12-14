@@ -12,6 +12,7 @@ import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
 import '../states/trial_balance_provider.dart';
 import '../widgets/trial_balance_diagnostics_panel.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 enum _TrialPeriod { all, month, quarter, year, custom }
 
@@ -60,8 +61,9 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      body: PostedLedgerHydrationGate(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -90,6 +92,7 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
                       : _buildTrialBalanceTable(context, report),
             ),
           ],
+        ),
         ),
       ),
     );

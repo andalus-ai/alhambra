@@ -6,9 +6,11 @@ import 'package:kaysir/features/finance/accounting/widgets/trx/trx_table.dart';
 
 import '../models/ledger_filter.dart';
 import '../models/ledger_trx.dart';
+import '../states/accounting_core_provider.dart';
 import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
 import '../widgets/bank_reconciliation_card.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 enum _LedgerPeriodPreset { all, dataMonth, dataQuarter, dataYear }
 
@@ -22,6 +24,8 @@ class GLScreen extends ConsumerStatefulWidget {
 class _GLScreenState extends ConsumerState<GLScreen> {
   @override
   Widget build(BuildContext context) {
+    final ledgerReady =
+        ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
     final filter = ref.watch(ledgerFilterProvider);
     final allTransactions = ref.watch(combinedLedgerProvider);
     final transactions = ref.watch(filteredLedgerProvider(filter));
@@ -48,10 +52,13 @@ class _GLScreenState extends ConsumerState<GLScreen> {
       floatingActionButton: FloatingActionButton(
         elevation: 4,
         child: const Icon(Icons.add),
-        onPressed: () => _showAddTransactionDialog(context, ref),
+        onPressed: ledgerReady
+            ? () => _showAddTransactionDialog(context, ref)
+            : null,
       ),
-      body: Column(
-        children: [
+      body: PostedLedgerHydrationGate(
+        child: Column(
+          children: [
           // Summary Cards
           _buildLedgerOverview(context, transactions, isDarkMode),
 
@@ -104,7 +111,8 @@ class _GLScreenState extends ConsumerState<GLScreen> {
                     ? _buildEmptyState(context)
                     : TrxTable(transactions: transactions),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
