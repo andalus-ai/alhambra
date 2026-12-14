@@ -18,7 +18,7 @@ void main() {
     expect(range.start.isBefore(range.end), isTrue);
   });
 
-  test('legacy task adapter remains empty by default', () {
+  test('legacy task adapter remains empty and isolated by default', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 

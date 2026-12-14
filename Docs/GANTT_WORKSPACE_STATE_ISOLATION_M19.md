@@ -13,7 +13,7 @@ the legacy mechanism on the active screen import path.
 
 - Extracted date range, selected task, search query, zoom, and view mode into
   `gantt_workspace_state.dart`.
-- Moved edit activity presentation value types into the workspace-state
+- Moved the edit activity presentation value types into that workspace-state
   library so active screens do not need the local task store to render them.
 - Updated chart and dashboard screens to import workspace state directly.
 - Updated the filter provider to depend on the public Gantt model barrel and
