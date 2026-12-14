@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  alhambra_data:
+    path: ../../packages/alhambra_data
+  alhambra_data_prefs:
+    path: ../../packages/alhambra_data_prefs
   alhambra_plugin_api:
     path: ../../packages/alhambra_plugin_api
   alhambra_plugin_runtime:

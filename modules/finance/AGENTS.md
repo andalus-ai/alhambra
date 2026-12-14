@@ -145,3 +145,62 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Do not show posted/success UI or emit a posted event before a durable commit receipt exists. Preference snapshot writes or in-memory provider updates are not proof of commit.
 - Keep the coordinator storage-engine independent and host-injected. Do not create a parallel plugin manager or promote current LocalDB preference snapshots to authoritative multi-tenant GL storage.
 - Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
+
+
+## M1-J append-only posted-ledger guard
+
+- `LocalPostedLedgerRepository.clear()` must fail without mutating memory or writing an empty snapshot. Posted history is corrected through reversal/adjustment postings.
+- Keep any destructive reset behavior confined to an explicitly non-authoritative in-memory/demo repository; never expose it through the production local snapshot adapter.
+- Preserve the legacy method signature for source compatibility while making the authoritative adapter fail closed. Before removing the method from the interface, trace every caller and provide a documented migration window.
+- This guard does not make the current snapshot adapter durable, tenant-scoped, encrypted, or transactionally safe. The external LocalDB implementation remains an unresolved prerequisite.
+
+
+## M1-K fail-closed ledger hydration
+
+- Keep the posted-ledger snapshot parser independent of the external LocalDB SDK so its compatibility and corruption behavior can be tested with a fake snapshot store.
+- Validate the exact supported `schemaVersion` before decoding any postings. Reject unsupported versions, missing/wrong collection shapes and malformed records as a whole; never skip a financial record and install a partial ledger.
+- A failed storage read or decode must be observable as a hydration error. Preserve the prior in-memory postings and never present an unhydrated empty list as a successfully loaded ledger.
+- Consumers that present authoritative ledger balances/statements must observe `postedLedgerHydrationStatusProvider` and render loading/error/recovery states.
+- Do not auto-repair, overwrite or delete corrupt snapshots. Preserve source data for recovery and audit.
+- This milestone does not prove LocalDB durability, transaction atomicity, encryption, tenant isolation, backup or restore; inspect the actual host implementation before making those claims.
+## M1h storage boundary and migration architecture
+
+- Do not replace the legacy `LocalDBService` import until its source, actual backend, deployed keys/payloads, consumers and platform behavior are recovered or explicitly classified as unavailable legacy state.
+- `ky_accounting/pubspec.yaml` currently does not declare the imported `kaysir` package; do not paper over this with an invented path or version. Reconcile direct imports and package manifests from actual source evidence.
+- Use Alhambra `KeyValueStore`, `LocalStore`, `SecureStore` and `Database` only behind Finance-owned ports. Generic key/value or local record APIs do not provide financial transaction, tenant authorization or append-only guarantees by themselves.
+- A Finance persistence contract must require trusted non-null tenant and legal-entity scope, stable idempotency, period concurrency, immutable audit and outbox within one database transaction, and an awaited durable commit receipt.
+- Do not treat `Sqlite3LocalStore` or preferences as authoritative ledger storage. The generic `Sqlite3LocalRecordStore` null-organization fallback (`_`) is not an authorization boundary.
+- Do not claim SQLite encryption because `SecureStore` exists. Secret storage and database encryption are separate concerns; require an explicit threat model and vetted platform-appropriate encryption/key lifecycle.
+- Legacy snapshot migration is read-only until historical payloads, key behavior, backup/restore, tenant/company scope and consumers are verified. Preserve raw evidence, quarantine ambiguous records and reconcile before cutover.
+- See `Docs/capabilities/finance/M1H_STORAGE_BOUNDARY_AND_MIGRATION_ARCHITECTURE.md` for the architecture decision, test gates and implementation sequence.
+## M1-I adapter conformance safeguards
+
+- Keep `ReferencePostingTransactionPort` under the test tree. Never wire it into production providers or describe its in-memory behavior as durable, multi-process, or crash-safe.
+- Require host transaction adapters to pass equivalent conformance scenarios against their actual database, including concurrent duplicate requests, same-key/different-payload conflict, tenant/legal-entity partitioning, stale-period rejection and abort/retry.
+- A passing in-memory fixture is necessary behavioral guidance only; it does not prove database uniqueness, transaction isolation, atomic rollback across ledger/approval/audit/outbox, backup or restore.
+- Do not wire JournalApprovalScreen or other posting flows until the real host adapter and trusted tenant/legal-entity/actor context are available and verified.
+- Keep the current double-based JournalDraft outside authoritative fingerprinting until canonical exact-Money payload serialization is implemented.
+
+See Docs/FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md for the conformance scenarios and production acceptance gate.
+## M1-H posting coordinator implementation
+
+- Route new posting application commands through the storage-independent PostingCoordinator and its single PostingTransactionPort boundary.
+- Require trusted tenant/legal-entity scope, actor, stable source identity/revision/action, idempotency key and canonical payload fingerprint before adapter invocation.
+- Treat PostingCommitReceipt as evidence only when returned by a real adapter after commit. Never synthesize a receipt from an in-memory append or snapshot write.
+- Keep the existing JournalApprovalScreen and legacy repositories explicitly non-authoritative until trusted host context and a transactionally verified adapter are wired; do not imply this contract alone fixes their lifecycle.
+- The coordinator's envelope validation is not authorization, period validation, idempotency enforcement or persistence. The adapter must atomically enforce those controls with ledger, approval, audit and outbox writes.
+- Keep canonical fingerprinting versioned and trusted. Do not fingerprint legacy double-based JournalDraft JSON as an authoritative money representation; complete exact-Money and migration gates first.
+- Keep the test recording adapter as a unit-test double only. Production readiness requires database-level concurrency, rollback, replay, tenant isolation, backup and restore evidence.
+
+See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
+
+## Canonical exact Money package (M2-B)
+
+- Use `modules/finance/ky_money` as the shared Flutter-independent exact Money/Currency value contract for new code.
+- `CurrencyCode` validates three-letter uppercase syntax only; do not treat syntax validation as authoritative ISO catalog validation.
+- Money values use arbitrary-precision integer coefficient plus bounded non-negative scale. Never add, subtract or compare different currencies.
+- Rounding and rational multiplication require an explicit target scale and named rounding mode. Currency minor-unit exponent is metadata, not an implicit rounding rule.
+- Serialize coefficient as a decimal string with integer scale; never serialize authoritative Money as a JSON floating-point number.
+- Do not add consumer dependencies or migrate legacy double DTOs/persistence in this milestone. Preserve old shapes until import/export, runtime consumers, historical fixtures, backup/restore and versioned migration paths are verified.
+- Keep FX quotes, currency catalog authority, locale formatting, persistence, tenant authorization, billing, AR and ledger posting outside this value package.
+- The package is an additive foundation, not evidence that legacy Finance or Billing has been migrated or is production release-ready.

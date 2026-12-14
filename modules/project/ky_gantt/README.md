@@ -31,7 +31,7 @@ The contract barrel exports:
 - Removed seeded demo tasks from the default timeline state. The default schedule is empty; hosts must supply real schedule data.
 - Replaced direct project portfolio provider access with the host-owned `ganttProjectSummariesProvider`.
 - Replaced direct `go_router` navigation with `GanttHostNavigation` callbacks.
-- Replaced the dashboard's product-specific `kaysir` widgets with Flutter Material presentation.
+- Replaced the dashboard's product-specific `kaysir` widgets with Flutter Material UI.
 - Removed the hard-coded `kaysir` local database adapter and encryption password. Preference persistence is now a host-overridable store; the default is in-memory.
 
 ## Host-backed screen behavior
@@ -60,7 +60,6 @@ Task creation requires host-provided task-ID and idempotency-key sources in addi
 
 Run `dart format`, `flutter analyze`, and `flutter test` from the package in its resolved workspace. Do not report checks as passing unless they have actually run.
 
-
 ## Alhambra plugin-host composition
 
 KY Gantt is an optional compiled feature plugin, not a second application
@@ -74,3 +73,31 @@ The example adapter is host-owned. Applications that do not need Gantt should
 not depend on `ky_gantt` or register the plugin. See
 [`GANTT_PLUGIN_HOST_INTEGRATION_M17.md`](../../../Docs/GANTT_PLUGIN_HOST_INTEGRATION_M17.md)
 for the ownership and verification contract.
+
+## Public UI boundary M18
+
+Product hosts must import Gantt presentation entry points from
+`package:ky_gantt/ky_gantt_ui.dart`, and schedule contracts from
+`package:ky_gantt/ky_gantt.dart`. Host code must not import
+`gantt/screens/`, `src/`, or other package implementation paths. The
+package's internal implementation may reorganize without forcing application
+hosts to change imports. See
+[`GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md`](../../../Docs/GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md).
+
+## Workspace state isolation M19
+
+Timeline viewport, search, selection, zoom, and display-scale providers now live
+in `gantt/states/gantt_workspace_state.dart`. The chart and dashboard import
+this presentation-only state directly; they no longer import the old
+`gantt_dashboard.dart` compatibility barrel that also exposes the local
+`TasksNotifier` store.
+
+The former local task-derived operational providers are isolated in
+`gantt_legacy_task_state_adapter.dart`. The old `gantt_dashboard.dart`
+barrel continues exporting both new workspace state and the legacy adapter
+for compatibility during migration. New screens must not depend on the
+legacy adapter or use its local task store as schedule data.
+
+This milestone isolates dependencies; it does not delete the legacy task
+store or claim every in-package consumer has been migrated. See
+[`GANTT_WORKSPACE_STATE_ISOLATION_M19.md`](../../../Docs/GANTT_WORKSPACE_STATE_ISOLATION_M19.md).
