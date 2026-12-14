@@ -77,7 +77,7 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | `inventory/` | Domain leakage / migration source | Move stock ownership to Inventory/Supply Chain after consumer audit |
 | `acc_core/`, `acc_gl/` | Starter/placeholder candidates | Do not treat as canonical packages or publish as capabilities |
 
-This is a bounded source classification, not a complete import/export/route/provider/persistence graph. Keep unknown consumers and storage semantics explicit until inspected.
+This is a bounded source classification, not a complete import/export/route/provider/persistence graph. See [M1-N Finance family source and package map](../../Docs/capabilities/finance/M1N_FAMILY_SOURCE_PACKAGE_MAP.md) for the inspected package counts, manifests, public barrels and explicit unknowns.
 
 ## Folder and package conventions
 
@@ -126,6 +126,7 @@ This is a convention, not a requirement to force every layer or nested package i
 
 - [Finance capability architecture](../../Docs/capabilities/finance/README.md)
 - [Finance family boundary proposal and rationale](../../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md)
+- [Finance family source and package map](../../Docs/capabilities/finance/M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
 - [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
