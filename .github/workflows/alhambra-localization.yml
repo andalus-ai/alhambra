@@ -4,10 +4,26 @@ on:
   push:
     paths:
       - "packages/alhambra_localization/**"
+      - "alhambra/lib/config/translations/**"
+      - "alhambra/lib/main.dart"
+      - "alhambra/lib/providers/locale_preference_provider.dart"
+      - "alhambra/lib/screens/locale_settings_page.dart"
+      - "alhambra/lib/widgets/app_toolbar.dart"
+      - "alhambra/test/localization/**"
+      - "alhambra/l10n.yaml"
+      - "alhambra/scripts/validate_arb_catalogs.py"
       - ".github/workflows/alhambra-localization.yml"
   pull_request:
     paths:
       - "packages/alhambra_localization/**"
+      - "alhambra/lib/config/translations/**"
+      - "alhambra/lib/main.dart"
+      - "alhambra/lib/providers/locale_preference_provider.dart"
+      - "alhambra/lib/screens/locale_settings_page.dart"
+      - "alhambra/lib/widgets/app_toolbar.dart"
+      - "alhambra/test/localization/**"
+      - "alhambra/l10n.yaml"
+      - "alhambra/scripts/validate_arb_catalogs.py"
       - ".github/workflows/alhambra-localization.yml"
   workflow_dispatch:
 
@@ -15,6 +31,33 @@ permissions:
   contents: read
 
 jobs:
+  host-arb-catalog:
+    name: Validate host ARB catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate locale tags, message keys and placeholders
+        run: python alhambra/scripts/validate_arb_catalogs.py
+
+  host-localization-codegen:
+    name: Generate and format host localizations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate host localization classes
+        working-directory: alhambra
+        run: flutter gen-l10n
+      - name: Format host localization integration
+        working-directory: alhambra
+        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/providers/locale_preference_provider.dart lib/screens/locale_settings_page.dart lib/widgets/app_toolbar.dart lib/config/translations/app_localizations.dart lib/config/translations/app_localizations_en.dart lib/config/translations/app_localizations_id.dart lib/config/translations/app_localizations_ar.dart test/localization
+
   localization-package:
     name: Analyze and test localization package
     runs-on: ubuntu-latest

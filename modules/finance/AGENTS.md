@@ -157,3 +157,34 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Do not claim SQLite encryption because `SecureStore` exists. Secret storage and database encryption are separate concerns; require an explicit threat model and vetted platform-appropriate encryption/key lifecycle.
 - Legacy snapshot migration is read-only until historical payloads, key behavior, backup/restore, tenant/company scope and consumers are verified. Preserve raw evidence, quarantine ambiguous records and reconcile before cutover.
 - See `Docs/capabilities/finance/M1H_STORAGE_BOUNDARY_AND_MIGRATION_ARCHITECTURE.md` for the architecture decision, test gates and implementation sequence.
+## M1-I adapter conformance safeguards
+
+- Keep `ReferencePostingTransactionPort` under the test tree. Never wire it into production providers or describe its in-memory behavior as durable, multi-process, or crash-safe.
+- Require host transaction adapters to pass equivalent conformance scenarios against their actual database, including concurrent duplicate requests, same-key/different-payload conflict, tenant/legal-entity partitioning, stale-period rejection and abort/retry.
+- A passing in-memory fixture is necessary behavioral guidance only; it does not prove database uniqueness, transaction isolation, atomic rollback across ledger/approval/audit/outbox, backup or restore.
+- Do not wire JournalApprovalScreen or other posting flows until the real host adapter and trusted tenant/legal-entity/actor context are available and verified.
+- Keep the current double-based JournalDraft outside authoritative fingerprinting until canonical exact-Money payload serialization is implemented.
+
+See Docs/FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md for the conformance scenarios and production acceptance gate.
+## M1-H posting coordinator implementation
+
+- Route new posting application commands through the storage-independent PostingCoordinator and its single PostingTransactionPort boundary.
+- Require trusted tenant/legal-entity scope, actor, stable source identity/revision/action, idempotency key and canonical payload fingerprint before adapter invocation.
+- Treat PostingCommitReceipt as evidence only when returned by a real adapter after commit. Never synthesize a receipt from an in-memory append or snapshot write.
+- Keep the existing JournalApprovalScreen and legacy repositories explicitly non-authoritative until trusted host context and a transactionally verified adapter are wired; do not imply this contract alone fixes their lifecycle.
+- The coordinator's envelope validation is not authorization, period validation, idempotency enforcement or persistence. The adapter must atomically enforce those controls with ledger, approval, audit and outbox writes.
+- Keep canonical fingerprinting versioned and trusted. Do not fingerprint legacy double-based JournalDraft JSON as an authoritative money representation; complete exact-Money and migration gates first.
+- Keep the test recording adapter as a unit-test double only. Production readiness requires database-level concurrency, rollback, replay, tenant isolation, backup and restore evidence.
+
+See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
+
+## Canonical exact Money package (M2-B)
+
+- Use `modules/finance/ky_money` as the shared Flutter-independent exact Money/Currency value contract for new code.
+- `CurrencyCode` validates three-letter uppercase syntax only; do not treat syntax validation as authoritative ISO catalog validation.
+- Money values use arbitrary-precision integer coefficient plus bounded non-negative scale. Never add, subtract or compare different currencies.
+- Rounding and rational multiplication require an explicit target scale and named rounding mode. Currency minor-unit exponent is metadata, not an implicit rounding rule.
+- Serialize coefficient as a decimal string with integer scale; never serialize authoritative Money as a JSON floating-point number.
+- Do not add consumer dependencies or migrate legacy double DTOs/persistence in this milestone. Preserve old shapes until import/export, runtime consumers, historical fixtures, backup/restore and versioned migration paths are verified.
+- Keep FX quotes, currency catalog authority, locale formatting, persistence, tenant authorization, billing, AR and ledger posting outside this value package.
+- The package is an additive foundation, not evidence that legacy Finance or Billing has been migrated or is production release-ready.
