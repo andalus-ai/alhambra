@@ -103,3 +103,14 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
   principal changes; do not reuse notifier state across identities.
 - Do not run the M2.12 legacy migration until the host proves ownership of the
   old unscoped LocalDB snapshot. Provider binding does not migrate data.
+
+
+## Legacy snapshot migration readiness
+
+- Treat the M2.15 readiness audit as the current gate: no concrete legacy source backend, encryption configuration or ownership mapping has been verified.
+- The standalone host's general Hive boxes are not evidence of the former Project LocalDB data location. Never guess a source backend or key configuration.
+- Do not run migration during startup, plugin activation or provider construction. Require explicit host orchestration, source provenance, ownership proof, backup and operator-visible dry-run.
+- Validate raw per-key snapshot schema before repository decoding; malformed snapshots must not be silently treated as empty.
+- Coordinate workers with a host-level lock/conditional claim per source identity, target scope and key. The single-key package migrator is not a distributed lock or four-key coordinator.
+- Preserve source data and refuse differing target overwrites. Require target read-back plus consumer decode verification before marking a key complete.
+- Keep concrete legacy storage adapters in the owning host; do not reintroduce an unresolved application database dependency into Project Management.

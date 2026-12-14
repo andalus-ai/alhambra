@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
-import '../localization/locale_provider.dart';
+import '../localization/passenger_localizations.dart';
 import '../models/auth_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/biometric_provider.dart';
@@ -43,6 +43,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = PassengerLocalizations.of(context)!;
     final auth = ref.watch(authProvider);
     final notifier = ref.read(authProvider.notifier);
     final biometricSupported = ref.watch(biometricSupportedProvider).value ?? false;
@@ -73,12 +74,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: const Icon(Icons.directions_car_filled_rounded, color: Colors.white, size: 28),
               ),
               const SizedBox(height: 24),
-              Text(ref.tr('login.welcome'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              Text(l10n.loginWelcome, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              Text(ref.tr('login.subtitle'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
+              Text(l10n.loginSubtitle, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
               const SizedBox(height: 28),
               AuthTextField(
-                label: ref.tr('login.identifierHint'),
+                label: l10n.loginIdentifierHint,
                 hint: 'you@example.com',
                 controller: _identifierController,
                 icon: Icons.alternate_email_rounded,
@@ -93,7 +94,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 valueListenable: _identifierController,
                 builder: (context, value, _) {
                   return AppPrimaryButton(
-                    label: ref.tr('common.continue'),
+                    label: l10n.commonContinue,
                     icon: Icons.arrow_forward_rounded,
                     isLoading: auth.isLoading,
                     onPressed: value.text.trim().isEmpty
@@ -122,7 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const Expanded(child: Divider()),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(ref.tr('login.orContinueWith'), style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                    child: Text(l10n.loginOrContinueWith, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                   ),
                   const Expanded(child: Divider()),
                 ],
@@ -155,8 +156,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     text: TextSpan(
                       style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                       children: [
-                        TextSpan(text: ref.tr('login.noAccount')),
-                        TextSpan(text: ref.tr('login.signUp'), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                        TextSpan(text: l10n.loginNoAccount),
+                        TextSpan(text: l10n.loginSignUp, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),

@@ -21,7 +21,7 @@ M1-K made posted-ledger hydration failures observable. M1-L applies that status 
 
 ## Tests and validation
 
-Added widget coverage for loading, error and successful hydration states. The repository's nested `ky_accounting/pubspec.yaml` still omits its direct runtime dependencies and the external `kaysir` host package is unavailable in this checkout. No Dart formatter, analyzer, Flutter test or CI pass is claimed here. Run the widget tests and analyzer in the host-integrated workspace before merging.
+Added widget coverage for loading, error and successful hydration states. The nested `ky_accounting/pubspec.yaml` still omits direct runtime dependencies and the external `kaysir` host package is unavailable in this checkout. No Dart formatter, analyzer, Flutter test or CI pass is claimed here. Run the widget tests and analyzer in the host-integrated workspace before merging.
 
 ## Remaining consumer inventory
 
@@ -29,4 +29,5 @@ This is the initial critical-consumer migration, not proof that every financial 
 
 ## Dependency
 
+Rebased onto current `main` after the M1-J/M1-K dependencies merged. No older stacked branch ancestry is required.
 Stacked on M1-J (`fix/finance-posted-ledger-append-only-m1j`), which now contains merged M1-K. Merge M1-J first, then retarget this PR to `main`.

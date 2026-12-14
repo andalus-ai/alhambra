@@ -4,6 +4,13 @@ import '../models/support_notification_settings_model.dart';
 
 const _settingsKey = 'app_settings';
 
+String _normalizeStoredLanguage(Object? value) {
+  return switch (value) {
+    'id' || 'Bahasa Indonesia' => 'id',
+    _ => 'en',
+  };
+}
+
 class SettingsNotifier extends StateNotifier<AppSettings> {
   SettingsNotifier() : super(const AppSettings()) {
     _restore();
@@ -16,7 +23,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       notificationsEnabled: saved['notificationsEnabled'] as bool? ?? true,
       promoNotificationsEnabled: saved['promoNotificationsEnabled'] as bool? ?? true,
       darkMode: saved['darkMode'] as bool? ?? false,
-      language: saved['language'] as String? ?? 'English',
+      language: _normalizeStoredLanguage(saved['language']),
       defaultPaymentMethodId: saved['defaultPaymentMethodId'] as String? ?? 'cash',
       preferredVehicleType: saved['preferredVehicleType'] as String? ?? 'Economy',
       dataSharingEnabled: saved['dataSharingEnabled'] as bool? ?? true,
@@ -51,7 +58,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   }
 
   void setLanguage(String v) {
-    state = state.copyWith(language: v);
+    state = state.copyWith(language: _normalizeStoredLanguage(v));
     _persist();
   }
 
@@ -79,11 +86,6 @@ final settingsProvider = StateNotifierProvider<SettingsNotifier, AppSettings>((r
 /// Simple connectivity flag other widgets can watch to show an offline
 /// banner / disable network-dependent actions. In production this would be
 /// backed by `connectivity_plus`; here it's a manually toggleable provider
-/// (e.g. surfaced via a debug switch in Settings) so the UI is demonstrable
+/// (e.g. surfaced via a debug switch in Settings) so the app is demonstrable
 /// without a real network dependency.
-///
-/// `pendingSyncCountProvider` used to live here as a fake `StateProvider<int>`
-/// — it's now a real derived value in `sync_queue_provider.dart`, backed by
-/// an actual persisted queue of actions waiting to replay (see
-/// `syncCoordinatorProvider` there).
 final isOnlineProvider = StateProvider<bool>((ref) => true);
