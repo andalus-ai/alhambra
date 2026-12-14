@@ -13,6 +13,8 @@ String _normalizeStoredLanguage(Object? value) {
 
 class SettingsNotifier extends StateNotifier<AppSettings> {
   final Set<String> _editedFields = <String>{};
+  bool _restoreCompleted = false;
+  bool _pendingPersistence = false;
   final Future<Map<String, dynamic>?> Function() _loadSettings;
   final Future<void> Function(Map<String, dynamic>) _saveSettings;
 
@@ -26,35 +28,50 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   }
 
   Future<void> _restore() async {
-    final saved = await _loadSettings();
-    if (saved == null) return;
-    final current = state;
-    state = AppSettings(
-      notificationsEnabled: _editedFields.contains('notificationsEnabled')
-          ? current.notificationsEnabled
-          : saved['notificationsEnabled'] as bool? ?? true,
-      promoNotificationsEnabled: _editedFields.contains('promoNotificationsEnabled')
-          ? current.promoNotificationsEnabled
-          : saved['promoNotificationsEnabled'] as bool? ?? true,
-      darkMode: _editedFields.contains('darkMode')
-          ? current.darkMode
-          : saved['darkMode'] as bool? ?? false,
-      language: _editedFields.contains('language')
-          ? current.language
-          : _normalizeStoredLanguage(saved['language']),
-      defaultPaymentMethodId: _editedFields.contains('defaultPaymentMethodId')
-          ? current.defaultPaymentMethodId
-          : saved['defaultPaymentMethodId'] as String? ?? 'cash',
-      preferredVehicleType: _editedFields.contains('preferredVehicleType')
-          ? current.preferredVehicleType
-          : saved['preferredVehicleType'] as String? ?? 'Economy',
-      dataSharingEnabled: _editedFields.contains('dataSharingEnabled')
-          ? current.dataSharingEnabled
-          : saved['dataSharingEnabled'] as bool? ?? true,
-    );
+    try {
+      final saved = await _loadSettings();
+      if (saved == null) return;
+
+      final current = state;
+      state = AppSettings(
+        notificationsEnabled: _editedFields.contains('notificationsEnabled')
+            ? current.notificationsEnabled
+            : saved['notificationsEnabled'] as bool? ?? true,
+        promoNotificationsEnabled: _editedFields.contains('promoNotificationsEnabled')
+            ? current.promoNotificationsEnabled
+            : saved['promoNotificationsEnabled'] as bool? ?? true,
+        darkMode: _editedFields.contains('darkMode')
+            ? current.darkMode
+            : saved['darkMode'] as bool? ?? false,
+        language: _editedFields.contains('language')
+            ? current.language
+            : _normalizeStoredLanguage(saved['language']),
+        defaultPaymentMethodId: _editedFields.contains('defaultPaymentMethodId')
+            ? current.defaultPaymentMethodId
+            : saved['defaultPaymentMethodId'] as String? ?? 'cash',
+        preferredVehicleType: _editedFields.contains('preferredVehicleType')
+            ? current.preferredVehicleType
+            : saved['preferredVehicleType'] as String? ?? 'Economy',
+        dataSharingEnabled: _editedFields.contains('dataSharingEnabled')
+            ? current.dataSharingEnabled
+            : saved['dataSharingEnabled'] as bool? ?? true,
+      );
+    } finally {
+      _restoreCompleted = true;
+      if (_pendingPersistence) _persistNow();
+    }
   }
 
   void _persist() {
+    if (!_restoreCompleted) {
+      _pendingPersistence = true;
+      return;
+    }
+    _persistNow();
+  }
+
+  void _persistNow() {
+    _pendingPersistence = false;
     _saveSettings({
       'notificationsEnabled': state.notificationsEnabled,
       'promoNotificationsEnabled': state.promoNotificationsEnabled,
