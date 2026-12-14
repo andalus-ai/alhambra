@@ -115,7 +115,7 @@ final class DatabaseDashboardPreferenceStore
       );
       final current = rows.isEmpty ? null : _snapshotFromRow(rows.single);
       if (current?.revision == revision) {
-        return DashboardPreferenceWriteSuccess(current);
+        return DashboardPreferenceWriteSuccess(current!);
       }
       return DashboardPreferenceWriteConflict(current);
     });
