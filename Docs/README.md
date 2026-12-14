@@ -32,7 +32,8 @@ README. Documentation is grouped by capability and ownership.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
-- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers. — runnable Flutter host demonstrating plugin activation and contribution registration.
+- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
+- [KY Gantt public UI host boundary M18](GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md) — removes internal screen-path imports from the plugin host and establishes stable public package barrels for contracts and widgets. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
