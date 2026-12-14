@@ -41,12 +41,39 @@ extension BillingInvoiceStatusX on BillingInvoiceStatus {
   }
 }
 
-BillingInvoiceStatus parseBillingInvoiceStatus(String value) {
-  final normalized = value.trim().toLowerCase().replaceAll('-', '_');
+/// Parses a known persisted or wire status without inventing a fallback.
+///
+/// Returns null for an unknown value so callers can quarantine the record,
+/// surface a compatibility error, or apply an explicit versioned migration.
+BillingInvoiceStatus? tryParseBillingInvoiceStatus(String value) {
+  final normalized = _normalizeBillingInvoiceStatus(value);
+  if (normalized.isEmpty) return null;
+
   for (final status in BillingInvoiceStatus.values) {
     if (status.name == normalized || status.label.toLowerCase() == normalized) {
       return status;
     }
   }
-  return BillingInvoiceStatus.pending;
+  return null;
+}
+
+/// Parses a known status or throws when the value is not recognized.
+BillingInvoiceStatus parseBillingInvoiceStatusStrict(String value) {
+  final parsed = tryParseBillingInvoiceStatus(value);
+  if (parsed != null) return parsed;
+  throw FormatException('Unknown billing invoice status.', value);
+}
+
+/// Legacy compatibility parser. New persistence/integration code must use
+/// [parseBillingInvoiceStatusStrict] or [tryParseBillingInvoiceStatus].
+@Deprecated(
+  'Use parseBillingInvoiceStatusStrict or tryParseBillingInvoiceStatus. '
+  'Unknown values must not silently become pending.',
+)
+BillingInvoiceStatus parseBillingInvoiceStatus(String value) {
+  return tryParseBillingInvoiceStatus(value) ?? BillingInvoiceStatus.pending;
+}
+
+String _normalizeBillingInvoiceStatus(String value) {
+  return value.trim().toLowerCase().replaceAll('-', '_');
 }

@@ -72,16 +72,24 @@ class BillingInvoiceLineItem {
   });
 
   double get subtotal {
-    if (quantity <= 0 || unitPrice <= 0) return 0;
+    if (!quantity.isFinite ||
+        !unitPrice.isFinite ||
+        quantity <= 0 ||
+        unitPrice <= 0) {
+      return 0;
+    }
     return quantity * unitPrice;
   }
 
   double get discount {
+    if (!discountAmount.isFinite) return 0;
     return discountAmount.clamp(0, subtotal).toDouble();
   }
 
   double get netSubtotal {
-    return (subtotal - discount).clamp(0, subtotal).toDouble();
+    final value = subtotal - discount;
+    if (!value.isFinite) return 0;
+    return value.clamp(0, subtotal).toDouble();
   }
 
   bool get hasServicePeriod {
@@ -99,17 +107,20 @@ class BillingInvoiceLineItem {
     if (description.trim().isEmpty) {
       errors.add('Line item description is required.');
     }
-    if (quantity <= 0) {
-      errors.add('Line item quantity must be greater than zero.');
+    if (!quantity.isFinite || quantity <= 0) {
+      errors.add('Line item quantity must be a finite number greater than zero.');
     }
-    if (unitPrice < 0) {
-      errors.add('Line item unit price cannot be negative.');
+    if (!unitPrice.isFinite || unitPrice < 0) {
+      errors.add('Line item unit price must be finite and cannot be negative.');
     }
-    if (discountAmount < 0) {
-      errors.add('Line item discount cannot be negative.');
+    if (!discountAmount.isFinite || discountAmount < 0) {
+      errors.add('Line item discount must be finite and cannot be negative.');
     }
-    if (taxRate < 0 || taxRate > 1) {
-      errors.add('Line item tax rate must be between 0 and 1.');
+    if (!taxRate.isFinite || taxRate < 0 || taxRate > 1) {
+      errors.add('Line item tax rate must be finite and between 0 and 1.');
+    }
+    if (!subtotal.isFinite) {
+      errors.add('Line item subtotal exceeds the supported numeric range.');
     }
     if (servicePeriodStart != null &&
         servicePeriodEnd != null &&

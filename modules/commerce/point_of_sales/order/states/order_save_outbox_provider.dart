@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/legacy.dart';
 
 import '../../cashier/states/terminal_provider.dart';
 import '../repositories/order_save_outbox_repository_provider.dart';
-import '../utils/order_payload_envelope.dart';
-import '../utils/order_save_outbox.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
+
 import '../utils/order_save_outbox_error_copy.dart';
 import '../utils/order_save_outbox_summary.dart';
 import '../utils/order_save_outbox_sync.dart';

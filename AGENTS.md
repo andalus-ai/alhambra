@@ -69,6 +69,9 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Keep persisted-format fixtures and compatibility tests with the owning host
   until the extracted package can run them without importing host frameworks;
   retain a host integration test for legacy import paths and storage composition.
+- When extracting state/codec contracts, keep one canonical golden fixture in
+  the pure-Dart package, have host compatibility tests consume that fixture, and
+  retain forwarding exports until downstream import migration is verified.
 
 ### Host composition
 - The deployable application is the composition root. Optional host lifecycle composition may delegate to runtime coordinators, but must not duplicate plugin lifecycle semantics.
@@ -76,7 +79,8 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Keep product plugin bundles out of generic Alhambra loaders.
 - Persisted navigation preferences are host-owned convenience state only: partition them by trusted workspace scope, exclude query/private payloads, and revalidate restored destinations against the live plugin registry. Never let a URL or preference establish workspace membership or authorization.
 - Host navigation preference adapters must define write ordering and failure behavior. Controllers must discard stale asynchronous restores after a newer selection or trusted scope transition; process-local serialization is not cross-process durability.
-- Version persisted navigation values explicitly. Migrations must preserve unknown future formats, reject query/private payloads, and keep concrete storage dependencies in the host. Wrapper/codec tests do not prove a backend survives restart or is atomic.
+- Version persisted navigation values explicitly. Migrations must preserve unknown future formats, reject query/private payloads, and keep concrete storage dependencies in the host. Wrapper/codec tests do not prove a backend survives restart or is atomic. Reuse `alhambra_data` KeyValueStore and existing adapters such as `alhambra_data_prefs`; do not add another key/value persistence abstraction or make plugin API/runtime/UI depend on a storage provider.
+- Validate storage adapters on each claimed platform. Dart VM mocks and browser unit tests do not prove native disk durability, browser refresh recovery, or cross-process atomicity; require real device/browser lifecycle tests before making those guarantees. Keep the plugin-host starter's platform support claims separate from the adapter's platform support.
 - Keep RouterDelegate, RouteInformationParser, browser-history policy and route-to-runtime resolution in the application host. `alhambra_ui` must not depend on Flutter Router policy or plugin runtime. Restore routes read-only; render unknown/deactivated destinations as unavailable rather than dispatching actions or silently selecting an unrelated feature.
 - Runtime plugin registration selects compiled implementations; it is NOT a mechanism
   for downloading and executing arbitrary Dart code.

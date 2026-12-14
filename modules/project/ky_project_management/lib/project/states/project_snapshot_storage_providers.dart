@@ -2,11 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/project_portfolio_legacy_storage_context.dart';
 
-/// Optional atomic binding for the four legacy Project snapshot repositories.
+/// Required atomic binding for all four legacy Project snapshot repositories.
 ///
-/// Hosts should override this with a context created from the authenticated
-/// tenant/workspace/principal session. The null default deliberately preserves
-/// the existing LocalDB behavior for legacy single-user hosts; it is not a
-/// tenant-safe production configuration.
+/// A host must override this with a context created from the authenticated
+/// tenant/workspace/principal session before mounting legacy Project providers.
+/// There is deliberately no implicit LocalDB, in-memory or demo fallback.
 final projectSnapshotStorageContextProvider =
-    Provider<ProjectPortfolioLegacyStorageContext?>((ref) => null);
+    Provider<ProjectPortfolioLegacyStorageContext>((ref) {
+      throw StateError(
+        'Project snapshot storage is not configured. Override '
+        'projectSnapshotStorageContextProvider from the authenticated host.',
+      );
+    });

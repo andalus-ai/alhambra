@@ -78,6 +78,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [POS outbox corruption safety M11](../COMMERCE_POS_OUTBOX_CORRUPTION_SAFETY_M11.md)
 - [POS secure key injection M12](../COMMERCE_POS_SECURE_KEY_INJECTION_M12.md)
 - [POS LocalDB migration readiness M13](../COMMERCE_POS_LOCALDB_MIGRATION_READINESS_M13.md)
+- [POS outbox domain extraction M19](../COMMERCE_POS_OUTBOX_DOMAIN_EXTRACTION_M19.md)
 - [POS outbox persisted contract M18](../COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md)
 
 ## Project, Gantt and Finance
@@ -126,9 +127,13 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [Package API and compatibility governance](../PACKAGE_API_COMPATIBILITY_GOVERNANCE.md)
 - [Documentation structure and ownership](../DOCUMENTATION_STRUCTURE.md)
 
-
 ## Localization and internationalization
 
-- [Localization and internationalization M0 repository audit](../architecture/ALHAMBRA_LOCALIZATION_M0_REPOSITORY_AUDIT.md) — records the existing host and legacy module implementations, gaps and consolidation boundaries.
-- [Shared localization foundation M1](../architecture/ALHAMBRA_LOCALIZATION_M1_SHARED_FOUNDATION.md) — documents the optional locale contracts, host composition and formatting API.
-- [Federated localization catalogs M2](../architecture/ALHAMBRA_LOCALIZATION_M2_FEDERATED_CATALOGS.md) — establishes module-owned ARB resources, generated delegates, product composition and locale-coverage rules.
+- [M0 repository audit](../architecture/ALHAMBRA_LOCALIZATION_M0_REPOSITORY_AUDIT.md)
+- [M1 shared localization foundation](../architecture/ALHAMBRA_LOCALIZATION_M1_SHARED_FOUNDATION.md)
+- [M2 federated catalogs](../architecture/ALHAMBRA_LOCALIZATION_M2_FEDERATED_CATALOGS.md)
+- [M3 host shell catalogs](../architecture/ALHAMBRA_LOCALIZATION_M3_HOST_SHELL.md)
+- [M4 host preference and runtime switching](../architecture/ALHAMBRA_LOCALIZATION_M4_HOST_PREFERENCE.md)
+- [M5 Passenger federated catalog migration](../architecture/ALHAMBRA_LOCALIZATION_M5_PASSENGER_FEDERATED_CATALOG.md)
+
+- [M6 Passenger context-scoped localization migration](../architecture/ALHAMBRA_LOCALIZATION_M6_PASSENGER_CONTEXT_MIGRATION.md)

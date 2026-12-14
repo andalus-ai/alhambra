@@ -4,39 +4,6 @@ import '../services/project_delivery_command_view_service.dart';
 
 abstract class ProjectDeliveryCommandViewSnapshotStore implements ProjectSnapshotStore {}
 
-class LocalDbProjectDeliveryCommandViewSnapshotStore
-    implements ProjectDeliveryCommandViewSnapshotStore {
-  static const defaultStorageKey = 'project.delivery_command_view.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbProjectDeliveryCommandViewSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'kaysir-project-command-view-local',
-  });
-
-  @override
-  Future<Map<String, Object?>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    return _asJsonMap(stored);
-  }
-
-  @override
-  Future<void> write(Map<String, Object?> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
-}
-
 class MemoryProjectDeliveryCommandViewSnapshotStore
     implements ProjectDeliveryCommandViewSnapshotStore {
   Map<String, Object?>? _snapshot;
@@ -84,10 +51,3 @@ class ProjectDeliveryCommandViewRepository {
   }
 }
 
-Map<String, Object?>? _asJsonMap(Object? value) {
-  if (value == null) return null;
-  if (value is Map<String, Object?>) return value;
-  if (value is Map) return Map<String, Object?>.from(value);
-
-  return null;
-}

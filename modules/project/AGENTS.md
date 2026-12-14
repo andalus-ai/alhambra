@@ -93,10 +93,24 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Bind all four Project snapshot repositories through the single
   `projectSnapshotStorageContextProvider`; do not override individual stores
   with independently sourced tenant/workspace/principal values.
-- Multi-tenant hosts must supply the context from the authenticated session
-  before mounting Project providers. The compatibility LocalDB fallback is
-  not tenant-safe.
+- Every host must supply the context from the authenticated session before
+  mounting legacy Project providers. The provider default throws a clear
+  configuration error; there is no implicit LocalDB, memory or demo fallback.
+- Never restore an unscoped LocalDB fallback to preserve apparent compatibility.
+  Hosts must explicitly implement a scoped adapter and separately migrate old
+  data only after ownership is proven.
 - Replace the Project ProviderScope/container on tenant, workspace or
   principal changes; do not reuse notifier state across identities.
 - Do not run the M2.12 legacy migration until the host proves ownership of the
   old unscoped LocalDB snapshot. Provider binding does not migrate data.
+
+
+## Legacy snapshot migration readiness
+
+- Treat the M2.15 readiness audit as the current gate: no concrete legacy source backend, encryption configuration or ownership mapping has been verified.
+- The standalone host's general Hive boxes are not evidence of the former Project LocalDB data location. Never guess a source backend or key configuration.
+- Do not run migration during startup, plugin activation or provider construction. Require explicit host orchestration, source provenance, ownership proof, backup and operator-visible dry-run.
+- Validate raw per-key snapshot schema before repository decoding; malformed snapshots must not be silently treated as empty.
+- Coordinate workers with a host-level lock/conditional claim per source identity, target scope and key. The single-key package migrator is not a distributed lock or four-key coordinator.
+- Preserve source data and refuse differing target overwrites. Require target read-back plus consumer decode verification before marking a key complete.
+- Keep concrete legacy storage adapters in the owning host; do not reintroduce an unresolved application database dependency into Project Management.
