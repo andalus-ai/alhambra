@@ -171,3 +171,4 @@ navigation layer; do not add another long inventory to this file.
 
 - [Finance posting adapter conformance fixture M1-I](FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md) — adds test-only conformance scenarios for idempotency, concurrency, tenant/legal-entity isolation, period revision conflicts and abort/retry; not a production database adapter.
 - [Finance posting coordinator contract implementation M1-H](FINANCE_POSTING_COORDINATOR_M1H.md) — adds the host-injected posting coordinator command/receipt API and fail-closed envelope validation; does not claim a production transaction adapter.
+- [KY Gantt package consumer audit M21](GANTT_PACKAGE_CONSUMER_AUDIT_M21.md) — confines legacy local task-store symbols and compatibility barrel dependencies to an explicit package-internal allowlist; preserves downstream compatibility pending a verified migration window.
