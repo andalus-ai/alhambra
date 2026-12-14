@@ -5,9 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:alhambra_localization/alhambra_localization.dart';
+
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
-import 'package:alhambra_localization/alhambra_localization.dart';
 import 'localization/passenger_localizations.dart';
 import 'providers/accessibility_provider.dart';
 import 'providers/observability_provider.dart';
