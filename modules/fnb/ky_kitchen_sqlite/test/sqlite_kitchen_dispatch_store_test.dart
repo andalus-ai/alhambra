@@ -360,6 +360,43 @@ void main() {
       );
     });
 
+    test('queued order revision replacement invalidates stale operator commands', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'queued-revision-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'queued-revision-2',
+        batch: _batch(revision: 2),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      final stale = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: KitchenTicketTransitionCommand(
+          commandId: 'old-order-revision-intent',
+          ticketId: 'kitchen:order-1:hot',
+          action: KitchenTicketAction.startFiring,
+          expectedStage: KitchenTicketStage.queued,
+          expectedStateVersion: 0,
+          operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+          occurredAt: DateTime.utc(2026, 12, 14, 2),
+        ),
+      );
+      expect(stale.outcome, KitchenTicketTransitionOutcome.staleState);
+      expect(stale.ticket?.sourceOrderRevision, 2);
+      expect(stale.ticket?.stage, KitchenTicketStage.queued);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        isEmpty,
+      );
+    });
+
     test('rejects illegal stage transitions and unknown ticket scope', () async {
       await store.commitAcceptedBatch(
         trustedScopeId: 'tenant-a',
