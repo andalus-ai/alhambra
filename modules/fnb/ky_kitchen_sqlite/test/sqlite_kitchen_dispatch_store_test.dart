@@ -323,6 +323,43 @@ void main() {
       );
     });
 
+    test('same command ID with a different payload returns conflict', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'command-conflict-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      KitchenTicketTransitionCommand command(KitchenTicketAction action) =>
+          KitchenTicketTransitionCommand(
+            commandId: 'reused-intent-id',
+            ticketId: 'kitchen:order-1:hot',
+            action: action,
+            expectedStage: KitchenTicketStage.queued,
+            expectedStateVersion: 0,
+            operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+            occurredAt: DateTime.utc(2026, 12, 14, 5),
+          );
+      final first = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command(KitchenTicketAction.startFiring),
+      );
+      final conflict = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command(KitchenTicketAction.cancel),
+      );
+      expect(first.outcome, KitchenTicketTransitionOutcome.applied);
+      expect(conflict.outcome, KitchenTicketTransitionOutcome.idempotencyConflict);
+      expect(conflict.ticket?.stage, KitchenTicketStage.firing);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        hasLength(1),
+      );
+    });
+
     test('rejects stale concurrent operator commands without overwriting', () async {
       await store.commitAcceptedBatch(
         trustedScopeId: 'tenant-a',
