@@ -28,7 +28,7 @@ The adapter executes the following under one SQLite `BEGIN IMMEDIATE`
 transaction:
 
 1. Resolve the ticket only inside the supplied trusted scope.
-2. Return `duplicate` when the scoped command ID was already committed.
+2. Return `duplicate` when the scoped command ID and command payload were already committed; reject reuse of that ID with a different payload as `idempotencyConflict`.
 3. Compare expected stage and state version with the persisted ticket.
 4. Apply the existing `KitchenTicketActionPlan`; illegal transitions return
    `unavailable`.
