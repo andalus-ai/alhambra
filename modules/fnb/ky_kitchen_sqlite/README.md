@@ -62,6 +62,11 @@ snapshot field. Invoke acceptance only after Commerce has committed the
 accepted order revision. The package does not authenticate, authorize, route
 stations, schedule workers or provide a broker.
 
+The adapter owns dispatch-created ticket persistence and scoped reads. It does
+not yet replace the host's authoritative command path for ticket stage changes;
+those updates must be persisted by the host's authorized kitchen command
+service and must preserve the same scope/revision invariants.
+
 ## Security and operational limits
 
 - SQLite is not encrypted by this adapter. The host must select an appropriate
