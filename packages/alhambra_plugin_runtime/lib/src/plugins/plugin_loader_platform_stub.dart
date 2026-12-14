@@ -1,5 +1,4 @@
-import 'extension_manifest.dart';
-import 'plugin_loader.dart';
+import 'discovered_plugin.dart';
 
 /// Filesystem discovery is unavailable on this platform. Hosts should provide
 /// trusted compiled manifests explicitly instead.
