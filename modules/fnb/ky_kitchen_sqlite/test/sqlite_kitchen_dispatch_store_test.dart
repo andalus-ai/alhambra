@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
 import 'package:ky_kitchen_sqlite/ky_kitchen_sqlite.dart';
+import 'package:sqlite3/sqlite3.dart' as sq;
 import 'package:test/test.dart';
 
 void main() {
@@ -48,6 +49,45 @@ void main() {
       ]);
       expect(tickets.single.serviceContext?.alerts.single.critical, isTrue);
       expect(await store.listTickets(trustedScopeId: 'tenant-b'), isEmpty);
+    });
+
+    test('rolls back ticket and claim writes when outbox append fails', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-rollback-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final durable = SqliteKitchenDispatchStore(path);
+      addTearDown(durable.close);
+      final admin = sq.sqlite3.open(path);
+      admin.execute('''
+        CREATE TRIGGER reject_kitchen_outbox
+        BEFORE INSERT ON kitchen_dispatch_outbox
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated outbox write failure');
+        END
+      ''');
+
+      await expectLater(
+        durable.commitAcceptedBatch(
+          trustedScopeId: 'tenant-a',
+          payloadFingerprint: 'atomic-v1',
+          batch: _batch(revision: 1),
+          occurredAt: DateTime.utc(2026, 12, 14),
+        ),
+        throwsA(isA<sq.SqliteException>()),
+      );
+      expect(durable.inspect()['ticketCount'], 0);
+      expect(durable.inspect()['outboxPendingCount'], 0);
+
+      admin.execute('DROP TRIGGER reject_kitchen_outbox');
+      final committed = await durable.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'atomic-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(committed.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(durable.inspect()['ticketCount'], 1);
+      admin.dispose();
     });
 
     test('rejects same scoped idempotency key with changed fingerprint', () async {
