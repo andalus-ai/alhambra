@@ -1,0 +1,99 @@
+# ky_kitchen_sqlite
+
+SQLite persistence adapter for the reusable Alhambra Kitchen dispatch
+contracts. It is intentionally separate from `ky_kitchen`: the kitchen domain
+package remains storage-agnostic, while hosts may opt into this adapter or
+supply another implementation.
+
+## Contracts implemented
+
+`SqliteKitchenDispatchStore` implements:
+
+- `KitchenOrderDispatchTransactionPort` — atomically claims the scoped
+  idempotency key, persists all station tickets and appends one outbox event.
+- `KitchenOrderDispatchOutboxPort` — atomically leases pending events,
+  conditionally acknowledges/reschedules by lease token, and supports an
+  explicit dead-letter requeue operation.
+
+- `listTickets` reads tickets only within the supplied trusted scope, with an
+  optional order filter. The host must authorize the scope before calling it.
+
+## Transaction and revision guarantees
+
+- Uses SQLite `BEGIN IMMEDIATE` for commit, claim, acknowledgement and retry
+  transitions. Unique keys and the database write lock coordinate independent
+  connections/processes sharing the same file.
+- Exact same-scope/key/fingerprint replay returns the original ticket/event
+  IDs. Same key with a different fingerprint returns an idempotency conflict.
+- Ticket rows, dispatch claim and outbox row commit or roll back together.
+- A new revision replaces only older queued station tickets. Equal revisions
+  without a matching claim, in-progress tickets, closed tickets and legacy
+  tickets raise `KitchenDispatchRevisionReviewRequired`; callers must route
+  that to an authorized operator review flow.
+- Stations absent from a newer revision are left untouched; no implicit
+  cancellation is inferred.
+- Ticket JSON preserves line/product/menu identities, modifiers,
+  dietary/allergen tags, notes and service context/alerts.
+- Outbox delivery is at-least-once. Expired leases may be reclaimed, stale
+  lease tokens cannot acknowledge or reschedule a newer lease, and a crashed
+  final attempt is terminalized to dead letter after lease expiry.
+
+## Host bootstrap
+
+The host chooses and opens the database path, applies its filesystem access
+controls, backup/restore policy and encryption-at-rest strategy, then injects
+the store into the kitchen acceptance service and dispatcher:
+
+```dart
+final store = SqliteKitchenDispatchStore(databasePath);
+final acceptance = KitchenOrderDispatchAcceptanceService(
+  transactions: store,
+);
+final dispatcher = KitchenOrderDispatchOutboxDispatcher(
+  store: store,
+  publisher: hostPublisher,
+  workerId: hostWorkerId,
+);
+```
+
+Resolve trusted tenant/workspace scope from authenticated server/host context.
+Compute a versioned canonical fingerprint over every dispatch-relevant
+snapshot field. Invoke acceptance only after Commerce has committed the
+accepted order revision. The package does not authenticate, authorize, route
+stations, schedule workers or provide a broker.
+
+The adapter owns dispatch-created ticket persistence and scoped reads. It does
+not yet replace the host's authoritative command path for ticket stage changes;
+those updates must be persisted by the host's authorized kitchen command
+service and must preserve the same scope/revision invariants.
+
+## Security and operational limits
+
+- SQLite is not encrypted by this adapter. The host must select an appropriate
+  encrypted storage strategy where required and protect database, WAL and SHM
+  files, backups and logs.
+- One store instance owns one SQLite connection. Multiple store instances may
+  coordinate through SQLite locks; do not concurrently use one instance from
+  arbitrary isolates.
+- Configure the file path and lifecycle in the host; do not put tenant IDs in
+  filenames as a substitute for row-level scope enforcement.
+- The adapter trusts the caller's scope and fingerprint. It is not an
+  authorization boundary.
+- Dead-letter replay is an operator action. The host must authorize and audit
+  it before calling `requeueDeadLetter`.
+- No distributed transaction with Commerce is claimed. Commerce acceptance
+  must commit first; this adapter atomically records the downstream kitchen
+  work and its notification.
+
+## Validation
+
+Tests cover idempotent replay/conflict, scope isolation, queued revision
+replacement, lease reclaim, stale-token rejection, retry/dead-letter behavior
+and file-backed restart persistence. Run:
+
+```sh
+flutter pub get
+dart format lib test
+dart analyze
+dart test
+```

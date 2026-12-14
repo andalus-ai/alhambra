@@ -70,7 +70,14 @@ conditional acknowledgement and retry scheduling. `KitchenOrderDispatchOutboxDis
 provides at-least-once delivery with bounded attempts and backoff. Publishers
 must deduplicate by event ID.
 
-These are integration contracts and a transport-neutral dispatcher, not a
+`KitchenOrderDispatchAcceptanceService` is the host composition coordinator
+for an already-accepted Commerce order. The host supplies authenticated scope,
+a canonical fingerprint over every dispatch-relevant field, and the accepted
+order snapshot. The service maps the snapshot and delegates the atomic commit;
+it does not authorize the caller, calculate the fingerprint, persist data,
+schedule workers or publish messages.
+
+These are contracts and a transport-neutral coordinator/dispatcher, not a
 production database adapter. The host must supply durable transactional
 storage, trusted authentication scope, worker scheduling and a publisher.
 An in-memory or single-isolate fake is suitable only for tests.
@@ -81,6 +88,14 @@ KitchenOrderRevisionPlan.create compares an incoming dispatch batch with persist
 Only queued tickets with a known older source revision are eligible for automatic replacement. Firing, plating and ready tickets require explicit operator review; served/cancelled tickets are never implicitly reopened. Tickets for stations absent from the incoming batch are returned as untouched, not cancelled. Equal revisions are replay candidates only: the host must still compare canonical payloads and reject same-key/different-payload reuse.
 
 The host applies a fully validated plan transactionally under trusted tenant and workspace scope. This planner is a safety policy, not a durable repository, outbox, authorization implementation or substitute for explicit amendment and cancellation commands.
+
+## Optional durable adapter
+
+The separate `ky_kitchen_sqlite` package implements the dispatch transaction
+and outbox contracts with SQLite. It is not a dependency of this package.
+Hosts choose the storage engine and inject its implementation; see
+[`ky_kitchen_sqlite`](../ky_kitchen_sqlite/README.md) and
+[`F&B Kitchen SQLite persistence M6`](../../../Docs/FNB_KITCHEN_SQLITE_PERSISTENCE_M6.md).
 
 ## Legacy order compatibility
 

@@ -71,6 +71,10 @@ authorized production request. They are not another sale or payment. A kitchen
 state transition must not silently settle an order or mutate inventory without
 an explicit host command and outcome.
 
+- `ky_kitchen_sqlite/` is an optional durable adapter for the kitchen dispatch
+  transaction/outbox ports. It is not a mandatory dependency of
+  `ky_kitchen`; hosts may instead provide another database adapter.
+
 ## Product composition profiles
 
 - **Restaurant POS:** Commerce POS + Product/Catalog + Order/Checkout +
@@ -125,6 +129,7 @@ inspected and the canonical owners reused.
 - [Kitchen operations](ky_kitchen/README.md)
 - [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
+- [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
 
 ## Validation
 

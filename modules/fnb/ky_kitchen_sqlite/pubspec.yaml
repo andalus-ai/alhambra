@@ -1,0 +1,17 @@
+name: ky_kitchen_sqlite
+description: SQLite persistence adapter for Alhambra Kitchen dispatch and outbox contracts.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  ky_kitchen:
+    path: ../ky_kitchen
+  ky_fnb_core:
+    path: ../ky_fnb_core
+  sqlite3: ^2.7.5
+
+dev_dependencies:
+  test: ^1.25.0

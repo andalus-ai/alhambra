@@ -1,0 +1,304 @@
+import 'dart:io';
+
+import 'package:ky_fnb_core/ky_fnb_core.dart';
+import 'package:ky_kitchen/ky_kitchen.dart';
+import 'package:ky_kitchen_sqlite/ky_kitchen_sqlite.dart';
+import 'package:sqlite3/sqlite3.dart' as sq;
+import 'package:test/test.dart';
+
+void main() {
+  group('SqliteKitchenDispatchStore', () {
+    late SqliteKitchenDispatchStore store;
+
+    setUp(() {
+      store = SqliteKitchenDispatchStore.memory();
+    });
+
+    tearDown(() => store.close());
+
+    test('atomically commits tickets, claim and outbox; exact replay is duplicate', () async {
+      final first = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a/workspace-1',
+        payloadFingerprint: 'sha256:v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final replay = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a/workspace-1',
+        payloadFingerprint: 'sha256:v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+
+      expect(first.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(first.ticketIds, ['kitchen:order-1:hot']);
+      expect(first.outboxEventId, isNotEmpty);
+      expect(replay.outcome, KitchenDispatchCommitOutcome.duplicate);
+      expect(replay.ticketIds, first.ticketIds);
+      expect(replay.outboxEventId, first.outboxEventId);
+      expect(store.inspect()['ticketCount'], 1);
+      expect(store.inspect()['outboxPendingCount'], 1);
+      final tickets = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        orderId: 'order-1',
+      );
+      expect(tickets.single.items.single.sourceOrderLineId, 'line-1');
+      expect(tickets.single.items.single.dietaryTags, [
+        FnbDietaryTag.halalFriendly,
+        FnbDietaryTag.containsNuts,
+      ]);
+      expect(tickets.single.serviceContext?.alerts.single.critical, isTrue);
+      expect(await store.listTickets(trustedScopeId: 'tenant-b'), isEmpty);
+    });
+
+    test('rolls back ticket and claim writes when outbox append fails', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-rollback-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final durable = SqliteKitchenDispatchStore(path);
+      addTearDown(durable.close);
+      final admin = sq.sqlite3.open(path);
+      addTearDown(admin.dispose);
+      admin.execute('''
+        CREATE TRIGGER reject_kitchen_outbox
+        BEFORE INSERT ON kitchen_dispatch_outbox
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated outbox write failure');
+        END
+      ''');
+
+      await expectLater(
+        durable.commitAcceptedBatch(
+          trustedScopeId: 'tenant-a',
+          payloadFingerprint: 'atomic-v1',
+          batch: _batch(revision: 1),
+          occurredAt: DateTime.utc(2026, 12, 14),
+        ),
+        throwsA(isA<sq.SqliteException>()),
+      );
+      expect(durable.inspect()['ticketCount'], 0);
+      expect(durable.inspect()['outboxPendingCount'], 0);
+
+      admin.execute('DROP TRIGGER reject_kitchen_outbox');
+      final committed = await durable.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'atomic-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(committed.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(durable.inspect()['ticketCount'], 1);
+    });
+
+    test('rejects same scoped idempotency key with changed fingerprint', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'fingerprint-a',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final conflict = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'fingerprint-b',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(conflict.outcome, KitchenDispatchCommitOutcome.idempotencyConflict);
+    });
+
+    test('scopes idempotency claims and tickets by trusted tenant scope', () async {
+      final a = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'same',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final b = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-b',
+        payloadFingerprint: 'same',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(a.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(b.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(a.outboxEventId, isNot(b.outboxEventId));
+      expect(store.inspect()['ticketCount'], 2);
+    });
+
+    test('new revision replaces queued ticket but never infers removed station cancellation', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final next = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-2',
+        batch: _batch(revision: 2),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      expect(next.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(store.inspect()['ticketCount'], 1);
+    });
+
+    test('outbox claims are leased and stale lease tokens cannot acknowledge', () async {
+      final commit = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final now = DateTime.utc(2026, 12, 14, 2);
+      final first = await store.claim(
+        workerId: 'worker-a',
+        now: now,
+        leaseDuration: const Duration(seconds: 5),
+        limit: 10,
+        maxAttempts: 3,
+      );
+      expect(first, hasLength(1));
+      expect(first.single.event.eventId, commit.outboxEventId);
+
+      final reclaimed = await store.claim(
+        workerId: 'worker-b',
+        now: now.add(const Duration(seconds: 6)),
+        leaseDuration: const Duration(seconds: 5),
+        limit: 10,
+        maxAttempts: 3,
+      );
+      expect(reclaimed, hasLength(1));
+      expect(reclaimed.single.leaseToken, isNot(first.single.leaseToken));
+      expect(
+        await store.markDelivered(
+          eventId: first.single.event.eventId,
+          leaseToken: first.single.leaseToken,
+          deliveredAt: now.add(const Duration(seconds: 7)),
+        ),
+        isFalse,
+      );
+      expect(
+        await store.markDelivered(
+          eventId: reclaimed.single.event.eventId,
+          leaseToken: reclaimed.single.leaseToken,
+          deliveredAt: now.add(const Duration(seconds: 7)),
+        ),
+        isTrue,
+      );
+      expect(store.inspect()['outboxPendingCount'], 0);
+    });
+
+    test('bounded retries transition to dead letter', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final now = DateTime.utc(2026, 12, 14, 3);
+      final first = (await store.claim(
+        workerId: 'worker',
+        now: now,
+        leaseDuration: const Duration(seconds: 1),
+        limit: 1,
+        maxAttempts: 1,
+      )).single;
+      expect(
+        await store.reschedule(
+          eventId: first.event.eventId,
+          leaseToken: first.leaseToken,
+          nextAttemptAt: now,
+          errorCode: 'NetworkException',
+          maxAttempts: 1,
+        ),
+        isTrue,
+      );
+      expect(store.inspect()['outboxDeadLetterCount'], 1);
+      expect(await store.requeueDeadLetter(first.event.eventId, at: now), isTrue);
+      expect(store.inspect()['outboxPendingCount'], 1);
+    });
+
+    test('dead-letters a crashed worker after its final allowed lease', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final now = DateTime.utc(2026, 12, 14, 4);
+      final lease = (await store.claim(
+        workerId: 'worker-crash',
+        now: now,
+        leaseDuration: const Duration(seconds: 2),
+        limit: 1,
+        maxAttempts: 1,
+      )).single;
+      expect(lease.attempt, 1);
+
+      final reclaimed = await store.claim(
+        workerId: 'worker-recovery',
+        now: now.add(const Duration(seconds: 3)),
+        leaseDuration: const Duration(seconds: 2),
+        limit: 1,
+        maxAttempts: 1,
+      );
+      expect(reclaimed, isEmpty);
+      expect(store.inspect()['outboxDeadLetterCount'], 1);
+    });
+
+    test('persists tickets across close and reopen', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-sqlite-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final fileStore = SqliteKitchenDispatchStore(path);
+      await fileStore.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'persisted',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      fileStore.close();
+
+      final reopened = SqliteKitchenDispatchStore(path);
+      addTearDown(reopened.close);
+      expect(reopened.inspect()['ticketCount'], 1);
+      expect(reopened.inspect()['outboxPendingCount'], 1);
+    });
+  });
+}
+
+KitchenOrderDispatchBatch _batch({required int revision}) {
+  final order = AcceptedCommerceOrderSnapshot(
+    orderId: 'order-1',
+    revision: revision,
+    customerLabel: 'Guest',
+    dueAt: DateTime.utc(2026, 12, 14, 12),
+    serviceContext: const FnbServiceContext(
+      guestName: 'Guest A',
+      partySize: 2,
+      vip: true,
+      alerts: [
+        FnbServiceAlert(
+          type: FnbServiceAlertType.allergy,
+          label: 'Peanuts',
+          critical: true,
+        ),
+      ],
+    ),
+    lines: [
+      KitchenOrderLineSnapshot(
+        id: 'line-1',
+        productId: 'product-1',
+        menuItemId: 'menu-1',
+        name: 'Nasi goreng',
+        quantity: 1,
+        stationId: 'hot',
+        stationName: 'Hot kitchen',
+        modifiers: const ['no chili'],
+        dietaryTags: const [FnbDietaryTag.halalFriendly, FnbDietaryTag.containsNuts],
+        notes: 'Check allergy with guest',
+      ),
+    ],
+  );
+  return KitchenOrderDispatchBatch.fromAcceptedOrder(order);
+}

@@ -92,6 +92,11 @@ keep the dependency graph acyclic.
   Concrete ports must atomically deduplicate by idempotency key and reject
   same-key/different-payload replays; tenant/workspace scope comes from trusted
   host context, never from the DTO or plugin UI.
+- `KitchenOrderDispatchAcceptanceService` may only be invoked after Commerce
+  accepts an order revision. The host supplies authenticated scope and a
+  canonical fingerprint; the service is not an authorization boundary and
+  must delegate to the host transaction that commits tickets and outbox
+  atomically.
 - Model ticket state transitions explicitly; reject illegal transitions and
   stale revisions rather than silently overwriting them.
 - Reconcile Commerce order revisions through KitchenOrderRevisionPlan.
@@ -110,6 +115,12 @@ keep the dependency graph acyclic.
   Finance ledger.
 - Use immutable DTOs at package boundaries and bounded histories/queues for
   operational UI state.
+
+- The optional `ky_kitchen_sqlite` adapter implements only the public
+  transaction/outbox ports; keep it separate from `ky_kitchen`. Host owns its
+  database path, access controls, encryption, backup/restore and lifecycle.
+  Ticket reads must always be scope-filtered; stage mutations remain on the
+  host's authorized command path.
 
 ## UI and host integration
 
