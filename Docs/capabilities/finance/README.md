@@ -57,3 +57,5 @@ A Finance-only product may compose accounting and selected sub-capabilities. POS
 Do not advertise current nested packages as production-ready plugins or publish placeholder packages. Establish canonical package boundaries, public barrels, accurate manifests, durable posting ports, compatibility adapters and consumer/test evidence before source retirement or release.
 
 See [Finance module family](../../../modules/finance/README.md), [module catalog](../../../modules/README.md) and [documentation structure](../../DOCUMENTATION_STRUCTURE.md).
+
+See [Finance family and shared foundation boundaries](FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md) for the family-versus-capability distinction, the narrow `ky_money` foundation policy, dependency direction and delegated documentation ownership.
