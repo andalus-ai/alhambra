@@ -1,62 +1,131 @@
 # Finance module family
 
-modules/finance is a mixed legacy/application source tree and package-candidate area. It is not one package and is not yet a single installable Finance plugin.
+`modules/finance/` is the **organizational family for financial capabilities**. It is not a single package, runtime, plugin, dependency or deployable Finance application.
 
-## Capability ownership
+The family may contain independently owned capabilities, shared financial primitives, optional adapters and legacy migration sources. A product selects and composes only the capabilities it needs.
 
-Finance owns financial truth: monetary contracts, accounting policy, journals and ledger postings, AR/AP, billing/settlement, cash/bank balances, stored-value wallets, tax, budgeting, closing and financial reporting.
+## Architecture at a glance
 
-Commerce/POS, Project, Workforce and Inventory/Supply Chain integrate through explicit contracts. They must not create duplicate ledgers or silently make Finance a transitive dependency. Inventory owns stock quantities and movements; Finance consumes approved valuation facts.
+```text
+modules/finance/                     # family / discovery boundary only
+  ky_money/                          # exact Money value contract
+  ky_currency/                       # legacy currency/FX source; migration candidate
+  accounting/                         # legacy Accounting UI/source
+  ky_accounting/                     # Accounting consolidation candidate
+  billing/                            # legacy Billing source
+  ky_billing/                         # Billing consolidation candidate
+  cash/                               # legacy cash-management source
+  ewallet/                            # stored-value/wallet source
+  financial_closing/                  # legacy close/report source
+  inventory/                          # ownership migration source; Inventory owns stock
+  ...                                 # optional capability packages and adapters
+```
 
-## Current source map
+This is a logical map, not a mandate to preserve every legacy folder or create a package for every capability. Reorganize incrementally when ownership, dependency direction and migration evidence are clear.
 
-| Path | Observed role | Current assessment |
+## Capability classification
+
+| Layer | Responsibility | Examples |
 |---|---|---|
-| ky_accounting/ | Accounting candidate with accounting-core models/services and legacy UI | Canonical vendor-neutral posting contract; legacy double models still block production posting |
-| ky_accounting_sqlite/ | Optional SQLite adapter package for ky_accounting posting ports | Embedded/single-host adapter; not required by core and not a multi-host server database |
-| ky_financial_core/ | Legacy Finance UI/providers: AP, AR, journal, payment, tax, budget, bank, assets and trial balance | Split by ownership before extraction; not canonical domain core |
-| accounting/ | Legacy GL, ledger and statement screens/providers | Overlaps ky_accounting; trace consumers before migration |
-| billing/ | Legacy billing UI/source | Trace against AR/AP and ky_billing |
-| ky_billing/ | Nested package with placeholder Calculator entry point | Not a usable billing SDK yet |
-| cash/ | Cashbook, cash-flow and transaction UI/providers | Cash management presentation; distinct from GL |
-| ewallet/ | Minimal wallet source area | Stored-value semantics and ownership require audit |
-| financial_closing/ | Closing reports and Syirkah report app | Closing belongs to Accounting; Syirkah remains specialized |
-| inventory/ | Product, warehouse, stock movement and inventory screens | Domain leakage; migrate to Inventory/Supply Chain after consumer audit |
-| ky_currency/ | Legacy currency converter UI/provider package | Not the canonical value contract; FX mock fallback and UI dependencies remain legacy concerns |
-| acc_core/, acc_gl/ | Nested Calculator starter packages | Not Finance Core or GL; do not depend on or publish as such |
+| Family | Navigation, classification, family-wide rules | `modules/finance/` |
+| Shared primitives | Small, stable, Flutter-independent financial value/contracts | `ky_money`; future shared contracts only when proven |
+| Capabilities | Domain behavior, policies, APIs, workflows and owned records | Accounting, Billing, AR, AP, Tax, Treasury, Budgeting, Reporting, Closing, Wallet |
+| Adapters | Technology/provider integration | SQLite, server database, payment provider, export/storage |
+| Composition | Select and connect capabilities for a product | Host configuration, vertical/product profile |
 
-## Nested package readiness
+A directory or `pubspec.yaml` does not prove package readiness, independent releaseability or plugin conformance.
 
-The six legacy nested package candidates are acc_core, acc_gl, ky_accounting, ky_billing, ky_currency and ky_financial_core. ky_accounting_sqlite is a separate optional adapter package, not a seventh legacy capability placeholder. Scaffold metadata and manifests do not establish domain boundaries or release readiness. Some public barrels are empty, and Calculator placeholders are not capability implementations.
+## Finance Foundation policy
 
-Do not infer installability from a pubspec.yaml. Verify imports, public exports, tests, generated files, path dependencies and downstream consumers.
+There is **no monolithic Finance Foundation package**. Reuse the smallest stable owner:
+
+- `ky_money` owns exact Money, currency-code value semantics and explicit rounding. It stays Flutter-independent and owns no currency catalog, FX provider, ledger, invoice, tax, persistence, tenant authorization or UI.
+- Currency catalog and currency metadata are reference-data concerns. Keep provider/network/UI implementations outside value primitives.
+- FX quotes and conversion policies belong to an explicit FX capability or narrow contract package if multiple consumers require them. Do not make FX mandatory for Money.
+- Fiscal calendars, financial dimensions and legal-entity scope may become shared contracts only after multiple real capability consumers and semantic agreement are demonstrated. Do not pre-emptively centralize domain models.
+- Accounting owns journal, chart of accounts, ledger, posting and accounting period controls.
+- Billing owns invoice documents and lifecycle. AR owns receivable balances/allocations. AP owns payable balances/settlement obligations. Payment execution and settlement evidence have explicit ownership. Tax owns jurisdictional tax policy. Reporting owns report definitions, mappings and presentation of governed facts. Closing owns close orchestration and controls, while Accounting owns the ledger close state.
+- Syirkah remains a specialized policy/domain pack over explicit accounting/finance contracts.
+- Inventory owns stock, products, warehouses and movements. Finance consumes approved valuation facts; the legacy `finance/inventory/` source is a migration candidate, not Finance ownership.
+
+Do not create `ky_finance_core` as a catch-all. Introduce a shared package only when at least two independently owned capabilities need the same stable contract, no existing package is its correct owner, and the dependency does not create a cycle or import unrelated policy.
+
+## Dependency rules
+
+1. Shared primitives never depend on capabilities.
+2. Capabilities depend on shared primitives and their own domain abstractions, not on sibling private implementation.
+3. Cross-capability collaboration uses versioned public contracts, immutable DTOs, host-injected ports, events or read models.
+4. Avoid mutual dependencies. If two capabilities need each other, move the shared contract down to a neutral owner or mediate through host composition.
+5. Adapters depend inward on capability ports; domain packages do not depend on database/provider SDKs.
+6. UI, Riverpod, routing, localization resources, document rendering and platform APIs stay outside Flutter-independent domain contracts.
+7. Products and verticals compose capabilities. Finance is optional; POS-only, Commerce-only and Project-only profiles must not acquire it transitively.
+8. Reuse Alhambra's existing plugin API/runtime/host. Do not add a second module manager or package manifest system.
+
+## Current source map and migration status
+
+| Source path | Classification | Direction |
+|---|---|---|
+| `ky_money/` | Shared primitive package | Keep small; preserve exact arithmetic and serialization contract |
+| `ky_accounting/`, `accounting/` | Accounting candidate + legacy UI/source | Canonicalize Accounting ownership; keep compatibility while tracing consumers |
+| `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only |
+| `ky_billing/`, `billing/` | Billing candidate + substantial legacy source | Harvest selectively; not yet a ready SDK |
+| `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
+| `ky_financial_core/` | Mixed legacy Finance UI/providers | Decompose by actual capability ownership; not canonical Finance Foundation |
+| `cash/` | Cash-management legacy source | Audit for Treasury/Cash ownership and Accounting integration |
+| `ewallet/` | Wallet/stored-value source | Establish wallet liability, funds-flow and reconciliation contracts |
+| `financial_closing/` | Close/report legacy source | Split close orchestration, Accounting controls and Reporting ownership |
+| `inventory/` | Domain leakage / migration source | Move stock ownership to Inventory/Supply Chain after consumer audit |
+| `acc_core/`, `acc_gl/` | Starter/placeholder candidates | Do not treat as canonical packages or publish as capabilities |
+
+This is a bounded source classification, not a complete import/export/route/provider/persistence graph. Keep unknown consumers and storage semantics explicit until inspected.
+
+## Folder and package conventions
+
+Prefer one capability folder per independently owned domain, not one folder per screen or class. Within a capability, organize by stable responsibility such as:
+
+```text
+<capability>/
+  README.md
+  AGENTS.md                 # only when capability-specific rules are needed
+  <package>/
+    lib/
+      <package>.dart        # deliberate public API
+      src/
+        domain/
+        application/
+        ports/
+        adapters/           # only if adapter is intentionally in this package
+        presentation/       # only for a UI package
+    test/
+```
+
+This is a convention, not a requirement to force every layer or nested package into every capability. Split adapters, UI and domain packages when independent adoption, platform constraints, dependency direction or release lifecycle justify it. Do not create empty folders or placeholder packages to make the tree look layered.
+
+## Documentation ownership and delegated work
+
+- This README is the family index and stable ownership/dependency policy. Keep it concise; do not append milestone diaries or duplicate each capability's detailed design.
+- `AGENTS.md` contains family-wide implementation constraints. Capability-specific rules belong in that capability's `AGENTS.md`.
+- Capability READMEs describe only that capability's purpose, ownership, package entry points, dependencies, adoption and status.
+- Durable contracts and detailed architecture belong in `Docs/capabilities/finance/` (or the relevant capability documentation).
+- Milestone audit/implementation evidence belongs in its milestone document. Link to it; do not copy it into multiple READMEs.
+- A delegated agent changing one capability should normally edit that capability's files and docs only. Changes to this family README or family AGENTS require a demonstrated cross-capability ownership/dependency impact and should be coordinated with the family owner.
+- Do not rewrite the whole README to add a local feature. Make the smallest relevant section change and preserve other agents' sections. If a family-level change is necessary, update this source of truth and all affected links in one PR.
 
 ## Required engineering rules
 
-- Use `ky_money` for new exact monetary value contracts; no authoritative double arithmetic. Keep legacy adapters until their consumers and persisted payloads are migrated.
-- Keep domain contracts Flutter-independent.
-- Keep screens, providers, routing, persistence and provider SDKs outside domain core.
-- Validate company/tenant scope, permission, period, account state, balanced journal lines and idempotent source identity before posting.
-- Posted entries are immutable; correct them with reversal/adjustment entries.
-- Durable posting, audit, idempotency and outbox semantics require explicit transactional guarantees. The optional ky_accounting_sqlite adapter is scoped to embedded/single-host use; server deployments need a database-specific adapter with equivalent guarantees.
-- Keep database adapters in separate optional packages; do not add SQLite/native database dependencies to the ky_accounting domain package.
-- Preserve old import paths with tested compatibility facades during migration.
-- Never delete based only on matching hashes or missing code-search results.
+- Use exact money; never use binary floating point for authoritative monetary arithmetic.
+- Keep financial records immutable after posting; corrections use reversal/adjustment flows.
+- Enforce trusted tenant/legal-entity scope, authorization, period rules and stable idempotency at the durable boundary.
+- Do not report a posting as committed before a durable transaction receipt exists.
+- Keep audit, idempotency and outbox atomic with posting where required by the contract.
+- Hydration, corruption and unsupported schema failures must be observable and fail closed.
+- Trace imports, exports, routes, providers, persisted payloads, backups and consumers before moving or deleting legacy code.
+- Preserve compatibility facades and migration fixtures until consumer and data migration evidence supports retirement.
 
-## Billing ownership and next gate
+## Canonical documentation
 
-Billing is a Finance-owned, independently composable capability. The legacy `billing/` source and placeholder `ky_billing/` package are not yet a canonical installable Billing SDK. Follow the [Billing consolidation baseline](../../Docs/capabilities/finance/BILLING_CAPABILITY_CONSOLIDATION_M0.md) and its audit gates before changing either tree.
-
-## Documentation and next gate
-
-- [M1 source and consumer audit](../../Docs/capabilities/finance/M1_SOURCE_AND_CONSUMER_AUDIT.md) — initial source evidence; repository-wide consumer tracing remains incomplete.
-- [M1d ownership and migration disposition](../../Docs/capabilities/finance/M1D_OWNERSHIP_AND_MIGRATION_DISPOSITION.md) — family-level keep/canonicalize/migrate/forward/freeze/retire guidance and migration gates.
-- [M1e persistence and serialization evidence](../../Docs/capabilities/finance/M1E_PERSISTENCE_AND_SERIALIZATION_EVIDENCE.md) — lexical persistence markers, CI artifact and manual compatibility inventory requirements.
-
-- [M3-A atomic posting ports](../../Docs/capabilities/finance/M3A_ATOMIC_POSTING_PORTS.md) and [M3-B SQLite adapter](../../Docs/capabilities/finance/M3B_SQLITE_POSTING_ADAPTER.md) — transactional persistence boundary and optional embedded adapter.
 - [Finance capability architecture](../../Docs/capabilities/finance/README.md)
-- [M0 inventory and staged consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
-- [Finance-specific rules](AGENTS.md)
+- [Finance family boundary proposal and rationale](../../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md)
+- [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
+- [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
-
-The next source milestone should produce a checkout-backed import/export/route/provider/persistence consumer graph and a per-file keep/migrate/forward/deprecate/retire matrix. No source deletion is authorized by this guide.
