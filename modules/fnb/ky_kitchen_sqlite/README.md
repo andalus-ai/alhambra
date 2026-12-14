@@ -92,6 +92,7 @@ replacement, lease reclaim, stale-token rejection, retry/dead-letter behavior
 and file-backed restart persistence. Run:
 
 ```sh
+flutter pub get
 dart format lib test
 dart analyze
 dart test
