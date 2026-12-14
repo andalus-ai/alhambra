@@ -204,3 +204,19 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Do not add consumer dependencies or migrate legacy double DTOs/persistence in this milestone. Preserve old shapes until import/export, runtime consumers, historical fixtures, backup/restore and versioned migration paths are verified.
 - Keep FX quotes, currency catalog authority, locale formatting, persistence, tenant authorization, billing, AR and ledger posting outside this value package.
 - The package is an additive foundation, not evidence that legacy Finance or Billing has been migrated or is production release-ready.
+
+## Family versus capability ownership
+
+- Treat `modules/finance/` as an organizational family only. It is not a Dart dependency, package, runtime, plugin or monolithic Finance application.
+- Keep each financial capability independently composable with its own domain rules, public API, records, application workflows, ports, tests and optional presentation/adapters.
+- `ky_money` is the current shared exact-money primitive. Keep it small and Flutter-independent; do not add ledger, invoice, tax, FX-provider, persistence, authorization or UI concerns to it.
+- Do not create `ky_finance_core` / `finance_foundation` as a catch-all. A new shared contract package requires at least two real independent consumers, stable shared semantics, an acyclic dependency and a documented owner.
+- Currency metadata/catalog, FX quotes/conversion, fiscal calendars, financial dimensions and scope DTOs are separate concerns. Extract only when real consumers and semantic agreement justify it; do not make optional FX or reference data mandatory for Money.
+- Accounting owns journals, chart of accounts, ledger, posting, reversals and ledger-period controls. Billing owns invoice documents/lifecycle. AR/AP own their respective balances and allocation/obligation lifecycles. Payment/host adapters own provider execution and settlement evidence under explicit contracts. Tax owns jurisdictional policy. Reporting owns report definitions/mappings/disclosures. Closing owns orchestration while Accounting owns ledger close state. Wallet owns stored-value lifecycle/liability. Syirkah is a specialized policy/domain pack.
+- Inventory owns stock, products, warehouses and stock movements. The legacy `modules/finance/inventory/` path is a migration source, not Finance ownership.
+- Capability-to-capability integration must use public versioned contracts, immutable DTOs, host-injected ports, events or read models. Never import sibling private implementation or create mutual package dependencies.
+- Keep adapters outside domain contracts. Domain packages must not depend on Flutter, Riverpod, routing, database engines or provider SDKs.
+- Keep this file limited to rules that apply across the whole Finance family. Detailed capability rules belong in the capability's own `AGENTS.md`; implementation evidence belongs in a milestone document.
+- The family `README.md` is a coordinated family-level source of truth. Capability agents should update their local README/docs, not rewrite family-level architecture for local feature changes. Family README/AGENTS edits require cross-capability impact, current-base review and coordinated minimal section changes. Never append milestone diaries to the family README.
+- Before parallel delegated work, assign each agent a capability-owned path scope. Shared family documentation and shared public contracts require one designated owner/reviewer to prevent conflicting edits.
+- Do not mass-move legacy paths based on the target layout alone. Trace imports, exports, routes, providers, generated code, persisted formats, backups and consumers; preserve compatibility facades until migration evidence supports retirement.
