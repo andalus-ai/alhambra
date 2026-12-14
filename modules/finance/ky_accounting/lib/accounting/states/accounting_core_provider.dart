@@ -104,6 +104,7 @@ class PostedLedgerNotifier extends StateNotifier<List<LedgerPosting>> {
     required this.repository,
     this.onHydrationStatusChanged,
   }) : super(repository.loadPostings()) {
+    onHydrationStatusChanged?.call(const AsyncLoading<void>());
     unawaited(_hydrateFromRepository());
   }
 

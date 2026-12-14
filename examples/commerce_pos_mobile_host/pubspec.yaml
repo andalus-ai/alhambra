@@ -4,12 +4,13 @@ publish_to: none
 version: 0.1.0
 
 environment:
-  sdk: ^3.13.2
-  flutter: ">=3.29.0"
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.12.0
   commerce_pos_hardware_plugin:
     path: ../commerce_pos_hardware_plugin
   commerce_pos_hardware_mobile_adapter:

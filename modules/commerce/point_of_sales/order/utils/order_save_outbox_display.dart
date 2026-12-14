@@ -1,6 +1,6 @@
 import '../../cashier/utils/pos_formatters.dart';
 import 'order_display.dart';
-import 'order_save_outbox.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'order_save_outbox_error_copy.dart';
 
 enum POSOrderSaveOutboxViewFilter { attention, queued, syncing, synced, all }

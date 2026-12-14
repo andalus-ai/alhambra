@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../cashier/widgets/pos_ui.dart';
-import '../utils/order_save_outbox_activity.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import '../utils/order_save_outbox_activity_display.dart';
 
 class OrderSaveOutboxActivityTimeline extends StatelessWidget {

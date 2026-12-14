@@ -101,3 +101,12 @@ legacy adapter or use its local task store as schedule data.
 This milestone isolates dependencies; it does not delete the legacy task
 store or claim every in-package consumer has been migrated. See
 [`GANTT_WORKSPACE_STATE_ISOLATION_M19.md`](../../../Docs/GANTT_WORKSPACE_STATE_ISOLATION_M19.md).
+
+## Legacy schedule-state retirement M20
+
+Active Gantt screens are guarded against imports and references to the legacy
+local task store and its derived providers. The compatibility libraries remain
+available temporarily; this is deliberate until package, example, and
+application consumers are fully inventoried. The guard does not claim a
+repository-wide migration. See
+[`GANTT_LEGACY_STATE_RETIREMENT_M20.md`](../../../Docs/GANTT_LEGACY_STATE_RETIREMENT_M20.md).

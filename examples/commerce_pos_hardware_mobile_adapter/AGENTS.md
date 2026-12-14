@@ -19,3 +19,4 @@
 - Keep the adapter independently testable through `MobilePOSScannerDriver`.
 - Run `flutter pub get`, `flutter analyze --fatal-infos` and
   `flutter test --reporter expanded` in this package.
+- Keep the adapter UI surface limited to `package:flutter/widgets.dart`; Material design belongs to the host app.

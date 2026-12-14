@@ -1,5 +1,5 @@
 import 'package:commerce_pos_mobile_host/commerce_pos_mobile_host.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const POSMobileHostSmokeApp());
 
@@ -21,15 +21,15 @@ class _POSMobileHostSmokeAppState extends State<POSMobileHostSmokeApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'POS mobile scanner smoke host',
-        home: Scaffold(
-          appBar: AppBar(title: const Text('POS mobile scanner')),
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: POSMobileScannerHostView(composition: _composition),
-            ),
-          ),
+    title: 'POS mobile scanner smoke host',
+    home: Scaffold(
+      appBar: AppBar(title: const Text('POS mobile scanner')),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: POSMobileScannerHostView(composition: _composition),
         ),
-      );
+      ),
+    ),
+  );
 }
