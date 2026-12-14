@@ -8,10 +8,12 @@ import '../accounting_path.dart';
 import '../models/ledger_trx.dart';
 import '../models/trial_balance.dart';
 import '../services/trial_balance_ledger_review_service.dart';
+import '../states/accounting_core_provider.dart';
 import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
 import '../states/trial_balance_provider.dart';
 import '../widgets/trial_balance_diagnostics_panel.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 enum _TrialPeriod { all, month, quarter, year, custom }
 
@@ -47,6 +49,8 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
           query: _query,
         );
     final summary = report.summary;
+    final ledgerReady =
+        ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
 
     return Scaffold(
       appBar: AppBar(
@@ -56,41 +60,43 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
           IconButton(
             tooltip: 'Export trial balance',
             icon: const Icon(Icons.download_rounded),
-            onPressed: () => _showExportSnackBar(context),
+            onPressed: ledgerReady ? () => _showExportSnackBar(context) : null,
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildControlBar(context),
-            const SizedBox(height: 16),
-            _buildSummaryCards(
-              context,
-              summary.accountCount,
-              summary.totalDebits,
-              summary.totalCredits,
-              summary.variance,
-              summary.isBalanced,
-            ),
-            const SizedBox(height: 16),
-            TrialBalanceDiagnosticsPanel(
-              report: report,
-              onReviewLedger: _openDiagnosticInLedger,
-            ),
-            if (report.hasDiagnostics) const SizedBox(height: 16),
-            _buildCloseChecklist(context, report.closeChecks),
-            const SizedBox(height: 16),
-            Expanded(
-              child:
-                  report.rows.isEmpty
-                      ? _buildEmptyState(context)
-                      : _buildTrialBalanceTable(context, report),
-            ),
-          ],
+      body: PostedLedgerHydrationGate(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildControlBar(context),
+              const SizedBox(height: 16),
+              _buildSummaryCards(
+                context,
+                summary.accountCount,
+                summary.totalDebits,
+                summary.totalCredits,
+                summary.variance,
+                summary.isBalanced,
+              ),
+              const SizedBox(height: 16),
+              TrialBalanceDiagnosticsPanel(
+                report: report,
+                onReviewLedger: _openDiagnosticInLedger,
+              ),
+              if (report.hasDiagnostics) const SizedBox(height: 16),
+              _buildCloseChecklist(context, report.closeChecks),
+              const SizedBox(height: 16),
+              Expanded(
+                child: report.rows.isEmpty
+                    ? _buildEmptyState(context)
+                    : _buildTrialBalanceTable(context, report),
+              ),
+            ],
+          ),
         ),
+      ),
       ),
     );
   }

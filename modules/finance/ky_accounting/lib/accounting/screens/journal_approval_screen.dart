@@ -40,6 +40,8 @@ class _JournalApprovalScreenState extends ConsumerState<JournalApprovalScreen> {
     final postingTraceById = ref.watch(journalPostingTraceProvider);
     final summary = ref.watch(journalApprovalSummaryProvider);
     final chart = ref.watch(accountingChartProvider);
+    final ledgerReady =
+        ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
     final filteredRequests = _filteredRequests(requests);
 
     return Scaffold(
@@ -87,6 +89,16 @@ class _JournalApprovalScreenState extends ConsumerState<JournalApprovalScreen> {
             onCreateRequest: () => _showRequestDialog(chart),
           ),
           const SizedBox(height: 14),
+          if (!ledgerReady)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'Posting is unavailable until the saved ledger has loaded successfully. '
+                  'Resolve any storage issue before posting.',
+                ),
+              ),
+            ),
           if (filteredRequests.isEmpty)
             _JournalApprovalEmptyState(query: _query)
           else
@@ -98,7 +110,9 @@ class _JournalApprovalScreenState extends ConsumerState<JournalApprovalScreen> {
                 onApprove: _approveAction(request, readinessById[request.id]!),
                 onReturn: _returnAction(request),
                 onResubmit: _resubmitAction(request),
-                onPost: _postAction(request, readinessById[request.id]!),
+                onPost: ledgerReady
+                    ? _postAction(request, readinessById[request.id]!)
+                    : null,
                 onRequestReversal: _requestReversalAction(request),
               ),
               const SizedBox(height: 12),

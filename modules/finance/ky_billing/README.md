@@ -17,3 +17,10 @@ Use `parseBillingInvoiceStatusStrict` at persistence and integration boundaries.
 The deprecated `parseBillingInvoiceStatus` retains the historical unknown-to-`pending` fallback solely for compatibility. Do not use it for new persistence readers, API payloads or authoritative invoice decisions.
 
 See [Billing M1 source and consumer audit](../../../Docs/capabilities/finance/BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md), [Billing M0 target contract](../../../Docs/capabilities/finance/BILLING_CAPABILITY_CONSOLIDATION_M0.md), [Finance module family](../README.md) and [Finance capability](../../../Docs/capabilities/finance/README.md).
+
+
+## Status decoding safety
+
+Use `parseBillingInvoiceStatusStrict` at persistence and integration boundaries. It throws a `FormatException` for unknown values. Use `tryParseBillingInvoiceStatus` when an explicit nullable result is preferable. The deprecated legacy parser preserves the historical unknown-to-`pending` fallback only for compatibility; do not use it for new persistence readers or authoritative decisions.
+
+These guards do not replace exact monetary arithmetic. Legacy `double` field and serialization shapes remain unchanged pending a separately reviewed, versioned migration to the shared `ky_money` package.

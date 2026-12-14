@@ -79,9 +79,11 @@ lib/
 │   ├── theme/app_theme.dart        # Material 3 theme, rounded/modern styling (light + dark)
 │   ├── constants/app_colors.dart   # Centralized palette
 │   └── storage/local_store.dart    # shared_preferences wrapper (session + settings persistence)
-├── localization/                   # Hand-written i18n, no codegen (see below)
-│   ├── app_strings.dart
-│   └── locale_provider.dart
+├── localization/
+│   ├── arb/                         # Module-owned English and Indonesian ARB catalogs
+│   ├── passenger_localizations.dart # Generated Flutter localization API
+│   ├── app_strings.dart             # Temporary legacy-key compatibility facade
+│   └── locale_provider.dart         # Temporary legacy Riverpod compatibility state
 ├── services/                       # Thin wrappers around real device/platform capabilities
 │   ├── location_service.dart       # geolocator (real GPS)
 │   └── phone_service.dart          # url_launcher (real tel: dialer)
@@ -112,9 +114,10 @@ lib/
 
 ## Why no build_runner?
 
-All state is managed with **plain `Provider` / `StateProvider` / `StateNotifierProvider`**
-declared by hand — no `@riverpod` annotations, no generated `.g.dart` files. This keeps the
-project buildable with just `flutter pub get`, no codegen step required.
+State management uses hand-written Riverpod providers — no `@riverpod` annotations or generated
+`.g.dart` files. Localization is the deliberate exception: static UI messages use module-owned
+ARB catalogs and Flutter `gen_l10n`. Run `flutter gen-l10n` after editing
+`lib/localization/arb/*.arb`; do not hand-edit the generated localization API.
 
 ## Map implementation note
 
@@ -167,16 +170,19 @@ real backend — see `test/provider_test.dart` for the pattern.
   how real ride-hailing apps keep driver-passenger calls masked/in-app while support lines often
   go through the native dialer.
 
-### Hand-written localization (2.21 Language)
-- `lib/localization/app_strings.dart` — flat `Map<AppLocale, Map<String,String>>` translation
-  tables for English and Indonesian. No `.arb` files, no `flutter gen-l10n` build step, no
-  codegen of any kind — consistent with the rest of the project.
-- `lib/localization/locale_provider.dart` — `localeProvider` (a `StateProvider<AppLocale>`) plus
-  a `ref.tr('some.key')` extension for screens.
-- Wired into Login, Register, OTP verification, Settings, the Account hub, and the Maps screen's
-  search/status strings as a representative sample. The Settings language picker now actually
-  changes what renders (previously it only stored a display string). Extending coverage to any
-  other screen is: add a key to both language maps, call `ref.tr('your.key')`.
+### Federated localization (2.21 Language)
+- `lib/localization/arb/passenger_en.arb` and `passenger_id.arb` are the Passenger-owned source
+  catalogs. Keys, descriptions and future ICU placeholders belong to this module.
+- `l10n.yaml` generates the module-scoped `PassengerLocalizations` API. The Passenger host
+  composes its delegate and supported locales; another product can include this catalog only when
+  it composes Passenger.
+- `app_strings.dart` and `locale_provider.dart` are temporary compatibility facades for existing
+  `ref.tr('namespace.key')` call sites. The facade reads generated catalog getters; translated
+  values are no longer duplicated in a Dart map.
+- The settings record now stores normalized locale codes (`en`, `id`) and migrates legacy
+  display-name values (`English`, `Bahasa Indonesia`) on restore.
+- New UI should use `PassengerLocalizations.of(context)`. Remove the compatibility facade only
+  after every `ref.tr` consumer and its tests have migrated.
 
 ### Deeper tests
 - `test/provider_test.dart` adds unit tests for: every `BookingMode` validation rule (scheduled,

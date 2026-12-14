@@ -58,20 +58,13 @@ BillingInvoiceStatus? tryParseBillingInvoiceStatus(String value) {
 }
 
 /// Parses a known status or throws when the value is not recognized.
-///
-/// Use this at persistence and integration boundaries where silently treating
-/// an unknown value as a collectable invoice would be unsafe.
 BillingInvoiceStatus parseBillingInvoiceStatusStrict(String value) {
   final parsed = tryParseBillingInvoiceStatus(value);
   if (parsed != null) return parsed;
-
   throw FormatException('Unknown billing invoice status.', value);
 }
 
-/// Legacy compatibility parser.
-///
-/// This preserves the historical unknown-value-to-pending fallback for
-/// existing callers. New persistence and integration code must use
+/// Legacy compatibility parser. New persistence/integration code must use
 /// [parseBillingInvoiceStatusStrict] or [tryParseBillingInvoiceStatus].
 @Deprecated(
   'Use parseBillingInvoiceStatusStrict or tryParseBillingInvoiceStatus. '

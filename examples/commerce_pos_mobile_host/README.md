@@ -36,6 +36,7 @@ plugin lifecycle system is introduced.
   messages; native error strings and barcode payloads are not displayed.
 - Removing the host view cancels the scan subscription and disposes the camera
   composition.
+- If the host replaces its hardware composition while camera startup is pending, callbacks from the old composition are fenced. The old scanner is stopped/disposed; it cannot mark the new composition as scanning or stop the new scanner.
 
 ## Native host smoke builds
 
@@ -71,3 +72,7 @@ The native build workflow runs on GitHub Actions. Physical Android/iOS device
 tests remain a release gate and are not claimed by this package. Follow the
 [device release gate](../../Docs/capabilities/hardware/POS_MOBILE_DEVICE_RELEASE_GATE_M2E.md)
 and record each device session with the [test record template](../../Docs/capabilities/hardware/POS_MOBILE_DEVICE_TEST_RECORD_TEMPLATE_M2E.md).
+
+## Flutter UI dependency
+
+This host targets Flutter 3.50+ and uses the standalone `material_ui` package for Material widgets. The optional camera adapter depends only on Flutter's widget layer and does not add a Material UI dependency to the POS hardware contract.

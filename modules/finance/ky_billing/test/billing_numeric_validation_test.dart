@@ -44,11 +44,7 @@ void main() {
     });
 
     test('rejects overflow from finite multiplication operands', () {
-      final item = line(
-        quantity: double.maxFinite,
-        unitPrice: 2,
-      );
-
+      final item = line(quantity: double.maxFinite, unitPrice: 2);
       expect(item.subtotal.isInfinite, isTrue);
       expect(item.isValid, isFalse);
     });

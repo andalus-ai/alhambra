@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:alhambra_data_prefs/alhambra_data_prefs.dart';
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
@@ -13,9 +14,16 @@ import 'gantt_plugin.dart';
 import 'plugin_navigation_controller.dart';
 import 'plugin_navigation_location.dart';
 import 'plugin_navigation_router_delegate.dart';
+import 'plugin_navigation_preference_lifecycle.dart';
+import 'plugin_navigation_preference_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  final keyValueStore = await SharedPrefsKeyValueStore.create();
+  final preferenceStore = VersionedPluginNavigationPreferenceStore(
+    KeyValueStorePluginNavigationPreferenceBackend(keyValueStore),
+  );
 
   final pluginManager = PluginManager();
   final plugin = GreetingPlugin();
@@ -59,6 +67,7 @@ Future<void> main() async {
     AlhambraPluginHostApp(
       pluginManager: pluginManager,
       lifecycle: lifecycle,
+      preferenceStore: preferenceStore,
     ),
   );
 }
@@ -69,11 +78,13 @@ class AlhambraPluginHostApp extends StatefulWidget {
   const AlhambraPluginHostApp({
     required this.pluginManager,
     required this.lifecycle,
+    required this.preferenceStore,
     super.key,
   });
 
   final PluginManager pluginManager;
   final PluginHostLifecycle lifecycle;
+  final PluginNavigationPreferenceStore preferenceStore;
 
   @override
   State<AlhambraPluginHostApp> createState() => _AlhambraPluginHostAppState();
@@ -85,6 +96,7 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
   late PluginNavigationController _navigation;
   late PluginNavigationRouteInformationParser _routeParser;
   late PluginNavigationRouterDelegate _routerDelegate;
+  late PluginNavigationPreferenceLifecycle _preferenceLifecycle;
   BuildContext? _hostBuildContext;
 
   NavigationContext get _navigationContext =>
@@ -95,6 +107,14 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _navigation = _createNavigationController();
+    _preferenceLifecycle = PluginNavigationPreferenceLifecycle(
+      controller: _navigation,
+      store: widget.preferenceStore,
+      onError: (error, stackTrace) {
+        debugPrint('Plugin navigation preference operation failed: $error');
+      },
+    );
+    unawaited(_preferenceLifecycle.restore());
     final initialLocation = const PluginNavigationLocationCodec().tryParse(
       _navigation.currentUri ?? Uri.parse('/'),
     );
@@ -141,6 +161,8 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
       _showAdmin = showAdmin;
       _navigation = _createNavigationController();
       _routerDelegate.updateController(_navigation);
+      _preferenceLifecycle.updateController(_navigation);
+      unawaited(_preferenceLifecycle.restore());
     });
     previous.dispose();
   }
@@ -207,6 +229,11 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_preferenceLifecycle.persist());
+    }
     if (state == AppLifecycleState.detached) {
       unawaited(widget.lifecycle.shutdown());
     }
@@ -216,6 +243,7 @@ class _AlhambraPluginHostAppState extends State<AlhambraPluginHostApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _routerDelegate.dispose();
+    unawaited(_preferenceLifecycle.dispose());
     _navigation.dispose();
     _hostBuildContext = null;
     unawaited(widget.lifecycle.shutdown());
