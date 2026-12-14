@@ -264,6 +264,143 @@ void main() {
       expect(reopened.inspect()['ticketCount'], 1);
       expect(reopened.inspect()['outboxPendingCount'], 1);
     });
+
+    test('ticket transitions persist state and operator audit atomically', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'transition-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final command = KitchenTicketTransitionCommand(
+        commandId: 'operator-intent-1',
+        ticketId: 'kitchen:order-1:hot',
+        action: KitchenTicketAction.startFiring,
+        expectedStage: KitchenTicketStage.queued,
+        expectedStateVersion: 0,
+        operator: const KitchenOperatorContext(
+          id: 'staff-17',
+          displayName: 'Ayu',
+          roleLabel: 'Grill',
+          stationId: 'hot',
+        ),
+        occurredAt: DateTime.utc(2026, 12, 14, 5),
+      );
+      final applied = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command,
+      );
+      expect(applied.outcome, KitchenTicketTransitionOutcome.applied);
+      expect(applied.ticket?.stage, KitchenTicketStage.firing);
+
+      final duplicate = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command,
+      );
+      expect(duplicate.outcome, KitchenTicketTransitionOutcome.duplicate);
+      expect(duplicate.ticket?.stage, KitchenTicketStage.firing);
+
+      final history = await store.listTicketActionHistory(
+        trustedScopeId: 'tenant-a',
+        ticketId: command.ticketId,
+      );
+      expect(history, hasLength(1));
+      expect(history.single.operator.id, 'staff-17');
+      expect(history.single.fromStage, KitchenTicketStage.queued);
+      expect(history.single.toStage, KitchenTicketStage.firing);
+      expect(history.single.stateVersion, 1);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-b',
+          ticketId: command.ticketId,
+        ),
+        isEmpty,
+      );
+      expect(
+        (await store.listTickets(trustedScopeId: 'tenant-a')).single.stage,
+        KitchenTicketStage.firing,
+      );
+    });
+
+    test('rejects stale concurrent operator commands without overwriting', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'concurrency-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      KitchenTicketTransitionCommand command(String id, KitchenTicketAction action) =>
+          KitchenTicketTransitionCommand(
+            commandId: id,
+            ticketId: 'kitchen:order-1:hot',
+            action: action,
+            expectedStage: KitchenTicketStage.queued,
+            expectedStateVersion: 0,
+            operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+            occurredAt: DateTime.utc(2026, 12, 14, 6),
+          );
+
+      final first = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command('intent-a', KitchenTicketAction.startFiring),
+      );
+      final second = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command('intent-b', KitchenTicketAction.cancel),
+      );
+      expect(first.outcome, KitchenTicketTransitionOutcome.applied);
+      expect(second.outcome, KitchenTicketTransitionOutcome.staleState);
+      expect(second.ticket?.stage, KitchenTicketStage.firing);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('rejects illegal stage transitions and unknown ticket scope', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'illegal-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final unavailable = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: KitchenTicketTransitionCommand(
+          commandId: 'illegal-intent',
+          ticketId: 'kitchen:order-1:hot',
+          action: KitchenTicketAction.serve,
+          expectedStage: KitchenTicketStage.queued,
+          expectedStateVersion: 0,
+          operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+          occurredAt: DateTime.utc(2026, 12, 14, 7),
+        ),
+      );
+      final missing = await store.transitionTicket(
+        trustedScopeId: 'tenant-b',
+        command: KitchenTicketTransitionCommand(
+          commandId: 'missing-intent',
+          ticketId: 'kitchen:order-1:hot',
+          action: KitchenTicketAction.startFiring,
+          expectedStage: KitchenTicketStage.queued,
+          expectedStateVersion: 0,
+          operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+          occurredAt: DateTime.utc(2026, 12, 14, 7),
+        ),
+      );
+      expect(unavailable.outcome, KitchenTicketTransitionOutcome.unavailable);
+      expect(missing.outcome, KitchenTicketTransitionOutcome.ticketNotFound);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        isEmpty,
+      );
+    });
   });
 }
 
