@@ -57,6 +57,10 @@ void main() {
         expect(notifier.state.darkMode, isTrue);
         expect(notifier.state.notificationsEnabled, isFalse);
         expect(notifier.state.preferredVehicleType, 'Premium');
+      expect(persisted?['language'], 'id');
+      expect(persisted?['darkMode'], isTrue);
+      expect(persisted?['notificationsEnabled'], isFalse);
+      expect(persisted?['preferredVehicleType'], 'Premium');
       },
     );
 
@@ -74,8 +78,10 @@ void main() {
       notifier.setLanguage('Bahasa Indonesia');
 
       expect(notifier.state.language, 'id');
-      expect(persisted?['language'], 'id');
+      expect(persisted, isNull);
       restore.complete(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(persisted?['language'], 'id');
     });
   });
 }
