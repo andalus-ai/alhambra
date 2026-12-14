@@ -97,6 +97,7 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 

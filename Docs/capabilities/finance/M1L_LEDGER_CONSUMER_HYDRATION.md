@@ -30,3 +30,4 @@ This is the initial critical-consumer migration, not proof that every financial 
 ## Dependency
 
 Rebased onto current `main` after the M1-J/M1-K dependencies merged. No older stacked branch ancestry is required.
+Stacked on M1-J (`fix/finance-posted-ledger-append-only-m1j`), which now contains merged M1-K. Merge M1-J first, then retarget this PR to `main`.
