@@ -147,6 +147,22 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Treat M1-G as a contract, not implementation evidence. The host LocalDB transaction, encryption, backup and restore behavior remains unknown until its actual source and runtime are inspected.
 
 
+## M1-J append-only posted-ledger guard
+
+- `LocalPostedLedgerRepository.clear()` must fail without mutating memory or writing an empty snapshot. Posted history is corrected through reversal/adjustment postings.
+- Keep any destructive reset behavior confined to an explicitly non-authoritative in-memory/demo repository; never expose it through the production local snapshot adapter.
+- Preserve the legacy method signature for source compatibility while making the authoritative adapter fail closed. Before removing the method from the interface, trace every caller and provide a documented migration window.
+- This guard does not make the current snapshot adapter durable, tenant-scoped, encrypted, or transactionally safe. The external LocalDB implementation remains an unresolved prerequisite.
+
+
+## M1-K fail-closed ledger hydration
+
+- Keep the posted-ledger snapshot parser independent of the external LocalDB SDK so its compatibility and corruption behavior can be tested with a fake snapshot store.
+- Validate the exact supported `schemaVersion` before decoding any postings. Reject unsupported versions, missing/wrong collection shapes and malformed records as a whole; never skip a financial record and install a partial ledger.
+- A failed storage read or decode must be observable as a hydration error. Preserve the prior in-memory postings and never present an unhydrated empty list as a successfully loaded ledger.
+- Consumers that present authoritative ledger balances/statements must observe `postedLedgerHydrationStatusProvider` and render loading/error/recovery states.
+- Do not auto-repair, overwrite or delete corrupt snapshots. Preserve source data for recovery and audit.
+- This milestone does not prove LocalDB durability, transaction atomicity, encryption, tenant isolation, backup or restore; inspect the actual host implementation before making those claims.
 ## M1h storage boundary and migration architecture
 
 - Do not replace the legacy `LocalDBService` import until its source, actual backend, deployed keys/payloads, consumers and platform behavior are recovered or explicitly classified as unavailable legacy state.

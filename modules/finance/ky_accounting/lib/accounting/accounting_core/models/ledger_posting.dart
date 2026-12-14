@@ -18,28 +18,30 @@ class LedgerPostingLine {
   });
 
   factory LedgerPostingLine.fromJson(Map<String, dynamic> json) {
+    final rawAmount = json['amount'];
+    if (rawAmount is! num || !rawAmount.isFinite || rawAmount <= 0) {
+      throw FormatException('Ledger posting line amount must be finite and positive.');
+    }
     return LedgerPostingLine(
       id: json['id'] as String,
       accountId: json['accountId'] as String,
       accountName: json['accountName'] as String,
       side: _journalSideFromJson(json['side'] as String?),
-      amount: (json['amount'] as num).toDouble(),
+      amount: rawAmount.toDouble(),
       memo: json['memo'] as String?,
     );
   }
 
   double get signedAmount => side == JournalSide.debit ? amount : -amount;
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'accountId': accountId,
-      'accountName': accountName,
-      'side': side.name,
-      'amount': amount,
-      'memo': memo,
-    };
-  }
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'accountId': accountId,
+    'accountName': accountName,
+    'side': side.name,
+    'amount': amount,
+    'memo': memo,
+  };
 }
 
 class LedgerPosting {
@@ -64,7 +66,18 @@ class LedgerPosting {
   });
 
   factory LedgerPosting.fromJson(Map<String, dynamic> json) {
-    final rawLines = json['lines'] as Iterable? ?? const [];
+    final rawLines = json['lines'];
+    if (rawLines is! List) {
+      throw const FormatException('Ledger posting lines must be a list.');
+    }
+    final lines = <LedgerPostingLine>[];
+    for (var index = 0; index < rawLines.length; index++) {
+      final rawLine = rawLines[index];
+      if (rawLine is! Map) {
+        throw FormatException('Ledger posting line $index must be an object.');
+      }
+      lines.add(LedgerPostingLine.fromJson(Map<String, dynamic>.from(rawLine)));
+    }
     return LedgerPosting(
       id: json['id'] as String,
       journalId: json['journalId'] as String,
@@ -73,10 +86,7 @@ class LedgerPosting {
       reference: json['reference'] as String,
       description: json['description'] as String,
       source: _journalSourceFromJson(json['source'] as String?),
-      lines: [
-        for (final rawLine in rawLines)
-          LedgerPostingLine.fromJson(Map<String, dynamic>.from(rawLine as Map)),
-      ],
+      lines: lines,
     );
   }
 
@@ -88,18 +98,16 @@ class LedgerPosting {
       .where((line) => line.side == JournalSide.credit)
       .fold(0.0, (sum, line) => sum + line.amount);
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'journalId': journalId,
-      'entryDate': entryDate.toIso8601String(),
-      'postedAt': postedAt.toIso8601String(),
-      'reference': reference,
-      'description': description,
-      'source': source.name,
-      'lines': lines.map((line) => line.toJson()).toList(),
-    };
-  }
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'journalId': journalId,
+    'entryDate': entryDate.toIso8601String(),
+    'postedAt': postedAt.toIso8601String(),
+    'reference': reference,
+    'description': description,
+    'source': source.name,
+    'lines': lines.map((line) => line.toJson()).toList(),
+  };
 }
 
 JournalSide _journalSideFromJson(String? value) {
@@ -107,8 +115,9 @@ JournalSide _journalSideFromJson(String? value) {
     case 'credit':
       return JournalSide.credit;
     case 'debit':
-    default:
       return JournalSide.debit;
+    default:
+      throw FormatException('Unknown ledger posting side: $value');
   }
 }
 
@@ -125,7 +134,8 @@ JournalSource _journalSourceFromJson(String? value) {
     case 'periodClose':
       return JournalSource.periodClose;
     case 'manualAdjustment':
-    default:
       return JournalSource.manualAdjustment;
+    default:
+      throw FormatException('Unknown ledger posting source: $value');
   }
 }
