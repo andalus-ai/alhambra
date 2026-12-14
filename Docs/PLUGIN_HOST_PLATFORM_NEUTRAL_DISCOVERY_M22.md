@@ -39,9 +39,10 @@ coordinator. Filesystem consumers must use their platform-specific adapter.
 
 This milestone isolates the known filesystem dependency in the plugin loader
 and removes it from the starter composition root. It does not certify the
-entire transitive runtime, Gantt module, or starter for web. The new web build
-workflow is the acceptance gate; any remaining unsupported imports must be
-fixed at their owning package boundary before claiming web support.
+entire transitive runtime, Gantt module, or starter for web. The existing
+Plugin Host Starter pull-request workflow now includes a Flutter web release
+build gate; any remaining unsupported imports must be fixed at their owning
+package boundary before claiming web support.
 
 ## Security
 
