@@ -57,6 +57,23 @@ restaurant modules.
 
 `KitchenOrderDispatchPort` is a host-owned persistence boundary. Implementations must atomically deduplicate retries by the batch idempotency key, return the original ticket IDs for duplicate deliveries, and reject reuse of a key with a different payload. This package defines the contract and deterministic mapping only; it does not claim a concrete Commerce backend adapter or durable outbox is installed.
 
+## Host-owned transactional dispatch and outbox
+
+`KitchenOrderDispatchTransactionPort` defines the atomic host write boundary:
+a trusted scope + idempotency claim, all station tickets, and one outbox event
+must commit in the same database transaction. The host computes a canonical
+payload fingerprint; a reused scope/key with a different fingerprint is a
+conflict, while an exact replay returns the original ticket and event IDs.
+
+`KitchenOrderDispatchOutboxPort` defines atomic worker claims, lease-token
+conditional acknowledgement and retry scheduling. `KitchenOrderDispatchOutboxDispatcher`
+provides at-least-once delivery with bounded attempts and backoff. Publishers
+must deduplicate by event ID.
+
+These are integration contracts and a transport-neutral dispatcher, not a
+production database adapter. The host must supply durable transactional
+storage, trusted authentication scope, worker scheduling and a publisher.
+An in-memory or single-isolate fake is suitable only for tests.
 ## Order revision reconciliation
 
 KitchenOrderRevisionPlan.create compares an incoming dispatch batch with persisted tickets for the same Commerce order. It classifies each station ticket as create, same-revision replay candidate, queued replacement, stale revision rejection, or operator-review-required (in-progress, closed or legacy ticket). It never mutates storage.
