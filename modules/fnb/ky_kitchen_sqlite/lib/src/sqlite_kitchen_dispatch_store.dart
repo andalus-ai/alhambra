@@ -187,7 +187,7 @@ final class SqliteKitchenDispatchStore
     final rows = orderId == null
         ? _database.select(
             '''
-            SELECT payload_json FROM kitchen_ticket
+            SELECT payload_json, state_version FROM kitchen_ticket
             WHERE scope_id = ?
             ORDER BY updated_at ASC, ticket_id ASC
             ''',
@@ -195,14 +195,16 @@ final class SqliteKitchenDispatchStore
           )
         : _database.select(
             '''
-            SELECT payload_json FROM kitchen_ticket
+            SELECT payload_json, state_version FROM kitchen_ticket
             WHERE scope_id = ? AND order_id = ?
             ORDER BY updated_at ASC, ticket_id ASC
             ''',
             [trustedScopeId, orderId],
           );
     return rows
-        .map((row) => _decodeTicket(row['payload_json'] as String))
+        .map((row) => _decodeTicket(row['payload_json'] as String).copyWith(
+          stateVersion: row['state_version'] as int,
+        ))
         .toList(growable: false);
   }
 
@@ -232,8 +234,9 @@ final class SqliteKitchenDispatchStore
           ticketId: command.ticketId,
         );
       }
-      final current = _decodeTicket(rows.first['payload_json'] as String);
       final version = rows.first['state_version'] as int;
+      final current = _decodeTicket(rows.first['payload_json'] as String)
+          .copyWith(stateVersion: version);
       final priorCommand = _database.select(
         'SELECT command_id FROM kitchen_ticket_action_audit WHERE scope_id = ? AND command_id = ?',
         [trustedScopeId, command.commandId],
@@ -263,8 +266,10 @@ final class SqliteKitchenDispatchStore
           ticket: current,
         );
       }
-      final updated = command.action.applyTo(current);
       final nextVersion = version + 1;
+      final updated = command.action.applyTo(current).copyWith(
+        stateVersion: nextVersion,
+      );
       _database.execute(
         '''
         UPDATE kitchen_ticket
@@ -712,6 +717,7 @@ final class SqliteKitchenDispatchStore
         'id': ticket.id,
         'orderId': ticket.orderId,
         'sourceOrderRevision': ticket.sourceOrderRevision,
+        'stateVersion': ticket.stateVersion,
         'stationId': ticket.stationId,
         'stationName': ticket.stationName,
         'customerLabel': ticket.customerLabel,
@@ -788,6 +794,7 @@ final class SqliteKitchenDispatchStore
       id: json['id'] as String,
       orderId: json['orderId'] as String,
       sourceOrderRevision: json['sourceOrderRevision'] as int?,
+      stateVersion: json['stateVersion'] as int? ?? 0,
       stationId: json['stationId'] as String,
       stationName: json['stationName'] as String,
       customerLabel: json['customerLabel'] as String,
