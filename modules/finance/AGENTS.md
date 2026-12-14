@@ -157,3 +157,14 @@ The exact monetary value contract proposal is maintained in `Docs/FINANCE_MONEY_
 - Keep the test recording adapter as a unit-test double only. Production readiness requires database-level concurrency, rollback, replay, tenant isolation, backup and restore evidence.
 
 See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
+
+## Canonical exact Money package (M2-B)
+
+- Use `modules/finance/ky_money` as the shared Flutter-independent exact Money/Currency value contract for new code.
+- `CurrencyCode` validates three-letter uppercase syntax only; do not treat syntax validation as authoritative ISO catalog validation.
+- Money values use arbitrary-precision integer coefficient plus bounded non-negative scale. Never add, subtract or compare different currencies.
+- Rounding and rational multiplication require an explicit target scale and named rounding mode. Currency minor-unit exponent is metadata, not an implicit rounding rule.
+- Serialize coefficient as a decimal string with integer scale; never serialize authoritative Money as a JSON floating-point number.
+- Do not add consumer dependencies or migrate legacy double DTOs/persistence in this milestone. Preserve old shapes until import/export, runtime consumers, historical fixtures, backup/restore and versioned migration paths are verified.
+- Keep FX quotes, currency catalog authority, locale formatting, persistence, tenant authorization, billing, AR and ledger posting outside this value package.
+- The package is an additive foundation, not evidence that legacy Finance or Billing has been migrated or is production release-ready.

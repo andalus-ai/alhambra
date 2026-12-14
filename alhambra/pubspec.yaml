@@ -7,6 +7,8 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
+  alhambra_localization:
+    path: ../packages/alhambra_localization
   alhambra_commerce_pos_domain:
     path: ../packages/alhambra_commerce_pos_domain
   alhambra_plugin_api:
@@ -32,6 +34,8 @@ dependencies:
 
   flutter_localizations:
     sdk: flutter
+
+  intl: ^0.20.2
 
   objectbox: ^5.3.2
   objectbox_flutter_libs: any

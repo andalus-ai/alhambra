@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ky_gantt/ky_gantt.dart' as ky;
 
-import '../gantt_dashboard.dart' as gantt;
+import '../states/gantt_workspace_state.dart' as gantt;
 import '../states/gantt_filter_provider.dart';
 import '../widgets/gantt_baseline_variance_panel.dart';
 import '../widgets/gantt_dependency_overview_panel.dart';
