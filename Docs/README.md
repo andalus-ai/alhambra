@@ -42,6 +42,8 @@ README. Documentation is grouped by capability and ownership.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+
+- [Commerce POS outbox storage and encryption safety audit M21](COMMERCE_POS_OUTBOX_STORAGE_ENCRYPTION_AUDIT_M21.md) — records the verified host-storage boundary, legacy key risk, plaintext SQLite limitation and non-destructive migration gates.
 - [Commerce POS outbox consumer migration M20](COMMERCE_POS_OUTBOX_CONSUMER_MIGRATION_M20.md) — migrates production consumers to the canonical POS domain package while retaining legacy import compatibility.
 
 - [Finance durable posting contract M1-G](FINANCE_DURABLE_POSTING_CONTRACT_M1G.md) — defines the storage-independent coordinator, commit receipt, idempotency, tenant/legal-entity/period isolation, audit/outbox atomicity and production verification gates.
