@@ -27,6 +27,7 @@ class KitchenTicketTransitionCommand {
 enum KitchenTicketTransitionOutcome {
   applied,
   duplicate,
+  idempotencyConflict,
   ticketNotFound,
   staleState,
   unavailable,
