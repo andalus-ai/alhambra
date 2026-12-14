@@ -57,6 +57,14 @@ restaurant modules.
 
 `KitchenOrderDispatchPort` is a host-owned persistence boundary. Implementations must atomically deduplicate retries by the batch idempotency key, return the original ticket IDs for duplicate deliveries, and reject reuse of a key with a different payload. This package defines the contract and deterministic mapping only; it does not claim a concrete Commerce backend adapter or durable outbox is installed.
 
+## Order revision reconciliation
+
+KitchenOrderRevisionPlan.create compares an incoming dispatch batch with persisted tickets for the same Commerce order. It classifies each station ticket as create, same-revision replay candidate, queued replacement, stale revision rejection, or operator-review-required (in-progress, closed or legacy ticket). It never mutates storage.
+
+Only queued tickets with a known older source revision are eligible for automatic replacement. Firing, plating and ready tickets require explicit operator review; served/cancelled tickets are never implicitly reopened. Tickets for stations absent from the incoming batch are returned as untouched, not cancelled. Equal revisions are replay candidates only: the host must still compare canonical payloads and reject same-key/different-payload reuse.
+
+The host applies a fully validated plan transactionally under trusted tenant and workspace scope. This planner is a safety policy, not a durable repository, outbox, authorization implementation or substitute for explicit amendment and cancellation commands.
+
 ## Legacy order compatibility
 
 `models/order.dart` is retained as a legacy, sale-shaped compatibility API. It exposes customer and monetary fields and must not become the source of truth for sales or payments. New kitchen preparation workflows should use `KitchenTicket` and its explicit action model, correlated to an accepted Commerce order through a host-owned adapter. Do not remove or change the old model/export until consumers and persisted formats have been traced and a compatibility migration is tested.
