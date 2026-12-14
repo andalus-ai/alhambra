@@ -205,6 +205,14 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Keep FX quotes, currency catalog authority, locale formatting, persistence, tenant authorization, billing, AR and ledger posting outside this value package.
 - The package is an additive foundation, not evidence that legacy Finance or Billing has been migrated or is production release-ready.
 
+
+## Billing lifecycle and numeric decoding (M2-A)
+
+- At persistence and integration boundaries, decode invoice statuses with `parseBillingInvoiceStatusStrict` or explicitly handle null from `tryParseBillingInvoiceStatus`.
+- Never allow an unknown status to silently become `pending`; pending/overdue are collectable states. The deprecated fallback parser exists only for legacy compatibility.
+- Reject NaN and positive/negative infinity in legacy Billing draft amounts, line-item quantities, prices, discounts and tax rates.
+- Reject finite line-item operands when their multiplication overflows the supported numeric range.
+- These guards do not make `double` authoritative money. Keep legacy field/serialization shapes unchanged until the canonical `ky_money` migration gate and consumer/persistence evidence are satisfied.
 ## Family versus capability ownership
 
 - Treat `modules/finance/` as an organizational family only. It is not a Dart dependency, package, runtime, plugin or monolithic Finance application.
