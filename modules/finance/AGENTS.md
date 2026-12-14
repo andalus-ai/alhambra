@@ -228,3 +228,14 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - The family `README.md` is a coordinated family-level source of truth. Capability agents should update their local README/docs, not rewrite family-level architecture for local feature changes. Family README/AGENTS edits require cross-capability impact, current-base review and coordinated minimal section changes. Never append milestone diaries to the family README.
 - Before parallel delegated work, assign each agent a capability-owned path scope. Shared family documentation and shared public contracts require one designated owner/reviewer to prevent conflicting edits.
 - Do not mass-move legacy paths based on the target layout alone. Trace imports, exports, routes, providers, generated code, persisted formats, backups and consumers; preserve compatibility facades until migration evidence supports retirement.
+
+
+## M1-L ledger consumer hydration boundary
+
+- Any UI/provider/export that presents posted-ledger balances, general-ledger rows, trial balances, close readiness or financial statements must observe `postedLedgerHydrationStatusProvider` (or the shared `PostedLedgerHydrationGate`) before presenting values.
+- Distinguish loading, failed/corrupt/unsupported storage and successfully hydrated states. An empty list is not evidence of a successfully empty ledger.
+- On hydration failure, suppress ledger totals and statement output; do not silently substitute dummy/manual transactions or zero balances as an authoritative result.
+- Keep approval review available when possible, but disable posting until hydration succeeds. Hydration success is not proof of a durable commit; the posting coordinator/receipt remains a separate gate.
+- Retry must restart hydration and visibly return to loading before showing data. Do not auto-clear, repair or overwrite the stored snapshot.
+- Keep the manual/demo ledger stream explicitly non-authoritative. Do not mix it into financial statements or describe it as posted GL history.
+- M1-L covers GL, trial balance and journal approval entry points only. Trace and gate every remaining report/export consumer before calling the migration complete.

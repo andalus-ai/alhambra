@@ -6,9 +6,11 @@ import 'package:kaysir/features/finance/accounting/widgets/trx/trx_table.dart';
 
 import '../models/ledger_filter.dart';
 import '../models/ledger_trx.dart';
+import '../states/accounting_core_provider.dart';
 import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
 import '../widgets/bank_reconciliation_card.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 enum _LedgerPeriodPreset { all, dataMonth, dataQuarter, dataYear }
 
@@ -22,6 +24,8 @@ class GLScreen extends ConsumerStatefulWidget {
 class _GLScreenState extends ConsumerState<GLScreen> {
   @override
   Widget build(BuildContext context) {
+    final ledgerReady =
+        ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
     final filter = ref.watch(ledgerFilterProvider);
     final allTransactions = ref.watch(combinedLedgerProvider);
     final transactions = ref.watch(filteredLedgerProvider(filter));
@@ -41,70 +45,65 @@ class _GLScreenState extends ConsumerState<GLScreen> {
           IconButton(
             icon: const Icon(Icons.download_rounded),
             tooltip: 'Export Data',
-            onPressed: () => _showExportDialog(context),
+            onPressed: ledgerReady ? () => _showExportDialog(context) : null,
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         elevation: 4,
         child: const Icon(Icons.add),
-        onPressed: () => _showAddTransactionDialog(context, ref),
+        onPressed: ledgerReady
+            ? () => _showAddTransactionDialog(context, ref)
+            : null,
       ),
-      body: Column(
-        children: [
-          // Summary Cards
-          _buildLedgerOverview(context, transactions, isDarkMode),
-
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: BankReconciliationCard(),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _buildQuickFilters(context, ref, filter, allTransactions),
-          ),
-          const SizedBox(height: 8),
-
-          // Filter Chips (if any active)
-          if (filter.hasActiveFilters)
-            Container(
+      body: PostedLedgerHydrationGate(
+        child: Column(
+          children: [
+            // Summary Cards
+            _buildLedgerOverview(context, transactions, isDarkMode),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: BankReconciliationCard(),
+            ),
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              margin: const EdgeInsets.only(bottom: 8),
-              child: _buildActiveFilters(context, ref, filter),
+              child: _buildQuickFilters(context, ref, filter, allTransactions),
             ),
-
-          // Transactions Table Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Transactions',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+            const SizedBox(height: 8),
+            if (filter.hasActiveFilters)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                margin: const EdgeInsets.only(bottom: 8),
+                child: _buildActiveFilters(context, ref, filter),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Transactions',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                Text(
-                  '${transactions.length} entries',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  Text(
+                    '${transactions.length} entries',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-
-          // Ledger Table
-          Expanded(
-            child:
-                transactions.isEmpty
-                    ? _buildEmptyState(context)
-                    : TrxTable(transactions: transactions),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Expanded(
+              child: transactions.isEmpty
+                  ? _buildEmptyState(context)
+                  : TrxTable(transactions: transactions),
+            ),
+          ],
+        ),
       ),
     );
   }
