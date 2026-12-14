@@ -43,3 +43,20 @@ jobs:
         run: flutter analyze --fatal-infos
       - name: Test host and shell composition
         run: flutter test --reporter expanded
+
+  web-build:
+    name: Build plugin host starter for web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/plugin_host_starter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Build web host
+        run: flutter build web --release
