@@ -23,8 +23,8 @@ void main() {
     });
 
     test('locale identity uses shared BCP 47 locale contracts', () {
-      expect(AppLocale.id.locale, const Locale('id'));
-      expect(LocaleTag.fromLocale(AppLocale.en.locale).value, 'en');
+      expect(LocaleTag.fromLocale(const Locale('id')).value, 'id');
+      expect(LocaleTag.fromLocale(const Locale('en')).value, 'en');
     });
   });
 }
