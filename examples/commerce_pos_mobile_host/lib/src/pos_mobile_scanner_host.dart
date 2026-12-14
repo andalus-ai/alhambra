@@ -64,10 +64,14 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
           return;
         }
         widget.onScan?.call(scan);
-        if (mounted) setState(() => _status = 'Barcode received');
+        if (mounted) {
+          setState(() => _status = 'Barcode received');
+        }
       },
       onError: (error, stackTrace) {
-        if (compositionGeneration != _compositionGeneration) return;
+        if (compositionGeneration != _compositionGeneration) {
+          return;
+        }
         _handleStreamError(error, stackTrace);
       },
     );
@@ -125,8 +129,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       // foreground session. Never report an active scan after a lifecycle stop.
       if (!_foreground || lifecycleGenerationAtStart != _lifecycleGeneration) {
         await scanner.stop();
-        if (!mounted || compositionGenerationAtStart != _compositionGeneration)
+        if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
           return;
+        }
         setState(() {
           _starting = false;
           _scanning = false;
@@ -140,8 +145,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = 'Scanning';
       });
     } on MobilePOSBarcodeScannerException catch (error) {
-      if (!mounted || compositionGenerationAtStart != _compositionGeneration)
+      if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
         return;
+      }
       widget.onFailure?.call(error);
       setState(() {
         _starting = false;
@@ -173,7 +179,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = 'Scanning stopped';
       });
     } catch (_) {
-      if (!mounted || compositionGeneration != _compositionGeneration) return;
+      if (!mounted || compositionGeneration != _compositionGeneration) {
+        return;
+      }
       setState(() {
         _scanning = false;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
@@ -182,7 +190,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   Future<void> _stopForLifecycle() async {
-    if (!_scanning && !_starting) return;
+    if (!_scanning && !_starting) {
+      return;
+    }
     final scanner = _scanner;
     final compositionGeneration = _compositionGeneration;
     try {
