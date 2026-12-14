@@ -130,6 +130,9 @@ inspected and the canonical owners reused.
 - [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
 - [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
+- [Kitchen SQLite persistence M6](../../Docs/FNB_KITCHEN_SQLITE_PERSISTENCE_M6.md)
+- [Durable Kitchen ticket actions M7](../../Docs/FNB_KITCHEN_DURABLE_TICKET_ACTIONS_M7.md)
+- [Optional Kitchen SQLite adapter](ky_kitchen_sqlite/README.md)
 
 ## Validation
 
