@@ -155,8 +155,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = _messageFor(error.code);
       });
     } catch (_) {
-      if (!mounted || compositionGenerationAtStart != _compositionGeneration)
+      if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
         return;
+      }
       setState(() {
         _starting = false;
         _scanning = false;
@@ -200,7 +201,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     } catch (_) {
       // Lifecycle shutdown is best-effort; never expose native error text.
     }
-    if (!mounted || compositionGeneration != _compositionGeneration) return;
+    if (!mounted || compositionGeneration != _compositionGeneration) {
+      return;
+    }
     setState(() {
       _starting = false;
       _scanning = false;
