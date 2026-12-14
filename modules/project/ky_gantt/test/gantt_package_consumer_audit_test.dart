@@ -41,12 +41,12 @@ void main() {
 
     final violations = <String>[];
     for (final file in files) {
-      final relativePath = file.path.replaceAll('\\\\', '/');
+      final relativePath = file.path.replaceAll('\\', '/');
       final source = file.readAsStringSync();
       final isCompatibilityFile = compatibilityFiles.contains(relativePath);
 
       final directives = RegExp(
-        r'''^\\s*(?:import|export)\\s+['"]([^'"]+)['"]''',
+        r"""^\s*(?:import|export)\s+['"]([^'"]+)['"]""",
         multiLine: true,
       );
       for (final match in directives.allMatches(source)) {
@@ -74,7 +74,7 @@ void main() {
 
       if (!isCompatibilityFile) {
         for (final symbol in legacySymbols) {
-          if (RegExp(r'\\b' + RegExp.escape(symbol) + r'\\b')
+          if (RegExp(r'\b' + RegExp.escape(symbol) + r'\b')
               .hasMatch(source)) {
             violations.add('$relativePath: legacy symbol $symbol');
           }
@@ -82,6 +82,6 @@ void main() {
       }
     }
 
-    expect(violations, isEmpty, reason: violations.join('\\n'));
+    expect(violations, isEmpty, reason: violations.join('\n'));
   });
 }
