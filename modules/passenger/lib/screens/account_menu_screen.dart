@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
-import '../localization/locale_provider.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/notifications_provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/wallet_provider.dart';
@@ -25,13 +25,14 @@ class AccountMenuScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = PassengerLocalizations.of(context)!;
     final walletBalance = ref.watch(walletProvider).balance;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final profile = ref.watch(profileProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text(ref.tr('account.title'))),
+      appBar: AppBar(title: Text(l10n.accountTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
@@ -78,49 +79,49 @@ class AccountMenuScreen extends ConsumerWidget {
             children: [
               _MenuCard(
                 icon: Icons.account_balance_wallet_rounded,
-                label: ref.tr('account.wallet'),
+                label: l10n.accountWallet,
                 caption: 'Rp ${walletBalance.toStringAsFixed(0)}',
                 color: AppColors.primary,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WalletScreen())),
               ),
               _MenuCard(
                 icon: Icons.local_offer_rounded,
-                label: ref.tr('account.promotions'),
+                label: l10n.accountPromotions,
                 caption: 'Offers & rewards',
                 color: AppColors.tertiary,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PromotionsScreen())),
               ),
               _MenuCard(
                 icon: Icons.history_rounded,
-                label: ref.tr('account.rideHistory'),
+                label: l10n.accountRideHistory,
                 caption: 'Past & upcoming trips',
                 color: AppColors.success,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RideHistoryScreen())),
               ),
               _MenuCard(
                 icon: Icons.notifications_rounded,
-                label: ref.tr('account.notifications'),
+                label: l10n.accountNotifications,
                 caption: unreadCount > 0 ? '$unreadCount unread' : 'All caught up',
                 color: AppColors.warning,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
               ),
               _MenuCard(
                 icon: Icons.shield_rounded,
-                label: ref.tr('account.safetyCenter'),
+                label: l10n.accountSafetyCenter,
                 caption: 'SOS & trusted contacts',
                 color: AppColors.danger,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SafetyCenterScreen())),
               ),
               _MenuCard(
                 icon: Icons.support_agent_rounded,
-                label: ref.tr('account.support'),
+                label: l10n.accountSupport,
                 caption: 'FAQs & live chat',
                 color: AppColors.textPrimary,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SupportScreen())),
               ),
               _MenuCard(
                 icon: Icons.book_rounded,
-                label: ref.tr('account.addressBook'),
+                label: l10n.accountAddressBook,
                 caption: 'Home, work & favorites',
                 color: const Color(0xFF00A8CC),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddressBookScreen())),
@@ -132,7 +133,7 @@ class AccountMenuScreen extends ConsumerWidget {
             tileColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             leading: const Icon(Icons.verified_user_rounded, color: AppColors.primary),
-            title: Text(ref.tr('account.security'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+            title: Text(l10n.accountSecurity, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountSecurityScreen())),
           ),
@@ -141,7 +142,7 @@ class AccountMenuScreen extends ConsumerWidget {
             tileColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             leading: const Icon(Icons.settings_rounded, color: AppColors.primary),
-            title: Text(ref.tr('account.settings'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+            title: Text(l10n.accountSettings, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),

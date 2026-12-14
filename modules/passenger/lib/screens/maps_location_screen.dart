@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
 import '../providers/location_provider.dart';
-import '../localization/locale_provider.dart';
+import '../localization/passenger_localizations.dart';
 import '../widgets/common/connectivity_banner.dart';
 import '../widgets/map/map_view_widget.dart';
 import '../widgets/map/location_search_field.dart';
@@ -19,6 +19,7 @@ class MapsLocationScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = PassengerLocalizations.of(context)!;
     final current = ref.watch(currentLocationProvider);
     final isLive = ref.watch(isLiveTrackingProvider);
     final results = ref.watch(filteredPlacesProvider);
@@ -34,8 +35,8 @@ class MapsLocationScreen extends ConsumerWidget {
                 MapMarkerData(label: 'You', position: const Alignment(0, -0.1), type: MapMarkerType.current),
               ],
               overlayTopRight: isLive
-                  ? StatusPill(label: ref.tr('maps.liveGps'), color: AppColors.success, icon: Icons.gps_fixed_rounded)
-                  : StatusPill(label: ref.tr('maps.paused'), color: AppColors.textSecondary, icon: Icons.gps_off_rounded),
+                  ? StatusPill(label: l10n.mapsLiveGps, color: AppColors.success, icon: Icons.gps_fixed_rounded)
+                  : StatusPill(label: l10n.mapsPaused, color: AppColors.textSecondary, icon: Icons.gps_off_rounded),
               isRecentering: detectionStatus.isLoading,
               onRecenter: () async {
                 ref.read(isLiveTrackingProvider.notifier).state = true;
@@ -113,7 +114,7 @@ class MapsLocationScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 14),
                     LocationSearchField(
-                      hint: ref.tr('maps.searchHint'),
+                      hint: l10n.mapsSearchHint,
                       onChanged: (v) => ref.read(locationSearchQueryProvider.notifier).state = v,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const DestinationPlanningScreen()),
@@ -121,7 +122,7 @@ class MapsLocationScreen extends ConsumerWidget {
                       readOnly: true,
                     ),
                     const SizedBox(height: 18),
-                    Text(ref.tr('maps.nearbySaved'),
+                    Text(l10n.mapsNearbySaved,
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.textPrimary)),
                     const SizedBox(height: 8),
                     for (final place in results)

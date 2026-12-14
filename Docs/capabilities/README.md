@@ -134,3 +134,6 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [M2 federated catalogs](../architecture/ALHAMBRA_LOCALIZATION_M2_FEDERATED_CATALOGS.md)
 - [M3 host shell catalogs](../architecture/ALHAMBRA_LOCALIZATION_M3_HOST_SHELL.md)
 - [M4 host preference and runtime switching](../architecture/ALHAMBRA_LOCALIZATION_M4_HOST_PREFERENCE.md)
+- [M5 Passenger federated catalog migration](../architecture/ALHAMBRA_LOCALIZATION_M5_PASSENGER_FEDERATED_CATALOG.md)
+
+- [M6 Passenger context-scoped localization migration](../architecture/ALHAMBRA_LOCALIZATION_M6_PASSENGER_CONTEXT_MIGRATION.md)
