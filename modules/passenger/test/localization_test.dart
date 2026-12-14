@@ -23,11 +23,11 @@ void main() {
     test(
       'generated Indonesian catalog loads through Flutter delegate',
       () async {
-      final strings = await PassengerLocalizations.delegate.load(const Locale('id'));
+        final strings = await PassengerLocalizations.delegate.load(const Locale('id'));
 
-      expect(strings, isA<PassengerLocalizationsId>());
-      expect(strings.commonContinue, 'Lanjutkan');
-      expect(strings.settingsTitle, 'Pengaturan');
+        expect(strings, isA<PassengerLocalizationsId>());
+        expect(strings.commonContinue, 'Lanjutkan');
+        expect(strings.settingsTitle, 'Pengaturan');
       },
     );
 
