@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'discovered_plugin.dart';
 import 'extension_manifest.dart';
-import 'plugin_loader.dart';
 
 List<String> get pluginDirectories {
   final home =
