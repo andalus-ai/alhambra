@@ -110,6 +110,12 @@ keep the dependency graph acyclic.
 - Use immutable DTOs at package boundaries and bounded histories/queues for
   operational UI state.
 
+- The optional `ky_kitchen_sqlite` adapter implements only the public
+  transaction/outbox ports; keep it separate from `ky_kitchen`. Host owns its
+  database path, access controls, encryption, backup/restore and lifecycle.
+  Ticket reads must always be scope-filtered; stage mutations remain on the
+  host's authorized command path.
+
 ## UI and host integration
 
 - Prefer small screens, widgets, controllers and typed read/command ports over
