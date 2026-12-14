@@ -77,6 +77,7 @@ class KitchenTicket {
     this.notes,
     this.serviceContext,
     this.sourceOrderRevision,
+    this.stateVersion = 0,
   });
 
   final String id;
@@ -92,6 +93,9 @@ class KitchenTicket {
 
   /// Revision of the Commerce order that produced this ticket.
   final int? sourceOrderRevision;
+
+  /// Monotonic persisted version used for optimistic concurrency checks.
+  final int stateVersion;
 
   bool get isOpen => stage.isOpen;
 
@@ -130,6 +134,7 @@ class KitchenTicket {
     List<KitchenTicketItem>? items,
     String? notes,
     FnbServiceContext? serviceContext,
+    int? stateVersion,
   }) {
     return KitchenTicket(
       id: id,
@@ -143,6 +148,7 @@ class KitchenTicket {
       notes: notes ?? this.notes,
       serviceContext: serviceContext ?? this.serviceContext,
       sourceOrderRevision: sourceOrderRevision ?? this.sourceOrderRevision,
+      stateVersion: stateVersion ?? this.stateVersion,
     );
   }
 }
