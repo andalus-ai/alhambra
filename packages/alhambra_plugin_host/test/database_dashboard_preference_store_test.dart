@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late Sqlite3Database database;
   late DashboardPreferenceCodec codec;
-  late DatabaseDashboardPreferenceStore store;
+  late SqliteDashboardPreferenceStore store;
   var revision = 0;
 
   DashboardPreferenceScope scope({
@@ -26,7 +26,7 @@ void main() {
     await database.open();
     codec = DashboardPreferenceCodec(migrations: const {});
     revision = 0;
-    store = DatabaseDashboardPreferenceStore(
+    store = SqliteDashboardPreferenceStore(
       database: database,
       codec: codec,
       revisionGenerator: () => 'revision-${++revision}',
@@ -159,7 +159,7 @@ void main() {
       'revision': 'legacy-revision',
     });
 
-    final migratingStore = DatabaseDashboardPreferenceStore(
+    final migratingStore = SqliteDashboardPreferenceStore(
       database: database,
       codec: DashboardPreferenceCodec(
         migrations: {
