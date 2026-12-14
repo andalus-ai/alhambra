@@ -310,6 +310,17 @@ final class SqliteKitchenDispatchStore
     _assertOpen();
     final instant = now.toUtc();
     return _transaction(() {
+      // A worker may crash after taking its final allowed attempt. Once that
+      // lease expires, terminalize the row instead of leaving it leased forever.
+      _database.execute(
+        '''
+        UPDATE kitchen_dispatch_outbox
+        SET state = 'deadLetter', lease_token = NULL, lease_until = NULL,
+            last_error_code = COALESCE(last_error_code, 'LeaseExpiredAtMaxAttempts')
+        WHERE state = 'leased' AND lease_until <= ? AND attempts >= ?
+        ''',
+        [instant.toIso8601String(), maxAttempts],
+      );
       final candidates = _database.select(
         '''
         SELECT * FROM kitchen_dispatch_outbox
