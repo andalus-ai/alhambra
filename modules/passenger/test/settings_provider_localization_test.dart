@@ -19,7 +19,9 @@ void main() {
       expect(notifier.state.language, 'id');
     });
 
-    test('early user edits win over asynchronous restore without losing other settings', () async {
+    test(
+      'early user edits win over asynchronous restore without losing other settings',
+      () async {
       final restore = Completer<Map<String, dynamic>?>();
       final notifier = SettingsNotifier(
         loadSettings: () => restore.future,
@@ -42,7 +44,8 @@ void main() {
       expect(notifier.state.darkMode, isTrue);
       expect(notifier.state.notificationsEnabled, isFalse);
       expect(notifier.state.preferredVehicleType, 'Premium');
-    });
+      },
+    );
 
     test('writes normalized language codes', () async {
       final restore = Completer<Map<String, dynamic>?>();
