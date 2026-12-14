@@ -33,5 +33,5 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
         run: flutter analyze --fatal-infos
-      - name: Test dashboard preference contract
-        run: flutter test test/dashboard_preferences_test.dart --reporter expanded
+      - name: Test dashboard preference contracts
+        run: flutter test test --reporter expanded
