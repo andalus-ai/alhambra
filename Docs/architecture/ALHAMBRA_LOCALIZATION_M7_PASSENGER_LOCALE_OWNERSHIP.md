@@ -18,6 +18,7 @@ Settings restore is asynchronous. A user can change a setting before the stored 
 The notifier now tracks locally edited fields and merges the restored record field-by-field:
 - locally edited fields keep the user's current value;
 - untouched fields receive the persisted value;
+- writes are deferred until restore completes, preventing an early write from replacing the stored record before it has been read;
 - legacy `Bahasa Indonesia` and normalized `id` values resolve to `id`;
 - writes store normalized locale codes.
 
