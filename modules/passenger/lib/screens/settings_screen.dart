@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/constants/app_colors.dart';
 import '../localization/app_strings.dart';
 import '../localization/locale_provider.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/ride_options_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/sync_queue_provider.dart';
@@ -24,71 +25,72 @@ class SettingsScreen extends ConsumerWidget {
     final isOnline = ref.watch(isOnlineProvider);
     final pendingSync = ref.watch(pendingSyncCountProvider);
     final locale = ref.watch(localeProvider);
+    final l10n = PassengerLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text(ref.tr('settings.title'))),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
           SettingsSection(
-            title: ref.tr('settings.preferences'),
+            title: l10n.settingsPreferences,
             children: [
               SettingsTile(
                 icon: Icons.language_rounded,
-                title: ref.tr('settings.language'),
+                title: l10n.settingsLanguage,
                 subtitle: locale.displayName,
                 onTap: () => _showLanguagePicker(context, ref),
               ),
               SettingsTile(
                 icon: Icons.dark_mode_rounded,
-                title: ref.tr('settings.theme'),
+                title: l10n.settingsTheme,
                 subtitle: settings.darkMode ? 'Dark' : 'Light',
                 trailing: Switch.adaptive(value: settings.darkMode, activeColor: AppColors.primary, onChanged: notifier.toggleDarkMode),
               ),
               SettingsTile(
                 icon: Icons.directions_car_filled_rounded,
-                title: ref.tr('settings.preferredVehicle'),
+                title: l10n.settingsPreferredVehicle,
                 subtitle: settings.preferredVehicleType,
                 onTap: () => _showVehicleTypePicker(context, ref),
               ),
               SettingsTile(
                 icon: Icons.payments_rounded,
-                title: ref.tr('settings.defaultPayment'),
+                title: l10n.settingsDefaultPayment,
                 subtitle: _paymentLabel(ref, settings.defaultPaymentMethodId),
                 onTap: () => _showPaymentMethodPicker(context, ref),
               ),
             ],
           ),
           SettingsSection(
-            title: ref.tr('settings.notifications'),
+            title: l10n.settingsNotifications,
             children: [
               SettingsTile(
                 icon: Icons.notifications_active_rounded,
-                title: ref.tr('settings.pushNotifications'),
+                title: l10n.settingsPushNotifications,
                 subtitle: 'Ride updates, driver arrival, receipts',
                 trailing: Switch.adaptive(value: settings.notificationsEnabled, activeColor: AppColors.primary, onChanged: notifier.toggleNotifications),
               ),
               SettingsTile(
                 icon: Icons.local_offer_rounded,
-                title: ref.tr('settings.promoNotifications'),
+                title: l10n.settingsPromoNotifications,
                 subtitle: 'Offers, campaigns, referral updates',
                 trailing: Switch.adaptive(value: settings.promoNotificationsEnabled, activeColor: AppColors.primary, onChanged: notifier.togglePromoNotifications),
               ),
             ],
           ),
           SettingsSection(
-            title: ref.tr('settings.privacyData'),
+            title: l10n.settingsPrivacyData,
             children: [
               SettingsTile(
                 icon: Icons.privacy_tip_rounded,
-                title: ref.tr('settings.dataSharing'),
+                title: l10n.settingsDataSharing,
                 subtitle: 'Share trip data to improve service quality',
                 trailing: Switch.adaptive(value: settings.dataSharingEnabled, activeColor: AppColors.primary, onChanged: notifier.toggleDataSharing),
               ),
               SettingsTile(
                 icon: Icons.download_for_offline_rounded,
-                title: ref.tr('settings.exportData'),
+                title: l10n.settingsExportData,
                 subtitle: 'Download an archive of your account data',
                 onTap: () => ScaffoldMessenger.of(context)
                     .showSnackBar(const SnackBar(content: Text('Data export requested — check your email soon'))),
@@ -96,11 +98,11 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           SettingsSection(
-            title: ref.tr('settings.connectivity'),
+            title: l10n.settingsConnectivity,
             children: [
               SettingsTile(
                 icon: Icons.wifi_rounded,
-                title: ref.tr('settings.networkStatus'),
+                title: l10n.settingsNetworkStatus,
                 subtitle: isOnline
                     ? 'Online — live tracking active'
                     : pendingSync > 0
@@ -145,17 +147,17 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           SettingsSection(
-            title: ref.tr('settings.account'),
+            title: l10n.settingsAccount,
             children: [
               SettingsTile(
                 icon: Icons.accessibility_new_rounded,
-                title: ref.tr('settings.accessibility'),
+                title: l10n.settingsAccessibility,
                 subtitle: 'Screen reader, text size, contrast',
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccessibilitySettingsScreen())),
               ),
               SettingsTile(
                 icon: Icons.delete_forever_rounded,
-                title: ref.tr('settings.deleteAccount'),
+                title: l10n.settingsDeleteAccount,
                 subtitle: 'Permanently remove your account and data',
                 onTap: () => _confirmDelete(context),
               ),

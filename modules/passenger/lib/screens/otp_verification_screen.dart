@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
-import '../localization/locale_provider.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/observability_provider.dart';
 import '../widgets/auth/auth_widgets.dart';
@@ -22,6 +22,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = PassengerLocalizations.of(context)!;
     final auth = ref.watch(authProvider);
     final notifier = ref.read(authProvider.notifier);
     final identifier = auth.pendingIdentifier ?? '';
@@ -41,7 +42,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                 child: const Icon(Icons.sms_rounded, color: AppColors.primary, size: 30),
               ),
               const SizedBox(height: 18),
-              Text(ref.tr('otp.title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              Text(l10n.otpTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(
                 identifier.isEmpty ? 'We sent a 4-digit code to your device' : 'We sent a 4-digit code to $identifier',
@@ -56,7 +57,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
               ],
               const SizedBox(height: 24),
               AppPrimaryButton(
-                label: ref.tr('otp.verify'),
+                label: l10n.otpVerify,
                 icon: Icons.check_rounded,
                 isLoading: auth.isLoading,
                 onPressed: _code.length == 4
@@ -80,7 +81,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
               const SizedBox(height: 14),
               TextButton(
                 onPressed: () {},
-                child: Text(ref.tr('otp.resend'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                child: Text(l10n.otpResend, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               ),
             ],
           ),

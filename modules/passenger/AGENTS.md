@@ -17,3 +17,10 @@ This file supplements `modules/AGENTS.md` for the standalone Passenger Flutter a
 ## Validation
 
 Run `flutter pub get`, `flutter gen-l10n`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test --coverage`, and the Android debug build from this module directory.
+
+## Context-scoped localization migration
+
+- Passenger presentation code under `lib/screens` and `lib/widgets` must use `PassengerLocalizations.of(context)` and generated getters; do not use `WidgetRef.tr(key)`.
+- Keep the legacy key facade only for unmigrated consumers while the migration is in progress. The CI guard prevents new legacy call sites in presentation code.
+- When a screen is migrated, remove its `locale_provider.dart` import unless it explicitly owns a locale preference control. Do not read global locale state to translate ordinary UI.
+- Add or update English and Indonesian ARB entries together for new Passenger-owned copy, then run `flutter gen-l10n`.
