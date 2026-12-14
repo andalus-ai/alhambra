@@ -167,6 +167,34 @@ void main() {
       expect(store.inspect()['outboxPendingCount'], 1);
     });
 
+    test('dead-letters a crashed worker after its final allowed lease', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final now = DateTime.utc(2026, 12, 14, 4);
+      final lease = (await store.claim(
+        workerId: 'worker-crash',
+        now: now,
+        leaseDuration: const Duration(seconds: 2),
+        limit: 1,
+        maxAttempts: 1,
+      )).single;
+      expect(lease.attempt, 1);
+
+      final reclaimed = await store.claim(
+        workerId: 'worker-recovery',
+        now: now.add(const Duration(seconds: 3)),
+        leaseDuration: const Duration(seconds: 2),
+        limit: 1,
+        maxAttempts: 1,
+      );
+      expect(reclaimed, isEmpty);
+      expect(store.inspect()['outboxDeadLetterCount'], 1);
+    });
+
     test('persists tickets across close and reopen', () async {
       final directory = await Directory.systemTemp.createTemp('kitchen-sqlite-');
       addTearDown(() => directory.delete(recursive: true));
