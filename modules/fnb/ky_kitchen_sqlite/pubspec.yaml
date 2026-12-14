@@ -9,6 +9,8 @@ environment:
 dependencies:
   ky_kitchen:
     path: ../ky_kitchen
+  ky_fnb_core:
+    path: ../ky_fnb_core
   sqlite3: ^2.7.5
 
 dev_dependencies:
