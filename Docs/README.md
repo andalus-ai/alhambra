@@ -35,6 +35,9 @@ README. Documentation is grouped by capability and ownership.
 - [KY Gantt workspace state isolation M19](GANTT_WORKSPACE_STATE_ISOLATION_M19.md) — separates viewport/selection/search presentation state from the legacy local task store while retaining a compatibility facade.
 - [KY Gantt host integration conformance M16](GANTT_HOST_INTEGRATION_CONFORMANCE_M16.md) — adds a test-only reference host and conformance coverage for idempotency, stale revisions, tenant-partitioned state, and restart recovery; production adapters must verify the same invariants against real storage.
 
+- [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
+- [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
+
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
 - [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
