@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:ky_gantt/ky_gantt.dart' show GanttTask, GanttTaskKind;
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:ky_gantt/ky_gantt.dart' show GanttTask, GanttTaskKind;
 
-/// Presentation-only timeline scale. It does not represent a persisted
-/// project scheduling concept.
+/// Presentation-only timeline scale; not a persisted schedule concept.
 enum ViewMode { day, week, month, quarter }
 
-/// Ephemeral viewport range used by the chart and dashboard.
+/// Ephemeral viewport range shared by chart and dashboard presentation.
 final dateRangeProvider = StateProvider<DateTimeRange>((ref) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);

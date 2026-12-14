@@ -1,8 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/gantt/states/gantt_workspace_state.dart';
 import '../lib/gantt/states/gantt_legacy_task_state_adapter.dart';
+import '../lib/gantt/states/gantt_workspace_state.dart';
 
 void main() {
   test('workspace presentation state has safe ephemeral defaults', () {

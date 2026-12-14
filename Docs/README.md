@@ -3,6 +3,11 @@
 This is the navigation entry point, not a second copy of the repository
 README. Documentation is grouped by capability and ownership.
 
+- [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
+
+- [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
+- [POS mobile CI remediation M2i](capabilities/hardware/POS_MOBILE_CI_REMEDIATION_M2I.md)
+
 ## Start here
 
 - [Repository overview](../README.md)
@@ -20,6 +25,8 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation workspace and Router lifecycle M16](PLUGIN_NAVIGATION_WORKSPACE_ROUTER_LIFECYCLE_M16.md) — workspace-switch route reconciliation, stale browser-history fencing and host-scope-aware Router state.
 - [Plugin navigation persistence race safety M17](PLUGIN_NAVIGATION_PERSISTENCE_RACE_SAFETY_M17.md) — serialized preference writes, stale async-restore fencing and host persistence guarantees.
 - [Plugin navigation versioned persistence contract M18](PLUGIN_NAVIGATION_VERSIONED_PERSISTENCE_M18.md) — host-supplied storage backend, versioned values, legacy migration and forward-compatible recovery.
+- [Plugin navigation SharedPreferences host adapter M19](PLUGIN_NAVIGATION_SHARED_PREFERENCES_HOST_ADAPTER_M19.md) — bridges the shared KeyValueStore abstraction to the existing cross-platform preferences adapter without adding storage coupling to plugin API/runtime/UI.
+- [Plugin navigation cross-platform verification M21](PLUGIN_NAVIGATION_CROSS_PLATFORM_VERIFICATION_M21.md) — adds Dart VM and Chrome execution lanes for the SharedPreferences adapter and documents the limits of platform durability claims.
 - [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
@@ -29,10 +36,13 @@ README. Documentation is grouped by capability and ownership.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
-- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers. — runnable Flutter host demonstrating plugin activation and contribution registration.
+- [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
+- [KY Gantt public UI host boundary M18](GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md) — removes internal screen-path imports from the plugin host and establishes stable public package barrels for contracts and widgets. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Commerce POS outbox consumer migration M20](COMMERCE_POS_OUTBOX_CONSUMER_MIGRATION_M20.md) — migrates production consumers to the canonical POS domain package while retaining legacy import compatibility.
+
 - [Finance durable posting contract M1-G](FINANCE_DURABLE_POSTING_CONTRACT_M1G.md) — defines the storage-independent coordinator, commit receipt, idempotency, tenant/legal-entity/period isolation, audit/outbox atomicity and production verification gates.
 - [Finance persistence record inventory M1-F](FINANCE_PERSISTENCE_INVENTORY_M1F.md) — records the journal, posted-ledger and approval snapshot shapes, unsafe enum/schema fallback behavior, host-storage unknowns and tenant-scope migration gates. Machine-readable inventory: [JSON](FINANCE_PERSISTENCE_INVENTORY_M1F.json).
 - [Commerce POS outbox domain integration M20](COMMERCE_POS_OUTBOX_DOMAIN_INTEGRATION_M20.md) — integrates the M19 domain extraction onto the current main line while preserving legacy import facades and recording the remaining consumer-audit gate.
@@ -40,6 +50,7 @@ README. Documentation is grouped by capability and ownership.
 - [Finance monetary serialization and persistence boundary audit M1-C](FINANCE_MONETARY_PERSISTENCE_AUDIT_M1C.md) — records confirmed legacy JSON amount shapes and separates source evidence from the still-unverified storage, event, export and downstream-consumer inventory.
 - [Project scoped provider composition M2.13](PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md) — binds all four legacy Project snapshot repositories to one host-provided authenticated storage context while retaining the documented legacy fallback.
 - [Project required host storage M2.14](PROJECT_REQUIRED_HOST_STORAGE_M2_14.md) — removes unresolved LocalDB coupling and makes authenticated host storage mandatory for all four legacy Project snapshot repositories.
+- [Project legacy storage migration readiness M2.15](PROJECT_LEGACY_STORAGE_READINESS_M2_15.md) — audits the old-source/host boundary, records why migration remains blocked, and defines provenance, ownership, validation and resumability gates.
 - [Project snapshot migration safety M2.12](PROJECT_SNAPSHOT_MIGRATION_SAFETY_M2_12.md) — adds a non-destructive, verified migration primitive and scoped stores for all four known legacy snapshot streams; leaves provider cutover gated on host ownership proof.
 - [Finance persistence and integration trace M1-D](FINANCE_PERSISTENCE_INTEGRATION_TRACE_M1D.md) — traces the current LocalDB snapshot paths, confirms hard-coded key defaults and unscoped whole-snapshot storage risks, and gates exact-money migration on host persistence, tenant isolation and transactional posting evidence.
 - [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.
@@ -155,3 +166,7 @@ while they are migrated incrementally. The capability map is the canonical
 navigation layer; do not add another long inventory to this file.
 
 - [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
+- [KY Gantt legacy schedule-state retirement M20](GANTT_LEGACY_STATE_RETIREMENT_M20.md) — adds an architecture test preventing active screens from depending on the retired local task store while preserving compatibility APIs pending a full consumer audit.
+
+- [Finance posting adapter conformance fixture M1-I](FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md) — adds test-only conformance scenarios for idempotency, concurrency, tenant/legal-entity isolation, period revision conflicts and abort/retry; not a production database adapter.
+- [Finance posting coordinator contract implementation M1-H](FINANCE_POSTING_COORDINATOR_M1H.md) — adds the host-injected posting coordinator command/receipt API and fail-closed envelope validation; does not claim a production transaction adapter.

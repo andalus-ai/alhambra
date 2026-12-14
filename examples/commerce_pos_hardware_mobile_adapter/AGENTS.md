@@ -15,6 +15,8 @@
   credentials.
 - Preserve barcode payloads exactly; do not trim, normalize or persist them.
 - Serialize lifecycle operations and release the controller deterministically.
+- A dispose request immediately rejects starts that have not entered the serialized queue; an already-running start must settle before teardown stops and disposes the driver.
 - Keep the adapter independently testable through `MobilePOSScannerDriver`.
 - Run `flutter pub get`, `flutter analyze --fatal-infos` and
   `flutter test --reporter expanded` in this package.
+- Keep the adapter UI surface limited to `package:flutter/widgets.dart`; Material design belongs to the host app.

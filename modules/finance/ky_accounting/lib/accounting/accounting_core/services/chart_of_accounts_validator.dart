@@ -33,7 +33,11 @@ class ChartOfAccountsValidationResult {
   int get warningCount => issues.length - errorCount;
 }
 
-/// Validates CoA setup rules required by posting and financial reporting.
+/// Validates CoA identity, hierarchy and baseline posting readiness.
+///
+/// This is a configuration validator, not a posting authorization boundary.
+/// A posting command must still revalidate account state and company scope
+/// inside its durable transaction.
 class ChartOfAccountsValidator {
   const ChartOfAccountsValidator({
     this.requiredPostingCodes = const [
@@ -54,13 +58,29 @@ class ChartOfAccountsValidator {
     final accountList = accounts.toList(growable: false);
     final issues = <ChartOfAccountsValidationIssue>[];
     final byCode = <String, AccountingAccount>{};
+    final byId = <String, AccountingAccount>{};
     final duplicateCodes = <String>{};
-    final byId = {for (final account in accountList) account.id: account};
+    final duplicateIds = <String>{};
     final childCountByParent = <String, int>{};
 
     for (final account in accountList) {
       final normalizedCode = account.code.trim();
       final normalizedName = account.name.trim();
+
+      if (account.id.trim().isEmpty) {
+        issues.add(
+          ChartOfAccountsValidationIssue(
+            accountId: account.id,
+            message: 'Account ID is required.',
+            severity: ChartOfAccountsValidationSeverity.error,
+          ),
+        );
+      } else if (byId.containsKey(account.id)) {
+        duplicateIds.add(account.id);
+      } else {
+        byId[account.id] = account;
+      }
+
       if (normalizedCode.isEmpty) {
         issues.add(
           ChartOfAccountsValidationIssue(
@@ -86,9 +106,21 @@ class ChartOfAccountsValidator {
         );
       }
 
-      if (account.parentId case final parentId?) {
-        childCountByParent[parentId] = (childCountByParent[parentId] ?? 0) + 1;
+      final parentId = account.parentId;
+      if (parentId != null) {
+        childCountByParent[parentId] =
+            (childCountByParent[parentId] ?? 0) + 1;
       }
+    }
+
+    for (final id in duplicateIds) {
+      issues.add(
+        ChartOfAccountsValidationIssue(
+          accountId: id,
+          message: 'Account ID $id is duplicated.',
+          severity: ChartOfAccountsValidationSeverity.error,
+        ),
+      );
     }
 
     for (final code in duplicateCodes) {
@@ -104,6 +136,7 @@ class ChartOfAccountsValidator {
     for (final account in accountList) {
       final parentId = account.parentId;
       if (parentId == null) continue;
+
       if (parentId == account.id) {
         issues.add(
           ChartOfAccountsValidationIssue(
@@ -122,7 +155,7 @@ class ChartOfAccountsValidator {
           ChartOfAccountsValidationIssue(
             accountId: account.id,
             code: account.code,
-            message: 'Parent account is missing.',
+            message: 'Parent account is missing or ambiguous.',
             severity: ChartOfAccountsValidationSeverity.error,
           ),
         );
@@ -151,6 +184,8 @@ class ChartOfAccountsValidator {
         );
       }
     }
+
+    _validateParentCycles(byId, issues);
 
     for (final account in accountList) {
       if ((childCountByParent[account.id] ?? 0) > 0 && account.allowPosting) {
@@ -184,9 +219,65 @@ class ChartOfAccountsValidator {
             severity: ChartOfAccountsValidationSeverity.error,
           ),
         );
+      } else if (!account.allowPosting) {
+        issues.add(
+          ChartOfAccountsValidationIssue(
+            accountId: account.id,
+            code: code,
+            message: 'Required posting account $code does not allow posting.',
+            severity: ChartOfAccountsValidationSeverity.error,
+          ),
+        );
       }
     }
 
     return ChartOfAccountsValidationResult(issues: issues);
+  }
+
+  /// Detects cycles in the single-parent hierarchy without recursive traversal.
+  ///
+  /// Iterative traversal avoids stack overflows for deeply nested imported CoAs.
+  void _validateParentCycles(
+    Map<String, AccountingAccount> byId,
+    List<ChartOfAccountsValidationIssue> issues,
+  ) {
+    final completed = <String>{};
+    final reported = <String>{};
+
+    for (final startId in byId.keys) {
+      if (completed.contains(startId)) continue;
+
+      final path = <String>[];
+      final indexById = <String, int>{};
+      String? currentId = startId;
+
+      while (currentId != null &&
+          byId.containsKey(currentId) &&
+          !completed.contains(currentId)) {
+        final cycleStart = indexById[currentId];
+        if (cycleStart != null) {
+          for (final cycleId in path.skip(cycleStart)) {
+            if (reported.add(cycleId)) {
+              final account = byId[cycleId]!;
+              issues.add(
+                ChartOfAccountsValidationIssue(
+                  accountId: cycleId,
+                  code: account.code,
+                  message: 'Account hierarchy contains a parent cycle.',
+                  severity: ChartOfAccountsValidationSeverity.error,
+                ),
+              );
+            }
+          }
+          break;
+        }
+
+        indexById[currentId] = path.length;
+        path.add(currentId);
+        currentId = byId[currentId]!.parentId;
+      }
+
+      completed.addAll(path);
+    }
   }
 }

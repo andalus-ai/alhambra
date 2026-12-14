@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-import '../utils/order_save_outbox_codec.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import '../utils/order_save_outbox_error_copy.dart';
 import 'order_save_outbox_repository.dart';
 

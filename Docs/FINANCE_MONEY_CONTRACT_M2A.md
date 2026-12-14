@@ -1,6 +1,6 @@
 # Finance Money and Currency Contract (M2-A)
 
-**Status:** Architecture contract proposal; no source migration is authorized by this document alone.  
+**Status:** Contract implemented additively in `modules/finance/ky_money` (M2-B); consumer and persistence migrations remain unauthorized pending dependency-graph and compatibility evidence.  
 **Scope:** Shared financial value semantics for all Alhambra capabilities.  
 **Depends on:** Finance M0 ownership baseline and M1/M1-B dependency and persistence audit.
 
@@ -138,3 +138,38 @@ Do not create parallel Money types in POS, Commerce, Project or other Finance pa
 - No ledger persistence or posting service in the Money package.
 - No automatic conversion or implicit rounding.
 - No deletion of legacy Finance files in M2-A.
+
+
+## 11. M2-B implementation record
+
+The initial value contract is implemented as the standalone, Flutter-independent
+Dart package `modules/finance/ky_money`. The package boundary was selected after
+inspecting the existing `ky_financial_core` manifest and source topology: that
+package currently depends on Flutter, Riverpod and UI-oriented legacy source,
+so placing the canonical value primitive there would violate the required
+dependency direction.
+
+Implemented:
+- `CurrencyCode` validates uppercase three-letter syntax only; authoritative
+  assignment/effective-date validation remains the responsibility of a
+  versioned host currency catalog.
+- `CurrencyDefinition` provides immutable optional metadata. Its minor-unit
+  exponent is not an implicit rounding instruction.
+- `Money` uses arbitrary-precision `BigInt` coefficient and bounded scale,
+  normalizes trailing zeros, and supports exact same-currency addition,
+  subtraction and comparison.
+- Exact rational multiplication and scale reduction require an explicit
+  target scale and one of the named rounding modes.
+- Canonical JSON stores coefficient as a decimal string and rejects numeric
+  coefficients, invalid types, invalid scale and unknown fields.
+
+Not yet implemented: a versioned authoritative ISO currency catalog, FX quote
+and conversion provenance, locale formatting, currency-aware legacy migration,
+Billing/Accounting consumer adapters, persistence envelopes and package release
+automation. The package has no consumer migrations in this milestone. Existing
+legacy `double` DTOs and serialized shapes remain untouched.
+
+The package test suite covers arbitrary precision, same/different currency
+arithmetic, canonical serialization, malformed inputs, rounding ties and exact
+rational multiplication. CI execution is required before treating those tests
+as verified.

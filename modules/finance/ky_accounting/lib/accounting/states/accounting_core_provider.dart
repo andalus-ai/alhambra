@@ -72,31 +72,61 @@ final payablePostingServiceProvider = Provider<PayablePostingService>((ref) {
   );
 });
 
+/// Observable status for the local posted-ledger hydration lifecycle.
+///
+/// Consumers must distinguish loading/error from a successfully hydrated
+/// empty ledger before presenting authoritative ledger totals or statements.
+final _postedLedgerHydrationStateProvider =
+    StateProvider<AsyncValue<void>>((ref) => const AsyncLoading<void>());
+
+/// Watching this provider also starts posted-ledger hydration.
+final postedLedgerHydrationStatusProvider = Provider<AsyncValue<void>>((ref) {
+  ref.watch(postedLedgerProvider);
+  return ref.watch(_postedLedgerHydrationStateProvider);
+});
+
 final postedLedgerProvider =
     StateNotifierProvider<PostedLedgerNotifier, List<LedgerPosting>>((ref) {
       return PostedLedgerNotifier(
         repository: ref.watch(postedLedgerRepositoryProvider),
+        onHydrationStatusChanged: (status) {
+          ref.read(_postedLedgerHydrationStateProvider.notifier).state = status;
+        },
       );
     });
 
 class PostedLedgerNotifier extends StateNotifier<List<LedgerPosting>> {
   final PostedLedgerRepository repository;
+  final void Function(AsyncValue<void>)? onHydrationStatusChanged;
   var _isDisposed = false;
 
-  PostedLedgerNotifier({required this.repository})
-    : super(repository.loadPostings()) {
+  PostedLedgerNotifier({
+    required this.repository,
+    this.onHydrationStatusChanged,
+  }) : super(repository.loadPostings()) {
+    onHydrationStatusChanged?.call(const AsyncLoading<void>());
     unawaited(_hydrateFromRepository());
   }
 
   Future<void> _hydrateFromRepository() async {
     final repository = this.repository;
     if (repository is! HydratablePostedLedgerRepository) {
+      if (!_isDisposed) {
+        onHydrationStatusChanged?.call(const AsyncData<void>(null));
+      }
       return;
     }
 
-    await repository.hydrate();
-    if (!_isDisposed) {
-      state = repository.loadPostings();
+    try {
+      await repository.hydrate();
+      if (!_isDisposed) {
+        state = repository.loadPostings();
+        onHydrationStatusChanged?.call(const AsyncData<void>(null));
+      }
+    } catch (error, stackTrace) {
+      if (!_isDisposed) {
+        onHydrationStatusChanged?.call(AsyncError<void>(error, stackTrace));
+      }
     }
   }
 

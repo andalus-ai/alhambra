@@ -34,15 +34,17 @@ the legacy mechanism on the active screen import path.
 | Task filtering and presentation projection | Gantt UI services |
 
 The legacy adapter is not a source of truth and must not be used by new
-screens. It remains temporarily because the complete repository-wide consumer
-graph could not be proven from the available GitHub code-search results.
-Deleting it now would risk breaking consumers that have not yet been traced.
+screens. It remains temporarily because a complete repository-wide consumer
+graph could not be proven from the available code-search results. Deleting it
+now would risk breaking consumers that have not yet been traced.
 
 ## Validation
 
-- Source-level inspection confirms the chart and dashboard imports now point
+- Source-level inspection confirms chart and dashboard imports now point
   directly at `gantt_workspace_state.dart`.
 - The legacy providers are isolated in a separate adapter library.
+- A provider-level regression test covers presentation defaults and confirms
+  the compatibility adapter starts empty.
 - Flutter formatting, analysis, and tests have not been executed in this
   environment. CI and a full local consumer search remain required.
 
