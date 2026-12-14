@@ -40,6 +40,8 @@ README. Documentation is grouped by capability and ownership.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 ## Architecture and ownership
+- [Commerce POS outbox consumer migration M20](COMMERCE_POS_OUTBOX_CONSUMER_MIGRATION_M20.md) — migrates production consumers to the canonical POS domain package while retaining legacy import compatibility.
+
 - [Finance durable posting contract M1-G](FINANCE_DURABLE_POSTING_CONTRACT_M1G.md) — defines the storage-independent coordinator, commit receipt, idempotency, tenant/legal-entity/period isolation, audit/outbox atomicity and production verification gates.
 - [Finance persistence record inventory M1-F](FINANCE_PERSISTENCE_INVENTORY_M1F.md) — records the journal, posted-ledger and approval snapshot shapes, unsafe enum/schema fallback behavior, host-storage unknowns and tenant-scope migration gates. Machine-readable inventory: [JSON](FINANCE_PERSISTENCE_INVENTORY_M1F.json).
 - [Commerce POS outbox domain integration M20](COMMERCE_POS_OUTBOX_DOMAIN_INTEGRATION_M20.md) — integrates the M19 domain extraction onto the current main line while preserving legacy import facades and recording the remaining consumer-audit gate.

@@ -1,5 +1,5 @@
 import 'order_display.dart';
-import 'order_save_outbox_activity.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'order_save_outbox_error_copy.dart';
 
 class POSOrderSaveOutboxActivityDisplay {

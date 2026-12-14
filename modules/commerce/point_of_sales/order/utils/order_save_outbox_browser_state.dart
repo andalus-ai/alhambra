@@ -1,5 +1,5 @@
 import '../../cashier/utils/pos_browser_filter_search_state.dart';
-import 'order_save_outbox.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'order_save_outbox_display.dart';
 import 'order_save_outbox_summary.dart';
 
