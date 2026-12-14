@@ -90,3 +90,14 @@ For each changed package:
 5. Check route/deep-link, serialization and import compatibility when migrating legacy code.
 
 Report exact commands and outcomes. If a check cannot run because the repository checkout/workspace or SDK is unavailable, say so; never infer success.
+
+
+## Federated module localization
+
+- Each module owns its static ARB catalogs, generated localization API, message descriptions, placeholder contracts and per-locale coverage.
+- Reuse the optional `packages/alhambra_localization` contracts for locale identity and shared formatting; do not create another locale parser or flat-map translation engine.
+- A module's standalone host composes its own delegate. A different product host includes that delegate only when it composes the module.
+- Use generated context-scoped localization accessors in new UI. Existing maps/providers may remain only as compatibility facades while their consumers are migrated; do not add new legacy call sites.
+- Keep locale persistence and supported-locale policy at the application host boundary. Module UI contributions should accept host-composed locale context rather than introduce global locale singletons.
+- Keep domain models, service errors and provider contracts locale-neutral. Localize stable codes/structured values at presentation boundaries.
+- Run `flutter gen-l10n` from the owning package after ARB changes and validate catalog key parity, placeholders, delegate coverage and fallback behavior.

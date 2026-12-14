@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'localization/app_strings.dart';
+import 'localization/locale_provider.dart';
+import 'localization/passenger_localizations.dart';
 import 'providers/accessibility_provider.dart';
 import 'providers/observability_provider.dart';
 import 'providers/settings_provider.dart';
@@ -16,12 +19,6 @@ import 'services/push_notification_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Real Firebase initialization — wrapped in try/catch because this
-  // sandbox/most fresh clones won't have a configured Firebase project yet
-  // (see the setup notes in push_notification_service.dart). Analytics,
-  // Crashlytics, and push notifications all check `Firebase.apps.isEmpty`
-  // internally and no-op safely if this didn't succeed, so the app never
-  // crashes because observability isn't configured.
   try {
     await Firebase.initializeApp();
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
@@ -29,19 +26,12 @@ Future<void> main() async {
       FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
       return true;
     };
-    // Must be a top-level function (see push_notification_service.dart) —
-    // handles pushes that arrive while the app is fully backgrounded/killed.
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (e) {
     debugPrint('Firebase not configured yet — analytics/crashlytics/push are no-ops: $e');
   }
 
-  // Real Stripe publishable key goes here once you have one (test keys are
-  // safe to ship in-app; secret keys never are — see
-  // repositories/payment_gateway_repository.dart for what the secret key is
-  // actually used for, server-side).
   Stripe.publishableKey = const String.fromEnvironment('STRIPE_PUBLISHABLE_KEY', defaultValue: '');
-
   runApp(const ProviderScope(child: PassengerApp()));
 }
 
@@ -61,12 +51,9 @@ class _PassengerAppState extends ConsumerState<PassengerApp> {
 
   Future<void> _initPushNotifications() async {
     final push = ref.read(pushNotificationServiceProvider);
-    if (!push.isConfigured) return; // Firebase isn't set up — nothing to do.
+    if (!push.isConfigured) return;
 
     await push.requestPermission();
-
-    // Deep-link a tapped notification straight to the relevant screen,
-    // reusing the same routes `passengerapp://...` links use.
     push.onMessageOpenedApp.listen(_handleNotificationTap);
     final initialMessage = await push.getInitialMessage();
     if (initialMessage != null) _handleNotificationTap(initialMessage);
@@ -74,9 +61,7 @@ class _PassengerAppState extends ConsumerState<PassengerApp> {
 
   void _handleNotificationTap(RemoteMessage message) {
     final route = message.data['route'] as String?;
-    if (route != null) {
-      ref.read(goRouterProvider).go(route);
-    }
+    if (route != null) ref.read(goRouterProvider).go(route);
   }
 
   @override
@@ -84,10 +69,18 @@ class _PassengerAppState extends ConsumerState<PassengerApp> {
     final darkMode = ref.watch(settingsProvider.select((s) => s.darkMode));
     final textScale = ref.watch(accessibilityProvider.select((a) => a.textScale));
     final router = ref.watch(goRouterProvider);
+    final locale = ref.watch(localeProvider);
 
-    // Keeps the offline-sync coordinator alive for the whole app session so
-    // it can react to isOnlineProvider flipping true->false regardless of
-    // which screen is currently on top (2.22 Offline & Connectivity).
+    // Restore the locale from the existing settings record, including legacy
+    // display-name values written by older Passenger builds.
+    ref.listen<String>(
+      settingsProvider.select((settings) => settings.language),
+      (_, storedValue) {
+        ref.read(localeProvider.notifier).state =
+            AppLocaleX.fromStoredValue(storedValue);
+      },
+    );
+
     ref.watch(syncCoordinatorProvider);
 
     return MaterialApp.router(
@@ -96,8 +89,9 @@ class _PassengerAppState extends ConsumerState<PassengerApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
-      // 2.1/2.21 Accessibility: apply the passenger's chosen text scale
-      // globally rather than relying on each screen to opt in.
+      locale: locale.locale,
+      localizationsDelegates: PassengerLocalizations.localizationsDelegates,
+      supportedLocales: PassengerLocalizations.supportedLocales,
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),

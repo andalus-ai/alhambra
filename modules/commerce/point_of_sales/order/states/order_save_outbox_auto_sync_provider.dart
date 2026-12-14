@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../cashier/experiences/pos_experience_provider.dart';
-import '../utils/order_save_outbox.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import '../utils/order_save_outbox_auto_sync_state.dart';
 import '../utils/order_save_outbox_sync.dart';
 import '../utils/order_save_outbox_sync_behavior.dart';

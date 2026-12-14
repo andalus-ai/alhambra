@@ -70,4 +70,5 @@ export 'src/widgets/ticket_queue_list.dart';
 export 'src/models/kitchen_order_dispatch.dart';
 export 'src/models/kitchen_order_revision_plan.dart';
 export 'src/models/kitchen_order_dispatch_transaction.dart';
+export 'src/models/kitchen_order_revision_plan.dart';
 export 'src/models/kitchen_order_dispatch_acceptance.dart';
