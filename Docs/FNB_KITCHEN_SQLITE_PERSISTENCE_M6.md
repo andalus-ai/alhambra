@@ -72,3 +72,22 @@ dead-letter/requeue and file-backed restart. A dedicated `.github/workflows/fnb-
 formatting, analysis and tests for both `ky_kitchen` and
 `ky_kitchen_sqlite` on relevant pushes and pull requests. No workflow result is
 claimed as passed until GitHub Actions reports it.
+
+
+## Durable ticket actions (M7)
+
+- Keep ticket transitions behind `KitchenTicketTransitionPort`; never let a
+  widget write SQLite directly or treat UI role flags as authorization.
+- Require a unique command ID, authenticated operator context, expected stage
+  and expected state version. Scope comes only from trusted host context.
+- Apply `KitchenTicketActionPlan` as the canonical transition policy. Perform
+  state-version compare-and-set and append the audit row in one transaction.
+- Replayed command IDs must be idempotent. Stale commands must return the
+  current ticket without changing state or creating an audit row.
+- Preserve audit history as append-only; never clear or rewrite durable action
+  records to implement UI history filters.
+- When an accepted order revision replaces a queued ticket, increment its
+  state version so commands issued against the previous revision become stale.
+- Hosts authorize before calling the adapter and refresh/subscribe the board
+  from scoped persisted reads. The in-memory controller is not a persistence
+  boundary.

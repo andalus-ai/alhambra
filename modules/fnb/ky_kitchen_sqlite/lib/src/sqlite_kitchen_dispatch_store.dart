@@ -30,7 +30,8 @@ final class KitchenDispatchRevisionReviewRequired implements Exception {
 final class SqliteKitchenDispatchStore
     implements
         KitchenOrderDispatchTransactionPort,
-        KitchenOrderDispatchOutboxPort {
+        KitchenOrderDispatchOutboxPort,
+        KitchenTicketTransitionPort {
   SqliteKitchenDispatchStore(String path)
       : _database = sq.sqlite3.open(path) {
     _configure(path);
@@ -59,13 +60,12 @@ final class SqliteKitchenDispatchStore
     _assertOpen();
     final version =
         _database.select('PRAGMA user_version').first['user_version'] as int;
-    if (version > 1) {
+    if (version > 2) {
       throw UnsupportedError(
-        'Kitchen dispatch schema version $version is newer than supported 1.',
+        'Kitchen dispatch schema version $version is newer than supported 2.',
       );
     }
-    if (version == 1) return;
-    _transaction(() {
+    if (version == 0) _transaction(() {
       _database.execute('''
         CREATE TABLE kitchen_dispatch_claim (
           scope_id TEXT NOT NULL,
@@ -121,6 +121,31 @@ final class SqliteKitchenDispatchStore
       ''');
       _database.execute('PRAGMA user_version = 1');
     });
+    if (version < 2) {
+      _transaction(() {
+        _database.execute('ALTER TABLE kitchen_ticket ADD COLUMN state_version INTEGER NOT NULL DEFAULT 0');
+        _database.execute('''
+          CREATE TABLE kitchen_ticket_action_audit (
+            scope_id TEXT NOT NULL,
+            command_id TEXT NOT NULL,
+            ticket_id TEXT NOT NULL,
+            order_id TEXT NOT NULL,
+            action TEXT NOT NULL,
+            from_stage TEXT NOT NULL,
+            to_stage TEXT NOT NULL,
+            state_version INTEGER NOT NULL,
+            operator_id TEXT NOT NULL,
+            operator_name TEXT NOT NULL,
+            operator_role TEXT,
+            operator_station_id TEXT,
+            occurred_at TEXT NOT NULL,
+            PRIMARY KEY (scope_id, command_id)
+          )
+        ''');
+        _database.execute('CREATE INDEX kitchen_ticket_action_history ON kitchen_ticket_action_audit(scope_id, ticket_id, occurred_at DESC)');
+        _database.execute('PRAGMA user_version = 2');
+      });
+    }
   }
 
   /// Diagnostics useful for host readiness and backup tooling.
@@ -162,7 +187,7 @@ final class SqliteKitchenDispatchStore
     final rows = orderId == null
         ? _database.select(
             '''
-            SELECT payload_json FROM kitchen_ticket
+            SELECT payload_json, state_version FROM kitchen_ticket
             WHERE scope_id = ?
             ORDER BY updated_at ASC, ticket_id ASC
             ''',
@@ -170,15 +195,184 @@ final class SqliteKitchenDispatchStore
           )
         : _database.select(
             '''
-            SELECT payload_json FROM kitchen_ticket
+            SELECT payload_json, state_version FROM kitchen_ticket
             WHERE scope_id = ? AND order_id = ?
             ORDER BY updated_at ASC, ticket_id ASC
             ''',
             [trustedScopeId, orderId],
           );
     return rows
-        .map((row) => _decodeTicket(row['payload_json'] as String))
+        .map((row) => _decodeTicket(row['payload_json'] as String).copyWith(
+          stateVersion: row['state_version'] as int,
+        ))
         .toList(growable: false);
+  }
+
+  @override
+  Future<KitchenTicketTransitionResult> transitionTicket({
+    required String trustedScopeId,
+    required KitchenTicketTransitionCommand command,
+  }) async {
+    _requireStable(trustedScopeId, 'trustedScopeId');
+    _requireStable(command.commandId, 'commandId');
+    _requireStable(command.ticketId, 'ticketId');
+    _requireStable(command.operator.id, 'operator.id');
+    _requireStable(command.operator.displayName, 'operator.displayName');
+    if (command.expectedStateVersion < 0) {
+      throw ArgumentError.value(command.expectedStateVersion, 'expectedStateVersion');
+    }
+    _assertOpen();
+    return _transaction(() {
+      final rows = _database.select(
+        'SELECT payload_json, state_version FROM kitchen_ticket WHERE scope_id = ? AND ticket_id = ?',
+        [trustedScopeId, command.ticketId],
+      );
+      if (rows.isEmpty) {
+        return KitchenTicketTransitionResult(
+          outcome: KitchenTicketTransitionOutcome.ticketNotFound,
+          commandId: command.commandId,
+          ticketId: command.ticketId,
+        );
+      }
+      final version = rows.first['state_version'] as int;
+      final current = _decodeTicket(rows.first['payload_json'] as String)
+          .copyWith(stateVersion: version);
+      final priorCommand = _database.select(
+        'SELECT ticket_id, action, from_stage, state_version, operator_id, operator_name, operator_role, operator_station_id, occurred_at FROM kitchen_ticket_action_audit WHERE scope_id = ? AND command_id = ?',
+        [trustedScopeId, command.commandId],
+      );
+      if (priorCommand.isNotEmpty) {
+        final prior = priorCommand.first;
+        final sameCommand =
+            prior['ticket_id'] == command.ticketId &&
+            prior['action'] == command.action.name &&
+            prior['from_stage'] == command.expectedStage.name &&
+            prior['state_version'] == command.expectedStateVersion &&
+            prior['operator_id'] == command.operator.id &&
+            prior['operator_name'] == command.operator.displayName &&
+            prior['operator_role'] == command.operator.roleLabel &&
+            prior['operator_station_id'] == command.operator.stationId &&
+            prior['occurred_at'] == command.occurredAt.toUtc().toIso8601String();
+        return KitchenTicketTransitionResult(
+          outcome: sameCommand
+              ? KitchenTicketTransitionOutcome.duplicate
+              : KitchenTicketTransitionOutcome.idempotencyConflict,
+          commandId: command.commandId,
+          ticketId: command.ticketId,
+          ticket: current,
+        );
+      }
+      if (version != command.expectedStateVersion ||
+          current.stage != command.expectedStage) {
+        return KitchenTicketTransitionResult(
+          outcome: KitchenTicketTransitionOutcome.staleState,
+          commandId: command.commandId,
+          ticketId: command.ticketId,
+          ticket: current,
+        );
+      }
+      if (!command.action.canApplyTo(current)) {
+        return KitchenTicketTransitionResult(
+          outcome: KitchenTicketTransitionOutcome.unavailable,
+          commandId: command.commandId,
+          ticketId: command.ticketId,
+          ticket: current,
+        );
+      }
+      final nextVersion = version + 1;
+      final updated = command.action.applyTo(current).copyWith(
+        stateVersion: nextVersion,
+      );
+      _database.execute(
+        '''
+        UPDATE kitchen_ticket
+        SET stage = ?, payload_json = ?, updated_at = ?, state_version = ?
+        WHERE scope_id = ? AND ticket_id = ? AND state_version = ? AND stage = ?
+        ''',
+        [
+          updated.stage.name,
+          _encodeTicket(updated),
+          command.occurredAt.toUtc().toIso8601String(),
+          nextVersion,
+          trustedScopeId,
+          command.ticketId,
+          version,
+          current.stage.name,
+        ],
+      );
+      if (_database.updatedRows != 1) {
+        return KitchenTicketTransitionResult(
+          outcome: KitchenTicketTransitionOutcome.staleState,
+          commandId: command.commandId,
+          ticketId: command.ticketId,
+          ticket: current,
+        );
+      }
+      _database.execute(
+        '''
+        INSERT INTO kitchen_ticket_action_audit
+          (scope_id, command_id, ticket_id, order_id, action, from_stage,
+           to_stage, state_version, operator_id, operator_name, operator_role,
+           operator_station_id, occurred_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''',
+        [
+          trustedScopeId,
+          command.commandId,
+          command.ticketId,
+          current.orderId,
+          command.action.name,
+          current.stage.name,
+          updated.stage.name,
+          nextVersion,
+          command.operator.id,
+          command.operator.displayName,
+          command.operator.roleLabel,
+          command.operator.stationId,
+          command.occurredAt.toUtc().toIso8601String(),
+        ],
+      );
+      return KitchenTicketTransitionResult(
+        outcome: KitchenTicketTransitionOutcome.applied,
+        commandId: command.commandId,
+        ticketId: command.ticketId,
+        ticket: updated,
+      );
+    });
+  }
+
+  @override
+  Future<List<KitchenTicketActionAuditRecord>> listTicketActionHistory({
+    required String trustedScopeId,
+    required String ticketId,
+  }) async {
+    _requireStable(trustedScopeId, 'trustedScopeId');
+    _requireStable(ticketId, 'ticketId');
+    _assertOpen();
+    final rows = _database.select(
+      '''
+      SELECT * FROM kitchen_ticket_action_audit
+      WHERE scope_id = ? AND ticket_id = ?
+      ORDER BY state_version DESC, occurred_at DESC
+      ''',
+      [trustedScopeId, ticketId],
+    );
+    return rows.map((row) => KitchenTicketActionAuditRecord(
+      commandId: row['command_id'] as String,
+      ticketId: row['ticket_id'] as String,
+      orderId: row['order_id'] as String,
+      action: KitchenTicketAction.values.byName(row['action'] as String),
+      fromStage: KitchenTicketStage.values.byName(row['from_stage'] as String),
+      toStage: KitchenTicketStage.values.byName(row['to_stage'] as String),
+      stateVersion: row['state_version'] as int,
+      operator: KitchenOperatorContext(
+        id: row['operator_id'] as String,
+        displayName: row['operator_name'] as String,
+        roleLabel: row['operator_role'] as String?,
+        stationId: row['operator_station_id'] as String?,
+      ),
+      occurredAt: DateTime.parse(row['occurred_at'] as String).toUtc(),
+    )).toList(growable: false);
   }
 
   @override
@@ -253,7 +447,8 @@ final class SqliteKitchenDispatchStore
                 source_order_revision = excluded.source_order_revision,
                 stage = excluded.stage,
                 payload_json = excluded.payload_json,
-                updated_at = excluded.updated_at
+                updated_at = excluded.updated_at,
+                state_version = kitchen_ticket.state_version + 1
               ''',
               [
                 trustedScopeId,
@@ -535,6 +730,7 @@ final class SqliteKitchenDispatchStore
         'id': ticket.id,
         'orderId': ticket.orderId,
         'sourceOrderRevision': ticket.sourceOrderRevision,
+        'stateVersion': ticket.stateVersion,
         'stationId': ticket.stationId,
         'stationName': ticket.stationName,
         'customerLabel': ticket.customerLabel,
@@ -611,6 +807,7 @@ final class SqliteKitchenDispatchStore
       id: json['id'] as String,
       orderId: json['orderId'] as String,
       sourceOrderRevision: json['sourceOrderRevision'] as int?,
+      stateVersion: json['stateVersion'] as int? ?? 0,
       stationId: json['stationId'] as String,
       stationName: json['stationName'] as String,
       customerLabel: json['customerLabel'] as String,
