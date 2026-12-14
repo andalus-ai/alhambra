@@ -71,6 +71,8 @@ architecture document.
 - M7: harden Checkout quote-expiry handling while host-owned Cart, Checkout, Payment, Fulfillment and Order services remain unavailable; service composition and route migration stay gated.
 - M8: add the host-composed POS terminal plugin boundary; sale launch delegates to shared capabilities, while legacy cashier migration remains gated.
 
+- [POS outbox consumer migration M20](../../Docs/COMMERCE_POS_OUTBOX_CONSUMER_MIGRATION_M20.md) — migrates identified POS production consumers to the canonical pure-Dart domain package while retaining tested legacy forwarding exports.
+
 The POS offline-order outbox state, activity model and v1 codec are now owned by
 the pure-Dart [Commerce POS domain package](../../packages/alhambra_commerce_pos_domain/README.md).
 The [M18 persisted contract](../../Docs/COMMERCE_POS_OUTBOX_PERSISTED_CONTRACT_M18.md)
