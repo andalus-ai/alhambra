@@ -238,12 +238,25 @@ final class SqliteKitchenDispatchStore
       final current = _decodeTicket(rows.first['payload_json'] as String)
           .copyWith(stateVersion: version);
       final priorCommand = _database.select(
-        'SELECT command_id FROM kitchen_ticket_action_audit WHERE scope_id = ? AND command_id = ?',
+        'SELECT ticket_id, action, from_stage, state_version, operator_id, operator_name, operator_role, operator_station_id, occurred_at FROM kitchen_ticket_action_audit WHERE scope_id = ? AND command_id = ?',
         [trustedScopeId, command.commandId],
       );
       if (priorCommand.isNotEmpty) {
+        final prior = priorCommand.first;
+        final sameCommand =
+            prior['ticket_id'] == command.ticketId &&
+            prior['action'] == command.action.name &&
+            prior['from_stage'] == command.expectedStage.name &&
+            prior['state_version'] == command.expectedStateVersion &&
+            prior['operator_id'] == command.operator.id &&
+            prior['operator_name'] == command.operator.displayName &&
+            prior['operator_role'] == command.operator.roleLabel &&
+            prior['operator_station_id'] == command.operator.stationId &&
+            prior['occurred_at'] == command.occurredAt.toUtc().toIso8601String();
         return KitchenTicketTransitionResult(
-          outcome: KitchenTicketTransitionOutcome.duplicate,
+          outcome: sameCommand
+              ? KitchenTicketTransitionOutcome.duplicate
+              : KitchenTicketTransitionOutcome.idempotencyConflict,
           commandId: command.commandId,
           ticketId: command.ticketId,
           ticket: current,
