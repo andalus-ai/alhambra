@@ -23,6 +23,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation persistence race safety M17](PLUGIN_NAVIGATION_PERSISTENCE_RACE_SAFETY_M17.md) — serialized preference writes, stale async-restore fencing and host persistence guarantees.
 - [Plugin navigation versioned persistence contract M18](PLUGIN_NAVIGATION_VERSIONED_PERSISTENCE_M18.md) — host-supplied storage backend, versioned values, legacy migration and forward-compatible recovery.
 - [Plugin navigation SharedPreferences host adapter M19](PLUGIN_NAVIGATION_SHARED_PREFERENCES_HOST_ADAPTER_M19.md) — bridges the shared KeyValueStore abstraction to the existing cross-platform preferences adapter without adding storage coupling to plugin API/runtime/UI.
+- [Plugin navigation cross-platform verification M21](PLUGIN_NAVIGATION_CROSS_PLATFORM_VERIFICATION_M21.md) — adds Dart VM and Chrome execution lanes for the SharedPreferences adapter and documents the limits of platform durability claims.
 - [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
 - [Plugin navigation Router integration M14](PLUGIN_NAVIGATION_ROUTER_INTEGRATION_M14.md) — host-owned RouterDelegate, route synchronization, browser history integration and unavailable destinations.
