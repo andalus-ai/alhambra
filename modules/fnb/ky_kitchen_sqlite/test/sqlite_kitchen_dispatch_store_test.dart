@@ -292,6 +292,7 @@ void main() {
       );
       expect(applied.outcome, KitchenTicketTransitionOutcome.applied);
       expect(applied.ticket?.stage, KitchenTicketStage.firing);
+      expect(applied.ticket?.stateVersion, 1);
 
       final duplicate = await store.transitionTicket(
         trustedScopeId: 'tenant-a',
@@ -388,6 +389,7 @@ void main() {
       expect(stale.outcome, KitchenTicketTransitionOutcome.staleState);
       expect(stale.ticket?.sourceOrderRevision, 2);
       expect(stale.ticket?.stage, KitchenTicketStage.queued);
+      expect(stale.ticket?.stateVersion, 1);
       expect(
         await store.listTicketActionHistory(
           trustedScopeId: 'tenant-a',
