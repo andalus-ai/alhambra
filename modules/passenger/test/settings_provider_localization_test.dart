@@ -1,9 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:passenger_app/core/storage/local_store.dart';
 import 'package:passenger_app/providers/settings_provider.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('LocalStore JSON persistence', () {
+    test('round trips settings maps through shared preferences', () async {
+      await LocalStore.setJson('test_settings', {'language': 'id'});
+
+      expect(await LocalStore.getJson('test_settings'), {'language': 'id'});
+    });
+  });
+
   group('SettingsNotifier locale persistence', () {
     test('normalizes legacy display names to locale codes', () async {
       final restore = Completer<Map<String, dynamic>?>();
