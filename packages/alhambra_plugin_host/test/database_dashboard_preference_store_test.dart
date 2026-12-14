@@ -78,7 +78,9 @@ void main() {
     );
   });
 
-  test('rejects stale revisions and allows a current revision update', () async {
+  test(
+    'rejects stale revisions and allows a current revision update',
+    () async {
     final created = await store.save(
       scope(),
       preference: DashboardLayoutPreference(sectionIds: ['sales']),
