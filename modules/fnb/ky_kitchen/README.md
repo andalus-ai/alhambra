@@ -82,6 +82,14 @@ production database adapter. The host must supply durable transactional
 storage, trusted authentication scope, worker scheduling and a publisher.
 An in-memory or single-isolate fake is suitable only for tests.
 
+## Optional durable adapter
+
+The separate `ky_kitchen_sqlite` package implements the dispatch transaction
+and outbox contracts with SQLite. It is not a dependency of this package.
+Hosts choose the storage engine and inject its implementation; see
+[`ky_kitchen_sqlite`](../ky_kitchen_sqlite/README.md) and
+[`F&B Kitchen SQLite persistence M6`](../../../Docs/FNB_KITCHEN_SQLITE_PERSISTENCE_M6.md).
+
 ## Legacy order compatibility
 
 `models/order.dart` is retained as a legacy, sale-shaped compatibility API. It exposes customer and monetary fields and must not become the source of truth for sales or payments. New kitchen preparation workflows should use `KitchenTicket` and its explicit action model, correlated to an accepted Commerce order through a host-owned adapter. Do not remove or change the old model/export until consumers and persisted formats have been traced and a compatibility migration is tested.
