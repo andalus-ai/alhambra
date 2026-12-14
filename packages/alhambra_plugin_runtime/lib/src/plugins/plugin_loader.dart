@@ -3,25 +3,13 @@ import 'plugin_dependency_resolver.dart';
 import 'plugin_loader_platform_stub.dart'
     if (dart.library.io) 'plugin_loader_platform_io.dart' as platform;
 
-/// A discovered plugin manifest and its opaque host-owned location.
-///
-/// The path is deliberately represented as a string so startup planning does
-/// not expose `dart:io` types in the public runtime API. Hosts that need to
-/// inspect or load files should use a platform-specific discovery adapter.
-class DiscoveredPlugin {
-  final ExtensionManifest manifest;
-  final String directoryPath;
-
-  const DiscoveredPlugin({
-    required this.manifest,
-    required this.directoryPath,
-  });
-}
+export 'discovered_plugin.dart';
+import 'discovered_plugin.dart';
 
 /// Discovers plugin manifests through the current platform adapter.
 ///
 /// Compiled-plugin startup does not require discovery: applications may build
-/// [DiscoveredPlugin] values directly from trusted manifests. On platforms
+/// [DiscoveredPlugin] values from trusted manifests directly. On platforms
 /// without filesystem discovery, [scanPlugins] returns an empty result.
 class PluginLoader {
   static List<String> get pluginDirectories => platform.pluginDirectories;
