@@ -37,6 +37,17 @@ void main() {
       expect(replay.outboxEventId, first.outboxEventId);
       expect(store.inspect()['ticketCount'], 1);
       expect(store.inspect()['outboxPendingCount'], 1);
+      final tickets = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        orderId: 'order-1',
+      );
+      expect(tickets.single.items.single.sourceOrderLineId, 'line-1');
+      expect(tickets.single.items.single.dietaryTags, [
+        FnbDietaryTag.halalFriendly,
+        FnbDietaryTag.containsNuts,
+      ]);
+      expect(tickets.single.serviceContext?.alerts.single.critical, isTrue);
+      expect(await store.listTickets(trustedScopeId: 'tenant-b'), isEmpty);
     });
 
     test('rejects same scoped idempotency key with changed fingerprint', () async {
