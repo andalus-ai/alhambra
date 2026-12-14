@@ -68,6 +68,7 @@ contains scoped dispatch claims, scoped ticket rows and a durable outbox.
 
 Focused tests were added for transaction atomicity outcomes, replay/conflict,
 scope isolation, revision replacement, lease expiry, stale lease tokens,
-dead-letter/requeue and file-backed restart. This GitHub-only workflow did not
-run Dart/Flutter tools locally. CI must run format, analyze and tests before
-merge; no check is claimed as passed here.
+dead-letter/requeue and file-backed restart. A dedicated `.github/workflows/fnb-kitchen-sqlite.yml` workflow now runs
+formatting, analysis and tests for both `ky_kitchen` and
+`ky_kitchen_sqlite` on relevant pushes and pull requests. No workflow result is
+claimed as passed until GitHub Actions reports it.
