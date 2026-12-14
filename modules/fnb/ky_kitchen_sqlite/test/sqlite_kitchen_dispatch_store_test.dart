@@ -58,6 +58,7 @@ void main() {
       final durable = SqliteKitchenDispatchStore(path);
       addTearDown(durable.close);
       final admin = sq.sqlite3.open(path);
+      addTearDown(admin.dispose);
       admin.execute('''
         CREATE TRIGGER reject_kitchen_outbox
         BEFORE INSERT ON kitchen_dispatch_outbox
@@ -87,7 +88,6 @@ void main() {
       );
       expect(committed.outcome, KitchenDispatchCommitOutcome.committed);
       expect(durable.inspect()['ticketCount'], 1);
-      admin.dispose();
     });
 
     test('rejects same scoped idempotency key with changed fingerprint', () async {
