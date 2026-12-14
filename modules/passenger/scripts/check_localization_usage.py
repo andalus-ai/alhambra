@@ -35,7 +35,7 @@ def main() -> int:
 
     if violations:
         print("Passenger must use generated, context-scoped localization:")
-        print("\\n".join(violations))
+        print("\n".join(violations))
         return 1
 
     print("Passenger localization compatibility facade is fully retired.")
