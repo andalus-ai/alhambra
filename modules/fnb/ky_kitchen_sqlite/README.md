@@ -15,6 +15,9 @@ supply another implementation.
   conditionally acknowledges/reschedules by lease token, and supports an
   explicit dead-letter requeue operation.
 
+- `listTickets` reads tickets only within the supplied trusted scope, with an
+  optional order filter. The host must authorize the scope before calling it.
+
 ## Transaction and revision guarantees
 
 - Uses SQLite `BEGIN IMMEDIATE` for commit, claim, acknowledgement and retry
