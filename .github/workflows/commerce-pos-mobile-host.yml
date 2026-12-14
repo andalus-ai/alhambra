@@ -124,11 +124,12 @@ jobs:
               Path(os.environ["HOST_PACKAGE"], "tool/smoke_host_main.dart").read_text()
           )
           podfile = Path("ios/Podfile")
-          podfile_text = podfile.read_text()
-          podfile_text = podfile_text.replace(
-              "# platform :ios, '13.0'", "platform :ios, '15.5'"
-          )
-          podfile.write_text(podfile_text)
+          if podfile.exists():
+              podfile_text = podfile.read_text()
+              podfile_text = podfile_text.replace(
+                  "# platform :ios, '13.0'", "platform :ios, '15.5'"
+              )
+              podfile.write_text(podfile_text)
           project = Path("ios/Runner.xcodeproj/project.pbxproj")
           project.write_text(
               project.read_text().replace(
