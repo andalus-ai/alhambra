@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
-"""Reject new Passenger presentation dependencies on the legacy translation facade."""
+"""Enforce generated, context-scoped localization in Passenger."""
 
 from pathlib import Path
 import sys
 
-ROOTS = (Path("lib/screens"), Path("lib/widgets"))
-FORBIDDEN = ("ref.tr(", "widgetRef.tr(", "WidgetRef.tr(")
+ROOTS = (Path("lib"), Path("test"))
+FORBIDDEN = (
+    "ref.tr(",
+    "widgetRef.tr(",
+    "WidgetRef.tr(",
+    "localization/app_strings.dart",
+    "localization/locale_provider.dart",
+)
+REMOVED_FILES = (
+    Path("lib/localization/app_strings.dart"),
+    Path("lib/localization/locale_provider.dart"),
+)
 
 
 def main() -> int:
@@ -17,12 +27,18 @@ def main() -> int:
             source = path.read_text(encoding="utf-8")
             for token in FORBIDDEN:
                 if token in source:
-                    violations.append(f"{path}: legacy localization call {token!r}")
+                    violations.append(f"{path}: forbidden legacy localization reference {token!r}")
+
+    for path in REMOVED_FILES:
+        if path.exists():
+            violations.append(f"{path}: retired compatibility file must not be restored")
+
     if violations:
-        print("Legacy Passenger localization calls are not allowed in presentation code:")
-        print("\n".join(violations))
+        print("Passenger must use generated, context-scoped localization:")
+        print("\\n".join(violations))
         return 1
-    print("Passenger presentation code uses generated, context-scoped localization.")
+
+    print("Passenger localization compatibility facade is fully retired.")
     return 0
 
 
