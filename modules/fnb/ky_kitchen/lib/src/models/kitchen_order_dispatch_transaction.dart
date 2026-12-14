@@ -33,7 +33,7 @@ enum KitchenDispatchCommitOutcome {
 
 /// Result of atomically persisting a dispatch claim, tickets and outbox event.
 class KitchenDispatchCommitResult {
-  const KitchenDispatchCommitResult({
+  KitchenDispatchCommitResult({
     required this.outcome,
     required Iterable<String> ticketIds,
     this.outboxEventId,
