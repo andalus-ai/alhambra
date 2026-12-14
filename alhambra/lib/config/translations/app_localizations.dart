@@ -63,6 +63,18 @@ import 'app_localizations_id.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
+  String get appName;
+  String get appDescription;
+  String get languageSettingsTitle;
+  String get languageSettingsLabel;
+  String get languageSettingsTooltip;
+  String get languageSettingsHelp;
+  String get followSystemLanguage;
+  String get languageEnglish;
+  String get languageIndonesian;
+  String get languageArabic;
+  String get languageSettingsSaveError;
+
   AppLocalizations(String locale)
       : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:ky_gantt/ky_gantt.dart' as gantt;
 
-import '../gantt_dashboard.dart' as gantt;
 import '../services/gantt_saved_view_service.dart';
+import 'gantt_workspace_state.dart';
 
 enum GanttTaskStatusFilter { all, notStarted, inProgress, complete }
 
@@ -63,41 +64,6 @@ final ganttBranchFocusTaskIdProvider = StateProvider<String?>((ref) => null);
 final ganttCollapsedTaskIdsProvider = StateProvider<Set<String>>(
   (ref) => const <String>{},
 );
-
-final ganttVisibleBranchTaskIdsProvider = Provider<Set<String>>((ref) {
-  return ganttBranchTaskIds(ref.watch(operationalGanttTasksProvider));
-});
-
-final operationalGanttTasksProvider = Provider<List<gantt.GanttTask>>((ref) {
-  final tasks = ref.watch(gantt.tasksProvider);
-
-  return filterGanttTasks(
-    tasks: tasks,
-    dependencyTasks: tasks,
-    query: ref.watch(gantt.searchQueryProvider),
-    projectId: ref.watch(ganttProjectFilterProvider),
-    branchFocusTaskId: ref.watch(ganttBranchFocusTaskIdProvider),
-    statusFilter: ref.watch(ganttTaskStatusFilterProvider),
-    viewPreset: ref.watch(ganttTimelineViewProvider),
-  );
-});
-
-final selectedOperationalGanttTaskProvider = Provider<gantt.GanttTask?>((ref) {
-  final selectedTaskId = ref.watch(gantt.selectedTaskProvider);
-  if (selectedTaskId == null) return null;
-
-  return findGanttTaskById(
-    flattenGanttTaskTree(ref.watch(operationalGanttTasksProvider)),
-    selectedTaskId,
-  );
-});
-
-final ganttTaskTitlesByIdProvider = Provider<Map<String, String>>((ref) {
-  return {
-    for (final task in flattenGanttTaskTree(ref.watch(gantt.tasksProvider)))
-      task.id: task.title,
-  };
-});
 
 List<gantt.GanttTask> filterGanttTasks({
   required List<gantt.GanttTask> tasks,
