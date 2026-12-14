@@ -429,7 +429,8 @@ final class SqliteKitchenDispatchStore
                 source_order_revision = excluded.source_order_revision,
                 stage = excluded.stage,
                 payload_json = excluded.payload_json,
-                updated_at = excluded.updated_at
+                updated_at = excluded.updated_at,
+                state_version = kitchen_ticket.state_version + 1
               ''',
               [
                 trustedScopeId,
