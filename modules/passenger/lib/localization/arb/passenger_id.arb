@@ -1,0 +1,211 @@
+{
+  "@@locale": "id",
+  "commonContinue": "Lanjutkan",
+  "commonCancel": "Batal",
+  "commonSave": "Simpan",
+  "commonConfirm": "Konfirmasi",
+  "commonAdd": "Tambah",
+  "commonDone": "Selesai",
+  "loginWelcome": "Selamat datang kembali",
+  "loginSubtitle": "Masuk untuk memesan perjalanan Anda",
+  "loginIdentifierHint": "Email atau nomor telepon",
+  "loginOrContinueWith": "atau lanjutkan dengan",
+  "loginNoAccount": "Belum punya akun? ",
+  "loginSignUp": "Daftar",
+  "registerTitle": "Mari siapkan akun Anda",
+  "registerSubtitle": "Beberapa detail untuk mulai memesan perjalanan",
+  "registerFullName": "Nama lengkap",
+  "registerEmail": "Alamat email",
+  "registerPhone": "Nomor telepon",
+  "registerCreateAccount": "Buat akun",
+  "otpTitle": "Masukkan kode verifikasi",
+  "otpVerify": "Verifikasi",
+  "otpResend": "Tidak menerima kode? Kirim ulang",
+  "mapsSearchHint": "Cari tempat atau alamat",
+  "mapsNearbySaved": "Terdekat & tersimpan",
+  "mapsLiveGps": "GPS Langsung",
+  "mapsPaused": "Dijeda",
+  "accountTitle": "Akun",
+  "accountWallet": "Dompet",
+  "accountPromotions": "Promosi",
+  "accountRideHistory": "Riwayat perjalanan",
+  "accountNotifications": "Notifikasi",
+  "accountSafetyCenter": "Pusat Keamanan",
+  "accountSupport": "Bantuan & Dukungan",
+  "accountAddressBook": "Buku Alamat",
+  "accountSecurity": "Akun & Keamanan",
+  "accountSettings": "Pengaturan",
+  "settingsTitle": "Pengaturan",
+  "settingsPreferences": "Preferensi",
+  "settingsLanguage": "Bahasa",
+  "settingsTheme": "Tema",
+  "settingsPreferredVehicle": "Jenis kendaraan favorit",
+  "settingsDefaultPayment": "Metode pembayaran utama",
+  "settingsNotifications": "Notifikasi",
+  "settingsPushNotifications": "Notifikasi push",
+  "settingsPromoNotifications": "Notifikasi promosi",
+  "settingsPrivacyData": "Privasi & data",
+  "settingsDataSharing": "Berbagi data",
+  "settingsExportData": "Ekspor data saya",
+  "settingsConnectivity": "Konektivitas",
+  "settingsNetworkStatus": "Status jaringan",
+  "settingsAccount": "Akun",
+  "settingsAccessibility": "Pengaturan aksesibilitas",
+  "settingsDeleteAccount": "Hapus akun",
+  "@commonContinue": {
+    "description": "Passenger commonContinue message."
+  },
+  "@commonCancel": {
+    "description": "Passenger commonCancel message."
+  },
+  "@commonSave": {
+    "description": "Passenger commonSave message."
+  },
+  "@commonConfirm": {
+    "description": "Passenger commonConfirm message."
+  },
+  "@commonAdd": {
+    "description": "Passenger commonAdd message."
+  },
+  "@commonDone": {
+    "description": "Passenger commonDone message."
+  },
+  "@loginWelcome": {
+    "description": "Passenger loginWelcome message."
+  },
+  "@loginSubtitle": {
+    "description": "Passenger loginSubtitle message."
+  },
+  "@loginIdentifierHint": {
+    "description": "Passenger loginIdentifierHint message."
+  },
+  "@loginOrContinueWith": {
+    "description": "Passenger loginOrContinueWith message."
+  },
+  "@loginNoAccount": {
+    "description": "Passenger loginNoAccount message."
+  },
+  "@loginSignUp": {
+    "description": "Passenger loginSignUp message."
+  },
+  "@registerTitle": {
+    "description": "Passenger registerTitle message."
+  },
+  "@registerSubtitle": {
+    "description": "Passenger registerSubtitle message."
+  },
+  "@registerFullName": {
+    "description": "Passenger registerFullName message."
+  },
+  "@registerEmail": {
+    "description": "Passenger registerEmail message."
+  },
+  "@registerPhone": {
+    "description": "Passenger registerPhone message."
+  },
+  "@registerCreateAccount": {
+    "description": "Passenger registerCreateAccount message."
+  },
+  "@otpTitle": {
+    "description": "Passenger otpTitle message."
+  },
+  "@otpVerify": {
+    "description": "Passenger otpVerify message."
+  },
+  "@otpResend": {
+    "description": "Passenger otpResend message."
+  },
+  "@mapsSearchHint": {
+    "description": "Passenger mapsSearchHint message."
+  },
+  "@mapsNearbySaved": {
+    "description": "Passenger mapsNearbySaved message."
+  },
+  "@mapsLiveGps": {
+    "description": "Passenger mapsLiveGps message."
+  },
+  "@mapsPaused": {
+    "description": "Passenger mapsPaused message."
+  },
+  "@accountTitle": {
+    "description": "Passenger accountTitle message."
+  },
+  "@accountWallet": {
+    "description": "Passenger accountWallet message."
+  },
+  "@accountPromotions": {
+    "description": "Passenger accountPromotions message."
+  },
+  "@accountRideHistory": {
+    "description": "Passenger accountRideHistory message."
+  },
+  "@accountNotifications": {
+    "description": "Passenger accountNotifications message."
+  },
+  "@accountSafetyCenter": {
+    "description": "Passenger accountSafetyCenter message."
+  },
+  "@accountSupport": {
+    "description": "Passenger accountSupport message."
+  },
+  "@accountAddressBook": {
+    "description": "Passenger accountAddressBook message."
+  },
+  "@accountSecurity": {
+    "description": "Passenger accountSecurity message."
+  },
+  "@accountSettings": {
+    "description": "Passenger accountSettings message."
+  },
+  "@settingsTitle": {
+    "description": "Passenger settingsTitle message."
+  },
+  "@settingsPreferences": {
+    "description": "Passenger settingsPreferences message."
+  },
+  "@settingsLanguage": {
+    "description": "Passenger settingsLanguage message."
+  },
+  "@settingsTheme": {
+    "description": "Passenger settingsTheme message."
+  },
+  "@settingsPreferredVehicle": {
+    "description": "Passenger settingsPreferredVehicle message."
+  },
+  "@settingsDefaultPayment": {
+    "description": "Passenger settingsDefaultPayment message."
+  },
+  "@settingsNotifications": {
+    "description": "Passenger settingsNotifications message."
+  },
+  "@settingsPushNotifications": {
+    "description": "Passenger settingsPushNotifications message."
+  },
+  "@settingsPromoNotifications": {
+    "description": "Passenger settingsPromoNotifications message."
+  },
+  "@settingsPrivacyData": {
+    "description": "Passenger settingsPrivacyData message."
+  },
+  "@settingsDataSharing": {
+    "description": "Passenger settingsDataSharing message."
+  },
+  "@settingsExportData": {
+    "description": "Passenger settingsExportData message."
+  },
+  "@settingsConnectivity": {
+    "description": "Passenger settingsConnectivity message."
+  },
+  "@settingsNetworkStatus": {
+    "description": "Passenger settingsNetworkStatus message."
+  },
+  "@settingsAccount": {
+    "description": "Passenger settingsAccount message."
+  },
+  "@settingsAccessibility": {
+    "description": "Passenger settingsAccessibility message."
+  },
+  "@settingsDeleteAccount": {
+    "description": "Passenger settingsDeleteAccount message."
+  }
+}

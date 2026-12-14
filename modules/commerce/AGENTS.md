@@ -66,6 +66,11 @@ Before changing a capability, read:
   independently analyzable/testable.
 - Do not change product behavior while only changing ownership boundaries.
 
+- When a pure-Dart capability package owns a domain contract, production
+  Commerce consumers should import its public package barrel directly. Keep
+  legacy forwarding exports only for documented compatibility and tests; do
+  not create new production dependencies on the facade paths.
+
 ## Required verification
 
 For every extracted slice:

@@ -32,15 +32,12 @@ composition root depends on `alhambra_ui`.
 - KY Gantt composed as an optional feature plugin using the same Alhambra plugin API and runtime (no second plugin manager).
 - Host-injected Gantt schedule reader and project summaries, scoped inside the contributed view with Riverpod overrides.
 - Gantt chart and dashboard navigation contributions registered and cleaned up by plugin owner.
+- Gantt host adapter imports only the stable `ky_gantt.dart` and `ky_gantt_ui.dart` public libraries, never internal screen paths.
 - Stable plugin metadata and an owner ID.
-- Registration of a command, workbench view, settings page and shell-region
-  contribution through `PluginContext`.
-- Startup through `PluginStartupCoordinator` delegated by
-  `PluginHostLifecycle`.
-- Registration of a grouped navigation contribution with Home/Admin context
-  visibility.
-- Host-side projection to shell navigation sections and fresh view lookup on
-  selection, including safe fallback after plugin deactivation.
+- Registration of a command, workbench view, settings page and shell-region contribution through `PluginContext`.
+- Startup through `PluginStartupCoordinator` delegated by `PluginHostLifecycle`.
+- Registration of a grouped navigation contribution with Home/Admin context visibility.
+- Host-side projection to shell navigation sections and fresh view lookup on selection, including safe fallback after plugin deactivation.
 - Deactivation cleanup of plugin-owned navigation and view contributions.
 - Home/Admin/Workspace context filtering and stale navigation selection tests.
 - Canonical deep-link URLs, Flutter Router parsing/restoration and active-workspace route fencing.
@@ -76,6 +73,15 @@ See [M12 deep-link and workspace navigation](../../Docs/PLUGIN_DEEP_LINK_AND_WOR
 
 Workspace route transitions and browser-history scope fencing are documented in [M16](../../Docs/PLUGIN_NAVIGATION_WORKSPACE_ROUTER_LIFECYCLE_M16.md).
 
+## Gantt public API boundary M18
+
+The host adapter imports schedule contracts from `package:ky_gantt/ky_gantt.dart`
+and contributed screens from `package:ky_gantt/ky_gantt_ui.dart`. Do not import
+`lib/src`, `gantt/screens/`, or other implementation paths from a product
+host. This keeps host integration stable when Gantt reorganizes its internal
+directory layout.
+
+See [Gantt public UI boundary M18](../../Docs/GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md).
 
 ## Navigation preference storage (M19)
 

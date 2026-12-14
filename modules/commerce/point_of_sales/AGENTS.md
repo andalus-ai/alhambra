@@ -28,6 +28,12 @@ repository-level `AGENTS.md`.
 - Do not replace an unknown persistence implementation with an in-memory
   fallback in production.
 
+- For POS outbox state, activity and codec types, depend on
+  `package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart` in
+  production code. The legacy `order_save_outbox*.dart` forwarding exports are
+  compatibility-only; retain a focused host test that imports them until a
+  separately reviewed downstream deprecation/removal milestone.
+
 ## Required extraction checks
 
 - Inspect all direct imports and transitive imports before choosing a package

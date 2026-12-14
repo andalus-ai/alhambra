@@ -1,4 +1,4 @@
-import 'order_save_outbox.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 
 enum POSOrderSaveOutboxHealth { ready, queued, syncing, failed }
 

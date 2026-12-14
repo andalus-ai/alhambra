@@ -127,17 +127,17 @@ class SourceDependencyGraphTest(unittest.TestCase):
             source = root / "modules" / "finance" / "repository.dart"
             source.parent.mkdir(parents=True)
             source.write_text(
-                "final json = model.toJson();\\n"
-                "final decoded = jsonDecode(payload);\\n"
-                "class InvoiceAdapter extends TypeAdapter<Invoice> {}\\n"
-                "final prefs = await SharedPreferences.getInstance();\\n"
-                "final db = await openDatabase(path, version: 2);\\n"
-                "final schema = DriftDatabase(tables: []);\\n"
-                "final secure = FlutterSecureStorage();\\n"
-                "await file.writeAsString(payload);\\n"
-                "final hive = await Hive.openBox('finance');\\n"
-                "final prefsAsync = SharedPreferencesAsync();\\n"
-                "await file.writeAsBytes(bytes);\\n",
+                "final json = model.toJson();\n"
+                "final decoded = jsonDecode(payload);\n"
+                "class InvoiceAdapter extends TypeAdapter<Invoice> {}\n"
+                "final prefs = await SharedPreferences.getInstance();\n"
+                "final db = await openDatabase(path, version: 2);\n"
+                "final schema = DriftDatabase(tables: []);\n"
+                "final secure = FlutterSecureStorage();\n"
+                "await file.writeAsString(payload);\n"
+                "final hive = await Hive.openBox('finance');\n"
+                "final prefsAsync = SharedPreferencesAsync();\n"
+                "await file.writeAsBytes(bytes);\n",
                 encoding="utf-8",
             )
             graph = scan(root)
