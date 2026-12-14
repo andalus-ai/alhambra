@@ -159,3 +159,22 @@ For each changed package:
   revision rejection and legal transition behavior when those paths change.
 - Test host composition without the legacy app or global provider wiring.
 - Report exact commands and results. Never claim a check that was not run.
+
+
+## Durable ticket actions (M7)
+
+- Ticket stage changes are persisted through `KitchenTicketTransitionPort`,
+  implemented by the optional SQLite adapter.
+- Each command carries a scoped idempotency ID, expected stage, expected state
+  version, authenticated operator context and occurrence time.
+- `KitchenTicketActionPlan` remains the canonical legal-transition policy.
+  The adapter performs the check and update under one `BEGIN IMMEDIATE`
+  transaction; competing stale commands return `staleState`.
+- Ticket update and operator audit row commit together. Audit history is
+  scope-filtered and records action, previous/next stage, state version,
+  operator identity/role/station and UTC occurrence time.
+- Schema version 2 adds ticket state versions and the append-only action audit
+  table; existing version-1 databases are migrated in place.
+- The host remains responsible for authentication, authorization, trusted
+  scope, operator identity and board refresh/subscription. This does not wire
+  the legacy in-memory controller directly to SQLite.
