@@ -480,7 +480,7 @@ final class SqliteKitchenDispatchStore
     }
   }
 
-  KitchenOrderDispatchOutboxEvent _eventFromRow(sq.Row row) {
+  KitchenOrderDispatchOutboxEvent _eventFromRow(dynamic row) {
     return KitchenOrderDispatchOutboxEvent(
       eventId: row['event_id'] as String,
       scopeId: row['scope_id'] as String,
