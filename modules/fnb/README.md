@@ -12,7 +12,8 @@ Identity or generic application-shell domains.
 | `ky_fnb_core/` | Shared F&B models, summaries and small shared widgets | Keep the canonical F&B vocabulary here; progressively separate pure domain contracts from Flutter presentation where evidence warrants it. |
 | `ky_restaurant/` | Restaurant workspace, floor, reservations, menu and operational UI | Keep restaurant-specific workflows; consume shared F&B and Commerce contracts through ports. |
 | `ky_kitchen/` | Kitchen board, tickets, stations, handoffs and production UI | Keep kitchen execution and preparation workflow; do not own Commerce orders, inventory or duplicate recipe records. |
-| `ky_restaurant_kitchen/` | Optional Restaurant-to-Kitchen context and ticket-link contracts | Keep cross-capability references here; neither Restaurant nor Kitchen imports the other. |\n| `ky_fnb_production/` | Optional recipe scaling and Inventory command contracts | Keep production planning separate from F&B Core; Inventory remains stock authority. |
+| `ky_restaurant_kitchen/` | Optional Restaurant-to-Kitchen context and ticket-link contracts | Keep cross-capability references here; neither Restaurant nor Kitchen imports the other. |
+| `ky_fnb_production/` | Optional recipe scaling and Inventory command contracts | Keep production planning separate from F&B Core; Inventory remains stock authority. |
 | `restaurant/` | Older restaurant repositories, services and widgets | Treat as a legacy migration source; trace imports and persistence before forwarding, moving or retiring. |
 | `../coffee/` | Legacy coffee-specific app/module source | Audit as a specialized F&B contribution; do not make it a dependency of restaurant or F&B core. |
 
@@ -129,6 +130,7 @@ inspected and the canonical owners reused.
 - [Restaurant operations](ky_restaurant/README.md)
 - [Kitchen operations](ky_kitchen/README.md)
 - [Optional Restaurant-to-Kitchen integration](ky_restaurant_kitchen/README.md)
+- [Optional Recipe Production package](ky_fnb_production/README.md)
 - [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
 - [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
@@ -137,7 +139,11 @@ inspected and the canonical owners reused.
 - [Operational Kitchen Board M8](../../Docs/FNB_KITCHEN_OPERATIONAL_BOARD_M8.md)
 - [Optional Kitchen SQLite adapter](ky_kitchen_sqlite/README.md)
 - [Restaurant-to-Kitchen integration M11](../../Docs/FNB_RESTAURANT_KITCHEN_INTEGRATION_M11.md)
-- [Menu, Recipe and Inventory integration M12](../../Docs/FNB_MENU_RECIPE_INVENTORY_INTEGRATION_M12.md)\n- [Recipe Production and Inventory Operations M13](../../Docs/FNB_RECIPE_PRODUCTION_INVENTORY_OPERATIONS_M13.md)\n- [Optional Recipe Production package](ky_fnb_production/README.md)
+- [Menu, Recipe and Inventory integration M12](../../Docs/FNB_MENU_RECIPE_INVENTORY_INTEGRATION_M12.md)
+- [Recipe Production and Inventory Operations M13](../../Docs/FNB_RECIPE_PRODUCTION_INVENTORY_OPERATIONS_M13.md)
+- [Recipe Units and Quantity Precision M14](../../Docs/FNB_RECIPE_UOM_PRECISION_M14.md)
+- [Recipe Production and Inventory Operations M13](../../Docs/FNB_RECIPE_PRODUCTION_INVENTORY_OPERATIONS_M13.md)
+- [Optional Recipe Production package](ky_fnb_production/README.md)
 
 ## Validation
 
@@ -177,3 +183,4 @@ The audit identifies alhambra_layout_core as the existing shared-core candidate 
   saves, durable revisions, authorization and publishing.
 - See [Restaurant layout builder audit](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md)
   and [Restaurant layout roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md).
+
