@@ -175,3 +175,24 @@ The coordinator subscribes at trusted scope and applies station visibility
 locally. Stream completion is surfaced as reconnecting; the host remains
 responsible for reconnect scheduling, durable cursors, transport, auth and
 authorization. See [M11](../../../Docs/FNB_KITCHEN_REALTIME_HANDOFF_M11.md).
+
+
+## Durable realtime replay contract (M12)
+
+`KitchenTicketSyncReplayPort` defines a host-injected durable replay seam
+alongside the existing live `KitchenTicketSyncPort`. Cursors are bound to a
+trusted scope and monotonically increasing position. Replay pages carry
+strictly ordered, explicitly sequenced committed ticket snapshots. The page
+model rejects cross-scope, unsequenced, non-monotonic and partial-expiry
+responses.
+
+The optional `cursorPosition` on `KitchenTicketSyncEvent` distinguishes
+durable journal events from ephemeral notifications. A transport without a
+durable sequence may still feed the live board, but cannot advertise
+gap-free resume. An expired cursor must trigger an authorized fresh snapshot;
+adapters must never silently jump to the latest event.
+
+M12 defines the domain contract and invariants only. It does not yet provide a
+SQLite event journal, transport adapter, cursor retention policy or host replay
+orchestration. Those are the next implementation boundary; see
+[Durable sync cursors M12](../../../Docs/FNB_KITCHEN_DURABLE_SYNC_CURSORS_M12.md).

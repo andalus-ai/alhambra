@@ -145,3 +145,10 @@ screens; the inspector itself remains presentation-only.
 The service is an in-memory domain application helper, not persistence or authorization. The host must provide trusted scope, durable ID allocation, durable idempotency, atomic optimistic-concurrency persistence, audit and reservation-aware policies. Seat removal and table deletion are blocked unless the injected host policy approves. Detaching a visual placement never deletes its canonical table or seats.
 
 Focused tests are authored but have not been run locally; rely on actual CI results.
+
+
+### Spatial validation (M13d)
+
+The exported `RestaurantSpatialValidator` produces stable, immutable findings for floor/area containment, object containment and overlap, duplicate table codes, seat-label warnings, table-size policy, configured door approach and pairwise aisle-gap screening. `RestaurantValidationReport.canPublish` is advisory: the host must revalidate the exact revision and enforce authorization and reservation checks when publishing.
+
+Physical standards are host-configured in millimetres; no jurisdictional accessibility standard is assumed. Rotated-object AABB checks and door/aisle checks are screening heuristics, not compliance certification. Focused tests are authored but not yet executed locally.

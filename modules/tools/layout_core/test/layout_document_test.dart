@@ -33,6 +33,16 @@ void main() {
       expect(removed.revision, 4);
     });
 
+    test('reorders all layers atomically and validates exact permutations', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
+      final reordered = initial.reorderNodes(['c', 'a', 'b']);
+      expect(reordered.nodes.map((n) => n.id), ['c', 'a', 'b']);
+      expect(reordered.revision, 1);
+      expect(initial.nodes.map((n) => n.id), ['a', 'b', 'c']);
+      expect(reordered.reorderNodes(['c', 'a', 'b']), same(reordered));
+      expect(() => initial.reorderNodes(['a', 'a', 'c']), throwsArgumentError);
+    });
+
     test('duplicate gets new editor identity and clears domain entity link', () {
       final initial = LayoutDocument(
         id: 'floor-a',
@@ -59,6 +69,26 @@ void main() {
         () => LayoutDocument(id: 'floor-a', nodes: [node('x'), node('x')]),
         throwsArgumentError,
       );
+    });
+
+    test('visibility and locking are immutable node metadata', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [
+        LayoutNode(
+          id: 'a', kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 0, top: 0, width: 80, height: 60),
+        ),
+      ]);
+      final hidden = initial.updateNode(
+        initial.nodeById('a')!.copyWith(isVisible: false, isLocked: true),
+      );
+      expect(initial.nodeById('a')!.isVisible, isTrue);
+      expect(initial.nodeById('a')!.isLocked, isFalse);
+      expect(hidden.nodeById('a')!.isVisible, isFalse);
+      expect(hidden.nodeById('a')!.isLocked, isTrue);
+      expect(hidden.revision, 1);
+      final duplicate = hidden.duplicateNode('a', newNodeId: 'b');
+      expect(duplicate.nodeById('b')!.isVisible, isTrue);
+      expect(duplicate.nodeById('b')!.isLocked, isFalse);
     });
 
     test('opaque extension properties are defensively copied', () {

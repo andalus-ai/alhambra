@@ -20,6 +20,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 ## Supply Chain Inventory
 
 - [Backend readiness and migration seam M19](../SUPPLY_CHAIN_INVENTORY_BACKEND_READINESS_M19.md)
+- [Persistence and transaction decision M20](../SUPPLY_CHAIN_INVENTORY_PERSISTENCE_DECISION_M20.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)
@@ -152,3 +153,5 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [M6 Passenger context-scoped localization migration](../architecture/ALHAMBRA_LOCALIZATION_M6_PASSENGER_CONTEXT_MIGRATION.md)
 
 - [M7 Passenger locale ownership and compatibility retirement](../architecture/ALHAMBRA_LOCALIZATION_M7_PASSENGER_LOCALE_OWNERSHIP.md)
+- [M8 Passenger focused localization validation](../architecture/ALHAMBRA_LOCALIZATION_M8_PASSENGER_VALIDATION.md)
+- [M9 Passenger ARB validator hardening](../architecture/ALHAMBRA_LOCALIZATION_M9_VALIDATOR_HARDENING.md)

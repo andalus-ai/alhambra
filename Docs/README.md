@@ -216,3 +216,9 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout inspector UI M13b](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — responsive inspector content, validated millimetre geometry fields, typed host patch and read-only table semantics.
 
 - [Native SQLite integration verification M18](MOBILE_SQLITE_NATIVE_INTEGRATION_M18.md) — adds generated-host Android/iOS simulator integration coverage for sqflite plugin registration, transaction rollback and adapter close/reopen; explicitly limits what simulator evidence proves.
+\n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
+- [Commerce POS durable snapshot backend readiness M24](COMMERCE_POS_STORAGE_BACKEND_READINESS_M24.md) — evaluates existing Sembast, SQLite, ObjectBox and Hive evidence; selects no production backend until POS durability, encryption and mobile-device gates are proven.
+- [Project authorized read adapter M2.20](PROJECT_AUTHORIZED_READ_ADAPTER_M2_20.md) — decorates host Project queries with per-request Alhambra Identity authorization and fail-closed behavior.
+
+- [KY Gantt host activity contract validation M25](GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md) — validates host activity page size, event identity, summary presence, and newest-first ordering without silently repairing host data.
+\n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n

@@ -104,3 +104,14 @@ For every extracted slice:
 
 Report commands as passed, failed, not run or blocked. Do not claim validation
 when checks were not executed.
+
+
+## Supply Chain Inventory persistence decision (M20)
+
+- Read [Supply Chain Inventory persistence decision M20](../../Docs/SUPPLY_CHAIN_INVENTORY_PERSISTENCE_DECISION_M20.md) before adding a concrete Inventory persistence adapter.
+- Do not designate the current `alhambra_data_sqlite` FFI adapter as universal: its documented support is Dart VM/desktop/server, not Android, iOS or Web.
+- Use `ky_kitchen_sqlite` only as a reference for transaction composition, idempotency, audit, outbox, migration and concurrency tests. Do not copy its domain schema or ticket models.
+- A local SQLite adapter is eligible only for a host/deployment profile whose single-file/local transaction and concurrency requirements match its guarantees. It is not the authority for server-authoritative multi-device stock mutations.
+- For multi-device/server-authoritative Inventory, select and verify the actual server database, isolation level, trusted tenant/warehouse authorization, audit and outbox integration before implementation.
+- Keep database drivers and schemas out of `alhambra_supply_chain_inventory_domain`. Do not add a generic transaction framework solely to mask backend-specific semantics.
+- First adapter vertical slice is receipt + lot creation + idempotency + audit + outbox in one transaction. Require independent-connection or real server concurrency tests and restart/recovery tests before calling it durable.

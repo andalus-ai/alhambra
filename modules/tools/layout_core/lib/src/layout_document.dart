@@ -14,6 +14,8 @@ final class LayoutNode {
     required this.geometry,
     this.kindVersion,
     this.domainEntityId,
+    this.isVisible = true,
+    this.isLocked = false,
     Map<String, Object?> properties = const {},
   }) : _properties = _copyJsonMap(properties) {
     _requireNonBlank(id, 'id');
@@ -31,6 +33,10 @@ final class LayoutNode {
   final String kind;
   final int? kindVersion;
   final String? domainEntityId;
+  /// Whether the node is rendered by the shared editor.
+  final bool isVisible;
+  /// Whether direct selection and geometry editing are disabled.
+  final bool isLocked;
   final LayoutRect geometry;
   final Map<String, Object?> _properties;
 
@@ -41,6 +47,8 @@ final class LayoutNode {
     String? kind,
     int? kindVersion,
     String? domainEntityId,
+    bool? isVisible,
+    bool? isLocked,
     LayoutRect? geometry,
     Map<String, Object?>? properties,
   }) =>
@@ -49,6 +57,8 @@ final class LayoutNode {
         kind: kind ?? this.kind,
         kindVersion: kindVersion ?? this.kindVersion,
         domainEntityId: domainEntityId ?? this.domainEntityId,
+        isVisible: isVisible ?? this.isVisible,
+        isLocked: isLocked ?? this.isLocked,
         geometry: geometry ?? this.geometry,
         properties: properties ?? _properties,
       );
@@ -65,6 +75,8 @@ final class LayoutNode {
         kindVersion: kindVersion,
         // A duplicated visual node must not silently duplicate a business
         // entity reference. The host may explicitly bind a new entity later.
+        isVisible: true,
+        isLocked: false,
         geometry: LayoutRect(
           left: geometry.left + offsetX,
           top: geometry.top + offsetY,
@@ -81,6 +93,8 @@ final class LayoutNode {
       other.kind == kind &&
       other.kindVersion == kindVersion &&
       other.domainEntityId == domainEntityId &&
+      other.isVisible == isVisible &&
+      other.isLocked == isLocked &&
       other.geometry == geometry &&
       jsonEncode(other._properties) == jsonEncode(_properties);
 
@@ -90,6 +104,8 @@ final class LayoutNode {
         kind,
         kindVersion,
         domainEntityId,
+        isVisible,
+        isLocked,
         geometry,
         jsonEncode(_properties),
       );
@@ -162,6 +178,23 @@ final class LayoutDocument {
       original.duplicateAs(newNodeId, offsetX: offsetX, offsetY: offsetY),
       atIndex: atIndex,
     );
+  }
+
+  /// Reorders every node in one atomic operation.
+  ///
+  /// [orderedNodeIds] must contain each current node ID exactly once.
+  LayoutDocument reorderNodes(List<String> orderedNodeIds) {
+    if (orderedNodeIds.length != nodes.length ||
+        orderedNodeIds.toSet().length != nodes.length ||
+        !orderedNodeIds.toSet().containsAll(nodes.map((node) => node.id))) {
+      throw ArgumentError.value(orderedNodeIds, 'orderedNodeIds',
+          'Must be an exact permutation of the document node IDs.');
+    }
+    final next = orderedNodeIds.map((id) => nodeById(id)!).toList();
+    for (var index = 0; index < next.length; index++) {
+      if (next[index].id != nodes[index].id) return _next(next);
+    }
+    return this;
   }
 
   LayoutDocument reorderNode(String nodeId, int toIndex) {

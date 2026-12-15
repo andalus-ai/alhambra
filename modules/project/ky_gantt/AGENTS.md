@@ -223,3 +223,11 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Keep missing-reader, transport/error, loading, and valid-empty states distinct. A missing reader is not an empty activity feed.
 - Do not infer actor identity, event meaning, or task metadata. Render only host-authored summary and disclosed fields.
 - The legacy `GanttTaskActivityStrip` is compatibility-only; do not extend it or silently adapt local edit records into the host feed.
+
+
+## Host activity contract validation M25
+
+- The Gantt activity provider validates every host response before exposing it: maximum 20 events, non-blank unique event IDs, non-blank host-authored summaries, and newest-first timestamps.
+- Equal timestamps retain host order. UTC timestamps are recommended but local DateTime values are not rejected solely for `isUtc == false`; DateTime comparisons represent the same absolute instant semantics.
+- Invalid responses throw `GanttScheduleActivityContractException`. Never silently sort, truncate, deduplicate, or synthesize audit/activity data.
+- This validation does not perform authorization. The host reader remains responsible for tenant/workspace/principal/project scope and event disclosure.

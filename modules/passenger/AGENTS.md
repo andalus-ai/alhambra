@@ -7,16 +7,28 @@ This file supplements `modules/AGENTS.md` for the standalone Passenger Flutter a
 - Passenger-owned static UI strings live in `lib/localization/arb/passenger_*.arb`; the Passenger module owns its key namespace, placeholders, descriptions and locale coverage.
 - Run `flutter gen-l10n` from `modules/passenger` after editing ARB resources. Do not hand-edit the generated localization API.
 - Register only the Passenger catalog in the Passenger host. A different product profile must not load this catalog unless it includes Passenger.
-- Use `PassengerLocalizations.of(context)` for new presentation code. Keep domain/provider/service contracts locale-neutral.
-- Use `PassengerLocalizations.of(context)` for every translated widget string. The old `app_strings.dart`, `AppLocale`, `locale_provider.dart` and `WidgetRef.tr(key)` compatibility API has been removed; do not reintroduce it.
-- Keep locale preference persistence in `AppSettings.language`, normalized to the supported BCP 47 language code. The application host derives `MaterialApp.locale` directly from this setting; do not add a parallel locale provider.
+- Use `PassengerLocalizations.of(context)` for translated presentation strings. Keep domain/provider/service contracts locale-neutral.
+- The old `app_strings.dart`, `AppLocale`, `locale_provider.dart` and `WidgetRef.tr(key)` compatibility API has been removed; do not reintroduce it.
+- Keep locale preference persistence in `AppSettings.language`, normalized to the supported BCP 47 language code. The host derives `MaterialApp.locale` directly from this setting; do not add a parallel locale provider.
 - Add every message to all Passenger ARB locales and validate key parity. Use ICU placeholders/plural/select for dynamic text.
 - Do not infer timezone, currency, measurement, calendar or jurisdiction from the UI locale.
 - Test generated delegate loading, locale coverage, fallback behavior and persisted locale migration.
 
 ## Validation
 
-Run `flutter pub get`, `flutter gen-l10n`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test --coverage`, and the Android debug build from this module directory.
+Run the focused localization contract from this module directory:
+
+```sh
+flutter pub get
+flutter gen-l10n
+python3 -m unittest discover -s scripts -p 'test_validate_arb_catalogs.py' -v
+python3 scripts/validate_arb_catalogs.py
+python3 scripts/check_localization_usage.py
+dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart test/localization_test.dart
+flutter test test/localization_test.dart --reporter expanded
+```
+
+The focused contract does not replace full application checks. Also run `flutter analyze --fatal-infos`, `flutter test --coverage`, and the Android debug build. Do not hide full-app failures by weakening analyzer or test settings. See [Passenger localization validation M8](../../Docs/architecture/ALHAMBRA_LOCALIZATION_M8_PASSENGER_VALIDATION.md).
 
 ## Context-scoped localization
 
