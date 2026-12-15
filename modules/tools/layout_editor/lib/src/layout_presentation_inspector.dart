@@ -86,7 +86,7 @@ class LayoutImageInspector extends StatelessWidget {
         _InspectorSlider(
           label: 'Width',
           value: crop.width,
-          min: 0.01,
+          min: 0.001,
           max: 1 - crop.left,
           enabled: enabled,
           valueLabel: crop.width.toStringAsFixed(2),
@@ -100,7 +100,7 @@ class LayoutImageInspector extends StatelessWidget {
         _InspectorSlider(
           label: 'Height',
           value: crop.height,
-          min: 0.01,
+          min: 0.001,
           max: 1 - crop.top,
           enabled: enabled,
           valueLabel: crop.height.toStringAsFixed(2),
