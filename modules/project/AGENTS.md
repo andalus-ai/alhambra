@@ -189,3 +189,27 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
   make the plugin appear enabled. Wait for a real host-owned read adapter and
   trusted session integration.
 - See `Docs/PROJECT_HOST_COMPOSITION_M2_19.md`.
+
+
+## Authorized Project portfolio reads (M2.20)
+
+- Wrap host-owned `ProjectPortfolioReadPort` implementations with
+  `AuthorizedProjectPortfolioReadPort` from
+  `alhambra_plugin_project` whenever they are exposed to the Project UI.
+- Construct `ProjectPortfolioAuthorizationContext` only from the verified
+  host principal and trusted tenant/workspace/principal scope. The principal
+  ID must match the scope principal ID.
+- Every portfolio and single-project read must pass the existing
+  `AuthorizationService` check for `project:read` before reaching the
+  delegate. Denials and authorization errors fail closed.
+- The delegate must independently apply tenant/workspace predicates to the
+  actual query. Authorization metadata does not filter database rows, and
+  `ProjectPortfolioRecord` currently has no tenant/workspace identity fields.
+- Configure real membership/role/policy repositories and durable audit sink
+  according to host requirements. Never use permissive test authorizers in a
+  production composition.
+- Do not derive principals from route parameters, UI state or the
+  `ProjectStorageScope` alone. Do not add fallback identities or demo data.
+- Recreate the authorization context, plugin and authenticated ProviderScope
+  when principal, tenant or workspace changes.
+- See `Docs/PROJECT_AUTHORIZED_READ_ADAPTER_M2_20.md`.
