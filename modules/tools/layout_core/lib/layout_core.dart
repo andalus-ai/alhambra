@@ -1,0 +1,8 @@
+/// Platform-neutral primitives shared by Alhambra layout extensions.
+///
+/// This package intentionally has no Flutter, Riverpod, or domain dependencies.
+library;
+
+export 'src/geometry/layout_point.dart';
+export 'src/geometry/layout_rect.dart';
+export 'src/geometry/layout_size.dart';

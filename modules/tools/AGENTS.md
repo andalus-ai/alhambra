@@ -4,7 +4,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Ownership
 
-- Target package boundaries are `alhambra_layout_core` (pure Dart) and optional `alhambra_layout_editor` (Flutter); these are proposed IDs until implementation and workspace conventions are validated.
+- `modules/tools/layout_core` now contains the initial `alhambra_layout_core` pure-Dart geometry package. The optional `alhambra_layout_editor` (Flutter) remains a proposed package until implementation and workspace conventions are validated.
 - Treat the shared layout core as a domain-neutral geometry/document contract only.
 - Treat the shared editor as reusable editing interactions and extension slots.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
@@ -44,8 +44,8 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 For changes to layout tooling:
 1. Read `Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md`, `Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md`, `Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md`, and `Docs/architecture/LAYOUT_BUILDER_ARCHITECTURE_M3.md`.
 2. Trace all current consumers and persisted formats before public API or source-path changes.
-3. Add deterministic geometry/contract tests and golden serialization fixtures.
+3. Extend the M4 geometry tests and legacy POS characterization fixture; add deterministic contract tests and broader golden serialization fixtures.
 4. Run formatter, analyzer and tests in the actual owning package/workspace.
 5. Report unrun source graph, Flutter platform or integration checks explicitly.
 
-A documentation-only milestone must not be described as a completed code extraction or tested runtime contract.
+M4 introduces geometry source and authored tests, but must not be described as tested until Dart/Flutter checks and fixture round-trip validation run in the owning checkout. A documentation-only milestone must not be described as a completed code extraction or tested runtime contract.
