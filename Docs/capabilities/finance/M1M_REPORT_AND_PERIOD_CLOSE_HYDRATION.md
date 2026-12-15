@@ -33,5 +33,6 @@ M1-L gated the General Ledger, Trial Balance and Journal Approval entry points. 
 
 - Source-level inspection of the affected providers and screens completed against current `main`.
 - Reusable hydration gate widget tests from M1-L remain the shared UI behavior test.
+- Added a provider regression test proving that a populated legacy demo ledger does not contaminate financial statement entries.
 - No Dart formatter, analyzer or Flutter test execution is claimed in this environment. CI must be reviewed before merge.
 - No persisted records, schema versions, storage keys or historical ledger payloads are modified.
