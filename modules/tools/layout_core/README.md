@@ -91,6 +91,20 @@ trusted scope.
 - Validate definitions at import/catalog boundaries. Hosts still own asset
   registration, persistence, authorization and resolution.
 
+## Image/vector import policy and previews (M14c)
+
+The shared LayoutAssetImportPolicy evaluates trusted inspection results for
+PNG, JPEG, WebP and sanitized SVG. Configurable limits bound file bytes, raster
+dimensions/pixels and SVG bytes. MIME values must come from signature/content
+inspection, never directly from a client declaration.
+
+The policy is not a decoder or security boundary. Hosts must perform safe
+decoding, signature/hash verification, SVG parsing and sanitization, scanning,
+authorization, quotas and storage. SVG must have no active content or external
+references. LayoutAssetPreviewSpec defines bounded thumbnail and editor
+preview renditions; generated previews become separately hashed immutable
+asset variants. No binary data, storage URL or asynchronous asset loading is
+added to the core/editor in this milestone.
 
 ## Portable export/import package (M20)
 

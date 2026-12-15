@@ -188,3 +188,12 @@ operational entities. Use the shared `LayoutShapeDefinition` /
 `LayoutCompositeShapeDefinition` contracts from `alhambra_layout_core`.
 Placement must still go through the Restaurant layout factory and host command
 boundary; do not create table/seat identities from furniture presets.
+
+### Layout image and vector assets
+
+The shared layout core now defines safe import-policy inputs for PNG, JPEG,
+WebP and sanitized SVG, plus bounded thumbnail/editor-preview rendition
+specifications. The host must inspect actual bytes, decode safely, sanitize
+SVG, scan, authorize and store assets. These contracts do not yet add image
+upload UI or image rendering to the shared canvas. See
+[layout image/vector import policy M14c](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_VECTOR_IMPORT_M14C.md).

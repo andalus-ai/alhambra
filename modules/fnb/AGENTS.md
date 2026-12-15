@@ -629,6 +629,59 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md`.
 
 
+## Shared layout asset contract (M14a)
+
+- Use `alhambra_layout_core`'s `LayoutAssetReference` and
+  `LayoutAssetMetadata` for reusable layout asset identity/metadata. Do not
+  create a Restaurant-only asset catalog or another asset ID/version scheme.
+- Asset references are immutable and versioned. Never persist binary bytes,
+  temporary file paths, signed URLs, public URLs or storage-provider keys in
+  spatial documents.
+- Keep system/workspace/personal ownership explicit. The host derives trusted
+  scope and authorizes every lookup; imported owner metadata is descriptive,
+  not proof of ownership.
+- Preserve SHA-256 and declared byte length as integrity metadata, but do not
+  trust declarations alone: host ingestion must inspect bytes, file signatures,
+  quotas, decompression limits and active content before accepting assets.
+- Preserve license and provenance metadata through copy/export. Do not assume
+  uploaded assets are redistributable or silently strip attribution.
+- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md`.
+
+
+## Layout shapes and furniture presets (M14b)
+
+- Reuse `alhambra_layout_core`'s platform-neutral `LayoutShapeDefinition`
+  and `LayoutCompositeShapeDefinition`; do not add Flutter `Path` or SVG
+  parsing to the domain model.
+- Restaurant furniture templates belong to the Restaurant capability, while
+  generic vector shape primitives belong to layout core.
+- Presets are visual templates only. Placing a chair, booth, counter or
+  service station must not create a table, seat, order, inventory or workforce
+  record. Tables and seats continue through their canonical domain factories.
+- Keep physical preset dimensions in millimetres; keep vector path coordinates
+  normalized to 0..1. The renderer converts normalized paths to placement
+  geometry.
+- Custom/imported assets require host registration, versioning, validation and
+  authorization. Built-in catalog IDs are stable and versioned.
+
+## Layout asset ingestion safety (M14c)
+
+- Use the shared alhambra_layout_core import policy and versioned asset
+  metadata; do not create a Restaurant-specific image upload pipeline.
+- Trust inspected file signatures and decoded dimensions, not filenames,
+  extensions, client MIME declarations or imported metadata.
+- Enforce byte, dimension, pixel and SVG limits before accepting assets.
+  Decode with explicit CPU/memory/time bounds to mitigate decompression bombs.
+- SVG must be parsed and sanitized with a maintained parser; reject scripts,
+  event handlers, foreignObject, external references, unsafe CSS/imports and
+  unsafe data URLs. Never fetch remote SVG references during import.
+- Keep upload authorization, tenant/workspace ownership, scanning, quotas,
+  hashing, storage and delivery in host-injected services.
+- Store thumbnails/previews as immutable, hashed asset variants; never embed
+  binary bytes, local paths or signed URLs in layout documents.
+- Do not claim image rendering is integrated into the shared canvas until
+  asynchronous resolution, cache lifecycle, loading/error states and platform
+  tests are implemented.
 ## Typed Inventory receipt source identity (M24)
 - When an F&B production output is received as a stock lot, identify it with InventoryReceiptSourceKind.productionBatchOutput, the stable production batch ID and the exact output-line ID.
 - Ingredient demand is not a receipt. Continue to use the existing host-injected Inventory reservation/disposition contracts for ingredient reservations, use and waste.
