@@ -2,7 +2,7 @@
 ///
 /// This registry observes lifecycle transitions; it does not activate/deactivate
 /// plugins or replace PluginManager. Hosts and coordinators report transitions.
-enum PluginRuntimeState {
+enum PluginRuntimeHealthState {
   discovered,
   validated,
   starting,
@@ -15,8 +15,8 @@ enum PluginRuntimeState {
 
 class PluginRuntimeTransition {
   final String pluginId;
-  final PluginRuntimeState previous;
-  final PluginRuntimeState current;
+  final PluginRuntimeHealthState previous;
+  final PluginRuntimeHealthState current;
   final DateTime occurredAt;
   final String? reason;
 
@@ -31,7 +31,7 @@ class PluginRuntimeTransition {
 
 class PluginRuntimeHealthSnapshot {
   final String pluginId;
-  final PluginRuntimeState state;
+  final PluginRuntimeHealthState state;
   final DateTime updatedAt;
   final String? reason;
   final int transitionCount;
@@ -64,7 +64,7 @@ class PluginRuntimeHealthRegistry {
 
   PluginRuntimeTransition transition({
     required String pluginId,
-    required PluginRuntimeState next,
+    required PluginRuntimeHealthState next,
     DateTime? at,
     String? reason,
   }) {
@@ -75,7 +75,7 @@ class PluginRuntimeHealthRegistry {
 
     final timestamp = at ?? DateTime.now().toUtc();
     final previousSnapshot = _snapshots[id];
-    final previous = previousSnapshot?.state ?? PluginRuntimeState.discovered;
+    final previous = previousSnapshot?.state ?? PluginRuntimeHealthState.discovered;
 
     if (!_allowed(previous, next)) {
       throw PluginRuntimeTransitionException(
@@ -109,7 +109,7 @@ class PluginRuntimeHealthRegistry {
   /// It is intended for adapters that attach to an already-running runtime.
   PluginRuntimeHealthSnapshot observe({
     required String pluginId,
-    required PluginRuntimeState state,
+    required PluginRuntimeHealthState state,
     DateTime? at,
     String? reason,
   }) {
@@ -137,7 +137,7 @@ class PluginRuntimeHealthRegistry {
   /// transitions remain available for diagnostics.
   PluginRuntimeHealthSnapshot synchronize({
     required String pluginId,
-    required PluginRuntimeState state,
+    required PluginRuntimeHealthState state,
     DateTime? at,
     String? reason,
   }) {
@@ -164,47 +164,47 @@ class PluginRuntimeHealthRegistry {
     _snapshots.remove(id);
   }
 
-  bool _allowed(PluginRuntimeState from, PluginRuntimeState to) {
+  bool _allowed(PluginRuntimeHealthState from, PluginRuntimeHealthState to) {
     if (from == to) return true;
     return switch (from) {
-      PluginRuntimeState.discovered =>
-        to == PluginRuntimeState.validated ||
-            to == PluginRuntimeState.failed ||
-            to == PluginRuntimeState.stopped,
-      PluginRuntimeState.validated =>
-        to == PluginRuntimeState.starting ||
-            to == PluginRuntimeState.failed ||
-            to == PluginRuntimeState.stopped,
-      PluginRuntimeState.starting =>
-        to == PluginRuntimeState.active ||
-            to == PluginRuntimeState.degraded ||
-            to == PluginRuntimeState.failed ||
-            to == PluginRuntimeState.stopping,
-      PluginRuntimeState.active =>
-        to == PluginRuntimeState.degraded ||
-            to == PluginRuntimeState.stopping ||
-            to == PluginRuntimeState.failed,
-      PluginRuntimeState.degraded =>
-        to == PluginRuntimeState.active ||
-            to == PluginRuntimeState.stopping ||
-            to == PluginRuntimeState.failed,
-      PluginRuntimeState.stopping =>
-        to == PluginRuntimeState.stopped ||
-            to == PluginRuntimeState.failed,
-      PluginRuntimeState.stopped =>
-        to == PluginRuntimeState.discovered,
-      PluginRuntimeState.failed =>
-        to == PluginRuntimeState.discovered ||
-            to == PluginRuntimeState.starting ||
-            to == PluginRuntimeState.stopping,
+      PluginRuntimeHealthState.discovered =>
+        to == PluginRuntimeHealthState.validated ||
+            to == PluginRuntimeHealthState.failed ||
+            to == PluginRuntimeHealthState.stopped,
+      PluginRuntimeHealthState.validated =>
+        to == PluginRuntimeHealthState.starting ||
+            to == PluginRuntimeHealthState.failed ||
+            to == PluginRuntimeHealthState.stopped,
+      PluginRuntimeHealthState.starting =>
+        to == PluginRuntimeHealthState.active ||
+            to == PluginRuntimeHealthState.degraded ||
+            to == PluginRuntimeHealthState.failed ||
+            to == PluginRuntimeHealthState.stopping,
+      PluginRuntimeHealthState.active =>
+        to == PluginRuntimeHealthState.degraded ||
+            to == PluginRuntimeHealthState.stopping ||
+            to == PluginRuntimeHealthState.failed,
+      PluginRuntimeHealthState.degraded =>
+        to == PluginRuntimeHealthState.active ||
+            to == PluginRuntimeHealthState.stopping ||
+            to == PluginRuntimeHealthState.failed,
+      PluginRuntimeHealthState.stopping =>
+        to == PluginRuntimeHealthState.stopped ||
+            to == PluginRuntimeHealthState.failed,
+      PluginRuntimeHealthState.stopped =>
+        to == PluginRuntimeHealthState.discovered,
+      PluginRuntimeHealthState.failed =>
+        to == PluginRuntimeHealthState.discovered ||
+            to == PluginRuntimeHealthState.starting ||
+            to == PluginRuntimeHealthState.stopping,
     };
   }
 }
 
 class PluginRuntimeTransitionException implements Exception {
   final String pluginId;
-  final PluginRuntimeState from;
-  final PluginRuntimeState to;
+  final PluginRuntimeHealthState from;
+  final PluginRuntimeHealthState to;
 
   const PluginRuntimeTransitionException({
     required this.pluginId,
