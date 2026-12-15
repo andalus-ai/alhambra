@@ -20,6 +20,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 ## Supply Chain Inventory
 
 - [Backend readiness and migration seam M19](../SUPPLY_CHAIN_INVENTORY_BACKEND_READINESS_M19.md)
+- [Persistence and transaction decision M20](../SUPPLY_CHAIN_INVENTORY_PERSISTENCE_DECISION_M20.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)

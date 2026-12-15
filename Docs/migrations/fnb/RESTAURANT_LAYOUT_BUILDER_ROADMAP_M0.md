@@ -333,7 +333,7 @@ Next implementation milestones:
 - **Restaurant Inspector & Commands M13a — contract documented:** typed property/patch/command ownership, table identity safeguards, layered validation and undo boundaries are defined in [RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md](../../capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md).
 - **Restaurant Inspector M13b — implemented in draft PR:** geometry inspector UI with finite/positive validation, typed geometry patches and read-only canonical table details. Tests are authored, not yet run.
 - **Restaurant Semantic Commands M13c — implemented in PR:** immutable revision-checked table/seat commands, guarded seat reconciliation/deletion, semantic duplication with fresh identities, safe placement detachment and instance-local idempotent replay. Host persistence, authorization and durable reservation checks remain outstanding.
-- **M13d-e — planned:** Restaurant validation findings, configurable physical-policy checks and accessible alignment/distribution commands.
+- **Restaurant Spatial Validation M13d — implemented in draft PR:** stable findings, severity and publish-advisory report; containment, overlap, table/seat consistency and opt-in physical-policy screening. Host/server publish revalidation and CI remain outstanding.\n- **M13e — planned:** accessible alignment/distribution and keyboard-operable commands through shared editor APIs.
 - **Assets & Backgrounds M14:** custom shapes, reusable furniture assets,
   image/background references, calibration and provenance.
 - **Portability M15:** versioned JSON/ZIP import/export, validation,
@@ -345,3 +345,4 @@ Next implementation milestones:
 
 Do not treat M11 as a complete authoring product: palette, inspector, commands,
 asset lifecycle, persistence and publishing remain separate acceptance gates.
+\n\n## Restaurant Spatial Validation M13d\n\nThe Restaurant validator is a pure-Dart, non-mutating report generator. It checks area/floor and object/area containment, rotated AABB overlap, duplicate table codes, seat labels, optional table-size policy, door approach obstruction and pairwise aisle-gap screening. Host policy supplies physical dimensions in millimetres. Rotated AABB and aisle/door checks are approximations, not regulatory accessibility certification. Publish must revalidate the exact revision server-side.\n

@@ -113,7 +113,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       LayoutPoint(screenPosition.dx, screenPosition.dy),
     );
     for (final node in _document.nodes.reversed) {
-      if (node.geometry.contains(world)) return node.id;
+      if (node.isVisible && !node.isLocked && node.geometry.contains(world)) {
+        return node.id;
+      }
     }
     return null;
   }
@@ -341,7 +343,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     });
   }
 
-  void _commitArrange(LayoutDocument next) {
+  void _commitDocumentOperation(LayoutDocument next) {
     if (next.revision <= _history.current.revision) return;
     setState(() {
       _history.commit(next);
@@ -351,11 +353,11 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _align(LayoutAlignmentCommand command) {
-    _commitArrange(LayoutArrange.align(_document, _selection.nodeIds, command));
+    _commitDocumentOperation(LayoutArrange.align(_document, _selection.nodeIds, command));
   }
 
   void _distribute(LayoutDistributionAxis axis) {
-    _commitArrange(LayoutArrange.distribute(_document, _selection.nodeIds, axis));
+    _commitDocumentOperation(LayoutArrange.distribute(_document, _selection.nodeIds, axis));
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
@@ -395,6 +397,110 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
+  }
+
+
+  void _toggleVisibility(String nodeId) {
+    final node = _document.nodeById(nodeId);
+    if (node == null) return;
+    final next = _document.updateNode(node.copyWith(isVisible: !node.isVisible));
+    if (node.isVisible && _selection.contains(nodeId)) {
+      setState(() => _selection = EditorSelection(_selection.nodeIds.where((id) => id != nodeId)));
+      widget.onSelectionChanged?.call(_selection.nodeIds);
+    }
+    _commitDocumentOperation(next);
+  }
+
+  void _toggleLock(String nodeId) {
+    final node = _document.nodeById(nodeId);
+    if (node == null) return;
+    final next = _document.updateNode(node.copyWith(isLocked: !node.isLocked));
+    if (!node.isLocked && _selection.contains(nodeId)) {
+      setState(() => _selection = _selection.remove(nodeId));
+      widget.onSelectionChanged?.call(_selection.nodeIds);
+    }
+    _commitDocumentOperation(next);
+  }
+
+  void _reorderLayer(int oldIndex, int newIndex) {
+    if (newIndex > oldIndex) newIndex -= 1;
+    if (oldIndex == newIndex) return;
+    final ordered = [..._document.nodes];
+    final moved = ordered.removeAt(oldIndex);
+    ordered.insert(newIndex, moved);
+    _commitDocumentOperation(
+      _document.reorderNodes(ordered.map((node) => node.id).toList()),
+    );
+  }
+
+  Widget _buildLayersPanel() {
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return SizedBox(
+      width: compact ? 168 : 224,
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              child: Text('Layers', style: Theme.of(context).textTheme.titleSmall),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ReorderableListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                itemCount: _document.nodes.length,
+                onReorder: _reorderLayer,
+                itemBuilder: (context, index) {
+                  final node = _document.nodes[index];
+                  final selected = _selection.contains(node.id);
+                  return ListTile(
+                    key: ValueKey(node.id),
+                    dense: true,
+                    selected: selected,
+                    title: Text(node.kind, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(node.id, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    leading: Icon(
+                      node.isLocked ? Icons.lock_outline : Icons.drag_indicator,
+                      size: 18,
+                    ),
+                    trailing: SizedBox(
+                      width: 80,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            tooltip: node.isVisible ? 'Hide layer' : 'Show layer',
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 18,
+                            onPressed: () => _toggleVisibility(node.id),
+                            icon: Icon(node.isVisible ? Icons.visibility : Icons.visibility_off),
+                          ),
+                          IconButton(
+                            tooltip: node.isLocked ? 'Unlock layer' : 'Lock layer',
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 18,
+                            onPressed: () => _toggleLock(node.id),
+                            icon: Icon(node.isLocked ? Icons.lock : Icons.lock_open),
+                          ),
+                        ],
+                      ),
+                    ),
+                    onTap: node.isVisible && !node.isLocked
+                        ? () {
+                            setState(() => _selection = EditorSelection([node.id]));
+                            widget.onSelectionChanged?.call(_selection.nodeIds);
+                          }
+                        : null,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildArrangeToolbar() {
@@ -438,38 +544,46 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         children: [
           if (_selection.isMultiple) _buildArrangeToolbar(),
           Expanded(
-            child: Semantics(
-              label: 'Layout editor canvas. Tap an item to select it. Drag to '
-                  'move. Drag empty space to pan. Use two fingers to zoom. '
-                  'With multiple items selected, drag a corner handle to '
-                  'resize the group.',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (details) {
-                  if (_tapHandledByScale) {
-                    _tapHandledByScale = false;
-                  } else {
-                    _selectAt(details.localPosition);
-                  }
-                },
-                onScaleStart: _startGesture,
-                onScaleUpdate: _updateGesture,
-                onScaleEnd: _finishGesture,
-                child: CustomPaint(
-                  painter: _LayoutCanvasPainter(
-                    document: _document,
-                    viewport: _viewport,
-                    selectedNodeIds: _selection.nodeIds.toSet(),
-                    backgroundColor: widget.backgroundColor,
-                    nodeColor: widget.nodeColor,
-                    selectionColor: widget.selectionColor,
-                    gridSize: widget.showGrid ? widget.gridSize : null,
-                    registry: widget.registry,
-                    alignmentGuides: _alignmentGuides,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    label: 'Layout editor canvas. Tap an item to select it. Drag to '
+                        'move. Drag empty space to pan. Use two fingers to zoom. '
+                        'With multiple items selected, drag a corner handle to '
+                        'resize the group.',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (details) {
+                        if (_tapHandledByScale) {
+                          _tapHandledByScale = false;
+                        } else {
+                          _selectAt(details.localPosition);
+                        }
+                      },
+                      onScaleStart: _startGesture,
+                      onScaleUpdate: _updateGesture,
+                      onScaleEnd: _finishGesture,
+                      child: CustomPaint(
+                        painter: _LayoutCanvasPainter(
+                          document: _document,
+                          viewport: _viewport,
+                          selectedNodeIds: _selection.nodeIds.toSet(),
+                          backgroundColor: widget.backgroundColor,
+                          nodeColor: widget.nodeColor,
+                          selectionColor: widget.selectionColor,
+                          gridSize: widget.showGrid ? widget.gridSize : null,
+                          registry: widget.registry,
+                          alignmentGuides: _alignmentGuides,
+                        ),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
                   ),
-                  child: const SizedBox.expand(),
                 ),
-              ),
+                const VerticalDivider(width: 1),
+                _buildLayersPanel(),
+              ],
             ),
           ),
         ],
@@ -509,6 +623,7 @@ class _LayoutCanvasPainter extends CustomPainter {
     canvas.translate(viewport.translation.x, viewport.translation.y);
     canvas.scale(viewport.scale);
     for (final node in document.nodes) {
+      if (!node.isVisible) continue;
       final rect = Rect.fromLTWH(
         node.geometry.left,
         node.geometry.top,
