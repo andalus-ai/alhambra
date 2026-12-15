@@ -66,6 +66,11 @@ final class SqliteInventoryReceivingStore
         WHERE source_supplier_id IS NOT NULL AND source_reference IS NOT NULL
       ''');
       await tx.execute('''
+        CREATE UNIQUE INDEX IF NOT EXISTS inventory_receipt_source_unique
+        ON inventory_receipt(scope_id, source_supplier_id, source_reference)
+        WHERE source_supplier_id IS NOT NULL AND source_reference IS NOT NULL
+      ''');
+      await tx.execute('''
         CREATE TABLE IF NOT EXISTS inventory_idempotency (
           scope_id TEXT NOT NULL,
           operation TEXT NOT NULL,

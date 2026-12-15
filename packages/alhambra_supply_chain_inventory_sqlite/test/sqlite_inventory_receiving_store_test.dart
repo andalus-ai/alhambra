@@ -6,12 +6,6 @@ import 'package:alhambra_supply_chain_inventory_domain/alhambra_supply_chain_inv
 import 'package:alhambra_supply_chain_inventory_sqlite/alhambra_supply_chain_inventory_sqlite.dart';
 import 'package:test/test.dart';
 
-final class _Ids implements InventoryIdGenerator {
-  int _value = 0;
-  @override
-  String nextId(String purpose) => '$purpose-${_value++}';
-}
-
 InventoryExecutionScope _scope(String tenant) => InventoryExecutionScope(
       tenantId: tenant,
       workspaceId: 'workspace-1',
@@ -125,7 +119,12 @@ void main() {
 
     test('scope partitions identical receipt and idempotency keys', () async {
       await receive();
-      final other = await receive(tenant: 'tenant-b');
+      final other = await receive(
+        tenant: 'tenant-b',
+        lot: 'lot-tenant-b',
+        audit: 'audit-tenant-b',
+        event: 'event-tenant-b',
+      );
       expect(other.id, 'lot-1');
       expect((await db.query('SELECT COUNT(*) AS n FROM inventory_lot')).single['n'], 2);
     });
