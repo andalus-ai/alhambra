@@ -245,3 +245,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Restaurant layout asset preview integration M14d](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_PREVIEW_M14D.md) — host-injected immutable asset preview resolution, bounded cache lifecycle and Flutter loading/error presentation.
 - [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
+
+- [Restaurant layout image and background contracts M14e](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_BACKGROUND_M14E.md) — immutable image placement, crop/fit/opacity/transforms and solid/gradient/pattern/image backgrounds, with synchronous-rendering boundaries.
