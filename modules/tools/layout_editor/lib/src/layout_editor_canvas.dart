@@ -188,7 +188,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gesture = LayoutGesture.move(
       document: _document,
       selection: _selection,
-      snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
+      snapSettings: LayoutSnapSettings(),
     );
   }
 
