@@ -239,3 +239,13 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Retry must restart hydration and visibly return to loading before showing data. Do not auto-clear, repair or overwrite the stored snapshot.
 - Keep the manual/demo ledger stream explicitly non-authoritative. Do not mix it into financial statements or describe it as posted GL history.
 - M1-L covers GL, trial balance and journal approval entry points only. Trace and gate every remaining report/export consumer before calling the migration complete.
+
+
+## Billing exact invoice totals contract (M2-C)
+
+- Use `ky_billing_domain` for new exact invoice-level totals contracts; it depends on the shared `ky_money` primitive and must remain Flutter-independent.
+- Keep subtotal, discount, tax and total in one currency and validate their reconciliation before accepting a snapshot.
+- Treat the versioned Billing totals JSON envelope as a new contract only. Do not reinterpret or rewrite existing numeric-double issue payloads.
+- Never derive authoritative `Money` from a legacy `double` without a separately approved source-decimal, currency and rounding migration policy.
+- The new domain package is not yet wired into `ky_billing` UI, issue commands, outbox or persistence. Do not claim the legacy Billing capability has migrated.
+- The `ky_billing` package manifest currently omits several imported runtime packages and references legacy `ky_core`/ `kaysir` route abstractions without matching manifests in the repository scan. Do not invent dependency versions or duplicate host APIs; resolve the intended Alhambra host/plugin integration before package publication.
