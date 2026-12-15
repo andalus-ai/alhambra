@@ -45,6 +45,8 @@ jobs:
         run: flutter test --reporter expanded
       - name: Test public plugin API
         working-directory: packages/alhambra_plugin_api
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           flutter pub get
           bash ../../scripts/ci/check_changed_dart_format.sh "$BASE_SHA" packages/alhambra_plugin_api/
