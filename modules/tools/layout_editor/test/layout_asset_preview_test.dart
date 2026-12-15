@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_editor/layout_editor.dart';
@@ -10,6 +11,7 @@ class _FakeResolver implements LayoutAssetPreviewResolver {
 
   final ImageProvider<Object>? provider;
   int calls = 0;
+  String? lastVariantId;
 
   @override
   Future<ImageProvider<Object>?> resolve(
@@ -17,6 +19,7 @@ class _FakeResolver implements LayoutAssetPreviewResolver {
     required String variantId,
   }) async {
     calls++;
+    lastVariantId = variantId;
     return provider;
   }
 }
@@ -45,6 +48,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(resolver.calls, 1);
+    expect(resolver.lastVariantId, 'thumbnail');
     expect(find.byType(Image), findsOneWidget);
   });
 
@@ -92,7 +96,7 @@ void main() {
   });
 
   test('caching resolver deduplicates and invalidates versioned lookups', () async {
-    final delegate = _FakeResolver(null);
+    final delegate = _FakeResolver(MemoryImage(Uint8List(0)));
     final cache = CachingLayoutAssetPreviewResolver(delegate, maxEntries: 2);
     await cache.resolve(reference, variantId: 'thumbnail');
     await cache.resolve(reference, variantId: 'thumbnail');
