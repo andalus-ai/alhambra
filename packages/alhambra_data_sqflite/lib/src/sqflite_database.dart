@@ -30,6 +30,7 @@ final class SqfliteDatabase implements contracts.Database {
     required this.path,
     sq.DatabaseFactory? factory,
     this.version,
+    this.singleInstance = true,
     this.onCreate,
     this.onUpgrade,
   }) : _factory = factory ?? sq.databaseFactory;
@@ -39,6 +40,13 @@ final class SqfliteDatabase implements contracts.Database {
 
   /// Optional schema version managed by sqflite.
   final int? version;
+
+  /// Whether the factory should share a connection for this path.
+  ///
+  /// Keep this enabled for normal application composition. Disable it only
+  /// when the host deliberately manages independent connections and their
+  /// concurrency semantics.
+  final bool singleInstance;
 
   /// Optional host-owned initial schema callback.
   final SqfliteOnCreate? onCreate;
@@ -60,6 +68,7 @@ final class SqfliteDatabase implements contracts.Database {
           path,
           options: sq.OpenDatabaseOptions(
             version: version,
+            singleInstance: singleInstance,
             onCreate: onCreate == null
                 ? null
                 : (db, schemaVersion) async {
