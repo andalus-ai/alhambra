@@ -118,6 +118,8 @@ final class SqliteInventoryReservationStore
           final lot = item.lot;
           final lotId = lot['lot_id'] as String;
           final oldRevision = lot['revision'] as int;
+          final oldReserved = lot['reserved_coefficient'] as int;
+          final expectedReserved = oldReserved + item.quantity;
           final nextRevision = oldRevision + 1;
           await tx.execute('''
             UPDATE inventory_lot
@@ -142,8 +144,7 @@ final class SqliteInventoryReservationStore
           ''', parameters: {'scope': scopeId, 'lot': lotId});
           if (confirmed.isEmpty ||
               confirmed.single['revision'] != nextRevision ||
-              (confirmed.single['reserved_coefficient'] as int) <
-                  item.quantity) {
+              confirmed.single['reserved_coefficient'] != expectedReserved) {
             throw StateError('Inventory lot changed while reserving stock.');
           }
           final expiryAt = lot['expiry_at'] == null
@@ -291,6 +292,9 @@ final class SqliteInventoryReservationStore
             throw StateError('Inventory lot reservation balance is inconsistent.');
           }
           final revision = before.single['revision'] as int;
+          final expectedReserved =
+              (before.single['reserved_coefficient'] as int) -
+                  allocation.quantity.coefficient;
           await tx.execute('''
             UPDATE inventory_lot
             SET reserved_coefficient = reserved_coefficient - :quantity,
@@ -308,7 +312,9 @@ final class SqliteInventoryReservationStore
             SELECT reserved_coefficient, revision FROM inventory_lot
             WHERE scope_id = :scope AND lot_id = :lot
           ''', parameters: {'scope': scopeId, 'lot': allocation.lotId});
-          if (after.isEmpty || after.single['revision'] != revision + 1) {
+          if (after.isEmpty ||
+              after.single['revision'] != revision + 1 ||
+              after.single['reserved_coefficient'] != expectedReserved) {
             throw StateError('Inventory lot changed while releasing reservation.');
           }
         }

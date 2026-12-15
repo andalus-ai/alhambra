@@ -317,5 +317,74 @@ void main() {
       expect(replay.id, first.id);
       expect((await db.query('SELECT COUNT(*) AS n FROM inventory_outbox')).single['n'], 1);
     });
+
+    test('upgrades the M24 version 2 schema without losing typed receipt sources', () async {
+      final legacyDirectory = await Directory.systemTemp.createTemp('inventory-v2-');
+      final legacyDb = Sqlite3Database('${legacyDirectory.path}/inventory.db');
+      await legacyDb.open();
+      addTearDown(() async {
+        await legacyDb.close();
+        await legacyDirectory.delete(recursive: true);
+      });
+      await legacyDb.execute('''
+        CREATE TABLE inventory_receipt (
+          scope_id TEXT NOT NULL,
+          receipt_id TEXT NOT NULL,
+          lot_id TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          warehouse_id TEXT NOT NULL,
+          source_supplier_id TEXT,
+          source_reference TEXT,
+          source_type TEXT,
+          source_id TEXT,
+          source_line_id TEXT,
+          received_at TEXT NOT NULL,
+          recorded_at TEXT NOT NULL,
+          PRIMARY KEY (scope_id, receipt_id),
+          UNIQUE (scope_id, lot_id)
+        )
+      ''');
+      await legacyDb.execute('''
+        CREATE TABLE inventory_lot (
+          scope_id TEXT NOT NULL,
+          lot_id TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          warehouse_id TEXT NOT NULL,
+          lot_code TEXT NOT NULL,
+          unit_code TEXT NOT NULL,
+          quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
+          quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+          reserved_coefficient INTEGER NOT NULL DEFAULT 0 CHECK (reserved_coefficient = 0),
+          received_at TEXT NOT NULL,
+          expiry_at TEXT,
+          best_before_at TEXT,
+          status TEXT NOT NULL CHECK (status = 'received'),
+          revision INTEGER NOT NULL CHECK (revision = 0),
+          supplier_id TEXT,
+          supplier_reference TEXT,
+          PRIMARY KEY (scope_id, lot_id)
+        )
+      ''');
+      await legacyDb.execute('''
+        INSERT INTO inventory_receipt
+          (scope_id, receipt_id, lot_id, product_id, warehouse_id,
+           source_type, source_id, source_line_id, received_at, recorded_at)
+        VALUES ('8:tenant-a11:workspace-1', 'receipt-old', 'lot-old',
+                'product-1', 'warehouse-1', 'purchase_order_line',
+                'po-10', 'line-2', '2026-12-15T09:00:00.000Z',
+                '2026-12-15T09:01:00.000Z')
+      ''');
+      await legacyDb.execute('PRAGMA user_version = 2');
+      await SqliteInventoryReceivingStore(legacyDb).initialize();
+      final version = await legacyDb.query('PRAGMA user_version');
+      expect(version.single.values.first, 3);
+      final receipt = await legacyDb.query(
+        "SELECT source_type, source_id, source_line_id FROM inventory_receipt WHERE receipt_id = 'receipt-old'",
+      );
+      expect(receipt.single['source_type'], 'purchase_order_line');
+      expect(receipt.single['source_id'], 'po-10');
+      expect(receipt.single['source_line_id'], 'line-2');
+    });
+
   });
 }
