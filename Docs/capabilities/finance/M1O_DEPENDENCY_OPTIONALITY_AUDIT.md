@@ -42,7 +42,7 @@ Unit tests cover:
 - Package dependency cycle detection.
 - Markdown report output and scanner limitations.
 
-The current PR-head GitHub Actions run completed the complete architecture scanner unit-test suite successfully (**20 tests passed**). Repository-wide graph generation and artifact upload were still in progress at the time of this update, so the full Finance audit workflow is not yet complete. The separate Package Architecture Guardrails workflow fails at its repository-wide package-boundary validation step because of existing undeclared imports / package-boundary violations across Project, Survey, FNB and Security packages; its scanner unit tests pass. These unrelated baseline findings are not silently treated as Finance audit results.
+The M1-O PR-head Finance dependency graph audit completed successfully on commit `d9af66f75b21ffd6e87f85c6593fd4a3c658ee6f` (workflow run `49444949704`): the complete architecture scanner suite passed (**20 tests**), repository-wide graph generation completed, the Finance edge index and ownership/optionality reports were generated, and the audit artifact was uploaded (artifact ID `16835152905`). The separate Package Architecture Guardrails workflow failed at repository-wide package inventory/boundary validation because of undeclared imports and package-boundary violations across Project, Survey, FNB and Security; its scanner tests passed. These findings are separate from the Finance audit and are not silently treated as Finance defects. See [M1-P edge disposition and targeted repairs](M1P_EDGE_DISPOSITION_AND_TARGETED_REPAIRS.md) for the artifact review.
 
 ## Limitations and migration gate
 

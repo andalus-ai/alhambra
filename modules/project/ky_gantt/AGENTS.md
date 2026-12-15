@@ -194,3 +194,22 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Use `ky_gantt.dart` for host contracts/models and `ky_gantt_ui.dart` for contributed screens. Use `gantt_workspace_state.dart` and the focused filter provider for presentation state.
 - Keep compatibility exports until a repository/downstream consumer inventory and deprecation window justify removal. A package `lib/` test does not prove external applications have migrated.
 - The M21 package consumer audit test must remain updated whenever a deliberate compatibility exception is introduced; exceptions require a documented owner and removal condition.
+
+
+## Legacy task-store extraction M22
+
+- Treat `gantt_legacy_task_store.dart` as quarantined compatibility code only. It contains in-memory task mutation, local undo, and local recent-edit state; it is not durable and must not back host schedule screens.
+- `gantt_timeline_state.dart` is a forwarding facade only. Preserve its exports during the compatibility window, but do not add implementation or new consumers there.
+- The legacy adapter imports the explicit legacy store directly. Do not route new feature code through either legacy library.
+- Host schedule snapshots and typed host commands remain the only supported chart/dashboard schedule read/write path. Local undo must never be represented as undoing a committed host command.
+- Keep legacy store symbols confined to the legacy store and adapter/facade allowlist enforced by the package consumer audit. Remove compatibility exports only after repository and downstream migration evidence plus an approved breaking-change window.
+
+
+## Host-owned schedule activity M23
+
+- Treat `GanttScheduleActivity` as a host-authored, read-only activity/audit projection. It is not derived from local edit callbacks and is not a command result.
+- Obtain activity only through `ganttHostScheduleActivityProvider` and `GanttScheduleActivityReader`; a missing reader is an explicit unavailable state, never an empty-history fallback.
+- The host enforces tenant, workspace, principal, project, and event visibility. Never infer actor identity or disclose restricted actor/task metadata in Gantt.
+- Hosts return newest-first, bounded results with stable event IDs and absolute timestamps (prefer UTC). The summary is presentation-safe and host-localized.
+- Do not adapt `GanttTaskEditActivity` into host activity or merge local recent edits into the host feed. Keep local activity compatibility isolated until consumers migrate.
+- This contract does not implement persistence, audit retention, pagination, subscriptions, or a production reader. Those remain host responsibilities and require separate acceptance tests.

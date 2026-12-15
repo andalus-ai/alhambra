@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/gantt_task.dart';
+import '../models/gantt_schedule_activity.dart';
 
 /// Raised when a Gantt host has not configured schedule reading.
 class GanttScheduleUnavailableException implements Exception {
@@ -729,3 +730,46 @@ final ganttScheduleCommandDispatcherProvider =
 final ganttHostNavigationProvider = Provider<GanttHostNavigation>(
   (ref) => const GanttHostNavigation(),
 );
+
+
+/// Raised when the host has not configured schedule activity reading.
+class GanttScheduleActivityUnavailableException implements Exception {
+  const GanttScheduleActivityUnavailableException();
+
+  @override
+  String toString() => 'Gantt schedule activity reader is not configured by the host.';
+}
+
+/// Host-owned, read-only activity source. Implementations enforce tenant,
+/// workspace, principal, project, and event-visibility authorization.
+///
+/// Results should be ordered newest-first and bounded by [limit]. The host
+/// must not expose private actor details or unauthorized task metadata.
+abstract interface class GanttScheduleActivityReader {
+  Future<List<GanttScheduleActivity>> readActivities({
+    String? projectId,
+    String? taskId,
+    int limit = 20,
+  });
+}
+
+/// Host-owned activity reader. Null means no activity source is configured.
+final ganttScheduleActivityReaderProvider =
+    Provider<GanttScheduleActivityReader?>((ref) => null);
+
+/// Immutable recent activity for a project (or host-authorized portfolio).
+/// Missing host configuration is an explicit error, never an empty history.
+final ganttHostScheduleActivityProvider =
+    FutureProvider.family<List<GanttScheduleActivity>, String?>(
+      (ref, projectId) async {
+        final reader = ref.watch(ganttScheduleActivityReaderProvider);
+        if (reader == null) {
+          throw const GanttScheduleActivityUnavailableException();
+        }
+        final activities = await reader.readActivities(
+          projectId: projectId,
+          limit: 20,
+        );
+        return List<GanttScheduleActivity>.unmodifiable(activities);
+      },
+    );

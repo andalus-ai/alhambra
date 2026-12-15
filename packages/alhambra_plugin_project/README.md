@@ -1,0 +1,57 @@
+# Alhambra Project plugin
+
+This package is the compiled Alhambra host adapter for the Project portfolio
+read capability. It reuses the existing Alhambra plugin API/runtime and the
+portable asynchronous read surface owned by `ky_project_management`.
+
+## Current scope
+
+- Registers one Project portfolio view and one navigation entry.
+- Renders `ProjectPortfolioReadScreen` inside
+  `ProjectPortfolioReadHostScope`.
+- Requires a `ProjectPortfolioReadContext` and non-empty authenticated
+  `sessionRevision` from the host composition root.
+- Declares `andalus.project.portfolio.read`; this is metadata, not an
+  authorization grant.
+
+This first adapter is intentionally read-only. It does not register the
+legacy GoRouter route catalog, demo-backed screens, Gantt, Scrumboard,
+Finance, project mutations or a storage backend.
+
+## Host composition
+
+Construct the context from the same authenticated session that the host uses
+for authorization. The read port must authorize every request; tenant,
+workspace and principal fields are partition context, not proof of permission.
+Recreate the plugin instance and its session revision whenever principal,
+tenant or workspace changes.
+
+Add the compiled plugin to the existing
+`injectedDomainPluginPacksProvider` override:
+
+```dart
+ProjectManagementPlugin(
+  readContext: authenticatedProjectReadContext,
+  sessionRevision: authenticatedSessionRevision,
+)
+```
+
+Do not add it to the Pro-edition plugin list. Hosts that do not select Project
+must not depend on this package.
+
+## Lifecycle
+
+The adapter uses `AlhambraPlugin.activate/deactivate`,
+`ViewRegistrar` and `NavigationRegistrar`. The existing `PluginManager`
+owns contribution cleanup. No second registry or plugin lifecycle is added.
+
+## Validation
+
+Run package tests from the repository's Flutter workspace:
+
+```sh
+cd packages/alhambra_plugin_project
+flutter pub get
+flutter test
+flutter analyze
+```

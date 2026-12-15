@@ -120,3 +120,22 @@ chain remains available while downstream consumers and the breaking-change
 window are reviewed; this package-level guard does not prove external
 applications have migrated. See
 [`GANTT_PACKAGE_CONSUMER_AUDIT_M21.md`](../../../Docs/GANTT_PACKAGE_CONSUMER_AUDIT_M21.md).
+
+
+## Legacy schedule-state compatibility
+
+The former timeline-state implementation has been isolated in
+`lib/gantt/states/gantt_legacy_task_store.dart`. It is an in-memory compatibility
+store only; its local mutations, undo snapshot, and recent-edit list are not
+host-backed or durable. The old `gantt_timeline_state.dart` path remains as a
+forwarding facade for compatibility. New screens must use host schedule
+snapshots and host command contracts instead.
+
+
+## Host-owned schedule activity
+
+M23 introduces an optional read-only `GanttScheduleActivityReader` and immutable
+`GanttScheduleActivity` projection. The host supplies authorized, bounded,
+newest-first activity; missing configuration is explicit. The existing local
+`GanttTaskEditActivity` remains compatibility-only and must not be presented
+as host audit history. No storage adapter or audit-retention policy is included.
