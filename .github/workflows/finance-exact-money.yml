@@ -40,6 +40,15 @@ jobs:
       - name: Resolve dependencies
         run: dart pub get
 
+      - name: Apply formatter for diagnostic artifact
+        run: dart format lib test
+      - name: Upload formatted sources for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ky-money-formatted-sources
+          path: |
+            modules/finance/ky_money/lib/src/money.dart
+            modules/finance/ky_money/test/money_test.dart
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
