@@ -69,6 +69,35 @@ class RestaurantSpatialValidator {
     final areas = {for (final area in document.areas) area.id: area};
     final tables = {for (final table in document.tables) table.id: table};
 
+    final codes = <String, String>{};
+    for (final table in document.tables) {
+      final normalized = table.code.trim().toLowerCase();
+      final previous = codes[normalized];
+      if (previous != null) {
+        findings.add(RestaurantValidationFinding(
+          code: 'table.duplicate_code',
+          severity: RestaurantValidationSeverity.error,
+          message: 'Table codes must be unique within the venue.',
+          objectIds: [previous, table.id],
+        ));
+      } else {
+        codes[normalized] = table.id;
+      }
+      final labels = <String>{};
+      for (final seatId in table.seatIds) {
+        final seat = document.seats.firstWhere((item) => item.id == seatId);
+        final label = seat.label.trim().toLowerCase();
+        if (label.isNotEmpty && !labels.add(label)) {
+          findings.add(RestaurantValidationFinding(
+            code: 'seat.duplicate_label',
+            severity: RestaurantValidationSeverity.warning,
+            message: 'Seat labels should be unique within a table.',
+            objectIds: [table.id, seat.id],
+          ));
+        }
+      }
+    }
+
     for (final area in document.areas) {
       final floor = floors[area.floorId]!;
       if (!_contains(_Bounds(0, 0, floor.widthMm, floor.heightMm),
