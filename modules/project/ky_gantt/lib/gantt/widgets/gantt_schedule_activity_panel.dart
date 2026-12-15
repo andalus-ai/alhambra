@@ -57,7 +57,7 @@ class _GanttScheduleActivityPanelState
   }
 
   Future<void> _loadMore(String cursor) async {
-    if (_loadingMore || !_usedCursors.add(cursor)) return;
+    if (_loadingMore || _usedCursors.contains(cursor)) return;
     setState(() {
       _loadingMore = true;
       _loadMoreError = null;
@@ -91,7 +91,14 @@ class _GanttScheduleActivityPanelState
         );
       }
       if (!mounted) return;
+      if (page.nextCursor != null &&
+          (_usedCursors.contains(page.nextCursor) || page.nextCursor == cursor)) {
+        throw const GanttScheduleActivityContractException(
+          'activity pagination cursor cycle detected',
+        );
+      }
       setState(() {
+        _usedCursors.add(cursor);
         _olderItems.addAll(page.items);
         _nextCursor = page.nextCursor;
         _hasLoadedPage = true;
