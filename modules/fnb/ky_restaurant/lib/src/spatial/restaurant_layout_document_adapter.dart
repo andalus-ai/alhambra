@@ -71,7 +71,7 @@ abstract final class RestaurantLayoutDocumentAdapter {
           node.geometry.width <= 0 ||
           node.geometry.height <= 0) {
         throw FormatException(
-          'Spatial node "\${node.id}" must have positive, finite geometry.',
+          'Spatial node "${node.id}" must have positive, finite geometry.',
         );
       }
 
@@ -100,8 +100,11 @@ abstract final class RestaurantLayoutDocumentAdapter {
       }
 
       final assetValue = properties['assetId'];
-      if (assetValue != null && assetValue is! String) {
-        throw FormatException('assetId must be a string for node "${node.id}".');
+      if (assetValue != null &&
+          (assetValue is! String || assetValue.trim().isEmpty)) {
+        throw FormatException(
+          'assetId must be a non-empty string for node "${node.id}".',
+        );
       }
 
       final tableId = node.domainEntityId;
