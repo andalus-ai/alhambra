@@ -435,3 +435,25 @@ layers are not part of M14d.
 **Exit:** focused pure-Dart tests cover round trips and invalid values. CI must
 run formatting, analysis and tests before merge; no local SDK execution is
 claimed.
+
+
+### M14f — Synchronous canvas image rendering
+
+**Implementation branch:** `feat/layout-resolved-image-rendering-m14f`
+
+- Add immutable exact-asset-version decoded-image snapshots in the optional
+  Flutter editor package. The host retains decoded-image ownership and
+  lifecycle responsibility.
+- Add a namespaced `layout.image` renderer with normalized crop, fit, opacity,
+  rotation and flips; unresolved or malformed assets display a placeholder.
+- Add synchronous solid, gradient, grid/dot/diagonal and image background
+  painting to the shared canvas through optional inputs.
+- Preserve the existing renderer callback contract and keep I/O/decode outside
+  `CustomPainter`.
+- Host remains responsible for authorization, exact-version resolution,
+  invalidation, disposal, persistence envelope and portable export indexing.
+
+**Exit:** tests cover immutable exact-version lookup, renderer registration,
+placeholder behavior and background paint paths; Flutter format/analyze/test
+must pass in CI before merge. This milestone does not implement upload/storage,
+asset library UI, crop handles, camera monitoring or 3D.
