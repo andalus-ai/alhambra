@@ -77,7 +77,7 @@ void main() {
       );
     });
 
-    test('rejects unsupported versions, unknown fields and numeric amounts', () {
+    test('rejects invalid versions, fields and amounts', () {
       final payload = validTotals().toJson();
 
       expect(
