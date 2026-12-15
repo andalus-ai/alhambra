@@ -4,9 +4,10 @@ Pure-Dart primitives shared by layout-capable modules.
 
 ## Scope
 
-The package provides framework-neutral geometry values, a preservation-oriented
-legacy JSON codec and a read-only semantic compatibility view. It has no
-Flutter, Riverpod, POS, Dashboard, F&B or Restaurant dependency.
+The package provides framework-neutral geometry, immutable in-memory layout
+editing contracts, local undo/redo snapshots and a preservation-oriented
+legacy JSON compatibility boundary. It has no Flutter, Riverpod, POS,
+Dashboard, F&B or Restaurant dependency.
 
 ## Geometry
 
@@ -15,29 +16,32 @@ Flutter, Riverpod, POS, Dashboard, F&B or Restaurant dependency.
   negative dimensions.
 - Zero-sized dimensions are allowed.
 
-## Legacy JSON codec
+## Layout document editing contract
 
-`LegacyLayoutCodec` reads raw legacy layout objects and the known
-`kaysir.layout.export` wrapper at schema version 1. It preserves unknown root
-fields, component type keys and extension-owned nested values. Encoding retains
-the original payload shape. Unknown schemas remain opaque; unsupported
-versions of the known wrapper fail explicitly.
+- `LayoutDocument` is an immutable ordered collection of `LayoutNode` values.
+- Operations return new snapshots: add, update, remove, duplicate and reorder.
+- Node IDs are stable editor identities and unique within one document.
+- `domainEntityId` is a separate optional reference. Duplicating a visual node
+  creates a new editor ID and clears the domain reference by default.
+- Component kind is an open string; extension properties remain opaque JSON.
+- Each changed operation increments the in-memory revision.
 
-## Semantic compatibility view
+`LayoutDocumentHistory` provides local snapshot-based undo/redo. Undo/redo
+restore content while keeping the revision monotonic. This history is not
+durable audit, server concurrency control or collaboration.
 
-`LegacyLayoutView.fromDocument(document)` exposes common envelope metadata and
-read-only component projections. `LegacyComponentView.geometry` is available
-only when x, y, width and height are finite numbers and dimensions are
-non-negative. Missing or malformed fields produce diagnostics; no defaults are
-invented and raw values remain available through defensive copies.
+## Legacy JSON compatibility
 
-The view is not a replacement for legacy models or domain validation. The
-original `LegacyLayoutDocument` remains the source of truth for re-encoding.
+`LegacyLayoutCodec` preserves raw legacy layout objects and the known
+`kaysir.layout.export` wrapper at schema version 1, including unknown fields.
+`LegacyLayoutView` exposes common metadata and valid geometry without changing
+the raw payload or inventing missing defaults. The original
+`LegacyLayoutDocument` remains the source of truth for re-encoding.
 
 ## Compatibility limits
 
-No consumer migration is included. Production compatibility still requires
-real saved-layout exports from the legacy applications and round-trip
-comparisons against their actual serializers. Flutter presentation values,
-domain entity identity, physical Restaurant constraints and live operational
-state remain outside this shared package.
+No existing POS, Dashboard or Restaurant consumer is migrated. Production
+compatibility still requires real saved-layout exports and round-trip
+comparisons against the legacy serializers. Persistence, authorization,
+tenant scope, server revisions, domain placement validation, presentation
+rendering and realtime collaboration belong to host/domain/editor layers.

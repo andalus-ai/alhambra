@@ -278,3 +278,13 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - A zero Project/Commerce-to-Finance candidate count is limited to literal source/manifest edges; still review host registrations, generated code, routes, runtime composition and external consumers.
 - Keep Billing, Accounting, `ky_financial_core`, Currency and other legacy areas under separate domain ownership until record semantics and consumers are traced. No mass moves/deletions based on edge counts alone.
 - Record CI results by exact commit. A successful Finance graph workflow does not imply the separate repository-wide Package Architecture Guardrails workflow is green.
+## Billing host/plugin integration guardrails (M2-D)
+
+- Integrate Billing through Alhambra's existing `AlhambraPlugin`, `PluginContext.ui.views` and `PluginContext.ui.navigation` APIs. Never create a parallel Billing feature/plugin manager.
+- Treat host navigation contributions and deep-link/router execution as separate contracts. Do not claim route restoration or authorization based only on a navigation item or query parameter.
+- Keep the legacy `ky_core` / `kaysir` route imports behind an explicit compatibility migration; do not invent package versions or duplicate the host route API.
+- Keep the exact totals package Flutter-independent. Host plugin adapters, UI, Riverpod and GoRouter integration belong outside the domain package.
+- Verify owner-scoped view/navigation cleanup, trusted tenant/legal-entity context injection and authorization before enabling Billing host composition.
+- Do not broaden the Billing root barrel until stable public contracts and every direct dependency/consumer have been reviewed.
+
+See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
