@@ -205,7 +205,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   }
 
   /// Invalidates any in-flight history read and clears its presentation state.
-  void clearActionHistory() {
+  void clearActionHistoryView() {
     _historyRequestGeneration++;
     _historyLoading = false;
     _historyError = null;
