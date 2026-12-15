@@ -27,7 +27,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Object names are optional editor labels; component kind remains the extension dispatch key. Flat group IDs are editor-only visual metadata, not nested domain aggregates. Group/ungroup, multi-duplicate and multi-delete must be atomic document operations.
 - Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
 - Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
-- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Background/image assets, opacity, folders/hierarchical groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
+- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Asset palette/inspector previews use the M14d host-resolved resolver contract; canvas image/background nodes, opacity, folders/hierarchical groups and durable asset lifecycle still require explicit later contracts. Do not store ad hoc URLs in node properties as a substitute.
 
 ## Document and history invariants
 
