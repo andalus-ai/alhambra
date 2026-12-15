@@ -598,6 +598,27 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - A cursor is not an authorization credential. Surface page-budget and checkpoint-conflict outcomes.
 
 
+## Kitchen sync session orchestration (M16)
+
+- Compose live transport, durable replay, checkpoint storage and atomic snapshot through `KitchenTicketSyncSession`; do not duplicate its recovery loop in UI or transport adapters.
+- Live stream payloads are wake-up notifications only. Reconcile ticket state from the durable journal and advance checkpoints only through the compare-and-set recovery runner.
+- Subscribe before initial checkpoint/snapshot recovery. On missing/expired checkpoints, apply a fresh authorized atomic snapshot before replacing the checkpoint.
+- After replay, compare the durable high-water cursor and repeat until caught up. Bound notifications and recovery rounds; overflow forces a fresh snapshot.
+- Apply snapshot/event callbacks idempotently. Host owns callback transactionality, authorization, durable checkpoint storage, transport lifecycle and retry scheduling.
+
+
+- Serialize snapshot checkpoint replacement against active recovery workers for the same trusted scope. The M14 replacement port is not a compare-and-set operation; do not run concurrent snapshot resets for one scope.
+
+
+## Kitchen sync host integration (M17)
+
+- Reuse `AlhambraPlugin.activate/deactivate`, `RuntimeScope`, scoped services and `ServiceDisposable` for lifecycle/resource ownership; do not add a parallel plugin manager or service locator.
+- Runtime workspace/plugin IDs are not tenant identities or authorization credentials. The application host resolves authenticated principal and trusted tenant/workspace scope before any Kitchen sync adapter is called.
+- Keep one session per authorized scope. Bind transport, replay, atomic snapshot and durable checkpoint adapters to the same host-derived scope; reject mismatches.
+- Use `KitchenTicketSyncSession` for recovery orchestration. Live transport messages are wake-up signals; durable journal replay remains authoritative.
+- Serialize snapshot checkpoint replacement with a per-scope host lease/lock. M14 snapshot replacement is not CAS; normal event checkpoint advancement still uses CAS.
+- Stop and await sessions on plugin deactivation, workspace/scope disposal, logout or authorization revocation. The host owns reconnect scheduling, transport, durable checkpoint storage and scope lease.
+- Do not add a generic auth, transport, scheduler or distributed-lock abstraction without an identified existing owner and concrete integration requirement. See [M17 host integration](../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).
 ## Restaurant accessible editing and arrangement (M13e)
 
 - Reuse the shared `alhambra_layout_editor` alignment, distribution, multi-selection, group resize, snapping, keyboard and semantic-canvas behavior; do not add a Restaurant gesture or arrangement engine.

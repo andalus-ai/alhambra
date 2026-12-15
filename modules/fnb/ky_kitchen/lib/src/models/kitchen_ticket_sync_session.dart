@@ -1,0 +1,284 @@
+import 'dart:async';
+
+import 'kitchen_ticket_sync.dart';
+import 'kitchen_ticket_sync_recovery.dart';
+import 'kitchen_ticket_sync_replay.dart';
+import 'kitchen_ticket_sync_snapshot.dart';
+
+enum KitchenTicketSyncSessionStatus {
+  stopped,
+  synchronizing,
+  live,
+  pageLimitReached,
+  checkpointConflict,
+  failed,
+}
+
+class KitchenTicketSyncSessionResult {
+  const KitchenTicketSyncSessionResult({
+    required this.status,
+    required this.cursor,
+    required this.eventsApplied,
+    required this.recoveryRounds,
+  });
+
+  final KitchenTicketSyncSessionStatus status;
+  final KitchenTicketSyncCursor cursor;
+  final int eventsApplied;
+  final int recoveryRounds;
+}
+
+/// Owns the handoff between live notifications, durable replay and snapshots.
+///
+/// Live payloads are wake-up signals; the durable journal is the source of
+/// truth. This avoids advancing a checkpoint from an unordered or incomplete
+/// transport stream. Apply callbacks must be idempotent. The host must
+/// serialize snapshot checkpoint replacement against other recovery workers
+/// for the same scope.
+class KitchenTicketSyncSession {
+  KitchenTicketSyncSession({
+    required this.trustedScopeId,
+    required KitchenTicketSyncPort syncPort,
+    required KitchenTicketSyncReplayPort replayPort,
+    required KitchenTicketSyncCheckpointPort checkpointPort,
+    required KitchenTicketSyncSnapshotPort snapshotPort,
+    required Future<void> Function(KitchenTicketSyncSnapshot snapshot) applySnapshot,
+    required Future<void> Function(KitchenTicketSyncEvent event) applyEvent,
+    this.maxBufferedNotifications = 4096,
+    this.pageSize = 100,
+    this.maxPagesPerRound = 20,
+    this.maxRecoveryRounds = 8,
+  }) : _syncPort = syncPort,
+       _replayPort = replayPort,
+       _checkpointPort = checkpointPort,
+       _snapshotPort = snapshotPort,
+       _applySnapshot = applySnapshot,
+       _applyEvent = applyEvent,
+       _recoveryRunner = KitchenTicketSyncRecoveryRunner(
+         replayPort: replayPort,
+         checkpointPort: checkpointPort,
+       ) {
+    if (trustedScopeId.trim().isEmpty || trustedScopeId != trustedScopeId.trim()) {
+      throw ArgumentError.value(trustedScopeId, 'trustedScopeId');
+    }
+    if (maxBufferedNotifications < 1 || pageSize < 1 || pageSize > 500 ||
+        maxPagesPerRound < 1 || maxRecoveryRounds < 1) {
+      throw ArgumentError('Kitchen sync session limits must be positive and pageSize <= 500.');
+    }
+  }
+
+  final String trustedScopeId;
+  final KitchenTicketSyncPort _syncPort;
+  final KitchenTicketSyncReplayPort _replayPort;
+  final KitchenTicketSyncCheckpointPort _checkpointPort;
+  final KitchenTicketSyncSnapshotPort _snapshotPort;
+  final Future<void> Function(KitchenTicketSyncSnapshot) _applySnapshot;
+  final Future<void> Function(KitchenTicketSyncEvent) _applyEvent;
+  final KitchenTicketSyncRecoveryRunner _recoveryRunner;
+  final int maxBufferedNotifications;
+  final int pageSize;
+  final int maxPagesPerRound;
+  final int maxRecoveryRounds;
+
+  StreamSubscription<KitchenTicketSyncEvent>? _subscription;
+  Future<KitchenTicketSyncSessionResult>? _running;
+  bool _started = false;
+  bool _disposed = false;
+  bool _bufferOverflowed = false;
+  int _bufferedNotifications = 0;
+  KitchenTicketSyncSessionStatus _status = KitchenTicketSyncSessionStatus.stopped;
+  Object? _error;
+  String? _stationId;
+
+  KitchenTicketSyncSessionStatus get status => _status;
+  Object? get error => _error;
+
+  Future<KitchenTicketSyncSessionResult> start({String? stationId}) async {
+    if (_disposed) throw StateError('Kitchen sync session is disposed.');
+    if (_started) return synchronize(stationId: stationId ?? _stationId);
+    _stationId = stationId ?? _stationId;
+    _started = true;
+    _status = KitchenTicketSyncSessionStatus.synchronizing;
+    try {
+      _subscription = _syncPort.watchTickets(trustedScopeId: trustedScopeId).listen(
+        _onNotification,
+        onError: (Object error, StackTrace stack) {
+          _error = error;
+          _status = KitchenTicketSyncSessionStatus.failed;
+        },
+        onDone: () {
+          if (_started && !_disposed) _status = KitchenTicketSyncSessionStatus.synchronizing;
+        },
+      );
+      return await synchronize(stationId: stationId);
+    } catch (error) {
+      _error = error;
+      _status = KitchenTicketSyncSessionStatus.failed;
+      rethrow;
+    }
+  }
+
+  /// Reconcile from the durable checkpoint through the current journal head.
+  Future<KitchenTicketSyncSessionResult> synchronize({String? stationId}) {
+    if (_disposed) return Future.error(StateError('Kitchen sync session is disposed.'));
+    final effectiveStationId = stationId ?? _stationId;
+    final active = _running;
+    if (active != null) return active;
+    late final Future<KitchenTicketSyncSessionResult> run;
+    run = _synchronize(stationId: effectiveStationId).whenComplete(() {
+      _running = null;
+      if (_started && !_disposed && _bufferedNotifications > 0) {
+        unawaited(synchronize(stationId: effectiveStationId));
+      }
+    });
+    _running = run;
+    return run;
+  }
+
+  void _onNotification(KitchenTicketSyncEvent event) {
+    if (!_started || _disposed || event.trustedScopeId != trustedScopeId) return;
+    if (_bufferedNotifications < maxBufferedNotifications) {
+      _bufferedNotifications++;
+    } else {
+      _bufferOverflowed = true;
+    }
+    if (_running == null) unawaited(synchronize(stationId: _stationId));
+  }
+
+  Future<KitchenTicketSyncSessionResult> _synchronize({String? stationId}) async {
+    _status = KitchenTicketSyncSessionStatus.synchronizing;
+    _error = null;
+    var applied = 0;
+    var rounds = 0;
+    try {
+      var checkpoint = await _checkpointPort.loadCheckpoint(
+        trustedScopeId: trustedScopeId,
+      );
+      if (checkpoint == null || _bufferOverflowed) {
+        final snapshot = await _loadAndApplySnapshot(stationId);
+        checkpoint = snapshot.cursor;
+        await _checkpointPort.replaceCheckpointAfterSnapshot(
+          trustedScopeId: trustedScopeId,
+          snapshotCursor: checkpoint,
+        );
+        _bufferOverflowed = false;
+        _bufferedNotifications = 0;
+      }
+
+      while (rounds < maxRecoveryRounds) {
+        rounds++;
+        final recovery = await _recoveryRunner.recover(
+          trustedScopeId: trustedScopeId,
+          pageSize: pageSize,
+          maxPages: maxPagesPerRound,
+          applyEvent: (event) async {
+            await _applyEvent(event);
+            applied++;
+          },
+        );
+        checkpoint = recovery.nextCursor;
+        if (recovery.status == KitchenTicketSyncRecoveryStatus.cursorExpired) {
+          final snapshot = await _loadAndApplySnapshot(stationId);
+          await _checkpointPort.replaceCheckpointAfterSnapshot(
+            trustedScopeId: trustedScopeId,
+            snapshotCursor: snapshot.cursor,
+          );
+          _bufferedNotifications = 0;
+          continue;
+        }
+        if (recovery.status == KitchenTicketSyncRecoveryStatus.checkpointConflict) {
+          _status = KitchenTicketSyncSessionStatus.checkpointConflict;
+          return _result(checkpoint, applied, rounds);
+        }
+        if (recovery.status == KitchenTicketSyncRecoveryStatus.pageLimitReached) {
+          _status = KitchenTicketSyncSessionStatus.pageLimitReached;
+          return _result(checkpoint, applied, rounds);
+        }
+
+        final head = await _replayPort.currentCursor(trustedScopeId: trustedScopeId);
+        if (head.trustedScopeId != trustedScopeId || head.position < checkpoint.position) {
+          throw StateError('Kitchen journal head regressed or belongs to another scope.');
+        }
+        if (_bufferOverflowed) {
+          final snapshot = await _loadAndApplySnapshot(stationId);
+          await _checkpointPort.replaceCheckpointAfterSnapshot(
+            trustedScopeId: trustedScopeId,
+            snapshotCursor: snapshot.cursor,
+          );
+          _bufferOverflowed = false;
+          _bufferedNotifications = 0;
+          continue;
+        }
+        if (head.position > checkpoint.position || _bufferedNotifications > 0) {
+          _bufferedNotifications = 0;
+          continue;
+        }
+        _status = KitchenTicketSyncSessionStatus.live;
+        return _result(checkpoint, applied, rounds);
+      }
+      _status = KitchenTicketSyncSessionStatus.pageLimitReached;
+      return _result(checkpoint, applied, rounds);
+    } catch (error) {
+      _error = error;
+      _status = KitchenTicketSyncSessionStatus.failed;
+      rethrow;
+    }
+  }
+
+  Future<KitchenTicketSyncSnapshot> _loadAndApplySnapshot(String? stationId) async {
+    final snapshot = await _snapshotPort.loadSnapshot(
+      trustedScopeId: trustedScopeId,
+      stationId: stationId,
+    );
+    if (snapshot.cursor.trustedScopeId != trustedScopeId) {
+      throw StateError('Kitchen snapshot cursor belongs to another scope.');
+    }
+    await _applySnapshot(snapshot);
+    return snapshot;
+  }
+
+  KitchenTicketSyncSessionResult _result(
+    KitchenTicketSyncCursor cursor,
+    int applied,
+    int rounds,
+  ) => KitchenTicketSyncSessionResult(
+    status: _status,
+    cursor: cursor,
+    eventsApplied: applied,
+    recoveryRounds: rounds,
+  );
+
+  /// Re-establish the transport subscription before reconciling the journal.
+  Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) async {
+    if (_disposed) throw StateError('Kitchen sync session is disposed.');
+    await _subscription?.cancel();
+    _subscription = null;
+    _started = false;
+    return start(stationId: stationId ?? _stationId);
+  }
+
+  Future<void> stop() async {
+    _started = false;
+    await _subscription?.cancel();
+    _subscription = null;
+    // Let an in-flight idempotent apply/checkpoint step finish before
+    // reporting stopped. No queued notification may start another recovery.
+    final running = _running;
+    if (running != null) {
+      try {
+        await running;
+      } catch (_) {
+        // The caller can inspect [error]; stop still completes deterministically.
+      }
+    }
+    _bufferedNotifications = 0;
+    _bufferOverflowed = false;
+    _status = KitchenTicketSyncSessionStatus.stopped;
+  }
+
+  Future<void> dispose() async {
+    if (_disposed) return;
+    await stop();
+    _disposed = true;
+  }
+}

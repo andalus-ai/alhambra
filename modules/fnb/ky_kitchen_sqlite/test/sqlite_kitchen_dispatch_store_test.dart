@@ -668,6 +668,32 @@ void main() {
       expect(page.events, hasLength(1));
       expect(page.nextCursor.position, 1);
     });
+    test('atomic snapshot includes the exact scope journal cursor', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'atomic-snapshot-test',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final snapshot = await store.loadSnapshot(trustedScopeId: 'tenant-a');
+      expect(snapshot.cursor.trustedScopeId, 'tenant-a');
+      expect(snapshot.cursor.position, 1);
+      expect(snapshot.tickets, hasLength(1));
+      expect(snapshot.tickets.single.stateVersion, 0);
+      final stationSnapshot = await store.loadSnapshot(
+        trustedScopeId: 'tenant-a',
+        stationId: 'hot',
+      );
+      expect(stationSnapshot.cursor, snapshot.cursor);
+      expect(stationSnapshot.tickets, hasLength(1));
+      final emptyStation = await store.loadSnapshot(
+        trustedScopeId: 'tenant-a',
+        stationId: 'cold',
+      );
+      expect(emptyStation.cursor, snapshot.cursor);
+      expect(emptyStation.tickets, isEmpty);
+    });
+
   });
 }
 

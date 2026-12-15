@@ -212,3 +212,19 @@ fresh authorized snapshot, then replace the checkpoint with the cursor
 consistent with that snapshot. The host owns durable checkpoint storage,
 authorization, live subscription and buffering, snapshot consistency and
 transport. Cursors are not authorization tokens.
+
+
+## Host lifecycle integration (M17)
+
+Kitchen sync is composed by the application host, not by the board widget.
+The host authorizes the active tenant/workspace, derives a trusted scope,
+injects scope-bound transport/replay/snapshot/checkpoint adapters, and starts
+one `KitchenTicketSyncSession` for that scope. Reuse Alhambra's plugin and
+runtime-scope lifecycle contracts for activation and disposal; runtime IDs
+are not authorization credentials. The host must serialize snapshot
+checkpoint replacement per scope, own reconnect scheduling, and stop/await
+sessions on deactivation or authorization revocation.
+
+The integration audit, startup/shutdown sequence, security invariants and
+acceptance test matrix are documented in
+[M17 host integration](../../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).

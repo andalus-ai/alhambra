@@ -33,7 +33,8 @@ final class SqliteKitchenDispatchStore
         KitchenOrderDispatchOutboxPort,
         KitchenTicketTransitionPort,
         KitchenTicketQueryPort,
-        KitchenTicketSyncReplayPort {
+        KitchenTicketSyncReplayPort,
+        KitchenTicketSyncSnapshotPort {
   SqliteKitchenDispatchStore(String path)
       : _database = sq.sqlite3.open(path) {
     _configure(path);
@@ -730,6 +731,46 @@ final class SqliteKitchenDispatchStore
         [at.toUtc().toIso8601String(), eventId],
       );
       return _database.updatedRows == 1;
+    });
+  }
+
+  @override
+  Future<KitchenTicketSyncSnapshot> loadSnapshot({
+    required String trustedScopeId,
+    String? stationId,
+  }) async {
+    _requireStable(trustedScopeId, 'trustedScopeId');
+    if (stationId != null) _requireStable(stationId, 'stationId');
+    _assertOpen();
+    return _transaction(() {
+      final predicates = <String>['scope_id = ?'];
+      final parameters = <Object?>[trustedScopeId];
+      if (stationId != null) {
+        predicates.add('station_id = ?');
+        parameters.add(stationId);
+      }
+      final rows = _database.select(
+        'SELECT payload_json, state_version FROM kitchen_ticket WHERE ${predicates.join(' AND ')} ORDER BY updated_at ASC, ticket_id ASC',
+        parameters,
+      );
+      final tickets = rows.map((row) => _decodeTicket(row['payload_json'] as String).copyWith(
+        stateVersion: row['state_version'] as int,
+      )).toList(growable: false);
+      final cursorRows = _database.select(
+        'SELECT next_position FROM kitchen_sync_scope_cursor WHERE scope_id = ?',
+        [trustedScopeId],
+      );
+      final position = cursorRows.isEmpty
+          ? 0
+          : (cursorRows.single['next_position'] as int) - 1;
+      return KitchenTicketSyncSnapshot(
+        tickets: tickets,
+        cursor: KitchenTicketSyncCursor(
+          trustedScopeId: trustedScopeId,
+          position: position,
+        ),
+        capturedAt: DateTime.now().toUtc(),
+      );
     });
   }
 

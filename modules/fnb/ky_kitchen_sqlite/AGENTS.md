@@ -34,3 +34,11 @@ These rules apply to `modules/fnb/ky_kitchen_sqlite/**`.
 - Retention is explicit. A cursor older than the retained floor returns an expired result with no partial events; the host must obtain a fresh authorized snapshot.
 - Keep the durable journal separate from the dispatch outbox: the outbox tracks publication attempts, while the journal supports replay/recovery.
 - Host owns retention scheduling, authorization, transport and advertised retention window. Do not silently prune active client cursors.
+
+
+## Atomic snapshot and session adapter (M16)
+
+- Implement `KitchenTicketSyncSnapshotPort` by reading ticket rows and the scope-wide journal high-water cursor in one SQLite transaction.
+- Keep the cursor scope-wide when station filtering is requested.
+- Use `KitchenTicketSyncSession` to coordinate subscription, snapshot and durable replay; do not duplicate orchestration in the adapter.
+- The adapter does not authenticate or authorize the supplied trusted scope.
