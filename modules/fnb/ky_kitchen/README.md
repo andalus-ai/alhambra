@@ -153,3 +153,10 @@ The port is a persistence query, not an authorization system or live subscriptio
 ## Optional realtime board synchronization (M10)
 
 `KitchenTicketSyncPort` is the host-injected subscription contract; it has no WebSocket, SSE, broker or polling dependency. `KitchenBoardSyncCoordinator` loads a durable snapshot before subscribing, rejects foreign-scope and duplicate events, applies only monotonic per-ticket state versions, and refreshes durable state when it detects a version gap or stream interruption. The host owns authentication, authorization, transport, durable cursors, reconnect/backoff and adapter lifecycle. Hosts without realtime can continue using `KitchenBoardAsyncCoordinator.refresh()` or their own polling lifecycle. See [M10 architecture](../../../Docs/FNB_KITCHEN_REALTIME_SYNC_M10.md).
+
+
+## Durable operational board (M8)
+
+`KitchenBoardOperationalScreen` composes the existing responsive `KitchenBoardScreen` with `KitchenBoardAsyncCoordinator`. It loads scope-filtered persisted tickets on entry and station changes, routes ticket actions through `KitchenTicketTransitionPort`, exposes loading/refresh/error feedback, and presents persisted operator audit records for the selected ticket. The coordinator discards stale ticket/history reads when a newer request or selection supersedes them.
+
+The host must provide authenticated trusted scope, authorization-aware query/transition adapters and a command factory that binds command IDs and operator context to the authenticated principal. The widget is an optional integration surface; the original `KitchenBoardScreen` and in-memory controller remain available for previews, demos and tests. The operational widget does not make UI visibility an authorization boundary.
