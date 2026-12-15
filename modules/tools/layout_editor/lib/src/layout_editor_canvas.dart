@@ -182,7 +182,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       return;
     }
     if (_extendSelection) {
-      _selection = _selection.toggle(hit);
+      setState(() => _selection = _selection.toggle(hit));
       widget.onSelectionChanged?.call(_selection.nodeIds);
       _tapHandledByScale = true;
       if (!_selection.contains(hit)) {
@@ -190,7 +190,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         return;
       }
     } else if (!_selection.contains(hit)) {
-      _selection = EditorSelection([hit]);
+      setState(() => _selection = EditorSelection([hit]));
       widget.onSelectionChanged?.call(_selection.nodeIds);
     }
     _tapHandledByScale = true;
@@ -330,12 +330,14 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         widget.onDocumentChanged(_document);
       }
     }
-    _gesture = null;
-    _gestureOrigin = null;
-    _viewportAtGestureStart = null;
-    _activeResizeHandle = null;
-    _groupResizeInProgress = false;
-    _alignmentGuides = const [];
+    setState(() {
+      _gesture = null;
+      _gestureOrigin = null;
+      _viewportAtGestureStart = null;
+      _activeResizeHandle = null;
+      _groupResizeInProgress = false;
+      _alignmentGuides = const [];
+    });
   }
 
   void _commitArrange(LayoutDocument next) {
