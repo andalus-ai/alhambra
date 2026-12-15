@@ -180,3 +180,9 @@ navigation layer; do not add another long inventory to this file.
 - [Finance posting adapter conformance fixture M1-I](FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md) — adds test-only conformance scenarios for idempotency, concurrency, tenant/legal-entity isolation, period revision conflicts and abort/retry; not a production database adapter.
 - [Finance posting coordinator contract implementation M1-H](FINANCE_POSTING_COORDINATOR_M1H.md) — adds the host-injected posting coordinator command/receipt API and fail-closed envelope validation; does not claim a production transaction adapter.
 - [KY Gantt package consumer audit M21](GANTT_PACKAGE_CONSUMER_AUDIT_M21.md) — confines legacy local task-store symbols and compatibility barrel dependencies to an explicit package-internal allowlist; preserves downstream compatibility pending a verified migration window.
+
+
+## Restaurant spatial layout
+
+- [Restaurant layout builder architecture](capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md) — shared editor foundation, restaurant spatial ownership, assets, backgrounds, import/export, 2D runtime and optional 3D/vision boundaries.
+- [Restaurant layout builder roadmap M0](migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md) — documentation baseline and gated delivery plan from existing-code audit through 2D authoring, customer selection, digital twin, optional AI and 3D.

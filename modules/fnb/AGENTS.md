@@ -198,3 +198,89 @@ For each changed package:
 - Reconcile the board from persisted query results after durable command
   outcomes. Do not optimistically treat a command response as the entire
   authoritative board snapshot.
+
+
+## Restaurant spatial layout builder
+
+These rules apply when changing restaurant floor plans, table/seat selection,
+layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
+
+### Ownership and reuse
+
+- Treat the restaurant layout as a consumer of a reusable editor foundation,
+  not as a reason to create another generic canvas/editor.
+- First locate and inspect the actual `layout_builder`, `ky_layout_builder`,
+  and any other layout/canvas/floor-plan packages. Their reported names or
+  paths are not proof that a path exists or that the code is reusable.
+- Produce a reuse matrix for viewport/transforms, geometry, hit testing,
+  selection, manipulation, layers, snapping, history, assets, serialization,
+  import/export and responsive interaction before implementation.
+- Consolidate generic editor primitives only. Keep POS catalog semantics,
+  dashboard widget-grid semantics and restaurant spatial semantics distinct.
+- Do not import another package's private `src/` files. Integrate through
+  stable public contracts or a host-owned adapter. Keep dependencies acyclic.
+- Do not move, rename, delete or deprecate existing builders until imports,
+  routes, providers, persisted documents/preferences, generated code, tests
+  and downstream consumers have been traced.
+- Do not claim that a package is plugin-ready until its actual plugin
+  registration, host composition, lifecycle and conformance tests are verified.
+
+### Restaurant spatial domain
+
+- Restaurant owns venue, floor, area, table, seat and spatial-object meaning.
+  The generic editor owns only domain-neutral editing mechanics.
+- Use stable IDs for venue/floor/area/table/seat and keep visual geometry
+  separate from semantic identity and operational state.
+- Distinguish reusable asset definitions from placed venue instances.
+- Use one documented real-world coordinate unit and explicit world/canvas/
+  screen transforms. Persist canonical world geometry, never device pixels.
+- Multiple floors and multiple areas per floor are first-class.
+- Published revisions are immutable. Layout changes must not silently break
+  active/future reservation references; require explicit reconciliation.
+
+### Assets and portability
+
+- Support custom primitive shapes, furniture/composite assets, image assets
+  and backgrounds through versioned asset contracts.
+- Preserve provenance and licensing metadata for imported assets.
+- Validate imported JSON/ZIP/SVG/images, enforce size/type limits and reject
+  path traversal or executable/unsafe SVG content.
+- Do not export customer, reservation, payment or raw camera data as part of
+  a layout package by default.
+- Keep reference/background images distinct from validated architectural
+  geometry.
+
+### Runtime, reservation and realtime
+
+- A visual availability indicator is not an allocation authority. Use
+  host/server-authoritative atomic holds/allocation, expiry and idempotency.
+- Keep reservation, occupancy, order preparation, payment and cleaning
+  lifecycles separate; build floor overlays as derived projections.
+- Realtime consumers must handle duplicate, stale and out-of-order events,
+  reconnect and resynchronization. Show stale/unknown states explicitly.
+- UI visibility and client-side table status are never authorization.
+
+### Optional 3D and spatial intelligence
+
+- 3D and camera/AI capabilities are optional extensions and must not be
+  dependencies of the initial 2D editor.
+- Reuse spatial identities and canonical coordinates across 2D, 3D and
+  camera mapping; do not create a parallel restaurant domain.
+- AI output is an expiring, confidence-bearing observation only. It must not
+  directly mutate reservations, orders, payments or inventory.
+- Initial vision scope excludes face recognition, biometric identification,
+  emotion inference and persistent person tracking.
+- Require privacy, retention, access-control, audit and operator-review
+  decisions before any camera pilot. Prefer edge inference and do not retain
+  raw footage by default.
+
+### Documentation and delivery
+
+- Keep the architecture at
+  `Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md` and the
+  milestone plan at
+  `Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md`.
+- Update the F&B module README and Docs index when these canonical documents
+  change. Do not accumulate this architecture in the root README.
+- The first implementation milestone after this documentation baseline is
+  the M1 source/consumer audit and ADR, not a speculative rewrite.
