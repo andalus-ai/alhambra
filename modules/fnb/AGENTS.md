@@ -619,47 +619,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Serialize snapshot checkpoint replacement with a per-scope host lease/lock. M14 snapshot replacement is not CAS; normal event checkpoint advancement still uses CAS.
 - Stop and await sessions on plugin deactivation, workspace/scope disposal, logout or authorization revocation. The host owns reconnect scheduling, transport, durable checkpoint storage and scope lease.
 - Do not add a generic auth, transport, scheduler or distributed-lock abstraction without an identified existing owner and concrete integration requirement. See [M17 host integration](../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).
-## Restaurant accessible editing and arrangement (M13e)
-
-- Reuse the shared `alhambra_layout_editor` alignment, distribution, multi-selection, group resize, snapping, keyboard and semantic-canvas behavior; do not add a Restaurant gesture or arrangement engine.
-- Keep persisted Restaurant geometry in millimetres. Shared arrange commands update editor geometry only; pass the result through the Restaurant adapter, domain validator and host revision-checked persistence boundary.
-- Treat table/seat IDs and reservation references as canonical domain data. Visual arrangement must not clone, rewrite or detach those identities.
-- Keep labeled toolbar controls as the primary touch path and keyboard shortcuts additive. Preserve numeric inspector alternatives for users who cannot drag.
-- Canvas-level semantics do not prove full screen-reader navigation. Do not claim complete accessibility until individual object semantics, accessible multi-selection/layer navigation, focus order and platform assistive-technology audits are covered.
-- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md`.
 
 
-## Shared layout asset contract (M14a)
+## Kitchen network transport integration (M18)
 
-- Use `alhambra_layout_core`'s `LayoutAssetReference` and
-  `LayoutAssetMetadata` for reusable layout asset identity/metadata. Do not
-  create a Restaurant-only asset catalog or another asset ID/version scheme.
-- Asset references are immutable and versioned. Never persist binary bytes,
-  temporary file paths, signed URLs, public URLs or storage-provider keys in
-  spatial documents.
-- Keep system/workspace/personal ownership explicit. The host derives trusted
-  scope and authorizes every lookup; imported owner metadata is descriptive,
-  not proof of ownership.
-- Preserve SHA-256 and declared byte length as integrity metadata, but do not
-  trust declarations alone: host ingestion must inspect bytes, file signatures,
-  quotas, decompression limits and active content before accepting assets.
-- Preserve license and provenance metadata through copy/export. Do not assume
-  uploaded assets are redistributable or silently strip attribution.
-- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md`.
-
-
-## Layout shapes and furniture presets (M14b)
-
-- Reuse `alhambra_layout_core`'s platform-neutral `LayoutShapeDefinition`
-  and `LayoutCompositeShapeDefinition`; do not add Flutter `Path` or SVG
-  parsing to the domain model.
-- Restaurant furniture templates belong to the Restaurant capability, while
-  generic vector shape primitives belong to layout core.
-- Presets are visual templates only. Placing a chair, booth, counter or
-  service station must not create a table, seat, order, inventory or workforce
-  record. Tables and seats continue through their canonical domain factories.
-- Keep physical preset dimensions in millimetres; keep vector path coordinates
-  normalized to 0..1. The renderer converts normalized paths to placement
-  geometry.
-- Custom/imported assets require host registration, versioning, validation and
-  authorization. Built-in catalog IDs are stable and versioned.
+- Reuse `alhambra_network`'s public `SseClient` contract through the optional `ky_kitchen_network` adapter; do not add an HTTP stack or duplicate SSE parser.
+- Treat SSE frames as wake-up notifications only. Durable Kitchen journal replay and atomic snapshots remain authoritative; never apply ticket state or advance checkpoints from transport payloads.
+- Bind each adapter to a host-authorized endpoint, trusted scope and fresh host-supplied headers. Reject scope mismatch and credential-bearing URLs; never accept tenant scope from SSE data.
+- Keep the network adapter optional and outside `ky_kitchen`'s core dependency graph.
+- The existing `SseClient` is an abstraction, not a concrete production HTTP implementation. Host supplies that implementation and owns token refresh, reconnect/backoff, connectivity scheduling and revocation. See [M18 SSE wake-up integration](../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).
