@@ -207,3 +207,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Project host composition M2.19](PROJECT_HOST_COMPOSITION_M2_19.md) — adds an opt-in domain-plugin pack factory for authenticated Project portfolio context, preserving host-owned session lifecycle and optional selection.
 - [KY Gantt host-owned schedule activity UI M24](GANTT_ACTIVITY_UI_MIGRATION_M24.md) — adds a project-scoped public activity panel with explicit loading/unavailable/error/empty states and stable host event identity; does not use local edit history as audit data.
+
+- [Restaurant layout editor extension M11](capabilities/fnb/RESTAURANT_LAYOUT_EDITOR_EXTENSION_M11.md) — Restaurant-owned renderers and a millimetre-aware wrapper over the shared 2D editor canvas.
