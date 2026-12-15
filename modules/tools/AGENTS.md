@@ -6,6 +6,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
+- `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
 - A future Flutter canvas/presentation adapter remains a separate optional package; do not add Flutter dependencies to either core package.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
 - Do not add POS product/cart, Dashboard KPI/query, or Restaurant floor/table/seat semantics to shared core or editor UI.
@@ -14,11 +15,13 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - Search both existing layout-builder trees and their consumers before creating another model, provider, widget or adapter.
 - Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; Flutter/editor UI -> editor interaction core and layout core; host -> selected extensions and persistence adapters.
+- The generic Flutter canvas is a fallback renderer only. Vertical modules must contribute scoped renderers/tools/inspectors rather than adding vertical branches to the shared canvas.
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
 - Keep viewport transforms, selection, snapping and gesture drafts domain-neutral. UI adapters own pointer/touch routing, hit testing, accessibility, keyboard controls and rendering.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
+- Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
 - Current snapping is grid-only. Do not claim alignment-guide, smart-snap or physical-clearance behavior until implemented in the appropriate layer.
 - Keep persistence, authorization, tenant scope, server concurrency, routing and realtime transport in host/domain adapters.
 
@@ -46,5 +49,6 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Do not move/delete legacy builder trees until imports, routes, providers, persistence formats and downstream consumers are traced and characterization tests pass.
 - Require real saved-layout exports and serializer comparisons before consumer migration; characterization fixtures are not production evidence.
 - Run formatter, analyzer and tests in the owning package/workspace. Report checks not executed explicitly.
-- M4-M8 tests are authored but must not be described as runtime-verified until run in the actual checkout.
+- M4-M9 tests are authored but must not be described as runtime-verified until run in the actual checkout.
+- Validate layout_editor with Flutter tooling as well as both pure-Dart dependencies; report unavailable runtime checks explicitly.
 - Validate both layout_core and layout_editor_core packages in the owning checkout, including path dependency resolution, formatting, analysis and tests.
