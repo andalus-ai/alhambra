@@ -6,9 +6,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
-- `layout_editor_flutter` owns the optional Flutter canvas, editor-instance-scoped component renderer registry and Flutter input/presentation adapters. It depends on both pure-Dart core packages; do not add Flutter dependencies to either core package.
-- `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
-- A future Flutter canvas/presentation adapter remains a separate optional package; do not add Flutter dependencies to either core package.
+- `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it owns pointer/touch routing, hit testing, accessibility, rendering and the editor-instance-scoped `LayoutComponentRegistry`. It may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
 - Do not add POS product/cart, Dashboard KPI/query, or Restaurant floor/table/seat semantics to shared core or editor UI.
 
@@ -63,5 +61,5 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
 - Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas provides basic selection and drag-to-move only. Do not claim pinch zoom, resize handles, keyboard commands, accessibility command mapping, smart snapping, or collaboration until those capabilities are implemented and tested.
+- The current canvas provides tap selection, single-node drag-to-move, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, and extension renderer dispatch. Resize handles, multi-select gestures, keyboard commands, accessibility command mapping, smart snapping, and collaboration are not implemented yet.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.
