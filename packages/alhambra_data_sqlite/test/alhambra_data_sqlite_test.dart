@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alhambra_data/alhambra_data.dart';
 import 'package:alhambra_data_sqlite/alhambra_data_sqlite.dart';
 import 'package:test/test.dart';
@@ -91,6 +93,55 @@ void main() {
       );
       final rows = await db.query('SELECT COUNT(*) as c FROM rb');
       expect(rows.first['c'], 0);
+    });
+
+    test('serializes concurrent transactions and outside queries', () async {
+      await db.execute('CREATE TABLE serialized (value INTEGER)');
+      final entered = Completer<void>();
+      final release = Completer<void>();
+
+      final first = db.transaction((tx) async {
+        await tx.execute('INSERT INTO serialized VALUES (1)');
+        entered.complete();
+        await release.future;
+      });
+      await entered.future;
+
+      var secondTransactionStarted = false;
+      final second = db.transaction((tx) async {
+        secondTransactionStarted = true;
+        await tx.execute('INSERT INTO serialized VALUES (2)');
+      });
+      var outsideQueryFinished = false;
+      final outsideQuery = db.query('SELECT COUNT(*) AS count FROM serialized')
+        ..then((_) => outsideQueryFinished = true);
+
+      await Future<void>.delayed(Duration.zero);
+      expect(secondTransactionStarted, isFalse);
+      expect(outsideQueryFinished, isFalse);
+
+      release.complete();
+      await Future.wait([first, second]);
+      final rows = await outsideQuery;
+      expect(secondTransactionStarted, isTrue);
+      expect(rows.single['count'], 2);
+    });
+
+    test('transaction-scoped handle rejects missing named parameters', () async {
+      await db.execute('CREATE TABLE parameter_check (value TEXT)');
+      await expectLater(
+        db.transaction(
+          (tx) => tx.execute(
+            'INSERT INTO parameter_check VALUES (:value)',
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        (await db.query('SELECT COUNT(*) AS count FROM parameter_check'))
+            .single['count'],
+        0,
+      );
     });
 
     test('query on closed db throws StateError', () async {
