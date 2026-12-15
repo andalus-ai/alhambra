@@ -162,3 +162,17 @@ The audit identifies alhambra_layout_core as the existing shared-core candidate 
 - Table/seat IDs are semantic Restaurant identities and must never be derived from editor node IDs.
 - Existing service-zone summaries remain unchanged; link them explicitly from an area when needed.
 - See [Restaurant layout builder architecture](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md), [repository audit](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md) and [roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md).
+
+
+### Restaurant spatial layout integration
+
+- The Restaurant-owned spatial domain and schema-v1 codec live in
+  `ky_restaurant/lib/src/spatial/`.
+- `RestaurantLayoutDocumentAdapter` bridges one area at a time to the shared
+  `alhambra_layout_core` `LayoutDocument` / `LayoutNode` contracts.
+- Persisted geometry uses millimetres: area bounds are floor-local and object
+  bounds are area-local. Editor node identity remains separate from table ID.
+- The adapter is not a renderer or persistence implementation. Host owns draft
+  saves, durable revisions, authorization and publishing.
+- See [Restaurant layout builder audit](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md)
+  and [Restaurant layout roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md).

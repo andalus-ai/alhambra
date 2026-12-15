@@ -174,3 +174,43 @@ particular, floor-bound containment, collision rules, polygonal walls, asset
 catalogues, import-package security, persistence, publishing workflows,
 reservation holds and operational overlays remain later milestones. CI and
 local package validation must pass before the contracts are treated as stable.
+
+
+## 11. Shared editor document adapter M1
+
+The follow-on integration slice adds
+`RestaurantLayoutDocumentAdapter` in
+`ky_restaurant/lib/src/spatial/`. It projects one Restaurant area into the
+existing `LayoutDocument` / `LayoutNode` in-memory contracts:
+
+- Each editor document is scoped to one area; its ID is the area ID.
+- Editor node IDs use the spatial placement ID. A table's canonical Restaurant
+  table ID remains the separate `domainEntityId`.
+- Component kinds use the open namespace `restaurant.<kind>`; the adapter
+  rejects unknown kinds and unsupported component versions rather than
+  coercing them to a POS component.
+- Geometry remains millimetres. Area bounds are floor-local; placed object
+  bounds are area-local. Canvas/screen transforms belong to the editor UI.
+- Rotation and optional asset references are extension properties, not
+  generic-core fields.
+- The reverse adapter returns only the selected area's placements. The host
+  merges them into a draft and assigns a durable Restaurant revision on save;
+  the shared editor's local revision counter is not a server revision.
+
+The adapter deliberately does not import the legacy POS renderer, Riverpod
+providers, or the unverified `ky_layout_builder` public package scaffold.
+Unknown component payloads are not silently discarded: unsupported kinds or
+properties fail conversion and leave the source Restaurant document untouched.
+
+Tests cover area scoping, projection/round-trip, table-vs-node identity,
+unknown kinds, wrong-area documents and missing table bindings.
+
+## 12. Validation note from the M0 merge
+
+The M0 PR was merged, but its Package Architecture Guardrails workflow failed
+at the repository-wide package inventory step. The log reports existing
+undeclared imports and relative imports escaping package `lib/` across
+multiple packages (including older `ky_restaurant/lib/restaurant/` sources).
+This is not a passing validation signal for M0. The adapter PR must be checked
+against the current workflow and the package-specific Flutter analyze/test
+commands in a full checkout before merge.

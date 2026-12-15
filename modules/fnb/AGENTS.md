@@ -339,3 +339,36 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Preserve host ownership of authentication, authorization, durable cursors,
   transport lifecycle and retry/backoff. Event payload scope is a partition
   selector, never proof of authorization.
+
+
+## Restaurant spatial layout integration
+
+- Restaurant spatial meaning (venue/floor/area/table/seat, physical dimensions,
+  object placement and operational links) belongs to `ky_restaurant`; generic
+  editing mechanics belong to `alhambra_layout_core` and the future shared
+  editor UI.
+- Reuse `RestaurantLayoutDocumentAdapter` for area-scoped projection to
+  `LayoutDocument` / `LayoutNode`. Do not write another conversion layer in
+  widgets or duplicate the shared editor document/history implementation.
+- Persisted Restaurant spatial geometry is in millimetres. Area bounds are
+  floor-local; object placement bounds are area-local. Screen/canvas pixels
+  must be converted at the editor viewport boundary.
+- Keep editor node IDs separate from canonical table IDs. Table identity is
+  carried through `LayoutNode.domainEntityId`; duplicating a table node must
+  not silently duplicate or invent a Restaurant table.
+- Use open namespaced component kinds (`restaurant.<kind>`) and versioned
+  extension properties. Never add Restaurant cases to the legacy POS
+  `ComponentType` enum or its renderer.
+- Unknown kinds, unsupported versions and unrecognized extension properties
+  must be surfaced as unsupported/diagnostic states or rejected explicitly;
+  never coerce them to a POS default or silently discard source data.
+- The adapter is an in-memory boundary only. The host owns draft persistence,
+  tenant scope, authorization, optimistic concurrency, durable revisions and
+  publish transactions.
+- Do not depend on `ky_layout_builder` as a public extension API until its
+  public barrel and extension registration/renderer contracts are implemented
+  and tested. Do not copy its duplicated legacy editor source into Restaurant.
+- Test projection and reverse conversion per area, table-vs-node identity,
+  malformed/unknown kinds, extension versions and preservation of other
+  areas. Run `dart format`, `flutter analyze` and `flutter test` in the
+  owning package before merge.
