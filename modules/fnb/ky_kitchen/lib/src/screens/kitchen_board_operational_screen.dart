@@ -77,7 +77,7 @@ class _KitchenBoardOperationalScreenState
     final ticketId = widget.controller.selectedTicketId;
     if (stationId != _observedStationId) {
       _observedStationId = stationId;
-      unawaited(widget.coordinator.refresh());
+      unawaited(_loadBoard());
     }
     if (ticketId != _observedTicketId) {
       _observedTicketId = ticketId;
@@ -191,9 +191,7 @@ class _KitchenBoardOperationalScreenState
                   ticketId: selectedTicketId,
                   records: coordinator.actionAuditHistory,
                   loading: coordinator.historyLoading,
-                  onRefresh: () => coordinator.refreshActionHistory(
-                    ticketId: selectedTicketId,
-                  ),
+                  onRefresh: () => _refreshSelectedHistory(),
                 ),
               ),
             ],
