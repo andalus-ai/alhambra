@@ -4,7 +4,8 @@ import 'package:alhambra_layout_import/layout_import.dart';
 import 'package:test/test.dart';
 
 class FakeHost implements LayoutImportHost {
-  FakeHost({this.conflicts = const [], this.validation = const LayoutImportValidation(errors: [])});
+  FakeHost({this.conflicts = const [], LayoutImportValidation? validation})
+      : validation = validation ?? LayoutImportValidation(errors: []);
   final List<LayoutImportConflict> conflicts;
   LayoutImportValidation validation;
   int stageCalls = 0;
