@@ -10,12 +10,14 @@ class KitchenTicketAuditHistoryPanel extends StatelessWidget {
     required this.ticketId,
     required this.records,
     this.loading = false,
+    this.error,
     this.onRefresh,
   });
 
   final String ticketId;
   final List<KitchenTicketActionAuditRecord> records;
   final bool loading;
+  final Object? error;
   final VoidCallback? onRefresh;
 
   @override
@@ -52,6 +54,11 @@ class KitchenTicketAuditHistoryPanel extends StatelessWidget {
                   ),
               ],
             ),
+            if (error != null)
+              Text(
+                'Action history could not be loaded: $error',
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
+              ),
             if (records.isEmpty && !loading)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
