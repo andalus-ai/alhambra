@@ -7,8 +7,8 @@ environment:
   sdk: ">=3.0.0 <4.0.0"
 
 dependencies:
-  alhambra_commerce_pos_domain:
-    path: ../alhambra_commerce_pos_domain
+  alhambra_commerce_pos_storage:
+    path: ../alhambra_commerce_pos_storage
   sembast: ^3.7.4
 
 dev_dependencies:
