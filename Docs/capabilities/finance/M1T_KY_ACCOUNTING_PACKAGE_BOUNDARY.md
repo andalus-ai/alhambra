@@ -1,6 +1,6 @@
 # Finance M1-T — ky_accounting package boundary and dependency audit
 
-**Audited base:** `0fbb463cfe714781dd99416206435d77c7399385`  
+**Audited base:** `284531a26a6ccc226c6298617c9d883ebcbb6cdc`  
 **Branch:** `feat/finance-ky-accounting-package-boundary-m1t`  
 **Status:** direct dependency declarations and transitional package boundary documented; standalone resolution is not yet proven.
 
