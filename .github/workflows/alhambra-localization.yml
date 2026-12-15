@@ -103,6 +103,31 @@ jobs:
       - name: Run Passenger tests
         run: flutter test --reporter expanded
 
+  passenger-localization-contract:
+    name: Validate Passenger localization contract
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/passenger
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve Passenger dependencies
+        run: flutter pub get
+      - name: Generate Passenger localization API
+        run: flutter gen-l10n
+      - name: Validate ARB locale, key and placeholder contracts
+        run: python3 scripts/validate_arb_catalogs.py
+      - name: Enforce generated localization usage
+        run: python3 scripts/check_localization_usage.py
+      - name: Format localization-owned Dart files
+        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart test/localization_test.dart
+      - name: Test isolated Passenger localization contract
+        run: flutter test test/localization_test.dart --reporter expanded
+
   localization-package:
     name: Analyze and test localization package
     runs-on: ubuntu-latest
