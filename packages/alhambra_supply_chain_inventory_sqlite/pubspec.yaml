@@ -1,5 +1,5 @@
 name: alhambra_supply_chain_inventory_sqlite
-description: SQLite receiving and reservation transaction adapter for Supply Chain Inventory.
+description: SQLite receiving, lifecycle and reservation transaction adapter for Supply Chain Inventory.
 version: 0.1.0
 publish_to: none
 

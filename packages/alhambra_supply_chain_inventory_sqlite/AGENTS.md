@@ -4,14 +4,16 @@
   parallel database or unit-of-work abstraction.
 - The host owns the connection and trusted scope. Never derive tenant,
   workspace or principal authority from command DTO fields.
-- Keep receipt, lot, reservation, idempotency, audit and outbox writes inside
-  one `Database.transaction` callback.
+- Keep receipt, lot, reservation, lifecycle, idempotency, audit and outbox
+  writes inside one `Database.transaction` callback.
 - Use parameterized SQL and exact integer coefficient/scale quantities.
 - Reservation eligibility requires released status, matching product,
   warehouse, unit and scale, and a non-expired lot. Revalidate inside the
   transaction; allocate FEFO and never return partial success.
-- Update lot reservation balances with revision predicates. Release only the
-  reservation's still-active allocated balance and increment lot revisions.
+- Lifecycle updates must use the scoped lot identity and expected revision;
+  replay/conflict checks, lot update, audit and outbox must be atomic.
+- Quality release requires evidence and rejects hard-expired lots. Recall
+  prevents new reservations but must not silently rewrite existing balances.
 - Keep migrations versioned and reject newer unsupported schema versions.
 - Outbox delivery is at-least-once; this adapter only persists events.
 - Add file-backed migration, restart, rollback injection, idempotency replay
