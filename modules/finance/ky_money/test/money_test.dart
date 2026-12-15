@@ -27,11 +27,8 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => Money.fromJson({
-          'currency': 'IDR',
-          'coefficient': 100,
-          'scale': 2,
-        }),
+        () =>
+            Money.fromJson({'currency': 'IDR', 'coefficient': 100, 'scale': 2}),
         throwsFormatException,
       );
     });
@@ -74,62 +71,78 @@ void main() {
       final negative = Money.parse(currency: idr, value: '-1.25');
 
       expect(
-        positive.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp).toString(),
+        positive
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp)
+            .toString(),
         '1.3 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp)
+            .toString(),
         '-1.3 IDR',
       );
       expect(
-        positive.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven).toString(),
+        positive
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '1.2 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '-1.2 IDR',
       );
       expect(
-        Money.parse(currency: idr, value: '1.35').roundToScale(
-          targetScale: 1,
-          mode: MoneyRoundingMode.halfEven,
-        ).toString(),
+        Money.parse(currency: idr, value: '1.35')
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '1.4 IDR',
       );
       expect(
-        Money.parse(currency: idr, value: '-1.35').roundToScale(
-          targetScale: 1,
-          mode: MoneyRoundingMode.halfEven,
-        ).toString(),
+        Money.parse(currency: idr, value: '-1.35')
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '-1.4 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.towardZero).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.towardZero)
+            .toString(),
         '-1.2 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.floor).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.floor)
+            .toString(),
         '-1.3 IDR',
       );
       expect(
-        positive.roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling).toString(),
+        positive
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling)
+            .toString(),
         '1.3 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling)
+            .toString(),
         '-1.2 IDR',
       );
     });
 
-    test('multiplies by exact rational ratios with one explicit rounding step', () {
+    test('multiplies exact rational ratios with explicit rounding', () {
       final value = Money.parse(currency: idr, value: '10.00');
       expect(
-        value.multiplyRatio(
-          numerator: BigInt.from(1),
-          denominator: BigInt.from(3),
-          targetScale: 2,
-          mode: MoneyRoundingMode.halfUp,
-        ).toString(),
+        value
+            .multiplyRatio(
+              numerator: BigInt.from(1),
+              denominator: BigInt.from(3),
+              targetScale: 2,
+              mode: MoneyRoundingMode.halfUp,
+            )
+            .toString(),
         '3.33 IDR',
       );
     });
