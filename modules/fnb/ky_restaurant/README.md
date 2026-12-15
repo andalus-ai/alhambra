@@ -176,3 +176,15 @@ dimensions, ownership scope, license, provenance and variants. Binary content
 and storage URLs are deliberately excluded; the host resolves references
 through an authorized asset repository. See
 [Restaurant layout asset metadata M14a](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md).
+
+
+### Shape and furniture library (M14b)
+
+The Restaurant package exports `RestaurantFurnitureCatalog`, a reusable
+starter catalog of normalized vector shapes and millimetre-sized furniture
+presets (chairs, armchairs, sofas, booths, counters, bars, service stations,
+storage cabinets, dividers and planters). These are visual templates, not
+operational entities. Use the shared `LayoutShapeDefinition` /
+`LayoutCompositeShapeDefinition` contracts from `alhambra_layout_core`.
+Placement must still go through the Restaurant layout factory and host command
+boundary; do not create table/seat identities from furniture presets.
