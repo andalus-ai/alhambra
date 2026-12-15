@@ -28,7 +28,7 @@ void main() {
     expect(draft.object.tableId, draft.table!.id);
     expect(draft.object.id, isNot(draft.table!.id));
     expect(draft.seats, hasLength(4));
-    expect(draft.table!.seatIds, draft.seats.map((seat) => seat.id));
+    expect(draft.table!.seatIds, orderedEquals(draft.seats.map((seat) => seat.id)));
     expect(draft.seats.every((seat) => seat.tableId == draft.table!.id), isTrue);
     expect(draft.object.bounds.left, 1200);
     expect(draft.object.bounds.top, 2400);
