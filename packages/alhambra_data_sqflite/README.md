@@ -35,8 +35,9 @@ The host owns the path, schema, migration policy, tenant/user partitioning,
 encryption and backup policy. The optional `onConfigure` callback exposes the
 sqflite connection for adapter-specific setup such as `PRAGMA busy_timeout`;
 create and upgrade callbacks use the shared `DatabaseTransaction`
-contract. The adapter does not infer or create product schemas. For app-managed directories, resolve a safe platform path in the
-application composition root and pass it into the adapter.
+contract. The adapter does not infer or create product schemas. For
+app-managed directories, resolve a safe platform path in the application
+composition root and pass it into the adapter.
 
 ## Contract and transaction rules
 
@@ -45,7 +46,9 @@ application composition root and pass it into the adapter.
 - Use the callback's transaction handle for every statement in that callback;
   do not call the outer database from inside the transaction.
 - Calls through one adapter instance are serialized, including close.
-- Connection sharing defaults to sqflite's single-instance-per-path behavior; set `singleInstance: false` only when the host deliberately owns independent connection coordination.
+- Connection sharing defaults to sqflite's single-instance-per-path behavior.
+  Set `singleInstance: false` only when the host deliberately owns independent
+  connection coordination.
 - Named parameters (`:name`) are converted to positional bindings without
   rewriting quoted strings or SQL comments. Values are never interpolated.
 - A transaction handle becomes invalid after its callback completes.
