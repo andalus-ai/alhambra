@@ -352,7 +352,17 @@ void main() {
   });
 }
 
-GanttScheduleActivity _activity(String id, {int minute = 0}) =>\n    GanttScheduleActivity(\n      eventId: id,\n      kind: GanttScheduleActivityKind.taskUpdated,\n      summary: 'Activity $id',\n      occurredAt: DateTime.utc(2026, 12, 15, 12).subtract(\n        Duration(minutes: minute),\n      ),\n    );\n\nGanttScheduleActivityPage _page(List<String> ids, {String? next}) =>
+GanttScheduleActivity _activity(String id, {int minute = 0}) =>
+    GanttScheduleActivity(
+      eventId: id,
+      kind: GanttScheduleActivityKind.taskUpdated,
+      summary: 'Activity $id',
+      occurredAt: DateTime.utc(2026, 12, 15, 12).subtract(
+        Duration(minutes: minute),
+      ),
+    );
+
+GanttScheduleActivityPage _page(List<String> ids, {String? next}) =>
     GanttScheduleActivityPage(
       items: [
         for (var i = 0; i < ids.length; i++)
