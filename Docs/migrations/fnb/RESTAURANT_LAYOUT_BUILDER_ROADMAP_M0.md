@@ -354,3 +354,21 @@ Restaurant wrapper contributes no duplicate engine. The Restaurant integration
 test verifies the canvas semantic description and a shared alignment command
 while preserving millimetre geometry. See
 [RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md](../../capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md).
+
+
+### M14 — Shared asset library
+
+- **M14a — implemented in draft PR:** adds a pure-Dart versioned asset
+  reference/metadata contract and strict JSON codec to `alhambra_layout_core`.
+  Covers ownership scope, MIME type, byte length, SHA-256, dimensions,
+  variants, license and provenance. No binary storage or Flutter upload UI.
+- **M14b — next:** define shape/furniture catalog definitions and reusable
+  component templates on top of this contract.
+- **M14c — planned:** safe image/vector ingestion and preview pipeline.
+- **M14d — planned:** independent floor background and calibration model.
+- **M14e — planned:** host asset repository lifecycle, import/export packaging,
+  missing-reference and retention behavior.
+
+M14a deliberately does not migrate existing Restaurant `assetId` fields or
+legacy POS/Dashboard serializers. That compatibility work needs consumer and
+persisted-document evidence first.
