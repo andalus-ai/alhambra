@@ -17,6 +17,11 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Hardware and device integration](hardware/README.md)
 - [Workspace, persistence and recovery](workspace-recovery/README.md)
 
+## Supply Chain Inventory
+
+- [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
+- [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)
+
 ## Food & Beverage
 
 - [F&B capability family guide](../../modules/fnb/README.md)

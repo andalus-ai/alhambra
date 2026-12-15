@@ -2,7 +2,7 @@
 
 Pure Dart contracts for the Supply Chain Inventory capability. This package
 establishes the canonical public vocabulary for lot snapshots, exact
-quantities, lot queries and host-injected lot reads.
+quantities, lot queries and host-injected lot reads and mutations.
 
 ## Ownership
 
@@ -26,30 +26,48 @@ scale (0–9). For example, coefficient `1250` with scale `3` represents
 between units belongs to an explicit, versioned product/Inventory policy.
 Never use binary floating point as the authoritative stock quantity.
 
-## Lot reads
+## Read contracts
 
 `InventoryLotSnapshot` is an immutable, versioned read model. It distinguishes
 hard expiry from advisory best-before, and derives available quantity from
-on-hand minus reserved quantity. A lot is eligible only when released, not
-hard-expired at the requested instant, and has positive available quantity.
+on-hand minus reserved quantity.
 
 `InventoryLotReadPort` is injected by the host. Its implementation must bind
 to trusted scope outside caller-controlled query fields and enforce
-authorization. The port is read-only: it does not reserve or mutate stock.
+authorization. It is read-only and does not reserve or mutate stock.
 
-## Lifecycle and mutation
+## Mutation contracts (M18)
 
-The status vocabulary is a contract, not a transition engine. M17 does not
-implement receiving, quarantine/release/recall/disposal commands, reservation,
-ledger posting, persistence, concurrency control, audit or outbox. Those are
-M18 backend/adapter responsibilities and must be atomic with stock effects.
+`InventoryLotCommandPort` defines receipt, lifecycle transition, atomic lot
+reservation and reservation release commands. Commands carry stable
+idempotency keys; lifecycle transitions carry expected revisions. A committed
+reservation returns the actual per-lot allocations and validates that their
+exact decimal total equals the requested quantity.
+
+The port contract requires implementations to:
+- Resolve tenant/workspace/principal and warehouse scope from trusted host
+  context, never from caller-controlled DTO fields.
+- Authorize each read and mutation and fail closed when scope or policy is
+  unavailable.
+- Return the original outcome for an identical idempotent replay and reject
+  reuse of a key with a different canonical payload.
+- Revalidate lot status, expiry and available quantity inside the reservation
+  transaction; never trust a client FEFO proposal.
+- Prevent concurrent reservations from allocating the same units.
+- Commit lot/stock effects, audit records and outbox events atomically.
+- Reject stale revisions and illegal lifecycle transitions.
+- Release only the unconsumed reservation balance.
+
+These are requirements on concrete adapters/services, not guarantees supplied
+by the interface. No database, repository, transaction manager, worker,
+outbox publisher or in-memory fake is included in this package.
 
 ## F&B integration
 
 F&B's M15 `FnbIngredientLot` and FEFO planner remain compatibility-era
-consumer contracts. M19 will add an adapter to this canonical read model and
-Inventory mutation API after the owning backend is available. Do not create
-another lot master or stock ledger in F&B.
+consumer contracts. M19 will add an adapter to this canonical read and
+mutation API after the owning backend is available. Do not create another lot
+master or stock ledger in F&B.
 
 ## Validation
 
