@@ -7,6 +7,28 @@ import 'package:ky_gantt/gantt/widgets/gantt_schedule_activity_panel.dart';
 import 'support/gantt_schedule_activity_reader_conformance.dart';
 
 void main() {
+  testWidgets('first-page access denial is explicit', (tester) async {
+    final reader = _PagedReader({
+      null: const GanttScheduleActivityAccessDeniedException(),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Access to schedule activity is not authorized'), findsOneWidget);
+    expect(find.text('Refresh the host session or permissions before trying again.'),
+        findsOneWidget);
+    expect(find.text('Refresh activity feed'), findsOneWidget);
+  });
+
   test('host reader passes reusable two-page conformance fixture', () async {
     final reader = _PagedReader({
       null: GanttScheduleActivityPage(
