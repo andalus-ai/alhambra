@@ -55,7 +55,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   Offset? _gestureOrigin;
   LayoutViewport? _viewportAtGestureStart;
   LayoutResizeHandle? _activeResizeHandle;
-  static const double _resizeHitRadius = 12;
+  static const double _resizeHitRadius = 22;
   static const double _minimumGroupBounds = 16;
   bool _tapHandledByScale = false;
   bool _groupResizeInProgress = false;
@@ -357,7 +357,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent ||
-        !HardwareKeyboard.instance.isAltPressed ||
+        !(HardwareKeyboard.instance.isControlPressed ||
+            HardwareKeyboard.instance.isMetaPressed) ||
         !HardwareKeyboard.instance.isShiftPressed ||
         !_selection.isMultiple) {
       return KeyEventResult.ignored;
