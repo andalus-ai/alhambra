@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/kitchen_ticket_transition.dart';
+import '../models/kitchen_ticket_action.dart';
 
 /// Displays append-only operator audit records from the durable ticket store.
 class KitchenTicketAuditHistoryPanel extends StatelessWidget {
@@ -33,7 +34,7 @@ class KitchenTicketAuditHistoryPanel extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Ticket action history',
+                    'Ticket action history · $ticketId',
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
