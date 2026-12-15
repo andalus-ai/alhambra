@@ -114,6 +114,43 @@ void main() {
         const LayoutPoint(170, 25));
   });
 
+  testWidgets('snaps a dragged node to a nearby sibling edge',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'alignment-floor',
+      nodes: [
+        LayoutNode(
+          id: 'moving',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(
+            left: 10, top: 10, width: 100, height: 60,
+          ),
+        ),
+        LayoutNode(
+          id: 'target',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(
+            left: 150, top: 10, width: 100, height: 60,
+          ),
+        ),
+      ],
+    );
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: document,
+      onChanged: (next) => committed = next,
+    ));
+
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.dragFrom(const Offset(50, 40), const Offset(35, 0));
+    await tester.pumpAndSettle();
+
+    expect(committed, isNotNull);
+    expect(committed!.nodeById('moving')!.geometry.left, 50);
+    expect(committed!.revision, 1);
+  });
+
   test('renderer registry rejects duplicate component kinds', () {
     void painter(
       ui.Canvas canvas,
