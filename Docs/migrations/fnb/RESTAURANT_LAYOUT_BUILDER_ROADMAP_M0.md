@@ -372,3 +372,17 @@ while preserving millimetre geometry. See
 M14a deliberately does not migrate existing Restaurant `assetId` fields or
 legacy POS/Dashboard serializers. That compatibility work needs consumer and
 persisted-document evidence first.
+
+
+### M14b — Shape and furniture catalog
+
+- **Implemented in draft PR:** adds normalized, platform-neutral vector path
+  contracts and composite shape parts to `alhambra_layout_core`.
+- Adds a Restaurant-owned starter furniture catalog with stable versioned
+  template IDs and dimensions in millimetres: chair, armchair, sofa, booth,
+  counter, bar, service station, storage cabinet, room divider and planter.
+- Adds validation tests for normalized path commands, composite bounds,
+  stable references and positive preset dimensions.
+- No canvas renderer, user-authored shape editor, binary asset storage or
+  persistence integration is claimed. Catalog presets remain visual-only and
+  do not create operational table/seat records.

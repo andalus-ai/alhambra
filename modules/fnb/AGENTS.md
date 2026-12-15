@@ -646,3 +646,20 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Preserve license and provenance metadata through copy/export. Do not assume
   uploaded assets are redistributable or silently strip attribution.
 - See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md`.
+
+
+## Layout shapes and furniture presets (M14b)
+
+- Reuse `alhambra_layout_core`'s platform-neutral `LayoutShapeDefinition`
+  and `LayoutCompositeShapeDefinition`; do not add Flutter `Path` or SVG
+  parsing to the domain model.
+- Restaurant furniture templates belong to the Restaurant capability, while
+  generic vector shape primitives belong to layout core.
+- Presets are visual templates only. Placing a chair, booth, counter or
+  service station must not create a table, seat, order, inventory or workforce
+  record. Tables and seats continue through their canonical domain factories.
+- Keep physical preset dimensions in millimetres; keep vector path coordinates
+  normalized to 0..1. The renderer converts normalized paths to placement
+  geometry.
+- Custom/imported assets require host registration, versioning, validation and
+  authorization. Built-in catalog IDs are stable and versioned.
