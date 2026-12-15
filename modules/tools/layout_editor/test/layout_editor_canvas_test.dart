@@ -27,6 +27,9 @@ LayoutDocument floorPlan({bool twoNodes = false}) => LayoutDocument(
       ],
     );
 
+Future<void> tapCanvasAt(WidgetTester tester, Offset position) =>
+    tester.tapAt(tester.getTopLeft(find.byType(CustomPaint)) + position);
+
 Widget editorHost({
   required LayoutDocument document,
   required ValueChanged<LayoutDocument> onChanged,
@@ -57,7 +60,7 @@ void main() {
       onSelectionChanged: (ids) => selected = ids,
     ));
 
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
 
     expect(selected, ['table-1']);
@@ -75,7 +78,7 @@ void main() {
 
     await tester.tapAt(const Offset(50, 40));
     await tester.pump();
-    await tester.dragFrom(const Offset(50, 40), const Offset(20, 15));
+    await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40), const Offset(20, 15));
     await tester.pumpAndSettle();
 
     expect(committed, isNotNull);
@@ -97,13 +100,13 @@ void main() {
     await tester.tapAt(const Offset(50, 40));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tapAt(const Offset(190, 40));
+    await tapCanvasAt(tester, const Offset(190, 40));
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
 
     expect(selected, ['table-1', 'table-2']);
 
-    await tester.dragFrom(const Offset(190, 40), const Offset(20, 15));
+    await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(190, 40), const Offset(20, 15));
     await tester.pumpAndSettle();
 
     expect(committed, isNotNull);
@@ -143,7 +146,7 @@ void main() {
 
     await tester.tapAt(const Offset(50, 40));
     await tester.pump();
-    await tester.dragFrom(const Offset(50, 40), const Offset(35, 0));
+    await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40), const Offset(35, 0));
     await tester.pumpAndSettle();
 
     expect(committed, isNotNull);
@@ -204,7 +207,7 @@ void main() {
 
     await tester.tapAt(const Offset(50, 40));
     await tester.pump();
-    await tester.dragFrom(const Offset(10, 10), const Offset(10, 10));
+    await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(10, 10), const Offset(10, 10));
     await tester.pumpAndSettle();
 
     expect(committed, isNotNull);
@@ -488,10 +491,10 @@ void main() {
       onChanged: (next) => committed = next,
     ));
 
-    await tester.tapAt(const Offset(25, 25));
+    await tapCanvasAt(tester, const Offset(25, 25));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tapAt(const Offset(115, 25));
+    await tapCanvasAt(tester, const Offset(115, 25));
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
 
