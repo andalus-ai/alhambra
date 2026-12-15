@@ -20,7 +20,7 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.gridSize = 10,
     this.showGrid = true,
     this.backgroundColor = const Color(0xFFF7F8FA),
-    this.snapSettings = const _DefaultSnapSettings(),
+    this.snapSettings,
   });
 
   final LayoutDocument document;
@@ -31,14 +31,10 @@ class LayoutEditorCanvas extends StatefulWidget {
   final double gridSize;
   final bool showGrid;
   final Color backgroundColor;
-  final LayoutSnapSettings snapSettings;
+  final LayoutSnapSettings? snapSettings;
 
   @override
   State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
-}
-
-class _DefaultSnapSettings extends LayoutSnapSettings {
-  const _DefaultSnapSettings() : super(gridSize: 10);
 }
 
 class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
@@ -85,7 +81,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _activeGesture = LayoutGesture.move(
       document: _document,
       selection: _selection,
-      snapSettings: widget.snapSettings,
+      snapSettings: widget.snapSettings ??
+          LayoutSnapSettings(gridSize: widget.gridSize),
     );
   }
 
