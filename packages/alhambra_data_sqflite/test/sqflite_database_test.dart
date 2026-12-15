@@ -165,6 +165,7 @@ void main() {
       throwsStateError,
     );
   });
+
   test('runs host schema upgrades transactionally', () async {
     final path = '${temporaryDirectory.path}/migration.sqlite';
     final initial = SqfliteDatabase(
@@ -194,8 +195,10 @@ void main() {
     );
     await upgraded.open();
     final columns = await upgraded.query('PRAGMA table_info(records)');
-    expect(columns.map((column) => column['name']),
-        containsAll(['id', 'value', 'archived']));
+    expect(
+      columns.map((column) => column['name']),
+      containsAll(['id', 'value', 'archived']),
+    );
     await upgraded.close();
   });
 
@@ -206,14 +209,17 @@ void main() {
       path: path,
       factory: databaseFactoryFfi,
       singleInstance: false,
-      onConfigure: (transaction) async {
-        await transaction.execute('PRAGMA busy_timeout = 5000');
+      onConfigure: (database) async {
+        await database.execute('PRAGMA busy_timeout = 5000');
       },
     );
     final second = SqfliteDatabase(
       path: path,
       factory: databaseFactoryFfi,
       singleInstance: false,
+      onConfigure: (database) async {
+        await database.execute('PRAGMA busy_timeout = 5000');
+      },
     );
     await first.open();
     await first.execute(
@@ -244,11 +250,13 @@ void main() {
       'SELECT source, COUNT(*) AS count FROM writes GROUP BY source',
     );
     expect(rows, hasLength(2));
-    expect(rows.map((row) => row['count']).reduce(
-          (left, right) => (left as int) + (right as int),
-        ), 20);
+    expect(
+      rows
+          .map((row) => row['count'])
+          .reduce((left, right) => (left as int) + (right as int)),
+      20,
+    );
     await first.close();
     await second.close();
   });
-
 }
