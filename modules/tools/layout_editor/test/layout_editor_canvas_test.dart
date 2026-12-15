@@ -213,6 +213,46 @@ void main() {
         const LayoutRect(left: 20, top: 20, width: 90, height: 50));
   });
 
+  testWidgets('layer panel toggles visibility and locking as document edits',
+      (tester) async {
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(twoNodes: true),
+      onChanged: (next) => committed = next,
+    ));
+
+    expect(find.text('Layers'), findsOneWidget);
+    await tester.tap(find.byTooltip('Hide layer').first);
+    await tester.pump();
+    expect(committed!.revision, 1);
+    expect(committed!.nodeById('table-1')!.isVisible, isFalse);
+
+    await tester.tap(find.byTooltip('Lock layer').first);
+    await tester.pump();
+    expect(committed!.revision, 2);
+    expect(committed!.nodeById('table-1')!.isLocked, isTrue);
+  });
+
+  testWidgets('layer panel reorder commits one ordered document revision',
+      (tester) async {
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(twoNodes: true),
+      onChanged: (next) => committed = next,
+    ));
+    final first = find.byKey(const ValueKey('table-1'));
+    final second = find.byKey(const ValueKey('table-2'));
+    final gesture = await tester.startGesture(tester.getCenter(first));
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(tester.getCenter(second));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(committed, isNotNull);
+    expect(committed!.revision, 1);
+    expect(committed!.nodes.map((node) => node.id), ['table-2', 'table-1']);
+  });
+
   testWidgets('arrange toolbar aligns a multi-selection in one update',
       (tester) async {
     LayoutDocument? committed;
