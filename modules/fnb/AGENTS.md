@@ -178,3 +178,23 @@ For each changed package:
 - The host remains responsible for authentication, authorization, trusted
   scope, operator identity and board refresh/subscription. This does not wire
   the legacy in-memory controller directly to SQLite.
+
+
+## Async board integration
+
+- Keep synchronous/in-memory controllers usable without persistence. Introduce
+  separate async coordinators when durable query/command ports are composed.
+- Inject persistence ports and host-resolved scope; never add concrete database,
+  router, state-management or realtime dependencies to domain packages.
+- Guard every async board read against out-of-order completion, scope/selection
+  changes and disposal. A changed selection must trigger a fresh host lifecycle
+  request; stale responses must never overwrite current board state.
+- Generate idempotency keys and authenticated operator context at the host
+  boundary. Commands must carry the displayed ticket's expected stage and
+  monotonic state version; durable adapters remain authoritative.
+- Preserve existing workflow guards (including handoff verification) before
+  issuing durable commands. UI guards are not authorization and must not replace
+  server-side transition validation.
+- Reconcile the board from persisted query results after durable command
+  outcomes. Do not optimistically treat a command response as the entire
+  authoritative board snapshot.
