@@ -297,6 +297,13 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 
 
+## M1-Q comment-aware source dependency scanner
+
+- Use the shared `scripts/architecture/source_dependency_graph.py` scanner; do not add a Finance-specific dependency scanner.
+- The scanner masks Dart line and nested block comments before matching literal import/export/part directives. Commented examples are not active dependency edges.
+- Preserve URI string literals and original line numbers when changing comment handling; add fixtures for nested comments, inline comments, comment markers in strings and real directives.
+- Treat output as lexical evidence only, not a Dart AST, runtime call graph or proof of absence of dynamic/generated/external integration.
+- Regenerate and inspect the Finance artifact after scanner changes before updating edge counts or marking imports resolved.
 ## M1-Q report export hydration boundary
 
 - Treat PDF/CSV report-pack generation and sharing as financial read/export operations. The export dialog must use `PostedLedgerHydrationGate` and `_export` must re-read `postedLedgerHydrationStatusProvider` immediately before capturing report providers or generating bytes.
