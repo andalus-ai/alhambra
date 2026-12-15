@@ -77,3 +77,31 @@ not decoded ui.Image objects; Flutter ImageCache owns decoded image lifecycle.
 Do not perform I/O inside LayoutNodePainter or CustomPainter. The current canvas
 remains synchronous; image/background node rendering is a later milestone
 requiring explicit pre-resolved snapshots, hit testing and lifecycle design.
+
+
+## Synchronous image and background rendering (M14f)
+
+The canvas accepts optional `canvasBackground` and `resolvedImages` inputs.
+A host resolves and decodes exact immutable asset versions before building
+`LayoutResolvedImageSnapshot`; the canvas painter performs no I/O or decoding.
+The host retains ownership of decoded `ui.Image` objects and controls their
+disposal, invalidation and replacement. Do not share disposed images with a
+subsequent paint frame.
+
+Register `LayoutImageNodeRenderer.create(snapshot: ...)` for the namespaced
+`layout.image` kind. Image nodes store their `LayoutImagePlacement.toJson()`
+map under `properties['layoutImage']`. The renderer supports normalized crop,
+contain/cover/fill, opacity, center rotation and horizontal/vertical flips.
+Missing, malformed or unresolved assets render a neutral placeholder.
+
+Canvas backgrounds are independent of node order and can be solid, linear
+gradient, grid/dot/diagonal pattern or a resolved image. Pass a background and
+snapshot together; when either is absent the existing canvas background color
+continues to work. Background painting occurs in viewport/screen bounds before
+the optional grid and world-space nodes.
+
+This is a rendering bridge, not an asset lifecycle implementation. Hosts remain
+responsible for authorization, exact-version resolution, asynchronous decode,
+cache bounds, permission invalidation, logout/tenant clearing, image disposal,
+portable export usage indexes and background persistence envelopes. The
+renderer never reads a URL, file path or binary payload from node properties.

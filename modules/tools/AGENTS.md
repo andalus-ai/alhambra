@@ -4,7 +4,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Ownership
 
-- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
+- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views, immutable editing contracts, canonical document persistence, provider-neutral asset metadata and portable package/index validation.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping, arrange commands, group resize and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
 - `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it owns pointer/touch routing, hit testing, accessibility, rendering and the editor-instance-scoped `LayoutComponentRegistry`. It may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
 - `modules/tools/layout_archive` is an optional pure-Dart ZIP container adapter. It depends on `layout_core` and the `archive` package; it owns ZIP entry naming, encoding/decoding, archive structure checks, size limits and import-preview creation. It must not add archive dependencies to `layout_core`.
@@ -17,7 +17,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
-- Keep viewport transforms, selection, snapping, arrange commands and gesture drafts domain-neutral. Convert screen-space deltas to world-space deltas before invoking core gestures.
+- Keep viewport transforms, selection, snapping, arrange commands and gesture drafts domain-neutral.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
 - Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class. Arrange commands must remain reachable through visible buttons as well as keyboard shortcuts.
 - Grid and smart alignment snapping are editor-only geometry aids; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
@@ -108,3 +108,22 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Host activation must atomically activate the document and assets and be idempotent by stable session ID. Reconcile uncertain outcomes before retrying. Cancellation only applies before activation.
 - Stage tokens and activation receipts are opaque host values; never expose storage keys, credentials, signed URLs, absolute paths or tenant identifiers.
 - Import previews, validation reports and staging sessions are not persisted domain records. No consumer migration or automatic legacy conversion until real saved-layout fixtures and characterization tests exist.
+
+
+## Synchronous image rendering (M14f)
+
+- `layout_editor` exposes `LayoutResolvedImageSnapshot`, an immutable
+  exact-version lookup of already-decoded Flutter images. Hosts retain
+  ownership of decoded `ui.Image` instances and own disposal/invalidation.
+- Pass `canvasBackground` and `resolvedImages` together to
+  `LayoutEditorCanvas` to paint solid, gradient, pattern or resolved image
+  backgrounds synchronously before grid and nodes.
+- Register `LayoutImageNodeRenderer.create(snapshot: ...)` for
+  `layout.image`. Placement JSON is read only from the namespaced
+  `layoutImage` extension property. Invalid/unresolved references render a
+  placeholder.
+- No resolver, Future, decode, network/storage access or `ui.Image`
+  construction is permitted inside `LayoutNodePainter` or
+  `CustomPainter`. The snapshot is a frame input, not an asset cache.
+- Hosts rebuild snapshots when resolved versions change and must not paint
+  images after disposal. Preserve existing renderer callback signatures.
