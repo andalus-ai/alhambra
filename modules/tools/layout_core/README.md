@@ -6,7 +6,7 @@ Pure-Dart primitives shared by layout-capable modules.
 
 The package provides framework-neutral geometry, immutable in-memory layout
 editing contracts, local undo/redo snapshots and a preservation-oriented
-legacy JSON compatibility boundary. It has no Flutter, Riverpod, POS,
+legacy JSON compatibility boundary and the versioned canonical document codec. It has no Flutter, Riverpod, POS,
 Dashboard, F&B or Restaurant dependency.
 
 ## Geometry
@@ -46,6 +46,18 @@ comparisons against the legacy serializers. Persistence, authorization,
 tenant scope, server revisions, domain placement validation, presentation
 rendering and realtime collaboration belong to host/domain/editor layers.
 
+## Canonical persistence
+
+`CanonicalLayoutCodec` reads and writes the new `alhambra.layout.document` schema v1. It round-trips ordered nodes, editor labels/groups, visibility/locking, geometry, optional domain references and opaque extension properties. Missing visibility/locking fields default to visible/unlocked. The codec rejects unknown schema identifiers, unsupported versions, malformed geometry and duplicate node IDs. It deliberately omits local revision counters, selection, viewport, gesture drafts and undo/redo history.
+
+Canonical v1 is a new format; it does not automatically migrate legacy POS payloads. `LegacyLayoutCodec` remains the lossless compatibility path. Hosts must obtain real consumer exports and add migration/round-trip characterization before switching production persistence.
+
+
+## Asset references and manifests
+
+`LayoutAssetReference` and `LayoutAssetManifest` define stable asset metadata using the `alhambra.layout.assets` schema v1. References contain an asset ID, open kind, MIME type, display filename, byte length and optional SHA-256/pixel dimensions. They never contain bytes, URLs, local paths or storage credentials. The manifest is ordered and unique by asset ID.
+
+Hosts must verify uploaded bytes, MIME sniffing, limits, hashes, authorization, tenant scope, storage, offline cache and lifecycle. Node/extension properties may refer to stable asset IDs; hosts validate those IDs against the manifest. Portable package/container and binary import/export are separate later work.
 
 ## Reusable asset metadata (M14a)
 
