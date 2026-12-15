@@ -126,3 +126,19 @@ This is an in-memory package/index contract, not a ZIP archive implementation.
 Hosts own container I/O, streaming, malware scanning, MIME sniffing,
 authorization, tenant scope, offline caching, retention, garbage collection
 and atomic activation. No existing consumer is migrated.
+
+
+## Image placement and canvas backgrounds (M14e)
+
+`LayoutImagePlacement` stores an immutable asset ID/version, fit mode,
+normalized source crop, opacity, rotation, flips and export inclusion. Node
+geometry remains in `LayoutNode.geometry`. `LayoutCanvasBackground` supports
+solid ARGB color, linear gradients, grid/dot/diagonal patterns and image
+backgrounds. `LayoutImagePresentationCodec` validates and round-trips these
+contracts without Flutter dependencies.
+
+These are extension-owned presentation contracts, not a migration of
+canonical document schema v1. Hosts must validate asset references against the
+manifest and provide explicit package usage entries. The canvas painter remains
+synchronous; asset resolution and decoded-image lifecycle belong to host/editor
+adapters. No bytes, URLs, paths, ImageProvider or ui.Image are persisted.

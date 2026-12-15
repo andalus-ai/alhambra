@@ -417,3 +417,21 @@ does not change Restaurant spatial schema v1 or legacy POS/Dashboard formats.
 **Exit:** widget/cache tests cover version isolation, deduplication, failure,
 invalidation and bounded eviction. Actual canvas image nodes and background
 layers are not part of M14d.
+
+
+### M14e — Image placement and canvas background contracts
+
+- **Implemented in this branch:** pure-Dart immutable asset ID/version references,
+  normalized crop, fit, opacity, rotation, horizontal/vertical flips and export
+  inclusion for placed images.
+- Adds solid, linear-gradient, grid/dot/diagonal-pattern and image background
+  variants with strict validation and JSON round-trip codec.
+- Keeps image placement in extension-owned node properties and backgrounds in
+  a host-owned document/floor extension envelope; canonical document schema v1
+  and legacy POS/Dashboard formats are unchanged.
+- Canvas painting remains synchronous. Actual canvas image/background renderers,
+  crop handles, image decoding, calibration and host storage are deferred.
+
+**Exit:** focused pure-Dart tests cover round trips and invalid values. CI must
+run formatting, analysis and tests before merge; no local SDK execution is
+claimed.
