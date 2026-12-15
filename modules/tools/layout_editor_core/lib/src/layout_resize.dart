@@ -74,7 +74,7 @@ LayoutRect resizeLayoutRect({
     final maxLeft = original.right - constraints.minWidth;
     left = target.clamp(minLeft, maxLeft);
   } else {
-    final target = snapSettings.snapPoint(
+    final target = snapping.snapPoint(
       LayoutPoint(original.right + deltaX, original.top),
     ).x;
     final minRight = original.left + constraints.minWidth;
@@ -84,7 +84,7 @@ LayoutRect resizeLayoutRect({
   }
 
   if (movesTop) {
-    final target = snapSettings.snapPoint(
+    final target = snapping.snapPoint(
       LayoutPoint(original.left, original.top + deltaY),
     ).y;
     final minTop = original.bottom -
@@ -92,7 +92,7 @@ LayoutRect resizeLayoutRect({
     final maxTop = original.bottom - constraints.minHeight;
     top = target.clamp(minTop, maxTop);
   } else {
-    final target = snapSettings.snapPoint(
+    final target = snapping.snapPoint(
       LayoutPoint(original.left, original.bottom + deltaY),
     ).y;
     final minBottom = original.top + constraints.minHeight;
