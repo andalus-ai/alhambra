@@ -139,4 +139,4 @@ Findings should include stable code, severity, affected object IDs, concise expl
 4. **M13d:** add Restaurant validation findings and configurable physical-policy checks.
 5. **M13e:** expose safe alignment/distribution and keyboard/accessibility commands through shared editor APIs; avoid a Restaurant-local history implementation.
 
-M13a is complete as a design/contract milestone only. M13b-M13e remain planned until code, tests and CI evidence are present.
+M13a is complete as a design/contract milestone. **M13b UI implementation is now present**: `RestaurantLayoutInspector` edits losslessly supported geometry (X/Y/width/height in millimetres and rotation in degrees), validates input, and emits a typed patch; table semantic details remain read-only. Focused widget tests are authored but have not yet been executed. M13c-M13e remain planned.
