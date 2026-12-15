@@ -71,6 +71,8 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 
-- [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)\n\n## Readiness
+- [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
+
+## Readiness
 
 Do not advertise nested packages as production-ready plugins or publish placeholders. Establish canonical package boundaries, deliberate public barrels, accurate manifests, durable posting ports, compatibility adapters and consumer/test evidence before source retirement or release.
