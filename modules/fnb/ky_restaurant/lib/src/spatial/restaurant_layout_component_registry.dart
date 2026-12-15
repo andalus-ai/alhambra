@@ -99,7 +99,8 @@ void _paintRestaurantNode({
       _drawSeats(canvas, bounds, seatCount, scale);
       _drawCenteredText(
         canvas,
-        table?.code ?? 'Table',
+        table?.code ??
+            (node.domainEntityId == null ? 'Unlinked table' : 'Unknown table'),
         bounds,
         scale,
         const ui.Color(0xFF1F2937),
