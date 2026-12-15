@@ -184,6 +184,11 @@ final class LayoutPortablePackage {
 }
 
 Map<String, List<int>> _copyBytes(Map<String, List<int>> source) {
+  for (final entry in source.entries) {
+    if (entry.value.any((byte) => byte < 0 || byte > 255)) {
+      throw ArgumentError('Asset ${entry.key} contains a value outside the byte range.');
+    }
+  }
   return Map.unmodifiable({
     for (final entry in source.entries)
       entry.key: List<int>.unmodifiable(entry.value),
