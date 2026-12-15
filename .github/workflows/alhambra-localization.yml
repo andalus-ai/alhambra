@@ -119,6 +119,8 @@ jobs:
         run: flutter pub get
       - name: Generate Passenger localization API
         run: flutter gen-l10n
+      - name: Test Passenger ARB validator
+        run: python3 -m unittest discover -s scripts -p 'test_validate_arb_catalogs.py' -v
       - name: Validate ARB locale, key and placeholder contracts
         run: python3 scripts/validate_arb_catalogs.py
       - name: Enforce generated localization usage
