@@ -96,3 +96,46 @@ This audit does not migrate legacy invoice doubles, issue commands, outbox stora
 ## Validation and limitations
 
 This is a source-level audit of the named Billing route files and the existing plugin API / Gantt starter example. It does not prove external consumers, runtime registration paths, persisted navigation state, production authorization or host route restoration. Those require targeted consumer searches and integration tests in the relevant host applications.
+
+## M2-D1 — package import and manifest inventory
+
+The repository-wide lexical dependency graph for `ky_billing` reports **2,599 source edges**: 1,928 imports and 671 exports. Its external package-import counts include:
+
+| Package URI prefix | Import edges | Current interpretation |
+|---|---:|---|
+| `flutter` | 242 | Declared runtime SDK dependency. |
+| `flutter_riverpod` | 59 | Used by Billing state/provider layer; missing direct runtime declaration. |
+| `go_router` | 5 | Used by route/page-builder adapter; missing direct runtime declaration. |
+| `intl` | 1 | Used by formatting/presentation code; missing direct runtime declaration. |
+| `ky_core` | 2 | Legacy host feature-route dependency; no local package manifest was found in the repository inventory. |
+| `kaysir` | 1 | Legacy route-contract dependency; no local package manifest was found in the repository inventory. |
+| `flutter_test` | 3 | Test-only SDK import; the manifest declares it under dev dependencies. |
+
+The current `modules/finance/ky_billing/pubspec.yaml` declares Flutter as its only runtime dependency, and `flutter_test` plus `flutter_lints` as development dependencies. Its generated starter description/version metadata also remains unreviewed. The missing direct declarations are concrete manifest defects, but this audit deliberately does not add guessed constraints or decide whether the legacy route imports should survive.
+
+### Package-layer disposition
+
+- `flutter`: remains in the UI package.
+- `flutter_riverpod`: should remain in a presentation/application adapter package if the provider graph is retained; it must not leak into `ky_billing_domain`.
+- `go_router`: should be isolated to the host/router adapter. Host navigation contributions do not require Billing domain code to import GoRouter.
+- `intl`: isolate to localized presentation/formatting; domain calculations must not depend on locale formatting.
+- `ky_core` and `kaysir`: unresolved legacy route API imports. Do not create local package stubs, add guessed hosted dependencies, or preserve them merely to satisfy analysis. Replace only after route compatibility and consumer migration are proven.
+- `ky_money`: the new `ky_billing_domain` package has a direct sibling path dependency on the canonical exact Money package. Keep that boundary; do not add a second Money implementation to `ky_billing`.
+
+### Concrete source evidence
+
+- `billing_features.dart` imports `ky_core` feature-route abstractions and extends `FeaturesBase`.
+- `billing_route_contract.dart` imports `kaysir`'s `FeatureRoutes` and `MenuPosition` contracts.
+- `billing_route_page_builder_registry.dart` directly imports GoRouter and creates MaterialPage instances from GoRouterState.
+- `billing_route_contract_provider.dart` imports Flutter Riverpod and composes the Billing route diagnostics providers.
+- `lib/ky_billing.dart` still exports only the generated Calculator placeholder; it does not define a stable Billing SDK API.
+
+### Exact Money CI follow-up
+
+The merged M2-C Finance workflow run `49445807478` failed in both `ky_billing_domain` SDK jobs at `dart format --output=none --set-exit-if-changed lib test`. The formatter specifically reported `test/billing_invoice_money_totals_test.dart` as changed. Dependency resolution succeeded; analysis and tests were skipped. The separate `ky_money` Dart 3.12.0 and stable jobs passed, and Finance dependency graph audit run `49445807487` passed.
+
+The follow-up must commit the formatter's exact output and rerun the package matrix. Do not mark exact Billing totals CI green until both SDKs pass formatting, analysis and tests.
+
+### M2-D1 exit decision
+
+The dependency inventory is sufficient to define the migration boundary, but not sufficient to rewrite imports safely. The next implementation should split/contain the legacy route and provider layers, verify package versions against canonical manifests already used by this repository, and test the host adapter against the existing plugin runtime. It must not turn every legacy import into a dependency of the domain package.
