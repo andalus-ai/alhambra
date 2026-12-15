@@ -222,9 +222,11 @@ navigation layer; do not add another long inventory to this file.
 
 - [KY Gantt host activity contract validation M25](GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md) — validates host activity page size, event identity, summary presence, and newest-first ordering without silently repairing host data.
 - [KY Gantt host activity pagination M26](GANTT_HOST_ACTIVITY_PAGINATION_M26.md) — adds optional opaque-cursor paging, per-page and cross-page validation, and an append/retry/refresh activity UI while preserving legacy single-page readers.
+- [KY Gantt activity pagination consistency and host conformance M27](GANTT_ACTIVITY_PAGINATION_CONFORMANCE_M27.md) — formalizes snapshot-consistent versus best-effort feeds, cursor expiry and authorization-change behavior, plus reusable host adapter conformance checks.
 \n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
 
 - [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
 
 
 - [Commerce POS outbox encryption design M26](COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md) — confirms that current Sembast and SecureStore pieces do not encrypt snapshots, defines the authenticated-envelope boundary, failure behavior and production activation gates.
+- [Dashboard preference sqflite conformance M19](DASHBOARD_PREFERENCE_SQFLITE_CONFORMANCE_M19.md) — runs the existing transactional dashboard preference store against the optional sqflite adapter, covering file reopen, compare-and-set conflicts, scope isolation and codec migration without duplicating storage logic.

@@ -11,6 +11,8 @@ This file supplements `modules/AGENTS.md` for the standalone Passenger Flutter a
 - The old `app_strings.dart`, `AppLocale`, `locale_provider.dart` and `WidgetRef.tr(key)` compatibility API has been removed; do not reintroduce it.
 - Keep locale preference persistence in `AppSettings.language`, normalized to the supported BCP 47 language code. The host derives `MaterialApp.locale` directly from this setting; do not add a parallel locale provider.
 - Add every message to all Passenger ARB locales and validate key parity. Use ICU placeholders/plural/select for dynamic text.
+- Keep ride discovery and ride history copy in the `ride*` and `history*` namespaces. Dynamic ride labels must use typed ICU placeholders; never concatenate translated fragments.
+- Catalog expansion is not proof of screen migration: migrate call sites to generated getters in a separate, focused change after `flutter gen-l10n` has regenerated the API.
 - Do not infer timezone, currency, measurement, calendar or jurisdiction from the UI locale.
 - Test generated delegate loading, locale coverage, fallback behavior and persisted locale migration.
 

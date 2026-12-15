@@ -19,3 +19,11 @@ These rules supplement the repository root `AGENTS.md`.
 - SharedPreferences and other basic key-value adapters do not satisfy atomic compare-and-set unless a backend-specific atomic primitive and concurrency tests prove it.
 - Keep platform support explicit: current SQLite and Sembast I/O adapters must not be advertised for Web or mobile without separate build and runtime evidence.
 - If a target has no qualified backend, fail clearly rather than silently downgrade to volatile storage or last-write-wins behavior.
+
+## Optional sqflite preference-store conformance
+
+- Keep `alhambra_data_sqflite` a dev/test-only dependency of this package; the host runtime must not force native SQLite on products that do not select it.
+- Exercise the existing `SqliteDashboardPreferenceStore` against the shared `alhambra_data.Database` contract using the optional sqflite adapter and FFI factory.
+- Cover file-backed close/reopen, create-only conflicts, stale revision conflicts, tenant/user/workspace partitioning and explicit codec migrations.
+- Do not duplicate the preference-store implementation for sqflite. The same store must work with any qualified Database backend.
+- FFI conformance does not establish native plugin registration, process-kill durability or cross-process safety; retain independent Android/iOS evidence gates.
