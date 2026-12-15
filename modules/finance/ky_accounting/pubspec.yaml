@@ -1,18 +1,25 @@
 name: ky_accounting
-description: Accounting domain contracts and workflows for Alhambra Finance.
+description: Flutter Accounting application and domain package for Alhambra Finance; transitional package boundary.
 version: 0.0.1
-homepage:
+publish_to: none
 
 environment:
   sdk: ^3.12.0
-  flutter: ">=1.17.0"
+  flutter: ">=3.38.1"
 
 dependencies:
   flutter:
     sdk: flutter
   crypto: ^3.0.6
+  csv: ^8.1.0
+  flutter_riverpod: ^3.4.1
+  intl: ^0.20.2
   ky_money:
     path: ../ky_money
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  share_plus: ^13.3.1
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
