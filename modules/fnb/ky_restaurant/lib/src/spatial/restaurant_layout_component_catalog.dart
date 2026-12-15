@@ -92,11 +92,11 @@ abstract final class RestaurantLayoutComponentCatalog {
 /// One atomic placement request. A table placement includes its canonical
 /// table and seat records; non-table placements contain no business entities.
 class RestaurantLayoutPlacementDraft {
-  const RestaurantLayoutPlacementDraft({
+  RestaurantLayoutPlacementDraft({
     required this.object,
     this.table,
-    this.seats = const [],
-  });
+    Iterable<RestaurantSeat> seats = const [],
+  }) : seats = List.unmodifiable(seats);
 
   final RestaurantSpatialObject object;
   final RestaurantTable? table;
@@ -116,6 +116,10 @@ abstract final class RestaurantLayoutPlacementFactory {
     required String Function() createId,
     required String Function() createTableCode,
   }) {
+    if (areaId.trim().isEmpty) {
+      throw ArgumentError('Area ID must not be empty.');
+    }
+    origin.validated();
     final definition = RestaurantLayoutComponentCatalog.forKind(kind);
     final generatedIds = <String>{};
     String allocateId() {
@@ -166,7 +170,7 @@ abstract final class RestaurantLayoutPlacementFactory {
         tableId: table?.id,
       ),
       table: table,
-      seats: List.unmodifiable(seats),
+      seats: seats,
     );
   }
 }
