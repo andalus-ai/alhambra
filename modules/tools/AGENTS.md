@@ -42,7 +42,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 ## Required checks
 
 For changes to layout tooling:
-1. Read `Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md`, `Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md`, and `Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md`.
+1. Read `Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md`, `Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md`, `Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md`, and `Docs/architecture/LAYOUT_BUILDER_ARCHITECTURE_M3.md`.
 2. Trace all current consumers and persisted formats before public API or source-path changes.
 3. Add deterministic geometry/contract tests and golden serialization fixtures.
 4. Run formatter, analyzer and tests in the actual owning package/workspace.
