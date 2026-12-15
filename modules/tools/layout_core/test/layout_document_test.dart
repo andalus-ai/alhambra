@@ -1,0 +1,114 @@
+import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:test/test.dart';
+
+LayoutNode node(
+  String id, {
+  String? domainEntityId,
+  double x = 0,
+  Map<String, Object?> properties = const {},
+}) =>
+    LayoutNode(
+      id: id,
+      kind: 'restaurant.table',
+      domainEntityId: domainEntityId,
+      geometry: LayoutRect(left: x, top: 0, width: 80, height: 60),
+      properties: properties,
+    );
+
+void main() {
+  group('LayoutDocument', () {
+    test('adds, updates, removes and reorders nodes immutably', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b')]);
+      final added = initial.addNode(node('c'));
+      expect(initial.nodes.map((n) => n.id), ['a', 'b']);
+      expect(added.nodes.map((n) => n.id), ['a', 'b', 'c']);
+      expect(added.revision, 1);
+
+      final updated = added.updateNode(node('b', x: 42));
+      expect(updated.nodeById('b')!.geometry.left, 42);
+      final reordered = updated.reorderNode('c', 0);
+      expect(reordered.nodes.map((n) => n.id), ['c', 'a', 'b']);
+      final removed = reordered.removeNode('a');
+      expect(removed.nodes.map((n) => n.id), ['c', 'b']);
+      expect(removed.revision, 4);
+    });
+
+    test('duplicate gets new editor identity and clears domain entity link', () {
+      final initial = LayoutDocument(
+        id: 'floor-a',
+        nodes: [node('editor-1', domainEntityId: 'table-123')],
+      );
+      final duplicate = initial.duplicateNode(
+        'editor-1',
+        newNodeId: 'editor-2',
+        offsetX: 12,
+        offsetY: 8,
+      );
+      final copy = duplicate.nodeById('editor-2')!;
+      expect(copy.domainEntityId, isNull);
+      expect(copy.geometry.left, 12);
+      expect(copy.geometry.top, 8);
+      expect(initial.nodeById('editor-1')!.domainEntityId, 'table-123');
+    });
+
+    test('rejects duplicate IDs and unknown node operations', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
+      expect(() => initial.addNode(node('a')), throwsArgumentError);
+      expect(() => initial.removeNode('missing'), throwsStateError);
+      expect(
+        () => LayoutDocument(id: 'floor-a', nodes: [node('x'), node('x')]),
+        throwsArgumentError,
+      );
+    });
+
+    test('opaque extension properties are defensively copied', () {
+      final original = LayoutNode(
+        id: 'n1',
+        kind: 'vendor.shape.v2',
+        geometry: const LayoutRect(left: 1, top: 2, width: 3, height: 4),
+        properties: {'vendor': {'enabled': true}},
+      );
+      final copy = original.properties;
+      (copy['vendor'] as Map)['enabled'] = false;
+      expect((original.properties['vendor'] as Map)['enabled'], isTrue);
+    });
+  });
+
+  group('LayoutDocumentHistory', () {
+    test('undo and redo restore snapshots with monotonic revisions', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
+      final history = LayoutDocumentHistory(initial);
+      history.commit(initial.addNode(node('b')));
+      history.commit(history.current.addNode(node('c')));
+
+      expect(history.current.revision, 2);
+      expect(history.undo().nodes.map((n) => n.id), ['a', 'b']);
+      expect(history.current.revision, 3);
+      expect(history.undo().nodes.map((n) => n.id), ['a']);
+      expect(history.current.revision, 4);
+      expect(history.redo().nodes.map((n) => n.id), ['a', 'b']);
+      expect(history.current.revision, 5);
+      expect(history.canRedo, isFalse);
+    });
+
+    test('new commit clears redo history', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
+      final history = LayoutDocumentHistory(initial);
+      history.commit(initial.addNode(node('b')));
+      history.undo();
+      history.commit(history.current.addNode(node('c')));
+      expect(history.canRedo, isFalse);
+      expect(history.current.nodes.map((n) => n.id), ['a', 'c']);
+    });
+
+    test('rejects a different document and stale revisions', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
+      final history = LayoutDocumentHistory(initial);
+      expect(
+        () => history.commit(LayoutDocument(id: 'other', nodes: [])),
+        throwsArgumentError,
+      );
+      expect(() => history.commit(initial), throwsArgumentError);
+    });
+  });
+}
