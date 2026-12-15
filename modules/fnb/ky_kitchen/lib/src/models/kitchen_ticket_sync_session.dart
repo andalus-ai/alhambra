@@ -86,13 +86,15 @@ class KitchenTicketSyncSession {
   int _bufferedNotifications = 0;
   KitchenTicketSyncSessionStatus _status = KitchenTicketSyncSessionStatus.stopped;
   Object? _error;
+  String? _stationId;
 
   KitchenTicketSyncSessionStatus get status => _status;
   Object? get error => _error;
 
   Future<KitchenTicketSyncSessionResult> start({String? stationId}) async {
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
-    if (_started) return synchronize();
+    if (_started) return synchronize(stationId: stationId ?? _stationId);
+    _stationId = stationId ?? _stationId;
     _started = true;
     _status = KitchenTicketSyncSessionStatus.synchronizing;
     try {
@@ -117,13 +119,14 @@ class KitchenTicketSyncSession {
   /// Reconcile from the durable checkpoint through the current journal head.
   Future<KitchenTicketSyncSessionResult> synchronize({String? stationId}) {
     if (_disposed) return Future.error(StateError('Kitchen sync session is disposed.'));
+    final effectiveStationId = stationId ?? _stationId;
     final active = _running;
     if (active != null) return active;
     late final Future<KitchenTicketSyncSessionResult> run;
-    run = _synchronize(stationId: stationId).whenComplete(() {
+    run = _synchronize(stationId: effectiveStationId).whenComplete(() {
       _running = null;
       if (_started && !_disposed && _bufferedNotifications > 0) {
-        unawaited(synchronize(stationId: stationId));
+        unawaited(synchronize(stationId: effectiveStationId));
       }
     });
     _running = run;
@@ -137,7 +140,7 @@ class KitchenTicketSyncSession {
     } else {
       _bufferOverflowed = true;
     }
-    if (_running == null) unawaited(synchronize());
+    if (_running == null) unawaited(synchronize(stationId: _stationId));
   }
 
   Future<KitchenTicketSyncSessionResult> _synchronize({String? stationId}) async {
@@ -242,6 +245,15 @@ class KitchenTicketSyncSession {
     eventsApplied: applied,
     recoveryRounds: rounds,
   );
+
+  /// Re-establish the transport subscription before reconciling the journal.
+  Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) async {
+    if (_disposed) throw StateError('Kitchen sync session is disposed.');
+    await _subscription?.cancel();
+    _subscription = null;
+    _started = false;
+    return start(stationId: stationId ?? _stationId);
+  }
 
   Future<void> stop() async {
     _started = false;

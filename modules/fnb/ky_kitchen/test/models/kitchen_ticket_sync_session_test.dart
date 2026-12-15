@@ -53,7 +53,7 @@ void main() {
   test('live notifications trigger durable replay rather than direct event application', () async {
     final checkpoint = _Checkpoint(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 4));
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
-    final replay = _Replay([_page([_event(5)], 5)]);
+    final replay = _Replay([_page(const [], 4), _page([_event(5)], 5)])..head = 4;
     final applied = <int>[];
     final session = KitchenTicketSyncSession(
       trustedScopeId: 'scope-a', syncPort: _Sync(stream.stream),
@@ -111,16 +111,21 @@ class _Replay implements KitchenTicketSyncReplayPort {
   _Replay(this.pages);
   final List<KitchenTicketSyncReplayPage> pages;
   int reads = 0;
+  int head = 0;
   @override
-  Future<KitchenTicketSyncReplayPage> replayAfter({required String trustedScopeId, required KitchenTicketSyncCursor cursor, required int limit}) async => pages[reads++];
+  Future<KitchenTicketSyncReplayPage> replayAfter({required String trustedScopeId, required KitchenTicketSyncCursor cursor, required int limit}) async {
+    final page = pages[reads++];
+    if (!page.cursorExpired && page.nextCursor.position > head) head = page.nextCursor.position;
+    return page;
+  }
   @override
   Future<KitchenTicketSyncCursor> currentCursor({required String trustedScopeId}) async =>
-    KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: pages.isEmpty ? 0 : pages.last.nextCursor.position);
+    KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: head);
 }
 
 class _Checkpoint implements KitchenTicketSyncCheckpointPort {
   _Checkpoint([this.cursor = const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)]);
-  KitchenTicketSyncCursor? cursor;
+  KitchenTicketSyncCursor cursor;
   @override
   Future<KitchenTicketSyncCursor?> loadCheckpoint({required String trustedScopeId}) async => cursor;
   @override
