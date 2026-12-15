@@ -68,8 +68,9 @@ published to pub.dev.
 The four known legacy snapshot keys and their scoped callback stores are
 available through `ProjectPortfolioLegacyStorageContext`. A host may migrate
 one key at a time with `ProjectSnapshotMigrator`. The migration is
-non-destructive: it preserves the source, refuses to overwrite a different
-target, and verifies the target by reading it back. The old global LocalDB keys
+non-destructive: it preserves the source, distinguishes confirmed absence
+from corrupt/inaccessible/undecryptable data through typed source outcomes,
+refuses to overwrite a different target, and verifies the target by reading it back. The old global LocalDB keys
 are unscoped, so the host must establish ownership before migrating them into
 an authenticated tenant/workspace/principal scope. This does not yet wire the
 legacy synchronous providers to the scoped stores.

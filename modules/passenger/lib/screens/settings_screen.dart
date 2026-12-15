@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/constants/app_colors.dart';
-import '../localization/app_strings.dart';
-import '../localization/locale_provider.dart';
 import '../localization/passenger_localizations.dart';
 import '../providers/ride_options_provider.dart';
 import '../providers/settings_provider.dart';
@@ -24,7 +22,6 @@ class SettingsScreen extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
     final isOnline = ref.watch(isOnlineProvider);
     final pendingSync = ref.watch(pendingSyncCountProvider);
-    final locale = ref.watch(localeProvider);
     final l10n = PassengerLocalizations.of(context)!;
 
     return Scaffold(
@@ -39,7 +36,7 @@ class SettingsScreen extends ConsumerWidget {
               SettingsTile(
                 icon: Icons.language_rounded,
                 title: l10n.settingsLanguage,
-                subtitle: locale.displayName,
+                subtitle: _localeDisplayName(settings.language),
                 onTap: () => _showLanguagePicker(context, ref),
               ),
               SettingsTile(
@@ -180,17 +177,14 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final locale in AppLocale.values)
+              for (final locale in PassengerLocalizations.supportedLocales)
                 ListTile(
-                  title: Text(locale.displayName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: ref.watch(localeProvider) == locale
+                  title: Text(_localeDisplayName(locale.languageCode), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: ref.read(settingsProvider).language == locale.languageCode
                       ? const Icon(Icons.check_rounded, color: AppColors.primary)
                       : null,
                   onTap: () {
-                    // Drives both what actually renders (localeProvider) and
-                    // the human-readable label persisted in AppSettings.
-                    ref.read(localeProvider.notifier).state = locale;
-                    ref.read(settingsProvider.notifier).setLanguage(locale.code);
+                    ref.read(settingsProvider.notifier).setLanguage(locale.languageCode);
                     Navigator.of(sheetContext).pop();
                   },
                 ),
@@ -200,6 +194,12 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+
+  String _localeDisplayName(String languageCode) => switch (languageCode) {
+        'id' => 'Bahasa Indonesia',
+        'en' => 'English',
+        _ => languageCode,
+      };
 
   String _paymentLabel(WidgetRef ref, String id) {
     final methods = ref.read(paymentMethodsProvider);

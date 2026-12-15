@@ -7,6 +7,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
 - [POS mobile CI remediation M2i](capabilities/hardware/POS_MOBILE_CI_REMEDIATION_M2I.md)
+- [POS mobile scanner stream recovery M2j](capabilities/hardware/POS_MOBILE_SCANNER_STREAM_RECOVERY_M2J.md)
 
 ## Start here
 
@@ -27,6 +28,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation versioned persistence contract M18](PLUGIN_NAVIGATION_VERSIONED_PERSISTENCE_M18.md) — host-supplied storage backend, versioned values, legacy migration and forward-compatible recovery.
 - [Plugin navigation SharedPreferences host adapter M19](PLUGIN_NAVIGATION_SHARED_PREFERENCES_HOST_ADAPTER_M19.md) — bridges the shared KeyValueStore abstraction to the existing cross-platform preferences adapter without adding storage coupling to plugin API/runtime/UI.
 - [Plugin navigation cross-platform verification M21](PLUGIN_NAVIGATION_CROSS_PLATFORM_VERIFICATION_M21.md) — adds Dart VM and Chrome execution lanes for the SharedPreferences adapter and documents the limits of platform durability claims.
+- [Platform-neutral compiled plugin discovery M22](PLUGIN_HOST_PLATFORM_NEUTRAL_DISCOVERY_M22.md) — separates compiled plugin startup metadata from filesystem discovery and adds a web build acceptance gate for the starter host.
 - [Plugin navigation host lifecycle persistence M20](PLUGIN_NAVIGATION_HOST_LIFECYCLE_PERSISTENCE_M20.md) — wires versioned navigation preference restore/persist into host startup, shell changes and application lifecycle.
 - [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
@@ -34,6 +36,9 @@ README. Documentation is grouped by capability and ownership.
 
 - [KY Gantt workspace state isolation M19](GANTT_WORKSPACE_STATE_ISOLATION_M19.md) — separates viewport/selection/search presentation state from the legacy local task store while retaining a compatibility facade.
 - [KY Gantt host integration conformance M16](GANTT_HOST_INTEGRATION_CONFORMANCE_M16.md) — adds a test-only reference host and conformance coverage for idempotency, stale revisions, tenant-partitioned state, and restart recovery; production adapters must verify the same invariants against real storage.
+
+- [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
+- [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
@@ -54,6 +59,7 @@ README. Documentation is grouped by capability and ownership.
 - [Project scoped provider composition M2.13](PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md) — binds all four legacy Project snapshot repositories to one host-provided authenticated storage context while retaining the documented legacy fallback.
 - [Project required host storage M2.14](PROJECT_REQUIRED_HOST_STORAGE_M2_14.md) — removes unresolved LocalDB coupling and makes authenticated host storage mandatory for all four legacy Project snapshot repositories.
 - [Project legacy storage migration readiness M2.15](PROJECT_LEGACY_STORAGE_READINESS_M2_15.md) — audits the old-source/host boundary, records why migration remains blocked, and defines provenance, ownership, validation and resumability gates.
+- [Project typed legacy snapshot source outcomes M2.16](PROJECT_TYPED_LEGACY_SOURCE_OUTCOMES_M2_16.md) — hardens migration reads so confirmed absence is distinct from corrupt, undecryptable, unauthorized, unowned or unavailable source data.
 - [Project snapshot migration safety M2.12](PROJECT_SNAPSHOT_MIGRATION_SAFETY_M2_12.md) — adds a non-destructive, verified migration primitive and scoped stores for all four known legacy snapshot streams; leaves provider cutover gated on host ownership proof.
 - [Finance persistence and integration trace M1-D](FINANCE_PERSISTENCE_INTEGRATION_TRACE_M1D.md) — traces the current LocalDB snapshot paths, confirms hard-coded key defaults and unscoped whole-snapshot storage risks, and gates exact-money migration on host persistence, tenant isolation and transactional posting evidence.
 - [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.

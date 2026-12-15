@@ -41,10 +41,7 @@ final class Money implements Comparable<Money> {
   }
 
   /// Parses a canonical decimal string without exponent notation.
-  factory Money.parse({
-    required CurrencyCode currency,
-    required String value,
-  }) {
+  factory Money.parse({required CurrencyCode currency, required String value}) {
     final match = RegExp(r'^([+-]?)(\d+)(?:\.(\d+))?$').firstMatch(value);
     if (match == null) {
       throw FormatException('Invalid canonical decimal amount.', value);
@@ -69,7 +66,9 @@ final class Money implements Comparable<Money> {
     const requiredKeys = {'currency', 'coefficient', 'scale'};
     if (json.keys.toSet().difference(requiredKeys).isNotEmpty ||
         !json.keys.toSet().containsAll(requiredKeys)) {
-      throw const FormatException('Money JSON must contain exactly currency, coefficient and scale.');
+      throw const FormatException(
+        'Money JSON must contain exactly currency, coefficient and scale.',
+      );
     }
     final currency = json['currency'];
     final coefficient = json['coefficient'];
@@ -82,7 +81,10 @@ final class Money implements Comparable<Money> {
       throw const FormatException('Invalid Money JSON field types or values.');
     }
     if (!RegExp(r'^-?(0|[1-9]\d*)$').hasMatch(coefficient)) {
-      throw FormatException('Invalid canonical integer coefficient.', coefficient);
+      throw FormatException(
+        'Invalid canonical integer coefficient.',
+        coefficient,
+      );
     }
     return Money(
       currency: CurrencyCode(currency),
@@ -102,7 +104,8 @@ final class Money implements Comparable<Money> {
     final targetScale = scale > other.scale ? scale : other.scale;
     return Money(
       currency: currency,
-      coefficient: _coefficient * _powerOfTen(targetScale - scale) +
+      coefficient:
+          _coefficient * _powerOfTen(targetScale - scale) +
           other._coefficient * _powerOfTen(targetScale - other.scale),
       scale: targetScale,
     );
@@ -113,7 +116,8 @@ final class Money implements Comparable<Money> {
     final targetScale = scale > other.scale ? scale : other.scale;
     return Money(
       currency: currency,
-      coefficient: _coefficient * _powerOfTen(targetScale - scale) -
+      coefficient:
+          _coefficient * _powerOfTen(targetScale - scale) -
           other._coefficient * _powerOfTen(targetScale - other.scale),
       scale: targetScale,
     );
@@ -156,7 +160,11 @@ final class Money implements Comparable<Money> {
   }) {
     _validateScale(targetScale);
     if (denominator == BigInt.zero) {
-      throw ArgumentError.value(denominator, 'denominator', 'Must not be zero.');
+      throw ArgumentError.value(
+        denominator,
+        'denominator',
+        'Must not be zero.',
+      );
     }
     final exponent = targetScale - scale;
     final scaledNumerator = exponent >= 0

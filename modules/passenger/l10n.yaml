@@ -3,5 +3,4 @@ template-arb-file: passenger_en.arb
 output-localization-file: passenger_localizations.dart
 output-class: PassengerLocalizations
 output-dir: lib/localization
-synthetic-package: false
 nullable-getter: false

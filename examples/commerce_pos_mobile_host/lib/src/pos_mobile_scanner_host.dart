@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:commerce_pos_hardware_mobile_adapter/commerce_pos_hardware_mobile_adapter.dart';
 import 'package:commerce_pos_hardware_plugin/commerce_pos_hardware_plugin.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +60,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
 
   void _listenToScans() {
     final compositionGeneration = _compositionGeneration;
-    _scanSubscription = _scanner.scans.listen(
+    final scanner = _scanner;
+    _scanSubscription = scanner.scans.listen(
       (scan) {
         if (!mounted || compositionGeneration != _compositionGeneration) {
           return;
@@ -72,7 +75,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         if (compositionGeneration != _compositionGeneration) {
           return;
         }
-        _handleStreamError(error, stackTrace);
+        unawaited(
+          _handleStreamError(error, stackTrace, scanner, compositionGeneration),
+        );
       },
     );
   }
@@ -211,23 +216,45 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     });
   }
 
-  void _handleStreamError(Object error, StackTrace stackTrace) {
+  Future<void> _handleStreamError(
+    Object error,
+    StackTrace stackTrace,
+    MobilePOSBarcodeScanner scanner,
+    int compositionGeneration,
+  ) async {
+    if (!mounted || compositionGeneration != _compositionGeneration) {
+      return;
+    }
+    // Invalidate a start that may still be awaiting native camera startup.
+    // A stream failure ends this scan session; recovery requires a fresh tap.
+    _lifecycleGeneration++;
+    final message = error is MobilePOSBarcodeScannerException
+        ? _messageFor(error.code)
+        : 'Scanner unavailable';
     if (error is MobilePOSBarcodeScannerException) {
       widget.onFailure?.call(error);
-      if (mounted) {
-        setState(() {
-          _scanning = false;
-          _starting = false;
-          _status = _messageFor(error.code);
-        });
+    }
+    try {
+      await scanner.stop();
+    } catch (_) {
+      if (!mounted || compositionGeneration != _compositionGeneration) {
+        return;
       }
-    } else if (mounted) {
       setState(() {
         _scanning = false;
         _starting = false;
-        _status = 'Scanner unavailable';
+        _status = 'Unable to stop the camera. Close and reopen the scanner.';
       });
+      return;
     }
+    if (!mounted || compositionGeneration != _compositionGeneration) {
+      return;
+    }
+    setState(() {
+      _scanning = false;
+      _starting = false;
+      _status = message;
+    });
   }
 
   String _messageFor(MobilePOSBarcodeScannerFailure code) => switch (code) {
@@ -292,5 +319,3 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     ],
   );
 }
-import 'dart:async';
-

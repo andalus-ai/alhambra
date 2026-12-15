@@ -20,6 +20,7 @@ The Finance tree is a mixed source family containing candidate packages, legacy 
 | Area | Current classification |
 |---|---|
 | `ky_money/` | Canonical, Flutter-independent exact-money primitive. |
+| `ky_billing_domain/` | New Flutter-independent exact invoice totals contract over `ky_money`; additive, not yet wired to legacy Billing. |
 | `ky_accounting/`, `accounting/` | Accounting consolidation candidate plus legacy GL/statement presentation. |
 | `ky_accounting_sqlite/` | Optional SQLite adapter; not a domain dependency. |
 | `ky_billing/`, `billing/` | Large Billing source candidate plus legacy source; package shell/API still needs repair. |
@@ -31,7 +32,7 @@ The Finance tree is a mixed source family containing candidate packages, legacy 
 | `inventory/` | Ownership migration source; Inventory/Supply Chain owns stock and movements. |
 | `acc_core/`, `acc_gl/` | Generated Calculator placeholders, not Accounting capabilities. |
 
-See [M1-N Finance family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.md) for package counts, manifest/barrel findings, ownership mapping, limitations and migration gates.
+See [M1-N Finance family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.md) for package counts, manifest/barrel findings, ownership mapping, limitations and migration gates. See [M1-O dependency and optionality audit](M1O_DEPENDENCY_OPTIONALITY_AUDIT.md) for the reproducible source-graph policy layer and CI artifacts.
 
 ## Architecture and correctness
 
@@ -60,8 +61,11 @@ See [M1-N Finance family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.m
 - [M1-J append-only posted-ledger guard](M1J_POSTED_LEDGER_APPEND_ONLY_GUARD.md)
 - [M1-K fail-closed ledger hydration](M1K_FAIL_CLOSED_LEDGER_HYDRATION.md)
 - [M1-L ledger consumer hydration boundary](M1L_LEDGER_CONSUMER_HYDRATION.md)
+- [M1-M financial statement and period-close hydration boundary](M1M_REPORT_AND_PERIOD_CLOSE_HYDRATION.md)
+- [M1-O dependency and optionality audit](M1O_DEPENDENCY_OPTIONALITY_AUDIT.md)
 - [M3-A atomic posting ports](M3A_ATOMIC_POSTING_PORTS.md)
 - [M3-B SQLite posting adapter](M3B_SQLITE_POSTING_ADAPTER.md)
+- [M3-C exact Money journal contract](M3C_EXACT_MONEY_JOURNAL_CONTRACT.md)
 - [Billing capability consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 

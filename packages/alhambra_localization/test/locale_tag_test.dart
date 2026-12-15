@@ -22,8 +22,14 @@ void main() {
     });
 
     test('rejects variants and extensions instead of discarding them', () {
-      expect(() => LocaleTag.parse('en-US-u-ca-buddhist'), throwsFormatException);
-      expect(() => LocaleTag.parse('x-private'), throwsFormatException);
+      expect(
+        () => LocaleTag.parse('en-US-u-ca-buddhist'),
+        throwsFormatException,
+      );
+      expect(
+        () => LocaleTag.parse('x-private'),
+        throwsFormatException,
+      );
     });
   });
 }

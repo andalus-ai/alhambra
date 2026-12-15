@@ -57,10 +57,18 @@ final class DashboardLayoutPreference {
   DashboardLayoutPreference({required Iterable<String> sectionIds})
       : sectionIds = List<String>.unmodifiable(sectionIds) {
     if (this.sectionIds.any((id) => id.trim().isEmpty)) {
-      throw ArgumentError.value(sectionIds, 'sectionIds', 'IDs must not be empty.');
+      throw ArgumentError.value(
+        sectionIds,
+        'sectionIds',
+        'IDs must not be empty.',
+      );
     }
     if (this.sectionIds.toSet().length != this.sectionIds.length) {
-      throw ArgumentError.value(sectionIds, 'sectionIds', 'IDs must be unique.');
+      throw ArgumentError.value(
+        sectionIds,
+        'sectionIds',
+        'IDs must be unique.',
+      );
     }
   }
 
@@ -148,7 +156,9 @@ final class DashboardPreferenceCodec {
   DashboardLayoutPreference decode(String source) {
     final decoded = jsonDecode(source);
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Dashboard preference must be a JSON object.');
+      throw const FormatException(
+        'Dashboard preference must be a JSON object.',
+      );
     }
     var envelope = Map<String, Object?>.from(decoded);
     final rawVersion = envelope['schemaVersion'];
