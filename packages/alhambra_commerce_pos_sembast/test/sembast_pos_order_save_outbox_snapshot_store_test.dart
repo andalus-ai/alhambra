@@ -27,31 +27,26 @@ void main() {
     });
 
     test('reads and writes a complete snapshot', () async {
-      final snapshot = <String, Object?>{
-        'schemaId': 'kaysir.pos.order_outbox.v1',
-        'schemaVersion': 1,
-        'entryCount': 1,
-        'entries': [
-          {
-            'id': 'entry-1',
-            'idempotencyKey': 'pos-order:order-1:open:2026-12-15T00:00:00.000Z',
-            'status': 'pending',
-            'attempts': 2,
-          },
-        ],
-      };
+      const codec = POSOrderSaveOutboxCodec();
+      final snapshot = codec.encode(
+        const POSOrderSaveOutbox.empty(),
+        encodedAt: DateTime.utc(2026, 12, 15),
+      );
 
       await store.write(snapshot);
 
-      expect(await store.read(), snapshot);
+      final persisted = await store.read();
+      expect(persisted, snapshot);
+      expect(codec.decode(persisted!), isA<POSOrderSaveOutbox>());
     });
 
     test('snapshot survives closing and reopening the file database', () async {
       const snapshot = <String, Object?>{
-        'schemaId': 'kaysir.pos.order_outbox.v1',
-        'schemaVersion': 1,
+        'schemaVersion': 'kaysir.pos.order_outbox.v1',
+        'encodedAt': '2026-12-15T00:00:00.000Z',
         'entryCount': 0,
         'entries': <Object?>[],
+        'activityCount': 0,
         'activity': <Object?>[],
       };
 
@@ -88,6 +83,9 @@ void main() {
       const final = <String, Object?>{'revision': 3, 'entries': <Object?>[]};
 
       await Future.wait([store.write(first), store.write(second)]);
+      final concurrentResult = await store.read();
+      expect(concurrentResult, anyOf(equals(first), equals(second)));
+
       await store.write(final);
 
       expect(await store.read(), final);
