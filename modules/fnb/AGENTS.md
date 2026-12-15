@@ -549,3 +549,22 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Semantic table duplication must create new table, placement and seat IDs and a unique code. Never clone canonical identity.
 - Validate the complete returned document before persistence; commit aggregate changes and audit/outbox atomically in the host.
 - Focused command tests are authored but must not be reported as passing until package CI executes them.
+
+
+## Durable realtime replay and cursor invariants (M12)
+
+- A durable cursor is scoped to exactly one trusted tenant/workspace partition.
+  Never accept a cursor from another scope or treat an event payload's scope as
+  authorization.
+- Durable event positions are monotonically increasing within a scope. Replay
+  pages must be strictly ordered, bounded, and advance their cursor to the
+  final returned event.
+- Never silently skip events, jump an expired cursor to the current high-water
+  mark, or present a partial page as complete. Signal cursor expiry explicitly
+  and require a fresh authorized snapshot before resuming.
+- Ephemeral transports may omit durable positions, but must not claim
+  gap-free replay or use those events as durable resume checkpoints.
+- Keep event journal retention and cursor expiry explicit. A retention policy
+  must not delete events still covered by a valid advertised retention window.
+- Host owns durable journal implementation, authentication, scope authorization,
+  retention, transport offsets, and snapshot/replay orchestration.
