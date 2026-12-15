@@ -16,7 +16,6 @@ import '../states/fin_statement/financial_report_exception_resolution_provider.d
 import '../states/fin_statement/financial_report_going_concern_review_provider.dart';
 import '../states/fin_statement/financial_report_management_measure_provider.dart';
 import '../states/fin_statement/financial_report_pack_provider.dart';
-import 'posted_ledger_hydration_gate.dart';
 import '../states/fin_statement/financial_report_release_action_queue_provider.dart';
 import '../states/fin_statement/financial_report_release_archive_provider.dart';
 import '../states/fin_statement/financial_report_release_distribution_provider.dart';
@@ -26,6 +25,7 @@ import '../states/fin_statement/financial_report_release_signoff_provider.dart';
 import '../states/fin_statement/financial_report_standard_transition_provider.dart';
 import '../states/fin_statement/financial_report_subsequent_event_review_provider.dart';
 import 'financial_report_export_components.dart';
+import 'posted_ledger_hydration_gate.dart';
 
 class FinancialReportExportDialog extends ConsumerStatefulWidget {
   const FinancialReportExportDialog({super.key});
@@ -53,51 +53,52 @@ class _FinancialReportExportDialogState
     return PostedLedgerHydrationGate(
       child: Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 640),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const FinancialReportExportHeader(),
-              const SizedBox(height: 18),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FinancialReportExportContextPanel(pack: pack),
-                      const SizedBox(height: 14),
-                      FinancialReportExportReadinessPanel(
-                        pack: pack,
-                        signOffItems: signOffItems,
-                        distributionItems: distributionItems,
-                      ),
-                      const SizedBox(height: 14),
-                      FinancialReportExportOptionList(
-                        exportingFormat: _exportingFormat,
-                        isBusy: isBusy,
-                        onExport: _export,
-                      ),
-                    ],
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 640),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const FinancialReportExportHeader(),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FinancialReportExportContextPanel(pack: pack),
+                        const SizedBox(height: 14),
+                        FinancialReportExportReadinessPanel(
+                          pack: pack,
+                          signOffItems: signOffItems,
+                          distributionItems: distributionItems,
+                        ),
+                        const SizedBox(height: 14),
+                        FinancialReportExportOptionList(
+                          exportingFormat: _exportingFormat,
+                          isBusy: isBusy,
+                          onExport: _export,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerRight,
-                child: AppActionButton(
-                  label: 'Cancel',
-                  icon: Icons.close_rounded,
-                  variant: AppActionButtonVariant.text,
-                  onPressed: isBusy ? null : () => Navigator.of(context).pop(),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: AppActionButton(
+                    label: 'Cancel',
+                    icon: Icons.close_rounded,
+                    variant: AppActionButtonVariant.text,
+                    onPressed:
+                        isBusy ? null : () => Navigator.of(context).pop(),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );
