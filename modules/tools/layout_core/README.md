@@ -65,3 +65,16 @@ codec is not an upload validator, malware scanner, storage adapter or access
 control boundary. A host asset repository must verify bytes against SHA-256,
 inspect actual file signatures, enforce quotas and resolve references under
 trusted scope.
+
+
+## Reusable vector shape definitions (M14b)
+
+- `LayoutShapeDefinition` stores versioned normalized vector paths using
+  platform-neutral move, line, quadratic, cubic and close commands.
+- `LayoutCompositeShapeDefinition` composes versioned shape references using
+  normalized placement rectangles and rotation.
+- Coordinates are normalized to 0..1; rendering and physical sizing belong to
+  the consuming editor/domain adapter. No Flutter `Path`, SVG parser or
+  storage implementation is included.
+- Validate definitions at import/catalog boundaries. Hosts still own asset
+  registration, persistence, authorization and resolution.
