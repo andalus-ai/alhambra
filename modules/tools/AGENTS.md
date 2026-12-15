@@ -4,7 +4,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Ownership
 
-- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views, the in-memory editing contract, the versioned canonical layout codec and provider-neutral asset reference/manifest contracts.
+- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views, immutable editing contracts, canonical document persistence, provider-neutral asset metadata and portable package/index validation.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping, arrange commands, group resize and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
 - `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it owns pointer/touch routing, hit testing, accessibility, rendering and the editor-instance-scoped `LayoutComponentRegistry`. It may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
@@ -13,35 +13,35 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 ## Reuse and dependency direction
 
 - Search both existing layout-builder trees and their consumers before creating another model, provider, widget or adapter.
-- Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; `modules/tools/layout_editor` -> editor interaction core and layout core; host -> selected extensions and persistence adapters.
-- The generic Flutter canvas is a fallback renderer only. Vertical modules contribute scoped renderers through `LayoutComponentRegistry`, plus their own tools/inspectors, rather than adding vertical branches to the shared canvas.
+- Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; Flutter editor -> both pure-Dart packages; host -> selected extensions and persistence adapters.
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
-- Keep viewport transforms, selection, snapping, arrange commands and gesture drafts domain-neutral. `modules/tools/layout_editor` owns pointer/touch routing, hit testing, accessibility, keyboard controls and rendering; convert screen-space deltas to world-space deltas before invoking core gestures.
+- Keep viewport transforms, selection, snapping, arrange commands and gesture drafts domain-neutral.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
-- Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Resize handles need generous screen-space hit targets; arrange commands must remain reachable through visible buttons as well as keyboard shortcuts. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
-- Grid and smart alignment snapping are editor-only geometry aids. Alignment targets exclude selected nodes and use a configurable world-unit threshold; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
+- Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class. Arrange commands must remain reachable through visible buttons as well as keyboard shortcuts.
+- Grid and smart alignment snapping are editor-only geometry aids; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
 - Keep persistence, authorization, tenant scope, server concurrency, routing and realtime transport in host/domain adapters.
-- Layer visibility and locking are generic editor-node metadata; hidden nodes are not painted or hit-tested, and locked nodes are painted but excluded from direct selection/geometry gestures. Layer reordering changes document draw order in one revision. Do not interpret these flags as domain authorization or operational state.
-- Object names are optional editor labels; component kind remains the extension dispatch key. Flat group IDs are editor-only visual metadata, not nested domain aggregates. Group/ungroup, multi-duplicate and multi-delete must be atomic document operations.
-- Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
-- Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
-- Canonical persistence uses `CanonicalLayoutCodec` with schema `alhambra.layout.document` version 1. It round-trips ordered nodes, editor names/groups, visibility/locking, geometry, optional domain references and opaque JSON extension properties. It excludes local revisions, selection, viewport and history.
-- Keep `LegacyLayoutCodec` as the lossless legacy compatibility path; never silently rewrite legacy consumer payloads through the canonical mapper. Production migration requires real saved-layout exports and serializer characterization from every consumer.
-- Asset metadata uses `LayoutAssetReference` and `LayoutAssetManifest` (schema `alhambra.layout.assets` v1). References use stable IDs, not URLs or paths; the manifest is unique by asset ID and separate from node draw order. Hosts validate node asset references against the manifest.
-- Asset upload/download, MIME sniffing, malware scanning, hashing/verification, tenant authorization, storage, signed URLs, offline caching, retention and garbage collection belong to host adapters. Never put bytes, credentials, signed URLs or absolute paths in layout core.
-- Portable export containers and binary asset packaging require a later explicit contract. Do not treat a metadata manifest as a complete export package.
-- Opacity, folders/hierarchical groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
+- Layer visibility/locking and flat groups are editor metadata, not domain authorization or aggregates.
+- Duplicate nodes receive new editor IDs and clear domain entity/group references. Never duplicate business records from the shared editor.
+- Undo/redo is local snapshot history. Hosts own durable persistence and concurrency.
+- Keep `LegacyLayoutCodec` as the lossless legacy compatibility path. Never silently rewrite legacy consumer payloads through the canonical mapper.
+- Canonical persistence uses `CanonicalLayoutCodec`, schema `alhambra.layout.document` v1. It excludes local revisions, selection, viewport and history.
+- Asset metadata uses `LayoutAssetReference` and `LayoutAssetManifest`, schema `alhambra.layout.assets` v1. Use stable IDs, not URLs or paths.
+- Portable package/index uses `LayoutPortablePackage`, schema `alhambra.layout.package` v1. The JSON index contains the canonical document, asset manifest and explicit node-to-asset usage index; binary payloads are separate and keyed by asset ID.
+- Do not infer asset usage by parsing generic node properties. Extension/host adapters must supply the explicit usage index and validate extension-specific references.
+- Package validation requires document/manifest identity match, exact manifest/binary membership, known node and asset IDs, unique usages and no unreferenced packaged assets. Validate byte lengths and declared SHA-256 digests before import activation.
+- The host supplies the SHA-256 digest function. Core must not introduce platform APIs, storage/network access, credentials, URLs or absolute paths.
+- `LayoutPortablePackage` is not a ZIP/archive implementation. Container I/O, streaming, malware scanning, MIME sniffing, authorization, tenant scope, offline caching, retention, garbage collection and atomic activation remain host responsibilities.
+- Dashboard charts reuse existing Tenun integration.
+- Restaurant capacity, clearance, walls, doors and access routes belong to Restaurant spatial services, not generic geometry.
 
 ## Document and history invariants
 
-- `LayoutDocument` and `LayoutNode` are immutable editing contracts. Operations return new snapshots; never mutate an existing document or node.
-- Node IDs are stable editor identities and unique within a document. Never derive them from business entity IDs.
-- A duplicate receives a new editor ID and no domain entity binding by default.
+- `LayoutDocument` and `LayoutNode` are immutable. Operations return new snapshots.
+- Node IDs are unique within a document and never derived from business entity IDs.
 - Component kinds and extension properties remain open/opaque to core.
-- Local document revisions are monotonic operation counters only; do not treat them as durable audit IDs or server concurrency tokens.
-- `LayoutDocumentHistory` is local undo/redo, not collaboration or durable history. New commits after undo discard redo snapshots.
+- Local revisions are monotonic operation counters only; never treat them as durable audit IDs or server concurrency tokens.
 - Never serialize a semantic view or local history as a replacement for the M5 lossless legacy payload.
 - Do not invent defaults for missing legacy geometry; preserve raw payload and surface diagnostics.
 
@@ -49,27 +49,14 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - Component definitions own kind versions, property schemas/defaults and domain placement validation.
 - Renderer/inspector contributions belong to optional Flutter extensions, not pure-Dart core.
-- Registration is host/editor-instance scoped; reject duplicate extension IDs and kinds deterministically. `LayoutComponentRegistry` is immutable and must never become a global mutable singleton.
-- Renderer callbacks are synchronous paint-only functions. They receive a node, world-space bounds, selected state and scale; they must not perform I/O, mutate documents or retain the canvas.
-- Dashboard charts reuse existing Tenun integration.
-- Restaurant capacity, clearance, walls, doors and access routes belong to Restaurant spatial services, not generic geometry.
+- Registration is host/editor-instance scoped; reject duplicate extension IDs and kinds deterministically.
+- Renderer callbacks are synchronous paint-only functions; they must not perform I/O or mutate documents.
+- Restaurant physical constraints remain domain-owned.
 
 ## Migration and validation
 
 - Do not move/delete legacy builder trees until imports, routes, providers, persistence formats and downstream consumers are traced and characterization tests pass.
 - Require real saved-layout exports and serializer comparisons before consumer migration; characterization fixtures are not production evidence.
 - Run formatter, analyzer and tests in the owning package/workspace. Report checks not executed explicitly.
-- M4-M19 tests are authored but must not be described as runtime-verified until run in the actual checkout.
-- Validate layout_editor with Flutter tooling as well as both pure-Dart dependencies; report unavailable runtime checks explicitly.
-- Validate both layout_core and layout_editor_core packages in the owning checkout, including path dependency resolution, formatting, analysis and tests.
-
-
-## Flutter canvas package
-
-- Reuse `alhambra_layout_editor` for Flutter editor surfaces; do not create a separate canvas implementation inside Restaurant, POS or Dashboard.
-- Register extension-owned renderers through a per-editor `LayoutComponentRegistry`; never use a global mutable registry or universal component enum.
-- Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
-- Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
-- Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas supports tap and Shift+tap multi-selection, atomic group movement, empty-space pan, pinch zoom, grid and smart alignment snapping, extension renderer dispatch, single-node corner resize, multi-selection group corner resize, six alignment commands, horizontal/vertical distribution, and a layer panel for visibility, locking and z-order, plus object rename, duplicate, delete, flat grouping and undo/redo. Arrange commands are available through a visible toolbar and Ctrl/Cmd+Shift keyboard shortcuts. Layer visibility/locking are editor metadata, not domain authorization; group transforms and arrange operations remain editor geometry only. Restaurant physical constraints remain domain-owned.
-- Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.
+- M4-M20 tests are authored but must not be described as runtime-verified until run in the actual checkout.
+- Validate `layout_core`, `layout_editor_core` and Flutter `layout_editor` in their owning checkout, including dependency resolution, formatting, analysis and tests.
