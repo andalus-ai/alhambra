@@ -14,6 +14,8 @@ final class LayoutNode {
     required this.geometry,
     this.kindVersion,
     this.domainEntityId,
+    this.name,
+    this.groupId,
     this.isVisible = true,
     this.isLocked = false,
     Map<String, Object?> properties = const {},
@@ -27,12 +29,18 @@ final class LayoutNode {
     if (domainEntityId != null) {
       _requireNonBlank(domainEntityId!, 'domainEntityId');
     }
+    if (name != null) _requireNonBlank(name!, 'name');
+    if (groupId != null) _requireNonBlank(groupId!, 'groupId');
   }
 
   final String id;
   final String kind;
   final int? kindVersion;
   final String? domainEntityId;
+  /// Optional editor-facing label; never a business entity name source.
+  final String? name;
+  /// Optional flat visual group identifier; not a domain relationship.
+  final String? groupId;
   /// Whether the node is rendered by the shared editor.
   final bool isVisible;
   /// Whether direct selection and geometry editing are disabled.
@@ -47,6 +55,9 @@ final class LayoutNode {
     String? kind,
     int? kindVersion,
     String? domainEntityId,
+    String? name,
+    String? groupId,
+    bool clearGroupId = false,
     bool? isVisible,
     bool? isLocked,
     LayoutRect? geometry,
@@ -57,6 +68,8 @@ final class LayoutNode {
         kind: kind ?? this.kind,
         kindVersion: kindVersion ?? this.kindVersion,
         domainEntityId: domainEntityId ?? this.domainEntityId,
+        name: name ?? this.name,
+        groupId: clearGroupId ? null : groupId ?? this.groupId,
         isVisible: isVisible ?? this.isVisible,
         isLocked: isLocked ?? this.isLocked,
         geometry: geometry ?? this.geometry,
@@ -93,6 +106,8 @@ final class LayoutNode {
       other.kind == kind &&
       other.kindVersion == kindVersion &&
       other.domainEntityId == domainEntityId &&
+      other.name == name &&
+      other.groupId == groupId &&
       other.isVisible == isVisible &&
       other.isLocked == isLocked &&
       other.geometry == geometry &&
@@ -104,6 +119,8 @@ final class LayoutNode {
         kind,
         kindVersion,
         domainEntityId,
+        name,
+        groupId,
         isVisible,
         isLocked,
         geometry,
@@ -155,6 +172,35 @@ final class LayoutDocument {
     if (index < 0) throw StateError('Unknown layout node: ${node.id}');
     final next = [...nodes]..[index] = node;
     return _next(next);
+  }
+
+  LayoutDocument renameNode(String nodeId, String name) {
+    if (name.trim().isEmpty) throw ArgumentError.value(name, 'name');
+    final node = nodeById(nodeId);
+    if (node == null) throw StateError('Unknown layout node: $nodeId');
+    if (node.name == name) return this;
+    return updateNode(node.copyWith(name: name));
+  }
+
+  /// Assigns selected nodes to one flat editor-only group atomically.
+  LayoutDocument groupNodes(Iterable<String> nodeIds, {required String groupId}) {
+    _requireNonBlank(groupId, 'groupId');
+    final ids = nodeIds.toSet();
+    if (ids.length < 2) throw ArgumentError('A group requires at least two nodes.');
+    if (!nodes.map((node) => node.id).toSet().containsAll(ids)) {
+      throw ArgumentError('All grouped node IDs must belong to this document.');
+    }
+    if (nodes.where((node) => ids.contains(node.id)).every((node) => node.groupId == groupId)) return this;
+    return _next(nodes.map((node) => ids.contains(node.id)
+        ? node.copyWith(groupId: groupId) : node).toList());
+  }
+
+  /// Removes a flat editor-only group from all of its member nodes.
+  LayoutDocument ungroupNodes(String groupId) {
+    final members = nodes.where((node) => node.groupId == groupId).toList();
+    if (members.isEmpty) return this;
+    return _next(nodes.map((node) => node.groupId == groupId
+        ? node.copyWith(clearGroupId: true) : node).toList());
   }
 
   LayoutDocument removeNode(String nodeId) {
