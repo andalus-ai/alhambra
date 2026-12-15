@@ -158,4 +158,48 @@ void main() {
     expect(rendererCalled, isTrue);
   });
 
+
+  testWidgets('uses host-provided initial viewport for hit testing',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'viewport-test',
+      nodes: [
+        LayoutNode(
+          id: 'node-1',
+          kind: 'generic.box',
+          geometry: const LayoutRect(
+            left: 10,
+            top: 10,
+            width: 100,
+            height: 60,
+          ),
+        ),
+      ],
+    );
+    List<String>? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 300,
+            height: 200,
+            child: LayoutEditorCanvas(
+              document: document,
+              onDocumentChanged: (_) {},
+              onSelectionChanged: (ids) => selected = ids,
+              initialScale: 0.5,
+              minScale: 0.01,
+              initialTranslation: const Offset(20, 30),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tapAt(const Offset(30, 35));
+    await tester.pump();
+
+    expect(selected, ['node-1']);
+  });
+
 }
