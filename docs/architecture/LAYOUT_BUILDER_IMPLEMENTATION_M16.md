@@ -15,6 +15,10 @@ Add reusable 2D layer management without coupling the shared editor to Restauran
 - Layer metadata and reordering flow through immutable document updates and the existing host callback/history boundary.
 - Add pure-Dart and widget tests for metadata, atomic reorder, visibility and locking.
 
+## Persistence boundary
+
+The new visibility/lock fields are part of the in-memory editing contract only. M5's legacy codec remains a lossless raw-payload passthrough and does not synthesize or round-trip these new fields. Do not claim that the flags survive legacy export/import. A versioned canonical layout schema and migration/compatibility plan must be defined before durable layer metadata is enabled for existing consumer payloads.
+
 ## Invariants
 
 - Hidden/locked nodes are retained; no domain records are deleted or rebound.
