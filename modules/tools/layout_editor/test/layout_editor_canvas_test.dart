@@ -242,7 +242,11 @@ void main() {
     ));
     final first = find.byKey(const ValueKey('table-1'));
     final second = find.byKey(const ValueKey('table-2'));
-    await tester.drag(first, tester.getCenter(second) - tester.getCenter(first));
+    final gesture = await tester.startGesture(tester.getCenter(first));
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(tester.getCenter(second));
+    await tester.pump();
+    await gesture.up();
     await tester.pumpAndSettle();
     expect(committed, isNotNull);
     expect(committed!.revision, 1);
