@@ -180,5 +180,62 @@ class SourceDependencyGraphTest(unittest.TestCase):
             self.assertEqual(["lib/generated.dart"], [n["path"] for n in graph["nodes"] if n["kind"] == "dart-source"])
 
 
+    def test_ignores_imports_inside_line_and_block_comments(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "modules" / "finance" / "legacy.dart"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "// import 'missing_line_comment.dart';\\n"
+                "/* import 'missing_block_comment.dart'; */\\n"
+                "/* nested /* export 'missing_nested.dart'; */ comment */\\n"
+                "import 'real_dependency.dart';\\n",
+                encoding="utf-8",
+            )
+
+            graph = scan(root)
+            self.assertEqual(1, len(graph["edges"]))
+            self.assertEqual("real_dependency.dart", graph["edges"][0]["uri"])
+            self.assertEqual("local-file-not-found", graph["edges"][0]["status"])
+            self.assertEqual(4, graph["edges"][0]["line"])
+
+    def test_preserves_comment_markers_inside_uri_strings_and_ignores_comment_tail(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "lib" / "main.dart"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "import 'package:example/path.dart'; // import 'fake.dart';\\n"
+                "export 'assets/a//b.dart'; /* part 'fake_part.dart'; */\\n",
+                encoding="utf-8",
+            )
+            (root / "lib" / "assets").mkdir()
+            (root / "lib" / "assets" / "a").mkdir()
+            (root / "lib" / "assets" / "a" / "b.dart").write_text("class B {}\\n", encoding="utf-8")
+
+            graph = scan(root)
+            self.assertEqual(
+                ["package:example/path.dart", "assets/a//b.dart"],
+                [edge["uri"] for edge in graph["edges"]],
+            )
+            self.assertEqual(2, graph["summary"]["unresolvedEdgeCount"])
+
+    def test_comment_only_source_has_no_directive_edges(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "sample.dart"
+            source.write_text(
+                "/*\\n"
+                "import 'not_real.dart';\\n"
+                "export 'also_not_real.dart';\\n"
+                "*/\\n"
+                "// part 'not_a_part.dart';\\n",
+                encoding="utf-8",
+            )
+            graph = scan(root)
+            self.assertEqual([], graph["edges"])
+            self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
+
+
 if __name__ == "__main__":
     unittest.main()
