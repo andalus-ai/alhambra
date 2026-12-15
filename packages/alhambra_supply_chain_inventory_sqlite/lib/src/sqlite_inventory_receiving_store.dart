@@ -170,7 +170,7 @@ final class SqliteInventoryReceivingStore
               AND source_id = :source AND source_line_id = :line
           ''', parameters: {
             'scope': scopeId,
-            'type': source.kind.name,
+            'type': source.kind.code,
             'source': source.sourceId,
             'line': source.sourceLineId,
           });
@@ -209,7 +209,7 @@ final class SqliteInventoryReceivingStore
           'warehouse': command.warehouseId,
           'supplier': command.supplierId,
           'reference': command.supplierReference,
-          'sourceType': command.source?.kind.name,
+          'sourceType': command.source?.kind.code,
           'sourceId': command.source?.sourceId,
           'sourceLineId': command.source?.sourceLineId,
           'received': receivedAt,
@@ -258,7 +258,7 @@ final class SqliteInventoryReceivingStore
             'quantityScale': command.quantity.scale,
             'unitCode': command.unitCode,
             if (command.source != null) 'source': {
-              'kind': command.source!.kind.name,
+              'kind': command.source!.kind.code,
               'sourceId': command.source!.sourceId,
               'sourceLineId': command.source!.sourceLineId,
             },
@@ -286,7 +286,7 @@ final class SqliteInventoryReceivingStore
             'unitCode': command.unitCode,
             'receivedAt': receivedAt,
             if (command.source != null) 'source': {
-              'kind': command.source!.kind.name,
+              'kind': command.source!.kind.code,
               'sourceId': command.source!.sourceId,
               'sourceLineId': command.source!.sourceLineId,
             },

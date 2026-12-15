@@ -69,7 +69,7 @@ final class InventoryReceivingService {
       c.bestBeforeAt?.toUtc().microsecondsSinceEpoch.toString() ?? '',
       c.supplierId ?? '',
       c.supplierReference ?? '',
-      c.source?.kind.name ?? '',
+      c.source?.kind.code ?? '',
       c.source?.sourceId ?? '',
       c.source?.sourceLineId ?? '',
     ];
