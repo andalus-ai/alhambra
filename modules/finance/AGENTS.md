@@ -239,3 +239,31 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Retry must restart hydration and visibly return to loading before showing data. Do not auto-clear, repair or overwrite the stored snapshot.
 - Keep the manual/demo ledger stream explicitly non-authoritative. Do not mix it into financial statements or describe it as posted GL history.
 - M1-L covers GL, trial balance and journal approval entry points only. Trace and gate every remaining report/export consumer before calling the migration complete.
+
+
+## Billing exact invoice totals contract (M2-C)
+
+- Use `ky_billing_domain` for new exact invoice-level totals contracts; it depends on the shared `ky_money` primitive and must remain Flutter-independent.
+- Keep subtotal, discount, tax and total in one currency and validate their reconciliation before accepting a snapshot.
+- Treat the versioned Billing totals JSON envelope as a new contract only. Do not reinterpret or rewrite existing numeric-double issue payloads.
+- Never derive authoritative `Money` from a legacy `double` without a separately approved source-decimal, currency and rounding migration policy.
+- The new domain package is not yet wired into `ky_billing` UI, issue commands, outbox or persistence. Do not claim the legacy Billing capability has migrated.
+- The `ky_billing` package manifest currently omits several imported runtime packages and references legacy `ky_core`/ `kaysir` route abstractions without matching manifests in the repository scan. Do not invent dependency versions or duplicate host APIs; resolve the intended Alhambra host/plugin integration before package publication.
+## M1-M financial statement and period-close hydration boundary
+
+- Financial statements and report-release outputs must remain hidden until `postedLedgerHydrationStatusProvider` reports successful hydration.
+- Financial statement source entries must be projected from `postedLedgerProvider` only. Never feed the legacy `trx_dummy` / manual transaction stream into statutory or management financial statements.
+- Disable statement exports, period-close actions and closing-entry posting while hydration is loading or failed; repeat the check inside action handlers so callbacks cannot bypass the UI state.
+- A successful legacy snapshot hydration is still not a durable posting receipt or proof of trusted tenant/legal-entity scope, exact monetary arithmetic or complete source coverage.
+- Keep the GL's legacy demo/manual projection visibly non-authoritative until a separate migration removes that source and validates all consumers.
+- Gate report release/pack workflows as well as the statement screen because they derive from the same financial statement projection.
+- M1-M is an initial high-risk consumer boundary, not evidence that every report, note, management-measure, filing or export route has been audited.
+## M1-O dependency graph and optionality audit
+
+- Reuse `scripts/architecture/source_dependency_graph.py` as the repository-wide lexical graph source; do not create a competing URI scanner.
+- Use `scripts/architecture/finance_dependency_audit.py` to derive Finance ownership edges, Project/Commerce optionality candidates and resolved path-package dependency cycles from the source graph.
+- Treat Project/Commerce-to-Finance edges as review candidates, not automatic defects: confirm whether the edge is an intentional optional adapter, test-only reference or accidental mandatory dependency before changing it.
+- Keep Finance domain dependencies inward toward small shared contracts such as `ky_money`; never import sibling private implementation or introduce package cycles.
+- Review unresolved Finance edges individually. Do not suppress them or add guessed dependencies just to make the scanner green.
+- The audit is lexical evidence. Conditional imports, dynamic registration, generated code, reflection, string routes, persisted keys, backups and external consumers still require manual/checkout-backed review.
+- CI publishes the Finance ownership/optionality report and full source graph as artifacts. A report with candidates is not a passing architecture decision; every candidate needs an explicit disposition before package/path migration.

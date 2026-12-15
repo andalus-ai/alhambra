@@ -7,11 +7,14 @@ class MemoryStore implements ProjectSnapshotStore {
   MemoryStore([this.value]);
   Map<String, Object?>? value;
   bool failReadBack = false;
+  int reads = 0;
   int writes = 0;
 
   @override
-  Future<Map<String, Object?>?> read() async =>
-      failReadBack && writes > 0 ? null : value;
+  Future<Map<String, Object?>?> read() async {
+    reads++;
+    return failReadBack && writes > 0 ? null : value;
+  }
 
   @override
   Future<void> write(Map<String, Object?> snapshot) async {
@@ -21,14 +24,14 @@ class MemoryStore implements ProjectSnapshotStore {
 }
 
 class MemoryLegacySource implements ProjectLegacySnapshotSource {
-  MemoryLegacySource(this.value);
-  final Map<String, Object?>? value;
+  MemoryLegacySource(this.result);
+  final ProjectLegacySnapshotReadResult result;
   int reads = 0;
 
   @override
-  Future<Map<String, Object?>?> readLegacy(String key) async {
+  Future<ProjectLegacySnapshotReadResult> readLegacy(String key) async {
     reads++;
-    return value;
+    return result;
   }
 }
 
@@ -41,8 +44,10 @@ void main() {
     ],
   };
 
-  test('copies legacy snapshot and verifies target read-back', () async {
-    final source = MemoryLegacySource(snapshot);
+  test('copies validated legacy snapshot and verifies target read-back', () async {
+    final source = MemoryLegacySource(
+      ProjectLegacySnapshotAvailable(snapshot),
+    );
     final target = MemoryStore();
 
     final result = await ProjectSnapshotMigrator(
@@ -54,24 +59,35 @@ void main() {
     expect(result.status, ProjectSnapshotMigrationStatus.copiedAndVerified);
     expect(target.value, snapshot);
     expect(source.reads, 1);
+    expect(target.reads, 2);
+  });
+
+  test('available snapshot is exposed as an immutable top-level map', () {
+    final available = ProjectLegacySnapshotAvailable(snapshot);
+
+    expect(
+      () => available.snapshot['version'] = 2,
+      throwsUnsupportedError,
+    );
   });
 
   test('retry recognizes identical target without rewriting', () async {
     final target = MemoryStore(snapshot);
     final result = await ProjectSnapshotMigrator(
-      source: MemoryLegacySource(snapshot),
+      source: MemoryLegacySource(ProjectLegacySnapshotAvailable(snapshot)),
       target: target,
       key: key,
     ).migrate();
 
     expect(result.status, ProjectSnapshotMigrationStatus.alreadyPresent);
     expect(target.writes, 0);
+    expect(target.reads, 1);
   });
 
   test('does not overwrite a conflicting target', () async {
     final target = MemoryStore({'version': 2, 'projects': []});
     final result = await ProjectSnapshotMigrator(
-      source: MemoryLegacySource(snapshot),
+      source: MemoryLegacySource(ProjectLegacySnapshotAvailable(snapshot)),
       target: target,
       key: key,
     ).migrate();
@@ -81,20 +97,58 @@ void main() {
     expect(target.value?['version'], 2);
   });
 
-  test('missing legacy source is a no-op', () async {
+  test('confirmed missing legacy source is a no-op', () async {
     final target = MemoryStore();
     final result = await ProjectSnapshotMigrator(
-      source: MemoryLegacySource(null),
+      source: MemoryLegacySource(const ProjectLegacySnapshotMissing()),
       target: target,
       key: key,
     ).migrate();
 
     expect(result.status, ProjectSnapshotMigrationStatus.sourceMissing);
+    expect(target.reads, 0);
+    expect(target.writes, 0);
+  });
+
+  test('rejected source never touches the target', () async {
+    for (final failure in ProjectLegacySnapshotReadFailure.values) {
+      final target = MemoryStore();
+      final result = await ProjectSnapshotMigrator(
+        source: MemoryLegacySource(
+          ProjectLegacySnapshotRejected(
+            failure: failure,
+            diagnosticCode: 'legacy.source.rejected',
+          ),
+        ),
+        target: target,
+        key: key,
+      ).migrate();
+
+      expect(result.status, ProjectSnapshotMigrationStatus.sourceRejected);
+      expect(result.sourceFailure, failure);
+      expect(result.diagnosticCode, 'legacy.source.rejected');
+      expect(target.reads, 0);
+      expect(target.writes, 0);
+    }
+  });
+
+  test('source exception propagates before target access', () async {
+    final target = MemoryStore();
+    final source = _ThrowingLegacySource();
+
+    await expectLater(
+      ProjectSnapshotMigrator(source: source, target: target, key: key).migrate(),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(target.reads, 0);
     expect(target.writes, 0);
   });
 
   test('failed read-back throws and leaves source untouched', () async {
-    final source = MemoryLegacySource(snapshot);
+    final source = MemoryLegacySource(
+      ProjectLegacySnapshotAvailable(snapshot),
+    );
     final target = MemoryStore()..failReadBack = true;
 
     await expectLater(
@@ -118,7 +172,7 @@ void main() {
       'version': 1,
     });
     final result = await ProjectSnapshotMigrator(
-      source: MemoryLegacySource(snapshot),
+      source: MemoryLegacySource(ProjectLegacySnapshotAvailable(snapshot)),
       target: target,
       key: key,
     ).migrate();
@@ -152,4 +206,11 @@ void main() {
     expect(received, ProjectLegacySnapshotKeys.all);
     expect(ProjectLegacySnapshotKeys.all.toSet().length, 4);
   });
+}
+
+class _ThrowingLegacySource implements ProjectLegacySnapshotSource {
+  @override
+  Future<ProjectLegacySnapshotReadResult> readLegacy(String key) async {
+    throw StateError('source unavailable');
+  }
 }

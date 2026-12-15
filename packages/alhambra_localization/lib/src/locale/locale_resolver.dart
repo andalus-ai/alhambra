@@ -43,9 +43,11 @@ class AlhambraLocaleResolver {
       if (exactIndex >= 0) return supported[exactIndex].toLocale();
 
       final scriptMatches = supported
-          .where((candidate) =>
-              candidate.hasSameLanguageAndScript(preferred) &&
-              (preferred.script != null || candidate.script == null))
+          .where(
+            (candidate) =>
+                candidate.hasSameLanguageAndScript(preferred) &&
+                (preferred.script != null || candidate.script == null),
+          )
           .toList(growable: false);
       if (scriptMatches.isNotEmpty) {
         final regionMatch = scriptMatches.where(
@@ -59,9 +61,11 @@ class AlhambraLocaleResolver {
       }
 
       final languageMatches = supported
-          .where((candidate) =>
-              candidate.language == preferred.language &&
-              candidate.script == null)
+          .where(
+            (candidate) =>
+                candidate.language == preferred.language &&
+                candidate.script == null,
+          )
           .toList(growable: false);
       if (languageMatches.isNotEmpty) {
         final regionMatch = languageMatches.where(

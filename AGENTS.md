@@ -84,6 +84,7 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 - Keep RouterDelegate, RouteInformationParser, browser-history policy and route-to-runtime resolution in the application host. `alhambra_ui` must not depend on Flutter Router policy or plugin runtime. Restore routes read-only; render unknown/deactivated destinations as unavailable rather than dispatching actions or silently selecting an unrelated feature.
 - Runtime plugin registration selects compiled implementations; it is NOT a mechanism
   for downloading and executing arbitrary Dart code.
+- Keep compiled plugin activation independent from filesystem discovery. Public startup/discovery metadata should not require `dart:io`; isolate filesystem scanning behind conditional platform adapters. A no-filesystem platform must receive explicit trusted compiled manifests and must not imply it can enumerate host plugin directories.
 - Layout capabilities express compatibility, not authorization, licensing or security.
 - Preserve explicit user choices while compatible; use deterministic fallback behavior.
 

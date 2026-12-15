@@ -17,12 +17,15 @@ import '../states/fin_statement/period_closing_entry_provider.dart';
 import '../widgets/financial_close_checklist_panel.dart';
 import '../widgets/financial_period_close_workflow_components.dart';
 import '../widgets/period_closing_entry_preview_panel.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 class PeriodCloseWorkflowScreen extends ConsumerWidget {
   const PeriodCloseWorkflowScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ledgerReady =
+        ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
     final snapshot = ref.watch(currentFinancialPeriodCloseWorkflowProvider);
     final closeChecklist = ref.watch(financialCloseChecklistProvider);
     final closeRecord = ref.watch(currentFinancialPeriodCloseRecordProvider);
@@ -58,16 +61,20 @@ class PeriodCloseWorkflowScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
+      body: PostedLedgerHydrationGate(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
         children: [
           _PeriodClosePeriodBar(controller: controller, isDarkMode: isDarkMode),
           const SizedBox(height: 14),
           FinancialPeriodCloseWorkflowHeader(
             snapshot: snapshot,
-            onPostClosingEntry:
-                () => _postCurrentPeriodClosingEntry(context, ref),
-            onClosePeriod: () => _closeCurrentPeriod(context, ref, snapshot),
+            onPostClosingEntry: ledgerReady
+                ? () => _postCurrentPeriodClosingEntry(context, ref)
+                : null,
+            onClosePeriod: ledgerReady
+                ? () => _closeCurrentPeriod(context, ref, snapshot)
+                : null,
             onReopenPeriod: () => _reopenCurrentPeriod(context, ref),
             isDarkMode: isDarkMode,
           ),
@@ -85,10 +92,9 @@ class PeriodCloseWorkflowScreen extends ConsumerWidget {
           PeriodClosingEntryPreviewPanel(
             preview: closingEntryPreview,
             isPosted: closingEntryPosted,
-            onPostClosingEntry:
-                snapshot.canPostClosingEntry
-                    ? () => _postCurrentPeriodClosingEntry(context, ref)
-                    : null,
+            onPostClosingEntry: snapshot.canPostClosingEntry && ledgerReady
+                ? () => _postCurrentPeriodClosingEntry(context, ref)
+                : null,
             isDarkMode: isDarkMode,
           ),
           const SizedBox(height: 14),
@@ -97,16 +103,16 @@ class PeriodCloseWorkflowScreen extends ConsumerWidget {
             closeRecord: closeRecord,
             packageIntegrity: packageIntegrity,
             closeAuditTrail: closeAuditTrail,
-            onClosePeriod:
-                snapshot.canClosePeriod
-                    ? () => _closeCurrentPeriod(context, ref, snapshot)
-                    : null,
+            onClosePeriod: snapshot.canClosePeriod && ledgerReady
+                ? () => _closeCurrentPeriod(context, ref, snapshot)
+                : null,
             onReopenPeriod: () => _reopenCurrentPeriod(context, ref),
             isDarkMode: isDarkMode,
           ),
           const SizedBox(height: 14),
           _PeriodCloseNavigationPanel(isDarkMode: isDarkMode),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -117,6 +123,12 @@ class PeriodCloseWorkflowScreen extends ConsumerWidget {
     FinancialPeriodCloseWorkflowSnapshot snapshot,
   ) {
     final messenger = ScaffoldMessenger.of(context);
+    if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Cannot close period before the posted ledger is loaded.')),
+      );
+      return;
+    }
     if (!snapshot.canClosePeriod) {
       messenger.showSnackBar(
         SnackBar(
@@ -228,6 +240,12 @@ class PeriodCloseWorkflowScreen extends ConsumerWidget {
 
   void _postCurrentPeriodClosingEntry(BuildContext context, WidgetRef ref) {
     final messenger = ScaffoldMessenger.of(context);
+    if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Cannot post a closing entry before the posted ledger is loaded.')),
+      );
+      return;
+    }
     try {
       final posting = ref
           .read(periodClosingEntryPostingServiceProvider)
