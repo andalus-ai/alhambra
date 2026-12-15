@@ -596,3 +596,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Subscribe before replay, buffer sequenced live events, then drain only positions newer than the recovered checkpoint.
 - Expired cursors require a fresh authorized snapshot and snapshot-consistent cursor before checkpoint replacement.
 - A cursor is not an authorization credential. Surface page-budget and checkpoint-conflict outcomes.
+
+
+## Kitchen sync session orchestration (M16)
+
+- Compose live transport, durable replay, checkpoint storage and atomic snapshot through `KitchenTicketSyncSession`; do not duplicate its recovery loop in UI or transport adapters.
+- Live stream payloads are wake-up notifications only. Reconcile ticket state from the durable journal and advance checkpoints only through the compare-and-set recovery runner.
+- Subscribe before initial checkpoint/snapshot recovery. On missing/expired checkpoints, apply a fresh authorized atomic snapshot before replacing the checkpoint.
+- After replay, compare the durable high-water cursor and repeat until caught up. Bound notifications and recovery rounds; overflow forces a fresh snapshot.
+- Apply snapshot/event callbacks idempotently. Host owns callback transactionality, authorization, durable checkpoint storage, transport lifecycle and retry scheduling.

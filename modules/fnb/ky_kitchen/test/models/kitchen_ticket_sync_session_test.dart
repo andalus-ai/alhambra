@@ -1,0 +1,136 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ky_kitchen/ky_kitchen.dart';
+
+void main() {
+  test('initializes from atomic snapshot then replays later journal events', () async {
+    final checkpoint = _Checkpoint();
+    final replay = _Replay([_page([_event(6)], 6)]);
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final snapshots = _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 5));
+    final applied = <int>[];
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(stream.stream),
+      replayPort: replay, checkpointPort: checkpoint, snapshotPort: snapshots,
+      applySnapshot: (_) async {},
+      applyEvent: (event) async => applied.add(event.cursorPosition!),
+    );
+    final result = await session.start();
+    expect(snapshots.calls, 1);
+    expect(applied, [6]);
+    expect(checkpoint.cursor.position, 6);
+    expect(result.status, KitchenTicketSyncSessionStatus.live);
+    await session.dispose();
+    await stream.close();
+  });
+
+  test('expired checkpoint is replaced only after fresh snapshot is applied', () async {
+    final checkpoint = _Checkpoint(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 1));
+    final replay = _Replay([
+      KitchenTicketSyncReplayPage(
+        events: const [], nextCursor: checkpoint.cursor, hasMore: false, cursorExpired: true,
+      ),
+      _page([_event(9)], 9),
+    ]);
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final snapshots = _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 8));
+    var snapshotApplied = false;
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(stream.stream),
+      replayPort: replay, checkpointPort: checkpoint, snapshotPort: snapshots,
+      applySnapshot: (_) async => snapshotApplied = true,
+      applyEvent: (_) async {},
+    );
+    final result = await session.start();
+    expect(snapshotApplied, isTrue);
+    expect(checkpoint.cursor.position, 9);
+    expect(result.status, KitchenTicketSyncSessionStatus.live);
+    await session.dispose();
+    await stream.close();
+  });
+
+  test('live notifications trigger durable replay rather than direct event application', () async {
+    final checkpoint = _Checkpoint(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 4));
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final replay = _Replay([_page([_event(5)], 5)]);
+    final applied = <int>[];
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(stream.stream),
+      replayPort: replay, checkpointPort: checkpoint,
+      snapshotPort: _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 4)),
+      applySnapshot: (_) async {},
+      applyEvent: (event) async => applied.add(event.cursorPosition!),
+    );
+    await session.start();
+    stream.add(_event(5));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(applied, [5]);
+    expect(checkpoint.cursor.position, 5);
+    await session.dispose();
+    await stream.close();
+  });
+}
+
+KitchenTicketSyncEvent _event(int position) => KitchenTicketSyncEvent(
+  eventId: 'event-$position', trustedScopeId: 'scope-a',
+  ticket: KitchenTicket(
+    id: 'ticket-$position', orderId: 'order-1', stationId: 'hot',
+    stationName: 'Hot', customerLabel: 'Guest',
+    dueAt: DateTime.utc(2026, 12, 15), stage: KitchenTicketStage.queued, items: const [],
+  ),
+  occurredAt: DateTime.utc(2026, 12, 15), cursorPosition: position,
+);
+
+KitchenTicketSyncReplayPage _page(List<KitchenTicketSyncEvent> events, int position) =>
+  KitchenTicketSyncReplayPage(
+    events: events,
+    nextCursor: KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: position),
+    hasMore: false, cursorExpired: false,
+  );
+
+class _Snapshots implements KitchenTicketSyncSnapshotPort {
+  _Snapshots(this.cursor);
+  final KitchenTicketSyncCursor cursor;
+  int calls = 0;
+  @override
+  Future<KitchenTicketSyncSnapshot> loadSnapshot({required String trustedScopeId, String? stationId}) async {
+    calls++;
+    return KitchenTicketSyncSnapshot(tickets: const [], cursor: cursor, capturedAt: DateTime.utc(2026, 12, 15));
+  }
+}
+
+class _Sync implements KitchenTicketSyncPort {
+  _Sync(this.events);
+  final Stream<KitchenTicketSyncEvent> events;
+  @override
+  Stream<KitchenTicketSyncEvent> watchTickets({required String trustedScopeId, String? stationId}) => events;
+}
+
+class _Replay implements KitchenTicketSyncReplayPort {
+  _Replay(this.pages);
+  final List<KitchenTicketSyncReplayPage> pages;
+  int reads = 0;
+  @override
+  Future<KitchenTicketSyncReplayPage> replayAfter({required String trustedScopeId, required KitchenTicketSyncCursor cursor, required int limit}) async => pages[reads++];
+  @override
+  Future<KitchenTicketSyncCursor> currentCursor({required String trustedScopeId}) async =>
+    KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: pages.isEmpty ? 0 : pages.last.nextCursor.position);
+}
+
+class _Checkpoint implements KitchenTicketSyncCheckpointPort {
+  _Checkpoint([this.cursor = const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)]);
+  KitchenTicketSyncCursor? cursor;
+  @override
+  Future<KitchenTicketSyncCursor?> loadCheckpoint({required String trustedScopeId}) async => cursor;
+  @override
+  Future<bool> advanceCheckpoint({required KitchenTicketSyncCursor expected, required KitchenTicketSyncCursor next}) async {
+    if (cursor != expected || next.position <= expected.position) return false;
+    cursor = next;
+    return true;
+  }
+  @override
+  Future<void> replaceCheckpointAfterSnapshot({required String trustedScopeId, required KitchenTicketSyncCursor snapshotCursor}) async {
+    cursor = snapshotCursor;
+  }
+}
