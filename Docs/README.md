@@ -7,6 +7,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
 - [POS mobile CI remediation M2i](capabilities/hardware/POS_MOBILE_CI_REMEDIATION_M2I.md)
+- [POS mobile scanner stream recovery M2j](capabilities/hardware/POS_MOBILE_SCANNER_STREAM_RECOVERY_M2J.md)
 
 ## Start here
 
