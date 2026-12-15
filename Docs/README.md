@@ -218,4 +218,3 @@ navigation layer; do not add another long inventory to this file.
 
 - [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
 
-- [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
