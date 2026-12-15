@@ -16,6 +16,7 @@ import '../states/fin_statement/financial_report_exception_resolution_provider.d
 import '../states/fin_statement/financial_report_going_concern_review_provider.dart';
 import '../states/fin_statement/financial_report_management_measure_provider.dart';
 import '../states/fin_statement/financial_report_pack_provider.dart';
+import 'posted_ledger_hydration_gate.dart';
 import '../states/fin_statement/financial_report_release_action_queue_provider.dart';
 import '../states/fin_statement/financial_report_release_archive_provider.dart';
 import '../states/fin_statement/financial_report_release_distribution_provider.dart';
@@ -49,8 +50,9 @@ class _FinancialReportExportDialogState
     );
     final isBusy = _exportingFormat != null;
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    return PostedLedgerHydrationGate(
+      child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 640),
@@ -96,11 +98,21 @@ class _FinancialReportExportDialogState
             ],
           ),
         ),
+        ),
       ),
     );
   }
 
   Future<void> _export(FinancialReportExportFormat format) async {
+    if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Posted ledger is not ready. Retry hydration before exporting.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     setState(() => _exportingFormat = format);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
