@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../accounting_core/ports/finance_snapshot_storage.dart';
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 /// Required host injection. No global/unscoped preference implementation is
 /// supplied by the Accounting package.
