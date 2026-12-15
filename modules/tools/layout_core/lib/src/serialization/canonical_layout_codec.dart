@@ -67,7 +67,13 @@ abstract final class CanonicalLayoutCodec {
     }
     final nodes = rawNodes.map((raw) {
       if (raw is! Map) throw const FormatException('Each node must be an object.');
-      return _decodeNode(_stringMap(raw, 'node'));
+      try {
+        return _decodeNode(_stringMap(raw, 'node'));
+      } on ArgumentError catch (error) {
+        throw FormatException('Invalid node: $error');
+      } on FormatException {
+        rethrow;
+      }
     }).toList(growable: false);
     try {
       // Revisions are local editing counters, never durable server versions.
