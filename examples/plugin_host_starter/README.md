@@ -115,3 +115,8 @@ a compiled plugin bundle and must not attempt to enumerate host directories or
 execute downloaded Dart code. The existing Plugin Host Starter CI workflow
 includes a Flutter web release-build gate; passing that gate is required
 before describing the complete starter dependency graph as web-compatible.
+
+
+## Platform support
+
+The starter has a Flutter Web build target using the committed `web/` bootstrap scaffold. Web compilation is a compile-time compatibility check only; it does not certify browser refresh recovery, durable preferences, or native device integrations. Filesystem plugin discovery is native-only. Web hosts activate explicitly compiled, trusted plugin manifests.
