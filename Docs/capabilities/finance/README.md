@@ -20,6 +20,7 @@ The Finance tree is a mixed source family containing candidate packages, legacy 
 | Area | Current classification |
 |---|---|
 | `ky_money/` | Canonical, Flutter-independent exact-money primitive. |
+| `ky_billing_domain/` | New Flutter-independent exact invoice totals contract over `ky_money`; additive, not yet wired to legacy Billing. |
 | `ky_accounting/`, `accounting/` | Accounting consolidation candidate plus legacy GL/statement presentation. |
 | `ky_accounting_sqlite/` | Optional SQLite adapter; not a domain dependency. |
 | `ky_billing/`, `billing/` | Large Billing source candidate plus legacy source; package shell/API still needs repair. |
