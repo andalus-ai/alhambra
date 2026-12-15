@@ -160,3 +160,18 @@ The port is a persistence query, not an authorization system or live subscriptio
 `KitchenBoardOperationalScreen` composes the existing responsive `KitchenBoardScreen` with `KitchenBoardAsyncCoordinator`. It loads scope-filtered persisted tickets on entry and station changes, routes ticket actions through `KitchenTicketTransitionPort`, exposes loading/refresh/error feedback, and presents persisted operator audit records for the selected ticket. The coordinator discards stale ticket/history reads when a newer request or selection supersedes them.
 
 The host must provide authenticated trusted scope, authorization-aware query/transition adapters and a command factory that binds command IDs and operator context to the authenticated principal. The widget is an optional integration surface; the original `KitchenBoardScreen` and in-memory controller remain available for previews, demos and tests. The operational widget does not make UI visibility an authorization boundary.
+
+
+## Race-free realtime handoff (M11)
+
+`KitchenBoardSyncCoordinator` now subscribes before reading the durable
+snapshot, buffers events during that read, and replays them after applying the
+snapshot. This closes the lost-event window between snapshot completion and
+subscription. The pre-snapshot buffer is bounded; overflow triggers a fresh
+durable read rather than partial replay. Snapshot reconciliation also preserves
+a locally observed ticket version newer than a slow snapshot response.
+
+The coordinator subscribes at trusted scope and applies station visibility
+locally. Stream completion is surfaced as reconnecting; the host remains
+responsible for reconnect scheduling, durable cursors, transport, auth and
+authorization. See [M11](../../../Docs/FNB_KITCHEN_REALTIME_HANDOFF_M11.md).
