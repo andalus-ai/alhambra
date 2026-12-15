@@ -443,3 +443,17 @@ variants using bounded rendition specs. Do not embed binary bytes, storage
 paths or signed URLs in spatial documents. Image rendering in the shared canvas
 remains a separate integration milestone because it needs asynchronous
 resolution, caching, loading/error states and platform verification.
+
+## 12. Host-resolved asset preview presentation
+
+The Flutter shared editor exposes a host-injected preview resolver keyed by
+immutable asset reference and rendition ID. Asset palette/inspector widgets
+show loading, unavailable/error and image states without placing storage or
+authorization logic in the editor. Provider-future caching is bounded and
+version/rendition keyed; hosts clear or invalidate it when identity, tenant,
+workspace or permissions change.
+
+CustomPainter and LayoutNodePainter remain synchronous and side-effect free.
+Do not perform network or storage I/O during paint. Canvas image/background
+nodes require a later design for pre-resolved image snapshots, cache
+invalidation, hit testing, crop/rotation and lifecycle.

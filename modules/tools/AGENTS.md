@@ -27,7 +27,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Object names are optional editor labels; component kind remains the extension dispatch key. Flat group IDs are editor-only visual metadata, not nested domain aggregates. Group/ungroup, multi-duplicate and multi-delete must be atomic document operations.
 - Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
 - Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
-- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Background/image assets, opacity, folders/hierarchical groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
+- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Asset palette/inspector previews use the M14d host-resolved resolver contract; canvas image/background nodes, opacity, folders/hierarchical groups and durable asset lifecycle still require explicit later contracts. Do not store ad hoc URLs in node properties as a substitute.
 
 ## Document and history invariants
 
@@ -68,3 +68,20 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
 - The current canvas supports tap and Shift+tap multi-selection, atomic group movement, empty-space pan, pinch zoom, grid and smart alignment snapping, extension renderer dispatch, single-node corner resize, multi-selection group corner resize, six alignment commands, horizontal/vertical distribution, and a layer panel for visibility, locking and z-order, plus object rename, duplicate, delete, flat grouping and undo/redo. Arrange commands are available through a visible toolbar and Ctrl/Cmd+Shift keyboard shortcuts. Layer visibility/locking are editor metadata, not domain authorization; group transforms and arrange operations remain editor geometry only. Restaurant physical constraints remain domain-owned.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.
+
+## Asset preview integration (M14d)
+
+- Resolve assets through host-injected LayoutAssetPreviewResolver; require an
+  immutable asset ID/version and explicit rendition ID.
+- Resolvers enforce tenant/workspace authorization and must never trust URLs
+  or local paths embedded in LayoutNode properties.
+- Keep preview provider caches bounded and version/rendition keyed. Invalidate
+  on permission changes; clear on logout and tenant/workspace changes.
+- Cache provider futures only; let Flutter ImageCache own decoded image
+  lifecycle. Do not retain or manually dispose ui.Image objects in the shared
+  editor cache.
+- Keep LayoutNodePainter and CustomPainter synchronous and side-effect free.
+  Never perform network/storage I/O or await asset resolution from a painter.
+- Use LayoutAssetPreview in Flutter palettes/inspectors for loading/error
+  states. Do not claim canvas image/background nodes until snapshot,
+  invalidation, hit-testing, crop/rotation and lifecycle contracts exist.

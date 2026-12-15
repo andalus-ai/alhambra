@@ -241,3 +241,5 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant shape and furniture catalog M14b](capabilities/fnb/RESTAURANT_LAYOUT_SHAPES_FURNITURE_M14B.md) — normalized vector shape contracts and Restaurant furniture presets.
 
 - [Restaurant layout image/vector import policy M14c](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_VECTOR_IMPORT_M14C.md) — trusted inspection policy, bounded image/SVG imports and immutable preview rendition contracts.
+
+- [Restaurant layout asset preview integration M14d](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_PREVIEW_M14D.md) — host-injected immutable asset preview resolution, bounded cache lifecycle and Flutter loading/error presentation.
