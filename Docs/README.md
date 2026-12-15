@@ -54,6 +54,8 @@ README. Documentation is grouped by capability and ownership.
 
 ## Architecture and ownership
 
+- [Commerce POS secure-store key adapter M23](COMMERCE_POS_SECURE_STORE_KEY_ADAPTER_M23.md) — connects the shared SecureStore contract to the POS key resolver with fail-closed missing-key behavior; does not perform key migration or database encryption.
+
 - [Commerce POS outbox persistence lifecycle M22](COMMERCE_POS_OUTBOX_PERSISTENCE_LIFECYCLE_M22.md) — serializes asynchronous snapshot writes, preserves local mutations during hydration, and makes persistence failures observable without claiming concrete storage durability.
 
 - [Commerce POS outbox storage and encryption safety audit M21](COMMERCE_POS_OUTBOX_STORAGE_ENCRYPTION_AUDIT_M21.md) — records the verified host-storage boundary, legacy key risk, plaintext SQLite limitation and non-destructive migration gates.
