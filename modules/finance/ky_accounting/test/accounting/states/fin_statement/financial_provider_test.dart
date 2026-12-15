@@ -51,6 +51,11 @@ void main() {
     // financial statements derived from posted ledger records.
     expect(container.read(ledgerProvider), isNotEmpty);
 
+    final authoritativeLedger = container.read(postedLedgerTransactionsProvider);
+    expect(authoritativeLedger, hasLength(1));
+    expect(authoritativeLedger.single.journalId, 'journal-1');
+    expect(authoritativeLedger.single.reference, 'JE-001');
+
     final entries = container.read(financialEntriesProvider);
 
     expect(entries, hasLength(1));
