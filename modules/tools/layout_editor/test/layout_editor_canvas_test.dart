@@ -76,7 +76,7 @@ void main() {
       onChanged: (next) => committed = next,
     ));
 
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40), const Offset(20, 15));
     await tester.pumpAndSettle();
@@ -97,7 +97,7 @@ void main() {
       onSelectionChanged: (ids) => selected = ids,
     ));
 
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tapCanvasAt(tester, const Offset(190, 40));
@@ -144,7 +144,7 @@ void main() {
       onChanged: (next) => committed = next,
     ));
 
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40), const Offset(35, 0));
     await tester.pumpAndSettle();
@@ -205,7 +205,7 @@ void main() {
       onChanged: (next) => committed = next,
     ));
 
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(10, 10), const Offset(10, 10));
     await tester.pumpAndSettle();
@@ -242,7 +242,7 @@ void main() {
       ),
     ));
 
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.tap(find.byTooltip('Duplicate object'));
     await tester.pump();
@@ -273,7 +273,7 @@ void main() {
       document: document,
       onChanged: (next) => committed = next,
     ));
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.tap(find.byTooltip('Duplicate object'));
     await tester.pump();
@@ -303,10 +303,10 @@ void main() {
       document: floorPlan(twoNodes: true),
       onChanged: (next) => committed = next,
     ));
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tapAt(const Offset(190, 40));
+    await tapCanvasAt(tester, const Offset(190, 40));
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
 
@@ -330,7 +330,7 @@ void main() {
       document: floorPlan(),
       onChanged: (next) => committed = next,
     ));
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.tap(find.byTooltip('Rename object'));
     await tester.pumpAndSettle();
@@ -393,10 +393,10 @@ void main() {
       document: floorPlan(twoNodes: true),
       onChanged: (next) => committed = next,
     ));
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tapAt(const Offset(190, 40));
+    await tapCanvasAt(tester, const Offset(190, 40));
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
 
@@ -416,10 +416,10 @@ void main() {
       document: floorPlan(twoNodes: true),
       onChanged: (next) => committed = next,
     ));
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tapAt(const Offset(190, 40));
+    await tapCanvasAt(tester, const Offset(190, 40));
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
 
@@ -443,10 +443,10 @@ void main() {
       document: floorPlan(twoNodes: true),
       onChanged: (next) => committed = next,
     ));
-    await tester.tapAt(const Offset(50, 40));
+    await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tapAt(const Offset(190, 40));
+    await tapCanvasAt(tester, const Offset(190, 40));
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
 
