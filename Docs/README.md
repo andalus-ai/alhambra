@@ -240,3 +240,5 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout asset metadata M14a](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md) — shared, pure-Dart versioned asset identity and metadata, with host-owned binary storage and authorization boundaries.
 
 - [Restaurant shape and furniture catalog M14b](capabilities/fnb/RESTAURANT_LAYOUT_SHAPES_FURNITURE_M14B.md) — normalized vector shape contracts and Restaurant furniture presets.
+
+- [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
