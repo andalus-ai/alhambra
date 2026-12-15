@@ -212,3 +212,5 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout palette M12](capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md) — extension-owned component catalog, touch-friendly palette and semantic table/seat identity-safe placement drafts.
 - [Restaurant layout inspector and commands M13a](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — defines typed inspector fields, semantic command boundaries, table identity safeguards, validation layers and undo/redo ownership.
 - [Restaurant layout inspector UI M13b](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — responsive inspector content, validated millimetre geometry fields, typed host patch and read-only table semantics.
+
+- [Commerce POS durable snapshot backend readiness M24](COMMERCE_POS_STORAGE_BACKEND_READINESS_M24.md) — evaluates existing Sembast, SQLite, ObjectBox and Hive evidence; selects no production backend until POS durability, encryption and mobile-device gates are proven.
