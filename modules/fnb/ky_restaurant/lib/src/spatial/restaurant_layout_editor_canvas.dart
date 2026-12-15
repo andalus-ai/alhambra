@@ -35,35 +35,48 @@ class RestaurantLayoutEditorCanvas extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final area = spatialDocument.areas.where((item) => item.id == document.id).firstOrNull;
+        RestaurantArea? area;
+        for (final candidate in spatialDocument.areas) {
+          if (candidate.id == document.id) {
+            area = candidate;
+            break;
+          }
+        }
+
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
         final canFit = area != null &&
-            width.isFinite && height.isFinite &&
-            width > 0 && height > 0 &&
-            area.bounds.width > 0 && area.bounds.height > 0;
-        final scale = canFit
-            ? (width / area.bounds.width).clamp(0.01, 8.0) <
-                    (height / area.bounds.height).clamp(0.01, 8.0)
-                ? (width / area.bounds.width).clamp(0.01, 8.0).toDouble()
-                : (height / area.bounds.height).clamp(0.01, 8.0).toDouble()
-            : 1.0;
-        final translation = canFit
-            ? Offset(
-                (width - area.bounds.width * scale) / 2,
-                (height - area.bounds.height * scale) / 2,
-              )
-            : Offset.zero;
+            width.isFinite &&
+            height.isFinite &&
+            width > 0 &&
+            height > 0 &&
+            area.bounds.width > 0 &&
+            area.bounds.height > 0;
+
+        var scale = 1.0;
+        var translation = Offset.zero;
+        if (canFit) {
+          final widthScale = width / area.bounds.width;
+          final heightScale = height / area.bounds.height;
+          scale = (widthScale < heightScale ? widthScale : heightScale)
+              .clamp(0.01, 8.0)
+              .toDouble();
+          translation = Offset(
+            (width - area.bounds.width * scale) / 2,
+            (height - area.bounds.height * scale) / 2,
+          );
+        }
+
         return LayoutEditorCanvas(
           document: document,
-      registry: RestaurantLayoutComponentRegistry.fromDocument(
-        spatialDocument,
-      ),
-      onDocumentChanged: onDocumentChanged,
-      selectedNodeIds: selectedNodeIds,
-      onSelectionChanged: onSelectionChanged,
-      gridSize: gridSize,
-      showGrid: showGrid,
+          registry: RestaurantLayoutComponentRegistry.fromDocument(
+            spatialDocument,
+          ),
+          onDocumentChanged: onDocumentChanged,
+          selectedNodeIds: selectedNodeIds,
+          onSelectionChanged: onSelectionChanged,
+          gridSize: gridSize,
+          showGrid: showGrid,
           backgroundColor: backgroundColor,
           initialScale: scale,
           minScale: 0.01,
