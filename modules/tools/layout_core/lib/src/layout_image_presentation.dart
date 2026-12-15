@@ -144,6 +144,7 @@ final class LayoutGradientStop {
     if (!position.isFinite || position < 0 || position > 1) {
       throw ArgumentError('Gradient stop position must be between 0 and 1.');
     }
+    _validateArgb(colorArgb, 'colorArgb');
     return this;
   }
 
@@ -195,6 +196,7 @@ final class LayoutCanvasBackground {
     switch (kind) {
       case LayoutBackgroundKind.solid:
         if (colorArgb == null) throw ArgumentError('Solid background requires colorArgb.');
+        _validateArgb(colorArgb!, 'colorArgb');
         break;
       case LayoutBackgroundKind.linearGradient:
         if (gradientStops.length < 2 ||
@@ -202,14 +204,20 @@ final class LayoutCanvasBackground {
             !gradientAngleDegrees.isFinite) {
           throw ArgumentError('Gradient background requires at least two valid stops and a finite angle.');
         }
+        var previousPosition = -1.0;
         for (final stop in gradientStops) {
           stop.validated();
+          if (stop.position < previousPosition) {
+            throw ArgumentError('Gradient stops must be ordered by position.');
+          }
+          previousPosition = stop.position;
         }
         break;
       case LayoutBackgroundKind.pattern:
         if (!patternSpacing.isFinite || patternSpacing <= 0) {
           throw ArgumentError('Pattern spacing must be finite and positive.');
         }
+        _validateArgb(patternColorArgb, 'patternColorArgb');
         break;
       case LayoutBackgroundKind.image:
         if (imageAsset == null) throw ArgumentError('Image background requires an asset reference.');
@@ -330,4 +338,10 @@ T _enumValue<T extends Enum>(List<T> values, Object? raw, String key) {
     if (value.name == raw) return value;
   }
   throw FormatException('Unsupported $key: $raw');
+}
+
+void _validateArgb(int value, String field) {
+  if (value < 0 || value > 0xffffffff) {
+    throw ArgumentError.value(value, field, 'Expected an unsigned 32-bit ARGB color.');
+  }
 }
