@@ -201,3 +201,5 @@ navigation layer; do not add another long inventory to this file.
 - [KY Gantt legacy task-store extraction M22](GANTT_LEGACY_STATE_DECOMPOSITION_M22.md) — isolates the in-memory compatibility task store behind a forwarding facade without treating local undo/activity as durable host schedule state.
 
 - [KY Gantt host-owned schedule activity contract M23](GANTT_HOST_ACTIVITY_CONTRACT_M23.md) — separates authoritative host activity reads from local in-memory recent-edit state and defines explicit unavailable/scope/immutability behavior.
+
+- [KY Gantt host-owned schedule activity UI M24](GANTT_ACTIVITY_UI_MIGRATION_M24.md) — adds a project-scoped public activity panel with explicit loading/unavailable/error/empty states and stable host event identity; does not use local edit history as audit data.
