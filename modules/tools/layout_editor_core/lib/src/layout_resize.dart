@@ -46,10 +46,11 @@ LayoutRect resizeLayoutRect({
   required double deltaX,
   required double deltaY,
   LayoutResizeConstraints constraints = const LayoutResizeConstraints(),
-  LayoutSnapSettings snapSettings = const LayoutSnapSettings(),
+  LayoutSnapSettings? snapSettings,
 }) {
   original.validated();
   constraints.validate();
+  final snapping = snapSettings ?? LayoutSnapSettings();
   if (!deltaX.isFinite || !deltaY.isFinite) {
     throw ArgumentError('Resize deltas must be finite.');
   }
@@ -65,7 +66,7 @@ LayoutRect resizeLayoutRect({
   var bottom = original.bottom;
 
   if (movesLeft) {
-    final target = snapSettings.snapPoint(
+    final target = snapping.snapPoint(
       LayoutPoint(original.left + deltaX, original.top),
     ).x;
     final minLeft = original.right -
