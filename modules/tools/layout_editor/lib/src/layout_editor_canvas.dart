@@ -365,20 +365,28 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     switch (event.logicalKey) {
       case LogicalKeyboardKey.keyL:
         _align(LayoutAlignmentCommand.left);
+        break;
       case LogicalKeyboardKey.keyC:
         _align(LayoutAlignmentCommand.horizontalCenter);
+        break;
       case LogicalKeyboardKey.keyR:
         _align(LayoutAlignmentCommand.right);
+        break;
       case LogicalKeyboardKey.keyT:
         _align(LayoutAlignmentCommand.top);
+        break;
       case LogicalKeyboardKey.keyM:
         _align(LayoutAlignmentCommand.verticalCenter);
+        break;
       case LogicalKeyboardKey.keyB:
         _align(LayoutAlignmentCommand.bottom);
+        break;
       case LogicalKeyboardKey.keyH:
         _distribute(LayoutDistributionAxis.horizontal);
+        break;
       case LogicalKeyboardKey.keyV:
         _distribute(LayoutDistributionAxis.vertical);
+        break;
       default:
         return KeyEventResult.ignored;
     }
