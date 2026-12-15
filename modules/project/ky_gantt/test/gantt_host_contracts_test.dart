@@ -587,6 +587,70 @@ void main() {
     );
   });
 
+
+  test('host activity accepts newest-first bounded unique events', () async {
+    final activities = [
+      GanttScheduleActivity(
+        eventId: 'evt-new',
+        kind: GanttScheduleActivityKind.taskUpdated,
+        summary: 'Task updated',
+        occurredAt: DateTime.utc(2026, 12, 15, 10),
+      ),
+      GanttScheduleActivity(
+        eventId: 'evt-old',
+        kind: GanttScheduleActivityKind.taskCreated,
+        summary: 'Task created',
+        occurredAt: DateTime.utc(2026, 12, 15, 9),
+      ),
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(
+          _FakeScheduleActivityReader(activities),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final snapshot = await container.read(
+      ganttHostScheduleActivityProvider('project-activity').future,
+    );
+    expect(snapshot.map((event) => event.eventId),
+        ['evt-new', 'evt-old']);
+  });
+
+  test('host activity rejects duplicate event IDs', () async {
+    final same = _activity('evt-duplicate', DateTime.utc(2026, 12, 15, 10));
+    await _expectInvalidActivityResponse([same, same], 'duplicate event ID');
+  });
+
+  test('host activity rejects blank event IDs and summaries', () async {
+    await _expectInvalidActivityResponse([
+      _activity('  ', DateTime.utc(2026, 12, 15, 10)),
+    ], 'event IDs must not be blank');
+    await _expectInvalidActivityResponse([
+      _activity('evt-no-summary', DateTime.utc(2026, 12, 15, 10), summary: '  '),
+    ], 'blank summary');
+  });
+
+  test('host activity rejects events not ordered newest-first', () async {
+    await _expectInvalidActivityResponse([
+      _activity('evt-new', DateTime.utc(2026, 12, 15, 9)),
+      _activity('evt-old', DateTime.utc(2026, 12, 15, 10)),
+    ], 'newest-first');
+  });
+
+  test('host activity rejects responses larger than requested limit', () async {
+    final activities = List.generate(
+      21,
+      (index) => _activity(
+        'evt-$index',
+        DateTime.utc(2026, 12, 15).subtract(Duration(minutes: index)),
+      ),
+    );
+    await _expectInvalidActivityResponse(activities, 'exceeds the requested limit');
+  });
+
   test('host activity snapshot is scoped and immutable', () async {
     final expected = <GanttScheduleActivity>[
       GanttScheduleActivity(
@@ -616,6 +680,44 @@ void main() {
     expect(() => snapshot.add(expected.single), throwsUnsupportedError);
   });
 }
+
+
+
+Future<void> _expectInvalidActivityResponse(
+  List<GanttScheduleActivity> activities,
+  String reason,
+) async {
+  final container = ProviderContainer(
+    overrides: [
+      ganttScheduleActivityReaderProvider.overrideWithValue(
+        _FakeScheduleActivityReader(activities),
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+
+  await expectLater(
+    container.read(ganttHostScheduleActivityProvider('project-invalid').future),
+    throwsA(
+      isA<GanttScheduleActivityContractException>().having(
+        (error) => error.reason,
+        'reason',
+        contains(reason),
+      ),
+    ),
+  );
+}
+
+GanttScheduleActivity _activity(
+  String eventId,
+  DateTime occurredAt, {
+  String summary = 'Schedule changed',
+}) => GanttScheduleActivity(
+  eventId: eventId,
+  kind: GanttScheduleActivityKind.scheduleChanged,
+  summary: summary,
+  occurredAt: occurredAt,
+);
 
 
 class _FakeScheduleActivityReader implements GanttScheduleActivityReader {
