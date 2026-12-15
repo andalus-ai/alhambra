@@ -61,6 +61,11 @@ final class SqliteInventoryReceivingStore
         )
       ''');
       await tx.execute('''
+        CREATE UNIQUE INDEX IF NOT EXISTS inventory_receipt_source_unique
+        ON inventory_receipt(scope_id, source_supplier_id, source_reference)
+        WHERE source_supplier_id IS NOT NULL AND source_reference IS NOT NULL
+      ''');
+      await tx.execute('''
         CREATE TABLE IF NOT EXISTS inventory_idempotency (
           scope_id TEXT NOT NULL,
           operation TEXT NOT NULL,
@@ -119,6 +124,10 @@ final class SqliteInventoryReceivingStore
     required DateTime recordedAt,
   }) =>
       database.transaction((tx) async {
+        if (!scope.warehouseIds.contains(command.warehouseId) ||
+            actorId != scope.principalId) {
+          throw StateError('Receipt is outside the trusted execution scope.');
+        }
         final scopeId = scope.persistenceScope;
         final prior = await tx.query('''
           SELECT fingerprint, lot_id FROM inventory_idempotency

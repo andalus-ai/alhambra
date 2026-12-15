@@ -30,7 +30,7 @@ final class InventoryExecutionScope {
   final Set<String> warehouseIds;
 
   /// Stable database partition key. It is not an authorization credential.
-  String get persistenceScope => '$tenantId/$workspaceId';
+  String get persistenceScope => '${tenantId.length}:$tenantId${workspaceId.length}:$workspaceId';
 }
 
 abstract interface class InventoryAuthorizationPort {
