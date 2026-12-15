@@ -45,6 +45,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M1 source and consumer audit](M1_SOURCE_AND_CONSUMER_AUDIT.md)
 - [M1-N family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
 - [M1-O dependency and optionality audit](M1O_DEPENDENCY_OPTIONALITY_AUDIT.md)
+- [M1-P dependency edge disposition and targeted repairs](M1P_EDGE_DISPOSITION_AND_TARGETED_REPAIRS.md)
 - [M3-A atomic posting ports](M3A_ATOMIC_POSTING_PORTS.md)
 - [M3-B SQLite posting adapter](M3B_SQLITE_POSTING_ADAPTER.md)
 - [M3-C exact Money journal contract](M3C_EXACT_MONEY_JOURNAL_CONTRACT.md)
