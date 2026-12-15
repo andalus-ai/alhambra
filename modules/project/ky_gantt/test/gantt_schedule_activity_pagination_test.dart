@@ -4,8 +4,203 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
 import 'package:ky_gantt/gantt/widgets/gantt_schedule_activity_panel.dart';
+import 'support/gantt_schedule_activity_reader_conformance.dart';
 
 void main() {
+  testWidgets('first-page access denial is explicit', (tester) async {
+    final reader = _PagedReader({
+      null: const GanttScheduleActivityAccessDeniedException(),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Access to schedule activity is not authorized'), findsOneWidget);
+    expect(find.text('Refresh the host session or permissions before trying again.'),
+        findsOneWidget);
+    expect(find.text('Refresh activity feed'), findsOneWidget);
+  });
+
+  test('host reader passes reusable two-page conformance fixture', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('new'), _activity('middle', minute: 1)],
+        nextCursor: 'cursor-2',
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot-42',
+      ),
+      'cursor-2': GanttScheduleActivityPage(
+        items: [_activity('old', minute: 2)],
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot-42',
+      ),
+    });
+
+    await expectGanttScheduleActivityReaderConformance(
+      reader: reader,
+      projectId: 'project-conformance',
+    );
+  });
+
+  test('rejects a best-effort page that advertises a snapshot ID', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('event-1')],
+        snapshotId: 'not-a-snapshot',
+      ),
+    });
+    final container = ProviderContainer(overrides: [
+      ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+    ]);
+    addTearDown(container.dispose);
+
+    await expectLater(
+      container.read(
+        ganttHostScheduleActivityPageProvider(('project-1', null)).future,
+      ),
+      throwsA(isA<GanttScheduleActivityContractException>()),
+    );
+  });
+
+  test('requires a snapshot ID for snapshot-consistent pages', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('event-1')],
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        nextCursor: 'cursor-2',
+      ),
+    });
+    final container = ProviderContainer(overrides: [
+      ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+    ]);
+    addTearDown(container.dispose);
+
+    await expectLater(
+      container.read(
+        ganttHostScheduleActivityPageProvider(('project-1', null)).future,
+      ),
+      throwsA(isA<GanttScheduleActivityContractException>()),
+    );
+  });
+
+  test('accepts snapshot-consistent page with an opaque snapshot ID', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('event-1')],
+        nextCursor: 'cursor-2',
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot:opaque-17',
+      ),
+    });
+    final container = ProviderContainer(overrides: [
+      ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+    ]);
+    addTearDown(container.dispose);
+
+    final page = await container.read(
+      ganttHostScheduleActivityPageProvider(('project-1', null)).future,
+    );
+    expect(page.snapshotId, 'snapshot:opaque-17');
+    expect(page.consistency, GanttScheduleActivityConsistency.snapshotConsistent);
+  });
+
+  testWidgets('rejects a page from a different snapshot', (tester) async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('new')],
+        nextCursor: 'cursor-2',
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot-A',
+      ),
+      'cursor-2': GanttScheduleActivityPage(
+        items: [_activity('old', minute: 1)],
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot-B',
+      ),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load older activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity new'), findsOneWidget);
+    expect(find.text('Activity old'), findsNothing);
+    expect(find.text('Could not load older activity'), findsOneWidget);
+  });
+
+  testWidgets('authorization changes stop cursor retry and offer feed refresh',
+      (tester) async {
+    final reader = _PagedReader({
+      null: _page(['new'], next: 'cursor-2'),
+      'cursor-2': const GanttScheduleActivityAccessDeniedException(),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load older activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity new'), findsOneWidget);
+    expect(find.text('Access to this activity feed has changed.'), findsOneWidget);
+    expect(find.text('Refresh activity feed'), findsOneWidget);
+    expect(find.text('Retry loading older activity'), findsNothing);
+    expect(find.text('Load older activity'), findsNothing);
+  });
+
+  testWidgets('expired cursor prompts refresh instead of retrying same cursor',
+      (tester) async {
+    final reader = _PagedReader({
+      null: _page(['new'], next: 'cursor-2'),
+      'cursor-2': const GanttScheduleActivityCursorExpiredException(),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load older activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This activity page has expired.'), findsOneWidget);
+    expect(find.text('Refresh activity feed'), findsOneWidget);
+    expect(find.text('Retry loading older activity'), findsNothing);
+    expect(find.text('Load older activity'), findsNothing);
+  });
+
   test('page reader receives the opaque cursor and project scope unchanged', () async {
     final reader = _PagedReader({
       null: _page(['new', 'middle'], next: 'opaque/cursor-2'),
@@ -180,6 +375,16 @@ void main() {
     expect(find.text('Activity old'), findsOneWidget);
   });
 }
+
+GanttScheduleActivity _activity(String id, {int minute = 0}) =>
+    GanttScheduleActivity(
+      eventId: id,
+      kind: GanttScheduleActivityKind.taskUpdated,
+      summary: 'Activity $id',
+      occurredAt: DateTime.utc(2026, 12, 15, 12).subtract(
+        Duration(minutes: minute),
+      ),
+    );
 
 GanttScheduleActivityPage _page(List<String> ids, {String? next}) =>
     GanttScheduleActivityPage(

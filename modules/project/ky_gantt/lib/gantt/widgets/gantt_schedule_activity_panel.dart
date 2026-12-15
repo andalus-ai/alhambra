@@ -87,6 +87,19 @@ class _GanttScheduleActivityPanelState
           );
         }
       }
+      if (firstPage != null &&
+          page.consistency != firstPage.consistency) {
+        throw const GanttScheduleActivityContractException(
+          'activity page consistency mode changed within one feed',
+        );
+      }
+      if (firstPage?.consistency ==
+              GanttScheduleActivityConsistency.snapshotConsistent &&
+          page.snapshotId != firstPage?.snapshotId) {
+        throw const GanttScheduleActivityContractException(
+          'snapshot-consistent activity pages must share the first page snapshot ID',
+        );
+      }
       if (visible.isNotEmpty &&
           page.items.isNotEmpty &&
           page.items.first.occurredAt.isAfter(visible.last.occurredAt)) {
@@ -184,15 +197,31 @@ class _GanttScheduleActivityPanelState
                 ),
             if (_loadMoreError != null) ...[
               const SizedBox(height: 8),
-              Text('Could not load older activity',
-                  style: Theme.of(context).textTheme.bodySmall),
-              TextButton.icon(
-                onPressed: cursor == null ? null : () => _loadMore(cursor),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Retry loading older activity'),
+              Text(
+                _loadMoreError is GanttScheduleActivityCursorExpiredException
+                    ? 'This activity page has expired.'
+                    : _loadMoreError is GanttScheduleActivityAccessDeniedException
+                        ? 'Access to this activity feed has changed.'
+                        : 'Could not load older activity',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (_loadMoreError is GanttScheduleActivityCursorExpiredException ||
+                  _loadMoreError is GanttScheduleActivityAccessDeniedException)
+                TextButton.icon(
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Refresh activity feed'),
+                )
+              else
+                TextButton.icon(
+                  onPressed: cursor == null ? null : () => _loadMore(cursor),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry loading older activity'),
+                ),
             ],
-            if (cursor != null)
+            if (cursor != null &&
+                _loadMoreError is! GanttScheduleActivityCursorExpiredException &&
+                _loadMoreError is! GanttScheduleActivityAccessDeniedException)
               Align(
                 alignment: Alignment.center,
                 child: TextButton(
@@ -233,20 +262,25 @@ class _ActivityUnavailable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unavailable = error is GanttScheduleActivityUnavailableException;
+    final accessDenied = error is GanttScheduleActivityAccessDeniedException;
     return _ActivityState(
       icon: Icons.cloud_off_outlined,
       message: unavailable
           ? 'Schedule activity is not configured by the host'
-          : 'Could not load schedule activity',
+          : accessDenied
+              ? 'Access to schedule activity is not authorized'
+              : 'Could not load schedule activity',
       detail: unavailable
           ? 'Connect a GanttScheduleActivityReader to show the project activity feed.'
-          : error is GanttScheduleActivityPaginationUnavailableException
-              ? 'The host activity reader does not support older pages.'
-              : null,
+          : accessDenied
+              ? 'Refresh the host session or permissions before trying again.'
+              : error is GanttScheduleActivityPaginationUnavailableException
+                  ? 'The host activity reader does not support older pages.'
+                  : null,
       action: TextButton.icon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh_rounded),
-        label: const Text('Retry'),
+        label: Text(accessDenied ? 'Refresh activity feed' : 'Retry'),
       ),
     );
   }
