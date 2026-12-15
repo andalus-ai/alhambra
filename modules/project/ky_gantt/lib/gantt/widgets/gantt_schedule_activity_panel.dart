@@ -54,20 +54,21 @@ class _GanttScheduleActivityPanelState
   Future<void> _refresh() async {
     setState(_resetPages);
     ref.invalidate(
-      ganttHostScheduleActivityPageProvider((widget.projectId, null)),
+      ganttHostScheduleActivityPageProvider((projectId, null)),
     );
   }
 
   Future<void> _loadMore(String cursor) async {
     if (_loadingMore || _usedCursors.contains(cursor)) return;
     final generation = _generation;
+    final projectId = widget.projectId;
     setState(() {
       _loadingMore = true;
       _loadMoreError = null;
     });
     try {
       final page = await ref.read(
-        ganttHostScheduleActivityPageProvider((widget.projectId, cursor)).future,
+        ganttHostScheduleActivityPageProvider((projectId, cursor)).future,
       );
       final existingIds = {
         ..._olderItems.map((item) => item.eventId),
@@ -109,7 +110,7 @@ class _GanttScheduleActivityPanelState
     } catch (error) {
       if (mounted) {
         ref.invalidate(
-          ganttHostScheduleActivityPageProvider((widget.projectId, cursor)),
+          ganttHostScheduleActivityPageProvider((projectId, cursor)),
         );
         if (generation == _generation) {
           setState(() => _loadMoreError = error);
