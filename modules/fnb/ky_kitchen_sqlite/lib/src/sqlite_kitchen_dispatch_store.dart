@@ -764,64 +764,68 @@ final class SqliteKitchenDispatchStore
       throw ArgumentError('Replay cursor or page limit is invalid (1..500).');
     }
     _assertOpen();
-    final scopeRows = _database.select(
-      'SELECT next_position, first_retained_position FROM kitchen_sync_scope_cursor WHERE scope_id = ?',
-      [trustedScopeId],
-    );
-    if (scopeRows.isEmpty) {
-      if (cursor.position != 0) {
+    // Read the retention floor, high-water mark and event page from one
+    // consistent SQLite snapshot while preventing concurrent retention writes.
+    return _transaction(() {
+      final scopeRows = _database.select(
+        'SELECT next_position, first_retained_position FROM kitchen_sync_scope_cursor WHERE scope_id = ?',
+        [trustedScopeId],
+      );
+      if (scopeRows.isEmpty) {
+        if (cursor.position != 0) {
+          throw ArgumentError('Replay cursor is ahead of the scope high-water mark.');
+        }
+        return KitchenTicketSyncReplayPage(
+          events: const [],
+          nextCursor: cursor,
+          hasMore: false,
+          cursorExpired: false,
+        );
+      }
+      final scope = scopeRows.single;
+      final highWater = (scope['next_position'] as int) - 1;
+      final firstRetained = scope['first_retained_position'] as int;
+      if (cursor.position > highWater) {
         throw ArgumentError('Replay cursor is ahead of the scope high-water mark.');
       }
+      if (cursor.position < firstRetained - 1) {
+        return KitchenTicketSyncReplayPage(
+          events: const [],
+          nextCursor: cursor,
+          hasMore: false,
+          cursorExpired: true,
+        );
+      }
+      final rows = _database.select(
+        '''
+        SELECT event_id, scope_id, cursor_position, occurred_at, payload_json
+        FROM kitchen_ticket_sync_event
+        WHERE scope_id = ? AND cursor_position > ? AND cursor_position <= ?
+        ORDER BY cursor_position ASC
+        LIMIT ?
+        ''',
+        [trustedScopeId, cursor.position, highWater, limit],
+      );
+      final events = rows.map((row) => KitchenTicketSyncEvent(
+        eventId: row['event_id'] as String,
+        trustedScopeId: row['scope_id'] as String,
+        ticket: _decodeTicket(row['payload_json'] as String),
+        occurredAt: DateTime.parse(row['occurred_at'] as String).toUtc(),
+        cursorPosition: row['cursor_position'] as int,
+      )).toList(growable: false);
+      final next = events.isEmpty
+          ? cursor
+          : KitchenTicketSyncCursor(
+              trustedScopeId: trustedScopeId,
+              position: events.last.cursorPosition!,
+            );
       return KitchenTicketSyncReplayPage(
-        events: const [],
-        nextCursor: cursor,
-        hasMore: false,
+        events: events,
+        nextCursor: next,
+        hasMore: next.position < highWater,
         cursorExpired: false,
       );
-    }
-    final scope = scopeRows.single;
-    final highWater = (scope['next_position'] as int) - 1;
-    final firstRetained = scope['first_retained_position'] as int;
-    if (cursor.position > highWater) {
-      throw ArgumentError('Replay cursor is ahead of the scope high-water mark.');
-    }
-    if (cursor.position < firstRetained - 1) {
-      return KitchenTicketSyncReplayPage(
-        events: const [],
-        nextCursor: cursor,
-        hasMore: false,
-        cursorExpired: true,
-      );
-    }
-    final rows = _database.select(
-      '''
-      SELECT event_id, scope_id, cursor_position, occurred_at, payload_json
-      FROM kitchen_ticket_sync_event
-      WHERE scope_id = ? AND cursor_position > ?
-      ORDER BY cursor_position ASC
-      LIMIT ?
-      ''',
-      [trustedScopeId, cursor.position, limit],
-    );
-    final events = rows.map((row) => KitchenTicketSyncEvent(
-      eventId: row['event_id'] as String,
-      trustedScopeId: row['scope_id'] as String,
-      ticket: _decodeTicket(row['payload_json'] as String),
-      occurredAt: DateTime.parse(row['occurred_at'] as String).toUtc(),
-      cursorPosition: row['cursor_position'] as int,
-    )).toList(growable: false);
-    final next = events.isEmpty
-        ? cursor
-        : KitchenTicketSyncCursor(
-            trustedScopeId: trustedScopeId,
-            position: events.last.cursorPosition!,
-          );
-    return KitchenTicketSyncReplayPage(
-      events: events,
-      nextCursor: next,
-      hasMore: next.position < highWater,
-      cursorExpired: false,
-    );
+    });
   }
 
   /// Retains events from [firstRetainedPosition] onward. Cursors below the

@@ -551,6 +551,45 @@ void main() {
       expect(afterTransition.hasMore, isFalse);
     });
 
+    test('rolls back ticket and cursor writes when sync journal append fails', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-journal-rollback-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final durable = SqliteKitchenDispatchStore(path);
+      addTearDown(durable.close);
+      final admin = sq.sqlite3.open(path);
+      addTearDown(admin.dispose);
+      admin.execute('''
+        CREATE TRIGGER reject_kitchen_sync_event
+        BEFORE INSERT ON kitchen_ticket_sync_event
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated sync journal failure');
+        END
+      ''');
+      await expectLater(
+        durable.commitAcceptedBatch(
+          trustedScopeId: 'tenant-a',
+          payloadFingerprint: 'journal-atomic-v1',
+          batch: _batch(revision: 1),
+          occurredAt: DateTime.utc(2026, 12, 14),
+        ),
+        throwsA(isA<sq.SqliteException>()),
+      );
+      expect(durable.inspect()['ticketCount'], 0);
+      expect(durable.inspect()['outboxPendingCount'], 0);
+      expect(durable.inspect()['syncEventCount'], 0);
+      expect((await durable.currentCursor(trustedScopeId: 'tenant-a')).position, 0);
+      admin.execute('DROP TRIGGER reject_kitchen_sync_event');
+      final committed = await durable.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-atomic-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(committed.outcome, KitchenDispatchCommitOutcome.committed);
+      expect((await durable.currentCursor(trustedScopeId: 'tenant-a')).position, 1);
+    });
+
     test('exact dispatch replay does not append another sync event', () async {
       final batch = _batch(revision: 1);
       await store.commitAcceptedBatch(
