@@ -12,5 +12,7 @@ dependencies:
   sembast: ^3.7.4
 
 dev_dependencies:
+  alhambra_commerce_pos_domain:
+    path: ../alhambra_commerce_pos_domain
   test: ^1.24.0
   lints: ^3.0.0
