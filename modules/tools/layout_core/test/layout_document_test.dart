@@ -61,6 +61,26 @@ void main() {
       );
     });
 
+    test('visibility and locking are immutable node metadata', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [
+        LayoutNode(
+          id: 'a', kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 0, top: 0, width: 80, height: 60),
+        ),
+      ]);
+      final hidden = initial.updateNode(
+        initial.nodeById('a')!.copyWith(isVisible: false, isLocked: true),
+      );
+      expect(initial.nodeById('a')!.isVisible, isTrue);
+      expect(initial.nodeById('a')!.isLocked, isFalse);
+      expect(hidden.nodeById('a')!.isVisible, isFalse);
+      expect(hidden.nodeById('a')!.isLocked, isTrue);
+      expect(hidden.revision, 1);
+      final duplicate = hidden.duplicateNode('a', newNodeId: 'b');
+      expect(duplicate.nodeById('b')!.isVisible, isTrue);
+      expect(duplicate.nodeById('b')!.isLocked, isFalse);
+    });
+
     test('opaque extension properties are defensively copied', () {
       final original = LayoutNode(
         id: 'n1',
