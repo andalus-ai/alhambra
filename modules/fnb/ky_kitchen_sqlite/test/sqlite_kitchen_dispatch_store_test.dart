@@ -477,6 +477,39 @@ void main() {
         isEmpty,
       );
     });
+    test('queries tickets by trusted scope, order and station', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a/workspace-1',
+        payloadFingerprint: 'query-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+
+      final all = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+      );
+      final byOrder = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        orderId: 'order-1',
+      );
+      final byStation = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        stationId: 'hot',
+      );
+      final wrongStation = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        stationId: 'cold',
+      );
+      final wrongScope = await store.listTickets(
+        trustedScopeId: 'tenant-b/workspace-1',
+      );
+
+      expect(all, hasLength(1));
+      expect(byOrder.single.id, all.single.id);
+      expect(byStation.single.stationId, 'hot');
+      expect(wrongStation, isEmpty);
+      expect(wrongScope, isEmpty);
+    });
   });
 }
 
