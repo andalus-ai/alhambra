@@ -76,7 +76,7 @@ class _GanttScheduleActivityPanelState
       // The first page is supplied separately by the provider; compare against
       // the currently rendered feed before accepting an older page.
       final firstPage = ref.read(
-        ganttHostScheduleActivityPageProvider((widget.projectId, null)),
+        ganttHostScheduleActivityPageProvider((projectId, null)),
       ).valueOrNull;
       final visible = [...?firstPage?.items, ..._olderItems];
       for (final item in page.items) {
