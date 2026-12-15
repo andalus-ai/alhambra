@@ -30,6 +30,7 @@ import '../widgets/financial_report_export_dialog.dart';
 import '../widgets/financial_report_pack_view.dart';
 import '../widgets/financial_report_exception_resolution_dialog.dart';
 import '../widgets/profit_loss_table.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 class FinancialStatementsScreen extends ConsumerWidget {
   const FinancialStatementsScreen({super.key});
@@ -37,6 +38,8 @@ class FinancialStatementsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedType = ref.watch(selectedStatementTypeProvider);
+    final ledgerReady =
+        ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
     final controller = ref.watch(financialStatementsControllerProvider);
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final backgroundColor = isDarkMode ? const Color(0xFF1A1A2E) : Colors.white;
@@ -60,7 +63,9 @@ class FinancialStatementsScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Export statement',
             icon: Icon(Icons.download_rounded, color: accentColor),
-            onPressed: () => _handleExportAction(context, selectedType),
+            onPressed: ledgerReady
+                ? () => _handleExportAction(context, selectedType)
+                : null,
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -114,8 +119,9 @@ class FinancialStatementsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
+      body: PostedLedgerHydrationGate(
+        child: Column(
+          children: [
           _buildStatementControls(
             context,
             ref,
@@ -162,7 +168,8 @@ class FinancialStatementsScreen extends ConsumerWidget {
               },
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

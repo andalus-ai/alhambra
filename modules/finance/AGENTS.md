@@ -240,6 +240,16 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Keep the manual/demo ledger stream explicitly non-authoritative. Do not mix it into financial statements or describe it as posted GL history.
 - M1-L covers GL, trial balance and journal approval entry points only. Trace and gate every remaining report/export consumer before calling the migration complete.
 
+
+## M1-M financial statement and period-close hydration boundary
+
+- Financial statements and report-release outputs must remain hidden until `postedLedgerHydrationStatusProvider` reports successful hydration.
+- Financial statement source entries must be projected from `postedLedgerProvider` only. Never feed the legacy `trx_dummy` / manual transaction stream into statutory or management financial statements.
+- Disable statement exports, period-close actions and closing-entry posting while hydration is loading or failed; repeat the check inside action handlers so callbacks cannot bypass the UI state.
+- A successful legacy snapshot hydration is still not a durable posting receipt or proof of trusted tenant/legal-entity scope, exact monetary arithmetic or complete source coverage.
+- Keep the GL's legacy demo/manual projection visibly non-authoritative until a separate migration removes that source and validates all consumers.
+- Gate report release/pack workflows as well as the statement screen because they derive from the same financial statement projection.
+- M1-M is an initial high-risk consumer boundary, not evidence that every report, note, management-measure, filing or export route has been audited.
 ## M1-O dependency graph and optionality audit
 
 - Reuse `scripts/architecture/source_dependency_graph.py` as the repository-wide lexical graph source; do not create a competing URI scanner.

@@ -6,16 +6,21 @@ import 'package:flutter_riverpod/legacy.dart';
 
 import '../../helper/format_currency.dart';
 import '../../models/financial_entry.dart';
+import '../../accounting_core/adapters/posted_ledger_transaction_adapter.dart';
 import '../../services/financial_statement_ledger_mapper.dart';
 import '../accounting_core_provider.dart';
-import '../gl/ledger_provider.dart';
 
 final financialEntriesProvider = Provider<List<FinancialEntry>>((ref) {
   final mapper = ref.watch(financialStatementLedgerMapperProvider);
-  return mapper.toFinancialEntries(
-    ref.watch(combinedLedgerProvider),
-    ref.watch(accountingChartProvider),
-  );
+  final chartOfAccounts = ref.watch(accountingChartProvider);
+  final postings = ref.watch(postedLedgerProvider);
+  final postedTransactions = postings
+      .expand((posting) => posting.toLedgerTransactions(chartOfAccounts))
+      .toList(growable: false);
+
+  // Financial statements must not include the legacy demo/manual transaction
+  // stream. Only persisted posted-ledger records feed this projection.
+  return mapper.toFinancialEntries(postedTransactions, chartOfAccounts);
 });
 
 final financialStatementLedgerMapperProvider =
