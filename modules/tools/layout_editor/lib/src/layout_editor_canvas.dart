@@ -404,7 +404,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final node = _document.nodeById(nodeId);
     if (node == null) return;
     final next = _document.updateNode(node.copyWith(isVisible: !node.isVisible));
-    if (!node.isVisible && _selection.contains(nodeId)) {
+    if (node.isVisible && _selection.contains(nodeId)) {
       setState(() => _selection = _selection.remove(nodeId));
       widget.onSelectionChanged?.call(_selection.nodeIds);
     }
@@ -428,12 +428,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final ordered = [..._document.nodes];
     final moved = ordered.removeAt(oldIndex);
     ordered.insert(newIndex, moved);
-    var next = _document;
-    for (var index = 0; index < ordered.length; index++) {
-      final currentIndex = next.nodes.indexWhere((node) => node.id == ordered[index].id);
-      if (currentIndex != index) next = next.reorderNode(ordered[index].id, index);
-    }
-    _commitDocumentOperation(next);
+    _commitDocumentOperation(
+      _document.reorderNodes(ordered.map((node) => node.id).toList()),
+    );
   }
 
   Widget _buildLayersPanel() {
@@ -548,42 +545,43 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
           Expanded(
             child: Row(
               children: [
-                _buildLayersPanel(),
-                const VerticalDivider(width: 1),
                 Expanded(
                   child: Semantics(
-              label: 'Layout editor canvas. Tap an item to select it. Drag to '
-                  'move. Drag empty space to pan. Use two fingers to zoom. '
-                  'With multiple items selected, drag a corner handle to '
-                  'resize the group.',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (details) {
-                  if (_tapHandledByScale) {
-                    _tapHandledByScale = false;
-                  } else {
-                    _selectAt(details.localPosition);
-                  }
-                },
-                onScaleStart: _startGesture,
-                onScaleUpdate: _updateGesture,
-                onScaleEnd: _finishGesture,
-                child: CustomPaint(
-                  painter: _LayoutCanvasPainter(
-                    document: _document,
-                    viewport: _viewport,
-                    selectedNodeIds: _selection.nodeIds.toSet(),
-                    backgroundColor: widget.backgroundColor,
-                    nodeColor: widget.nodeColor,
-                    selectionColor: widget.selectionColor,
-                    gridSize: widget.showGrid ? widget.gridSize : null,
-                    registry: widget.registry,
-                    alignmentGuides: _alignmentGuides,
+                    label: 'Layout editor canvas. Tap an item to select it. Drag to '
+                        'move. Drag empty space to pan. Use two fingers to zoom. '
+                        'With multiple items selected, drag a corner handle to '
+                        'resize the group.',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (details) {
+                        if (_tapHandledByScale) {
+                          _tapHandledByScale = false;
+                        } else {
+                          _selectAt(details.localPosition);
+                        }
+                      },
+                      onScaleStart: _startGesture,
+                      onScaleUpdate: _updateGesture,
+                      onScaleEnd: _finishGesture,
+                      child: CustomPaint(
+                        painter: _LayoutCanvasPainter(
+                          document: _document,
+                          viewport: _viewport,
+                          selectedNodeIds: _selection.nodeIds.toSet(),
+                          backgroundColor: widget.backgroundColor,
+                          nodeColor: widget.nodeColor,
+                          selectionColor: widget.selectionColor,
+                          gridSize: widget.showGrid ? widget.gridSize : null,
+                          registry: widget.registry,
+                          alignmentGuides: _alignmentGuides,
+                        ),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
                   ),
-                  child: const SizedBox.expand(),
                 ),
-                  ),
-                ),
+                const VerticalDivider(width: 1),
+                _buildLayersPanel(),
               ],
             ),
           ),
