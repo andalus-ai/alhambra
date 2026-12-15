@@ -138,3 +138,9 @@ KitchenBoardScreen(controller: controller, operatorContext: operator);
 KitchenTicketAction.startFiring.applyTo(ticket);
 KitchenTicketQueueList(queue: queue, onTicketSelected: openTicket);
 ```
+
+## Scoped ticket queries (M8)
+
+`KitchenTicketQueryPort` is the storage-agnostic read boundary for durable kitchen boards. It supports optional order and station filters while always requiring a trusted host-resolved scope. `SqliteKitchenDispatchStore` implements this port and applies all supplied filters in one parameterized query. Existing `listTickets(trustedScopeId, orderId)` callers remain source-compatible; station filtering is additive.
+
+The port is a persistence query, not an authorization system or live subscription. Hosts must authorize the scope, refresh or subscribe using their own lifecycle, and provide the resulting tickets to `KitchenBoardController.updateData`. Do not make the core package depend on SQLite, Riverpod, a router or a realtime transport.

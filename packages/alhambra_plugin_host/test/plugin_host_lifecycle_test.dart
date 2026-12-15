@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
@@ -39,7 +37,7 @@ DiscoveredPlugin _discovered(String id, {List<String> dependencies = const []}) 
       version: '1.0.0',
       dependencies: dependencies,
     ),
-    directory: Directory('/plugins/$id'),
+    directoryPath: '/plugins/$id',
   );
 }
 

@@ -24,6 +24,7 @@ Legacy hardware UI and drivers must not become mandatory dependencies of Commerc
 ## Optional implementations
 - [POS mobile adapter teardown race M2h](POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
 - [POS mobile CI remediation M2i](POS_MOBILE_CI_REMEDIATION_M2I.md)
+- [POS mobile scanner stream recovery M2j](POS_MOBILE_SCANNER_STREAM_RECOVERY_M2J.md)
 
 
 - [POS hardware contracts](../../../examples/commerce_pos_hardware_plugin/README.md)

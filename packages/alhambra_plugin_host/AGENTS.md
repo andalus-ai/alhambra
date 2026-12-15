@@ -10,4 +10,8 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep schema migrations pure, deterministic, sequential and explicit. Reject unknown future versions and missing migration steps.
 - In-memory adapters are test/reference implementations only; never claim cross-process or crash durability.
 - Do not introduce a second settings system. Integrate the preference port with the host's chosen settings/persistence service at the composition boundary.
+- The SQLite dashboard adapter must use the existing `alhambra_data` Database transaction contract; do not replace it with a private key-value store.
+- Initialize the preference table only after the host database is open. Share the database through the composition root.
+- Use a backend with real transaction isolation and durable commits before claiming atomic compare-and-set. In-memory mocks do not prove restart or cross-process safety.
+- Keep SQLite/platform support claims separate; validate native storage, restart recovery and concurrent writers on each target platform.
 - Run formatting, analysis and focused package tests; report actual results and do not infer CI success.

@@ -105,3 +105,5 @@ dart format lib test
 dart analyze
 dart test
 ```
+
+The adapter implements `KitchenTicketQueryPort` and supports optional order and station filters on scope-filtered ticket reads. Every query requires a host-resolved trusted scope; this adapter does not authorize that scope.

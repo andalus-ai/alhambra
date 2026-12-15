@@ -104,3 +104,14 @@ the live navigation controller and trusted session scope.
 
 
 See [M20 host lifecycle persistence](../../Docs/PLUGIN_NAVIGATION_HOST_LIFECYCLE_PERSISTENCE_M20.md) for startup, restoration, shell-transition and failure-handling behavior. The starter reports storage failures without crashing navigation; production hosts should connect scope and lifecycle to their authenticated session.
+
+
+## Platform-neutral compiled host (M22)
+
+The starter constructs trusted compiled plugin descriptors with an opaque
+`directoryPath`; it does not need filesystem discovery to activate those
+plugins. Filesystem scanning is an optional IO-platform adapter. Web hosts use
+a compiled plugin bundle and must not attempt to enumerate host directories or
+execute downloaded Dart code. The existing Plugin Host Starter CI workflow
+includes a Flutter web release-build gate; passing that gate is required
+before describing the complete starter dependency graph as web-compatible.

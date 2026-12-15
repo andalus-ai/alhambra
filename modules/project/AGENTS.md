@@ -114,3 +114,15 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Coordinate workers with a host-level lock/conditional claim per source identity, target scope and key. The single-key package migrator is not a distributed lock or four-key coordinator.
 - Preserve source data and refuse differing target overwrites. Require target read-back plus consumer decode verification before marking a key complete.
 - Keep concrete legacy storage adapters in the owning host; do not reintroduce an unresolved application database dependency into Project Management.
+
+
+## Typed legacy snapshot source outcomes (M2.16)
+
+- Implement `ProjectLegacySnapshotSource` only in the host that owns the verified legacy backend.
+- Return `ProjectLegacySnapshotMissing` only after a successful source check confirms the key is absent.
+- Return `ProjectLegacySnapshotAvailable` only after source access, decryption, schema validation and required ownership checks succeed.
+- Return `ProjectLegacySnapshotRejected` for corrupt data, unsupported schema, decryption failure, access denial, unverified ownership or unavailable source. Never map these failures to missing/empty.
+- Diagnostic codes must be non-sensitive; never include raw snapshot values, exception text, passwords or key material.
+- Treat historical hard-coded encryption-password defaults as compromised. Never restore or reuse them as current credentials.
+- Unexpected source exceptions must stop migration before target access. Rejected source results must not read or write the target.
+- Do not implement a guessed LocalDB/Hive adapter. The concrete backend and cryptographic implementation remain unverified.

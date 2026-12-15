@@ -31,7 +31,8 @@ final class SqliteKitchenDispatchStore
     implements
         KitchenOrderDispatchTransactionPort,
         KitchenOrderDispatchOutboxPort,
-        KitchenTicketTransitionPort {
+        KitchenTicketTransitionPort,
+        KitchenTicketQueryPort {
   SqliteKitchenDispatchStore(String path)
       : _database = sq.sqlite3.open(path) {
     _configure(path);
@@ -181,26 +182,30 @@ final class SqliteKitchenDispatchStore
   Future<List<KitchenTicket>> listTickets({
     required String trustedScopeId,
     String? orderId,
+    String? stationId,
   }) async {
     _requireStable(trustedScopeId, 'trustedScopeId');
+    if (orderId != null) _requireStable(orderId, 'orderId');
+    if (stationId != null) _requireStable(stationId, 'stationId');
     _assertOpen();
-    final rows = orderId == null
-        ? _database.select(
-            '''
-            SELECT payload_json, state_version FROM kitchen_ticket
-            WHERE scope_id = ?
-            ORDER BY updated_at ASC, ticket_id ASC
-            ''',
-            [trustedScopeId],
-          )
-        : _database.select(
-            '''
-            SELECT payload_json, state_version FROM kitchen_ticket
-            WHERE scope_id = ? AND order_id = ?
-            ORDER BY updated_at ASC, ticket_id ASC
-            ''',
-            [trustedScopeId, orderId],
-          );
+    final predicates = <String>['scope_id = ?'];
+    final parameters = <Object?>[trustedScopeId];
+    if (orderId != null) {
+      predicates.add('order_id = ?');
+      parameters.add(orderId);
+    }
+    if (stationId != null) {
+      predicates.add('station_id = ?');
+      parameters.add(stationId);
+    }
+    final rows = _database.select(
+      '''
+      SELECT payload_json, state_version FROM kitchen_ticket
+      WHERE ${predicates.join(' AND ')}
+      ORDER BY updated_at ASC, ticket_id ASC
+      ''',
+      parameters,
+    );
     return rows
         .map((row) => _decodeTicket(row['payload_json'] as String).copyWith(
           stateVersion: row['state_version'] as int,
