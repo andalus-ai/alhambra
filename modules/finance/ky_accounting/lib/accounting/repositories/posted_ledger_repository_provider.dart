@@ -17,6 +17,6 @@ final postedLedgerSnapshotStoreProvider =
 final postedLedgerRepositoryProvider =
     Provider<PostedLedgerRepository>((ref) {
   return LocalPostedLedgerRepository(
-        store: ref.watch(postedLedgerSnapshotStoreProvider),
-      );
+    store: ref.watch(postedLedgerSnapshotStoreProvider),
+  );
 });
