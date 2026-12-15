@@ -82,7 +82,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         oldWidget.document != widget.document ||
         oldWidget.document.revision != widget.document.revision ||
         oldWidget.document.id != widget.document.id;
-    if (documentChanged) {
+    if (documentChanged && !identical(widget.document, _document)) {
       _resetFromWidget();
     } else if (oldWidget.initialScale != widget.initialScale ||
         oldWidget.minScale != widget.minScale ||
@@ -575,7 +575,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
             onPressed: selectedGroupIds.isEmpty ? null : _ungroupSelection,
             icon: const Icon(Icons.folder_off_outlined),
           ),
-          if (_selection.isNotEmpty)
+          if (!_selection.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text('${_selection.nodeIds.length} selected'),
