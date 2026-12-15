@@ -1,4 +1,7 @@
 import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
+import 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
+
+export 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
 
 
 /// Resolves the password used by a host-owned encrypted persistence adapter.
@@ -24,17 +27,6 @@ final class LegacyPOSOrderSaveOutboxEncryptionKeyProvider
 
   @override
   Future<String> resolvePassword() async => legacyPassword;
-}
-
-/// Host-owned persistence port for a single serialized POS outbox snapshot.
-///
-/// Implementations must preserve the last successfully written snapshot when
-/// a write fails. The POS module does not assume atomicity, encryption,
-/// transaction semantics or durability beyond the implementation's contract.
-abstract class POSOrderSaveOutboxSnapshotStore {
-  Future<Map<String, Object?>?> read();
-
-  Future<void> write(Map<String, Object?> snapshot);
 }
 
 /// In-memory store for tests and explicitly transient sessions only.
