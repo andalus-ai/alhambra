@@ -116,6 +116,12 @@ jobs:
               out.write(f"- Finance persistence candidate files: **{len(persistence)}**\n\n")
               out.write("Artifacts are lexical evidence only; review the limitations in the JSON report.\n")
           PY
+      - name: Derive Finance ownership, optionality and cycle report
+        run: |
+          python scripts/architecture/finance_dependency_audit.py \
+            --input build/finance-audit/source-dependency-graph.json \
+            --json-output build/finance-audit/finance-ownership-optionality.json \
+            --markdown-output build/finance-audit/finance-ownership-optionality.md
       - name: Upload audit evidence
         uses: actions/upload-artifact@v4
         with:
