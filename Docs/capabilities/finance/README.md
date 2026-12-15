@@ -41,6 +41,18 @@ Finance is an optional capability family. It owns financial truth and accounting
 ## Architecture and migration evidence
 
 - [Finance family and shared foundation boundaries](FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md)
+- [Finance M0 inventory and consolidation baseline](../../FINANCE_MODULE_CONSOLIDATION_M0.md)
+- [Finance M1 source and consumer audit](M1_SOURCE_AND_CONSUMER_AUDIT.md)
+- [M1-D ownership and migration disposition](M1D_OWNERSHIP_AND_MIGRATION_DISPOSITION.md)
+- [M1-E persistence and serialization evidence](M1E_PERSISTENCE_AND_SERIALIZATION_EVIDENCE.md)
+- [M1-F persistence inventory](M1F_PERSISTENCE_INVENTORY.md) and [machine-readable inventory](M1F_PERSISTENCE_INVENTORY.json)
+- [M1-G local snapshot and runtime wiring](M1G_LOCAL_SNAPSHOT_AND_RUNTIME_WIRING.md)
+- [M1-H storage boundary and migration architecture](M1H_STORAGE_BOUNDARY_AND_MIGRATION_ARCHITECTURE.md)
+- [M1-J append-only posted-ledger guard](M1J_POSTED_LEDGER_APPEND_ONLY_GUARD.md)
+- [M1-K fail-closed ledger hydration](M1K_FAIL_CLOSED_LEDGER_HYDRATION.md)
+- [M1-L ledger consumer hydration boundary](M1L_LEDGER_CONSUMER_HYDRATION.md)
+- [M1-M financial statement and period-close hydration boundary](M1M_REPORT_AND_PERIOD_CLOSE_HYDRATION.md)
+- [M1-P secondary report hydration boundary](M1P_SECONDARY_REPORT_HYDRATION.md)
 - [M0 consolidation baseline](../../FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [M1 source and consumer audit](M1_SOURCE_AND_CONSUMER_AUDIT.md)
 - [M1-N family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.md)

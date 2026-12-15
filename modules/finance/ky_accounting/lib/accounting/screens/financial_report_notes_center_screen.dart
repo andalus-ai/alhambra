@@ -10,6 +10,7 @@ import '../states/fin_statement/financial_provider.dart';
 import '../states/fin_statement/financial_report_disclosure_review_provider.dart';
 import '../states/fin_statement/financial_report_pack_provider.dart';
 import '../widgets/financial_report_disclosure_review_components.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 class FinancialReportNotesCenterScreen extends ConsumerWidget {
   const FinancialReportNotesCenterScreen({super.key});
@@ -46,9 +47,10 @@ class FinancialReportNotesCenterScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
+      body: PostedLedgerHydrationGate(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
           FinancialReportDisclosureReviewHeader(
             periodLabel: period.label,
             frameworkName: pack.frameworkName,
@@ -70,7 +72,8 @@ class FinancialReportNotesCenterScreen extends ConsumerWidget {
             onClear:
                 locked ? null : (item) => _clearResolution(context, ref, item),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

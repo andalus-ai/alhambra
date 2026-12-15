@@ -17,6 +17,7 @@ import '../widgets/financial_report_management_measure_audit_trail.dart';
 import '../widgets/financial_report_management_measure_components.dart';
 import '../widgets/financial_report_management_measure_dialog.dart';
 import '../widgets/financial_report_management_measure_release_checklist.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 enum FinancialReportManagementMeasureFocus {
   register,
@@ -126,9 +127,10 @@ class _FinancialReportManagementMeasureScreenState
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
+      body: PostedLedgerHydrationGate(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
           _ManagementMeasureHeader(
             periodLabel: period.label,
             frameworkName: pack.frameworkName,
@@ -218,7 +220,8 @@ class _FinancialReportManagementMeasureScreenState
             ),
             const SizedBox(height: 12),
           ],
-        ],
+          ],
+        ),
       ),
     );
   }

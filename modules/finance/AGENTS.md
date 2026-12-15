@@ -269,6 +269,13 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - CI publishes the Finance ownership/optionality report and full source graph as artifacts. A report with candidates is not a passing architecture decision; every candidate needs an explicit disposition before package/path migration.
 
 
+## M1-P secondary report hydration boundary
+
+- Financial Notes and Management Measures are report-pack-derived consumers; keep their ledger-derived summaries, reconciliation results and review controls behind `PostedLedgerHydrationGate`.
+- Reuse `postedLedgerHydrationStatusProvider` and the shared gate. Do not introduce screen-specific loading/error flags or substitute an empty report pack when hydration fails.
+- Navigation and non-financial metadata maintenance may remain available where safe, but never expose derived financial amounts, release readiness or report evidence as complete until the posted ledger is hydrated.
+- Continue tracing statutory filing, tax outputs, report exports, dashboards and any alternate route/provider entry points. M1-P closes only the two identified secondary screens; it is not proof that every Finance consumer is gated.
+- Hydration success remains a read-availability signal only; it does not prove durable commit, trusted tenant/legal-entity scope, exact Money or statutory correctness.
 ## M1-P dependency edge disposition and targeted repairs
 
 - Review the generated M1-O JSON/Markdown artifact before changing Finance package boundaries; record source path, line, URI, owner pair and explicit disposition.
