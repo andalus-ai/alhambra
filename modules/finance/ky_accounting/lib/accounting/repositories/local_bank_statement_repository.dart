@@ -1,56 +1,11 @@
 import 'dart:async';
+import '../../accounting_core/ports/finance_snapshot_storage.dart';
 
-import 'package:kaysir/services/local_database/local_storage_service.dart';
 
 import '../models/bank_reconciliation.dart';
 import 'bank_statement_repository.dart';
 
-abstract class BankStatementSnapshotStore {
-  Future<Map<String, dynamic>?> read();
-
-  Future<void> write(Map<String, dynamic> snapshot);
-}
-
-class LocalDbBankStatementSnapshotStore implements BankStatementSnapshotStore {
-  static const defaultStorageKey = 'accounting.bank_statement.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbBankStatementSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'your-secure-password',
-  });
-
-  @override
-  Future<Map<String, dynamic>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    if (stored == null) {
-      return null;
-    }
-    if (stored is Map<String, dynamic>) {
-      return stored;
-    }
-    if (stored is Map) {
-      return Map<String, dynamic>.from(stored);
-    }
-    return null;
-  }
-
-  @override
-  Future<void> write(Map<String, dynamic> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
-}
+typedef BankStatementSnapshotStore = FinanceSnapshotStore;
 
 class LocalBankStatementRepository extends InMemoryBankStatementRepository
     implements HydratableBankStatementRepository {
@@ -104,7 +59,7 @@ class LocalBankStatementRepository extends InMemoryBankStatementRepository
     try {
       data = await store.read();
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (data == null) {
@@ -115,7 +70,7 @@ class LocalBankStatementRepository extends InMemoryBankStatementRepository
     try {
       snapshot = BankStatementRepositorySnapshot.fromJson(data);
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (_dirtyDuringHydrate) {
