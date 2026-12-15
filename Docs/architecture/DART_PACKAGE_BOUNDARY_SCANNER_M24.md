@@ -14,6 +14,6 @@ The package architecture validator previously used a multiline regular expressio
 
 ## Scope and limitations
 
-This is a targeted lexical scanner, not a complete Dart parser. It intentionally recognizes the Dart directive syntax needed for package boundary checks and should be kept covered by fixtures as syntax support evolves. It does not resolve package configuration, generated sources, conditional compilation semantics or transitive package availability.
+The scanner handles nested Dart block comments as well as line comments and string literals. See [M25](DART_PACKAGE_BOUNDARY_SCANNER_M25.md) for the nested-comment regression. It remains a targeted lexical scanner, not a complete Dart parser. It intentionally recognizes the Dart directive syntax needed for package boundary checks and should be kept covered by fixtures as syntax support evolves. It does not resolve package configuration, generated sources, conditional compilation semantics or transitive package availability.
 
 The current repository-wide inventory still reports real and potentially real boundary issues across legacy and maintained package trees. This milestone does not waive those findings, add blanket dependencies, or change package readiness classification. After this scanner is validated, the next step is to group remaining findings by package owner and capability, then remediate them without weakening the guardrail.

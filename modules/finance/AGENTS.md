@@ -304,3 +304,11 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Preserve URI string literals and original line numbers when changing comment handling; add fixtures for nested comments, inline comments, comment markers in strings and real directives.
 - Treat output as lexical evidence only, not a Dart AST, runtime call graph or proof of absence of dynamic/generated/external integration.
 - Regenerate and inspect the Finance artifact after scanner changes before updating edge counts or marking imports resolved.
+## M1-Q report export hydration boundary
+
+- Treat PDF/CSV report-pack generation and sharing as financial read/export operations. The export dialog must use `PostedLedgerHydrationGate` and `_export` must re-read `postedLedgerHydrationStatusProvider` immediately before capturing report providers or generating bytes.
+- Never rely only on the Financial Statements AppBar button being disabled; the dialog can be opened through another caller or later route. Keep the handler-level fail-closed check.
+- Do not generate, share, cache or mark a report artifact ready while hydration is loading or failed. Show a retryable unavailable state instead of an empty/zero report.
+- Keep report-pack provider and export-service pure transformation contracts distinct from authorization and durable posting guarantees. A hydrated local snapshot is not proof of trusted tenant/legal-entity scope, exact Money, source completeness, tax correctness or statutory compliance.
+- Tax/VAT settlement summaries and statutory filing checklists are currently report-pack calculations/operational readiness aids, not tax returns, legal determinations or proof of submission. Do not label them as filing, tax advice or compliance confirmation without jurisdiction-specific validated policy and authoritative source evidence.
+- Keep direct service builders usable for deterministic tests, but production export entry points must enforce the hydration boundary before calling them.
