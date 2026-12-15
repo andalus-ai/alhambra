@@ -1,32 +1,37 @@
-# Layout builder tools
+# Layout builder tooling
 
-**Status:** legacy/source-tree audit in progress; not yet a supported standalone plugin package.
+**Status:** legacy implementation under consolidation; not yet a supported standalone plugin package.
 
-This area contains layout-builder implementation sources and is the proposed home for the reusable layout editing foundation. Read the [M0 foundation audit](../../../Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md), [M1 contracts](../../../Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md), and [M2 consumer/compatibility audit](../../../Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md) before changing or moving code.
+This directory currently contains two byte-identical source trees. The nested Flutter package is template scaffolding and is not a valid public API boundary. Do not add features to both copies.
 
-## Current source locations
+## Current locations
 
-- `layout_builder/` — legacy/source-only tree containing the POS-oriented builder implementation and a shared-builder adapter.
-- `ky_layout_builder/` — nested Flutter package directory containing a second copy of the builder sources under `lib/layout_builder/`.
+- `../layout_builder/` — legacy source-only copy.
+- `ky_layout_builder/lib/layout_builder/` — duplicated implementation inside a generated Flutter package.
+- `ky_layout_builder/lib/ky_layout_builder.dart` — generated Calculator scaffold, not the editor API.
 
-Sampled model and adapter files in those trees have identical Git blob hashes. The full trees have since been compared: all 111 tracked relative-path files are byte-identical by Git blob hash. This does not prove consumer or persistence compatibility; see M2. Do not delete, rename or bulk-move either path.
+The M2 audit compared all 111 tracked relative-path files: every pair has an identical Git blob hash. This confirms duplicated source, but not consumer or persistence compatibility. Neither tree is safe to delete based on that comparison alone.
 
-## Intended ownership
+## Target ownership
 
-The long-term direction is one shared, domain-neutral geometry/editor foundation with independent extensions:
+The intended architecture is:
 
-- POS catalog and renderer.
-- Dashboard widget catalog, composition rules and Tenun-backed visualizations.
-- Restaurant physical-space catalog and renderer.
+- `alhambra_layout_core` — pure-Dart, platform-neutral document and geometry contracts.
+- `alhambra_layout_editor` — optional Flutter editor interactions and reusable canvas UI.
+- POS, Dashboard and Restaurant own their separate component catalogs, property schemas, renderers, inspectors, bindings and domain validation.
 
-The shared foundation must not own POS product/cart behavior, dashboard metric semantics, restaurant tables/seats, or domain persistence. Domain IDs must remain separate from editor-node IDs.
+See [M3 architecture and package ownership](../../../Docs/architecture/LAYOUT_BUILDER_ARCHITECTURE_M3.md), [M2 consumer and compatibility audit](../../../Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md), [M1 contracts](../../../Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md), and [M0 foundation audit](../../../Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md).
 
-## Package readiness
+## Rules while migration is in progress
 
-The current `ky_layout_builder` manifest, public barrel, README and test still contain generated Flutter-template scaffolding. Its nested implementation is not yet exposed as a supported public API. The shared-builder adapter also imports `package:ky_builder_shared/ky_builder_shared.dart`, which is not declared by this package and was not found as a package path in the inspected repository tree.
+- Do not add new capabilities to both duplicated trees.
+- Do not publish or advertise `ky_layout_builder` as plugin-ready.
+- Do not remove either tree until all consumers, routes, providers, generated sources and persisted formats are traced.
+- Do not add an assumed `ky_builder_shared` dependency; locate its authoritative owner first.
+- Do not move POS catalog/renderer semantics into the shared core.
+- Keep persisted document data separate from editor-session state.
+- Preserve unknown extension kinds and opaque properties during compatibility migration.
 
-Do not treat this directory as plugin-ready until its public API, dependencies, supported SDK range, tests and host composition are established.
+## Verification status
 
-## Verification
-
-Run checks from the eventual owning package/workspace after inspecting its SDK constraints and dependencies. Before retiring legacy paths, complete the import/export, route, provider, serialization, persistence and consumer audit described in the M0 document.
+The full source-tree hash comparison and targeted source/package inspection are documented in M2/M3. A local dependency graph, Dart/Flutter analyzer, formatter, unit tests and widget tests have not yet been run. M4 must add characterization fixtures before source extraction.
