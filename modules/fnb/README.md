@@ -137,6 +137,7 @@ inspected and the canonical owners reused.
 - [Operational Kitchen Board M8](../../Docs/FNB_KITCHEN_OPERATIONAL_BOARD_M8.md)
 - [Optional Kitchen SQLite adapter](ky_kitchen_sqlite/README.md)
 - [Restaurant-to-Kitchen integration M11](../../Docs/FNB_RESTAURANT_KITCHEN_INTEGRATION_M11.md)
+- [Menu, Recipe and Inventory integration M12](../../Docs/FNB_MENU_RECIPE_INVENTORY_INTEGRATION_M12.md)
 
 ## Validation
 
