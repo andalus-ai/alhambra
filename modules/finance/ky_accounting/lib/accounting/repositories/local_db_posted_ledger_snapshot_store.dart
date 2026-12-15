@@ -1,3 +1,4 @@
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 import 'local_posted_ledger_repository.dart';
 
 /// Compatibility delegate for hosts migrating from the old Kaysir preference
@@ -9,6 +10,9 @@ class LocalDbPostedLedgerSnapshotStore implements PostedLedgerSnapshotStore {
 
   static const defaultStorageKey = 'accounting.posted_ledger.snapshot.v1';
   final PostedLedgerSnapshotStore delegate;
+
+  @override
+  FinanceSnapshotScope get scope => delegate.scope;
 
   @override
   Future<Map<String, dynamic>?> read() => delegate.read();
