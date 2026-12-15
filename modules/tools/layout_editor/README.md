@@ -40,6 +40,12 @@ Selection is editor-session state, not persisted domain state. Dragging any sele
 
 The editor applies grid snapping first, then alignment snapping to the translated selection bounds. Alignment candidates exclude selected nodes and use a world-space threshold (alignmentSnapThreshold, default 8). The nearest eligible candidate is selected independently per axis. Guides disappear when the gesture ends.
 
+## Layer panel
+
+The shared editor includes a layer panel listing nodes in draw order. Reorder layers to change z-order; toggle visibility to hide/show a node; toggle locking to prevent direct selection and geometry editing. Layer metadata is part of the immutable in-memory document, so changes are undoable through the host history when the host commits each emitted document. Hidden and locked nodes remain in the document and retain their IDs and domain bindings. Duplicating a node creates a visible, unlocked visual copy with a new editor ID and no domain entity binding.
+
+The layer panel uses generic node kind and ID labels. Human-friendly naming, folders/groups, background/image assets, opacity, bulk layer operations and persistent asset references are intentionally deferred until their schema and asset lifecycle are defined.
+
 ## Extension boundary
 
 This is a generic fallback renderer, not a universal component renderer. POS, Dashboard and Restaurant extensions can register their own visual renderers through an immutable, editor-instance-scoped LayoutComponentRegistry. Inspectors, palettes, tools and domain validation remain extension/host responsibilities. The host owns persistence, IDs, authorization, tenant scope and server concurrency.
