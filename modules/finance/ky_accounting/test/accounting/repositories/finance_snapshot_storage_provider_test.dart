@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_accounting/accounting/repositories/finance_snapshot_storage_provider.dart';
 import 'package:ky_accounting/accounting/repositories/journal_approval_repository_provider.dart';
+import 'package:ky_accounting/accounting/repositories/posted_ledger_repository_provider.dart';
 import 'package:ky_accounting/accounting/accounting_core/ports/finance_snapshot_storage.dart';
 
 class _FakeSnapshotStore implements FinanceSnapshotStore {
@@ -34,6 +35,16 @@ void main() {
 
     expect(
       () => container.read(financeSnapshotStorageProvider),
+      throwsStateError,
+    );
+  });
+
+  test('posted ledger storage requires an approved host adapter', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(
+      () => container.read(postedLedgerSnapshotStoreProvider),
       throwsStateError,
     );
   });
