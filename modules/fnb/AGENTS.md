@@ -663,3 +663,22 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   geometry.
 - Custom/imported assets require host registration, versioning, validation and
   authorization. Built-in catalog IDs are stable and versioned.
+
+## Layout asset ingestion safety (M14c)
+
+- Use the shared alhambra_layout_core import policy and versioned asset
+  metadata; do not create a Restaurant-specific image upload pipeline.
+- Trust inspected file signatures and decoded dimensions, not filenames,
+  extensions, client MIME declarations or imported metadata.
+- Enforce byte, dimension, pixel and SVG limits before accepting assets.
+  Decode with explicit CPU/memory/time bounds to mitigate decompression bombs.
+- SVG must be parsed and sanitized with a maintained parser; reject scripts,
+  event handlers, foreignObject, external references, unsafe CSS/imports and
+  unsafe data URLs. Never fetch remote SVG references during import.
+- Keep upload authorization, tenant/workspace ownership, scanning, quotas,
+  hashing, storage and delivery in host-injected services.
+- Store thumbnails/previews as immutable, hashed asset variants; never embed
+  binary bytes, local paths or signed URLs in layout documents.
+- Do not claim image rendering is integrated into the shared canvas until
+  asynchronous resolution, cache lifecycle, loading/error states and platform
+  tests are implemented.
