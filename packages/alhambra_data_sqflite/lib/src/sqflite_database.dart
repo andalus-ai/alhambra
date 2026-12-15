@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:alhambra_data/alhambra_data.dart' as contracts;
 import 'package:sqflite/sqflite.dart' as sq;
 
+/// Callback used to configure a newly opened connection.
+typedef SqfliteOnConfigure = Future<void> Function(
+  contracts.DatabaseTransaction database,
+);
+
 /// Callback used to create an application-owned schema.
 typedef SqfliteOnCreate = Future<void> Function(
   contracts.DatabaseTransaction database,
@@ -31,6 +36,7 @@ final class SqfliteDatabase implements contracts.Database {
     sq.DatabaseFactory? factory,
     this.version,
     this.singleInstance = true,
+    this.onConfigure,
     this.onCreate,
     this.onUpgrade,
   }) : _factoryOverride = factory;
@@ -47,6 +53,9 @@ final class SqfliteDatabase implements contracts.Database {
   /// when the host deliberately manages independent connections and their
   /// concurrency semantics.
   final bool singleInstance;
+
+  /// Optional host-owned connection configuration callback.
+  final SqfliteOnConfigure? onConfigure;
 
   /// Optional host-owned initial schema callback.
   final SqfliteOnCreate? onCreate;
@@ -70,6 +79,16 @@ final class SqfliteDatabase implements contracts.Database {
           options: sq.OpenDatabaseOptions(
             version: version,
             singleInstance: singleInstance,
+            onConfigure: onConfigure == null
+                ? null
+                : (db) async {
+                    final transaction = _SqfliteTransaction(db);
+                    try {
+                      await onConfigure!(transaction);
+                    } finally {
+                      transaction.close();
+                    }
+                  },
             onCreate: onCreate == null
                 ? null
                 : (db, schemaVersion) async {
