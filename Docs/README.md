@@ -39,7 +39,9 @@ README. Documentation is grouped by capability and ownership.
 
 - [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
 - [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
-- [SQLite connection transaction safety M15](SQLITE_CONNECTION_TRANSACTION_SAFETY_M15.md) — serializes shared-connection operations, scopes transaction handles to callbacks, and adds focused Dart VM validation.\n- [Mobile SQLite adapter readiness M16](MOBILE_SQLITE_ADAPTER_READINESS_M16.md) — defines a separate optional Flutter SQLite adapter boundary, shared Database contract requirements, and Android/iOS evidence gates.
+- [SQLite connection transaction safety M15](SQLITE_CONNECTION_TRANSACTION_SAFETY_M15.md) — serializes shared-connection operations, scopes transaction handles to callbacks, and adds focused Dart VM validation.
+- [Mobile SQLite adapter readiness M16](MOBILE_SQLITE_ADAPTER_READINESS_M16.md) — defines a separate optional Flutter SQLite adapter boundary, shared Database contract requirements, and Android/iOS evidence gates.
+- [Flutter SQLite adapter implementation M17](MOBILE_SQLITE_ADAPTER_IMPLEMENTATION_M17.md) — adds the optional sqflite adapter implementing the shared database contract, with FFI-backed contract tests and explicit mobile verification limits.
 - [Dashboard persistent preferences M14](DASHBOARD_PERSISTENT_PREFERENCES_M14.md) — audits existing storage adapters, records the verified platform gaps, and defines the backend conformance gates before cross-platform rollout.
 
 ## Examples
