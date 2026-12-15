@@ -159,3 +159,8 @@ The project activity panel supports optional cursor pagination through `GanttSch
 ### Activity pagination consistency and host conformance
 
 Paginated activity readers declare either snapshot-consistent or best-effort behavior. Snapshot-consistent pages carry the same opaque snapshot ID; best-effort pages use a deterministic keyset order and explicitly make no immutable-snapshot promise. Hosts re-authorize every page and use typed cursor-expired/access-denied exceptions. The test-only `expectGanttScheduleActivityReaderConformance` fixture checks the visible two-page contract; each host must still test authorization, concurrent writes, cursor tampering/expiry, and retention against its own adapter.
+
+
+### Activity-feed concurrency and deterministic ordering M28
+
+Paginated host activity now has a precise total order: `occurredAt DESC`, then immutable `eventId DESC` using stable ordinal/bytewise comparison. The reusable conformance fixture checks ties within and across pages. Best-effort readers use keyset cursors over the complete ordering tuple; snapshot-consistent readers keep pages on one immutable snapshot until expiry. Hosts must test concurrent inserts/deletes, snapshot retention, cursor replay/tampering, and authorization revocation against their real adapters. See [M28 activity-feed concurrency](Docs/GANTT_ACTIVITY_FEED_CONCURRENCY_M28.md).
