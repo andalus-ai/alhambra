@@ -213,6 +213,45 @@ void main() {
         const LayoutRect(left: 20, top: 20, width: 90, height: 50));
   });
 
+  testWidgets('keeps undo history when host echoes emitted document snapshots',
+      (tester) async {
+    var current = floorPlan();
+    late StateSetter hostSetState;
+    LayoutDocument? committed;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 400,
+          height: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              hostSetState = setState;
+              return LayoutEditorCanvas(
+                document: current,
+                onDocumentChanged: (next) {
+                  committed = next;
+                  hostSetState(() => current = next);
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Duplicate object'));
+    await tester.pump();
+    expect(current.nodes, hasLength(2));
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(committed!.nodes, hasLength(1));
+    expect(committed!.revision, 2);
+    expect(find.byTooltip('Redo'), findsOneWidget);
+  });
+
   testWidgets('duplicates selected object and supports undo and redo', (tester) async {
     LayoutDocument? committed;
     final document = LayoutDocument(
