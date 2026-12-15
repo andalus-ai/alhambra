@@ -61,5 +61,5 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
 - Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas provides tap selection, single-node drag-to-move, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, extension renderer dispatch and four-corner single-node resizing with minimum dimensions. Multi-select gestures, keyboard commands, accessibility command mapping, alignment guides, smart snapping and collaboration are not implemented yet.
+- The current canvas provides tap selection, Shift+tap multi-selection, atomic group movement, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, extension renderer dispatch and four-corner single-node resizing with minimum dimensions. Group resize, keyboard commands, accessibility command mapping, alignment guides, smart snapping and collaboration are not implemented yet.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.
