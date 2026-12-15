@@ -45,6 +45,9 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   Object? _error;
   KitchenTicketTransitionResult? _lastTransitionResult;
   bool _actionInProgress = false;
+  bool _historyLoading = false;
+  List<KitchenTicketActionAuditRecord> _actionAuditHistory = const [];
+  int _historyRequestGeneration = 0;
   String? _lastActionBlockReason;
   bool _disposed = false;
   int _requestGeneration = 0;
@@ -54,6 +57,9 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   KitchenTicketTransitionResult? get lastTransitionResult =>
       _lastTransitionResult;
   bool get actionInProgress => _actionInProgress;
+  bool get historyLoading => _historyLoading;
+  List<KitchenTicketActionAuditRecord> get actionAuditHistory =>
+      List<KitchenTicketActionAuditRecord>.unmodifiable(_actionAuditHistory);
   String? get lastActionBlockReason => _lastActionBlockReason;
   bool get hasData => _status == KitchenBoardLoadStatus.loaded ||
       controller.queue.tickets.isNotEmpty;
@@ -157,6 +163,45 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Loads durable operator history for the currently selected ticket.
+  ///
+  /// Responses for a ticket that is no longer selected are discarded so a
+  /// slower request cannot replace the newly selected ticket's history.
+  Future<bool> refreshActionHistory({required String ticketId}) async {
+    if (_disposed) return false;
+    final generation = ++_historyRequestGeneration;
+    _historyLoading = true;
+    notifyListeners();
+    try {
+      final records = await _transitionPort.listTicketActionHistory(
+        trustedScopeId: trustedScopeId,
+        ticketId: ticketId,
+      );
+      if (_disposed ||
+          generation != _historyRequestGeneration ||
+          controller.selectedTicketId != ticketId) {
+        return false;
+      }
+      _actionAuditHistory = List<KitchenTicketActionAuditRecord>.unmodifiable(
+        records,
+      );
+      return true;
+    } finally {
+      if (!_disposed && generation == _historyRequestGeneration) {
+        _historyLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Invalidates any in-flight history read and clears its presentation state.
+  void clearActionHistory() {
+    _historyRequestGeneration++;
+    _historyLoading = false;
+    _actionAuditHistory = const [];
+    if (!_disposed) notifyListeners();
   }
 
   KitchenTicket? _findTicket(String ticketId) {
