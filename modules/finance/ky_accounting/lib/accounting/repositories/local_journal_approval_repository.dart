@@ -1,6 +1,6 @@
 import 'dart:async';
-import '../../accounting_core/ports/finance_snapshot_storage.dart';
 
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/journal_approval.dart';
 import 'journal_approval_repository.dart';
