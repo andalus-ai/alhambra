@@ -158,6 +158,7 @@ class RestaurantArea {
   final String id;
   final String floorId;
   final String name;
+  /// Floor-local bounds locating this area on its parent floor.
   final LayoutRect bounds;
   /// Explicit link to an existing operational service zone, if one exists.
   final String? serviceZoneId;
@@ -200,6 +201,7 @@ class RestaurantSpatialObject {
   final String id;
   final String areaId;
   final RestaurantSpatialObjectKind kind;
+  /// Area-local bounds. The area origin is the local coordinate origin.
   final LayoutRect bounds;
   final double rotationDegrees;
   /// Reference to a reusable asset definition; asset storage is a later phase.
