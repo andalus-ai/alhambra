@@ -169,3 +169,23 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
   Keep Project optional for hosts that do not select it.
 - See `Docs/PROJECT_HOST_COMPOSITION_AUDIT_M2_17.md` for the verified source
   inventory and M2.18 acceptance gates.
+
+
+## Optional Project domain-pack composition (M2.19)
+
+- Embedding hosts may use `ProjectManagementPluginPack.create` from
+  `packages/alhambra_plugin_project` to produce the compiled Project plugin
+  list for `injectedDomainPluginPacksProvider`.
+- Compose that list with other domain plugins in the host composition root;
+  do not replace unrelated domain packs or use `injectedProPluginsProvider`.
+- The factory is opt-in and does not activate Project by itself. A host that
+  omits Project must not depend on the adapter package.
+- Build the supplied read context and opaque session revision from the same
+  authenticated session. Recreate the plugin list and authenticated
+  ProviderScope/container on principal, tenant or workspace transitions.
+- The factory is not a session manager and does not authorize queries. The
+  injected read port remains responsible for authorization on every request.
+- Do not wire the standalone Community host to a fake/demo Project backend to
+  make the plugin appear enabled. Wait for a real host-owned read adapter and
+  trusted session integration.
+- See `Docs/PROJECT_HOST_COMPOSITION_M2_19.md`.

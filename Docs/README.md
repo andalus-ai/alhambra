@@ -205,4 +205,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [KY Gantt host-owned schedule activity contract M23](GANTT_HOST_ACTIVITY_CONTRACT_M23.md) — separates authoritative host activity reads from local in-memory recent-edit state and defines explicit unavailable/scope/immutability behavior.
 
+- [Project host composition M2.19](PROJECT_HOST_COMPOSITION_M2_19.md) — adds an opt-in domain-plugin pack factory for authenticated Project portfolio context, preserving host-owned session lifecycle and optional selection.
 - [KY Gantt host-owned schedule activity UI M24](GANTT_ACTIVITY_UI_MIGRATION_M24.md) — adds a project-scoped public activity panel with explicit loading/unavailable/error/empty states and stable host event identity; does not use local edit history as audit data.
