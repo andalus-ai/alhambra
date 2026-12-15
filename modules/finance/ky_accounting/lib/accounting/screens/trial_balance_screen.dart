@@ -43,7 +43,7 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
     final report = ref
         .watch(trialBalanceServiceProvider)
         .buildReport(
-          transactions: ref.watch(combinedLedgerProvider),
+          transactions: ref.watch(postedLedgerTransactionsProvider),
           startDate: _startDate,
           endDate: _endDate,
           query: _query,
