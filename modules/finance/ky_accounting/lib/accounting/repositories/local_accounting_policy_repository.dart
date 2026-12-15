@@ -1,6 +1,6 @@
 import 'dart:async';
-import '../../accounting_core/ports/finance_snapshot_storage.dart';
 
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/accounting_policy_profile.dart';
 import 'accounting_policy_repository.dart';
