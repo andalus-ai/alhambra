@@ -42,7 +42,7 @@ application composition root and pass it into the adapter.
   `DatabaseTransaction` into transaction callbacks.
 - Use the callback's transaction handle for every statement in that callback;
   do not call the outer database from inside the transaction.
-- Calls through one adapter instance are serialized, including close.
+- Calls through one adapter instance are serialized, including close.\n- Connection sharing defaults to sqflite's single-instance-per-path behavior; set `singleInstance: false` only when the host deliberately owns independent connection coordination.
 - Named parameters (`:name`) are converted to positional bindings without
   rewriting quoted strings or SQL comments. Values are never interpolated.
 - A transaction handle becomes invalid after its callback completes.
