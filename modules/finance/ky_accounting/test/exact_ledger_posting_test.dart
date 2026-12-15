@@ -1,4 +1,4 @@
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_accounting/accounting/accounting_core/models/exact_ledger_posting.dart';
 import 'package:ky_accounting/accounting/accounting_core/models/journal_entry.dart';
 import 'package:ky_money/ky_money.dart';
