@@ -68,6 +68,69 @@ def owner_for(path: Path, root: Path, manifests: list[Path], packages_by_manifes
         return "legacy-module:" + relative.parts[1]
     return "host:" + relative.parts[0] if relative.parts else "repository"
 
+
+def mask_dart_comments(source: str) -> str:
+    """Replace Dart comments with spaces while preserving strings and line numbers.
+
+    Nested block comments are supported. Keeping the source length unchanged
+    preserves directive offsets and original line numbers for the URI scanner.
+    """
+    chars = list(source)
+    cursor = 0
+    while cursor < len(source):
+        if source.startswith("//", cursor):
+            end = source.find("\\n", cursor + 2)
+            if end < 0:
+                end = len(source)
+            for index in range(cursor, end):
+                if chars[index] != "\\r":
+                    chars[index] = " "
+            cursor = end
+            continue
+        if source.startswith("/*", cursor):
+            start = cursor
+            depth = 1
+            cursor += 2
+            while cursor < len(source) and depth:
+                if source.startswith("/*", cursor):
+                    depth += 1
+                    cursor += 2
+                elif source.startswith("*/", cursor):
+                    depth -= 1
+                    cursor += 2
+                else:
+                    cursor += 1
+            for index in range(start, cursor):
+                if chars[index] not in "\\r\\n":
+                    chars[index] = " "
+            continue
+
+        # Skip quoted strings so comment markers inside a string are not
+        # interpreted as comments. Raw and triple-quoted strings are covered.
+        raw_prefix = (
+            source[cursor] in "rR"
+            and cursor + 1 < len(source)
+            and source[cursor + 1] in "'\\\""
+            and (cursor == 0 or not (source[cursor - 1].isalnum() or source[cursor - 1] in "_$"))
+        )
+        quote_index = cursor + 1 if raw_prefix else cursor
+        if source[quote_index] in "'\\\"":
+            quote = source[quote_index]
+            triple = source.startswith(quote * 3, quote_index)
+            delimiter = quote * (3 if triple else 1)
+            cursor = quote_index + len(delimiter)
+            while cursor < len(source):
+                if source.startswith(delimiter, cursor):
+                    cursor += len(delimiter)
+                    break
+                if not raw_prefix and source[cursor] == "\\\\":
+                    cursor += 2
+                else:
+                    cursor += 1
+            continue
+        cursor += 1
+    return "".join(chars)
+
 def scan(root: Path) -> dict[str, Any]:
     root = root.resolve()
     packages, errors = load_packages(root)
@@ -131,7 +194,7 @@ def scan(root: Path) -> dict[str, Any]:
                 "occurrences": sorted(occurrences, key=lambda item: (item["line"], item["category"], item["marker"])),
             })
 
-        for match in DIRECTIVE_RE.finditer(content):
+        for match in DIRECTIVE_RE.finditer(mask_dart_comments(content)):
             directive, declaration = match.groups()
             for uri in URI_RE.findall(declaration):
                 status, target_id = "resolved", ""
