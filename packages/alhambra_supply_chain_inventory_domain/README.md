@@ -82,3 +82,15 @@ dart format --output=none --set-exit-if-changed .
 dart analyze
 dart test
 ```
+
+
+## Receipt source identity
+
+InventoryReceiptSource represents the upstream business source of a receipt:
+- kind distinguishes purchase-order lines, supplier-delivery lines, stock-transfer lines, production-batch outputs, customer-return lines and opening balances.
+- sourceId identifies the source aggregate/document.
+- sourceLineId identifies the exact line/output within that aggregate.
+
+The source is optional on the command for compatibility with older callers. New integrations should provide it. Supplier ID/reference remain descriptive supplier metadata and are not a substitute for typed source identity. Uniqueness is enforced by the receiving persistence adapter within tenant/workspace scope. Schema v2 adds nullable source columns and a partial unique index, preserving historical rows without inventing source IDs.
+
+F&B production should use productionBatchOutput for finished output receipts only. Ingredient consumption and waste remain Inventory disposition operations, not receipt sources.

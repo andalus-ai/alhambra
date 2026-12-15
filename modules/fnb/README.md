@@ -201,3 +201,5 @@ The audit identifies alhambra_layout_core as the existing shared-core candidate 
 The optional `ky_kitchen` session contract composes live notifications,
 durable journal replay, compare-and-set checkpoints and atomic snapshots.
 See [Kitchen sync session M16](../../Docs/FNB_KITCHEN_SYNC_SESSION_M16.md).
+
+M24 typed receipt source identity: finished production output uses the stable production batch ID and output-line ID; ingredient demand remains a reservation/consumption workflow. See [Supply Chain Inventory M24](../../Docs/SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md).

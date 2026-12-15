@@ -24,6 +24,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Mobile storage readiness M21](../SUPPLY_CHAIN_INVENTORY_MOBILE_STORAGE_READINESS_M21.md)
 - [Application contracts M22](../SUPPLY_CHAIN_INVENTORY_APPLICATION_CONTRACTS_M22.md)
 - [Transactional receiving implementation M23](../SUPPLY_CHAIN_INVENTORY_RECEIVING_M23.md)
+- [Typed receipt source identity M24](../SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)

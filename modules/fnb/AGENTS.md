@@ -68,7 +68,7 @@ keep the dependency graph acyclic.
 
 ## Supply Chain Inventory handoff
 
-- The legacy `modules/commerce/inventory/` tree is transitional; do not add new canonical stock, lot, reservation, quarantine, recall or movement ownership there.
+- The legacy `modules/commerce/inventory/` tree is transitional; do not add new canonical stock, lot, receipt, reservation, quarantine, recall or movement ownership there.
 - Keep F&B lot snapshots and FEFO planning advisory. The optional `FnbProductionLotTraceabilityPort` remains a host seam until a Supply Chain-owned Inventory API exists.
 - Do not create a second F&B lot/stock repository. The future Supply Chain owner must provide atomic, tenant-scoped reservation and lifecycle commands; the host supplies trusted scope and authorization.
 - Follow [F&B Supply Chain Inventory Handoff M16](../../Docs/FNB_SUPPLY_CHAIN_INVENTORY_HANDOFF_M16.md) before expanding lot traceability or food-safety workflows.
@@ -619,6 +619,22 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Serialize snapshot checkpoint replacement with a per-scope host lease/lock. M14 snapshot replacement is not CAS; normal event checkpoint advancement still uses CAS.
 - Stop and await sessions on plugin deactivation, workspace/scope disposal, logout or authorization revocation. The host owns reconnect scheduling, transport, durable checkpoint storage and scope lease.
 - Do not add a generic auth, transport, scheduler or distributed-lock abstraction without an identified existing owner and concrete integration requirement. See [M17 host integration](../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).
+## Restaurant accessible editing and arrangement (M13e)
+
+- Reuse the shared `alhambra_layout_editor` alignment, distribution, multi-selection, group resize, snapping, keyboard and semantic-canvas behavior; do not add a Restaurant gesture or arrangement engine.
+- Keep persisted Restaurant geometry in millimetres. Shared arrange commands update editor geometry only; pass the result through the Restaurant adapter, domain validator and host revision-checked persistence boundary.
+- Treat table/seat IDs and reservation references as canonical domain data. Visual arrangement must not clone, rewrite or detach those identities.
+- Keep labeled toolbar controls as the primary touch path and keyboard shortcuts additive. Preserve numeric inspector alternatives for users who cannot drag.
+- Canvas-level semantics do not prove full screen-reader navigation. Do not claim complete accessibility until individual object semantics, accessible multi-selection/layer navigation, focus order and platform assistive-technology audits are covered.
+- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md`.
+
+
+## Typed Inventory receipt source identity (M24)
+- When an F&B production output is received as a stock lot, identify it with InventoryReceiptSourceKind.productionBatchOutput, the stable production batch ID and the exact output-line ID.
+- Ingredient demand is not a receipt. Continue to use the existing host-injected Inventory reservation/disposition contracts for ingredient reservations, use and waste.
+- Do not infer a source line from a supplier reference, recipe name, product ID, lot code or display label. The source aggregate and source-line IDs must be stable business identifiers supplied by the owning capability.
+- Keep source references tenant/workspace scoped by the Inventory adapter. F&B does not create a parallel receipt ledger or enforce source uniqueness locally.
+- A replay of the same source line is accepted only through the same Inventory idempotency key and identical canonical payload; a second independent receipt for that source line is a conflict requiring reconciliation.
 
 
 ## Kitchen network transport integration (M18)

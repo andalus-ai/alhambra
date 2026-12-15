@@ -18,6 +18,7 @@ InventoryLotReceiptCommand _command({
   String receipt = 'receipt-1',
   String supplier = 'supplier-1',
   String reference = 'delivery-1',
+  InventoryReceiptSource? source,
 }) =>
     InventoryLotReceiptCommand(
       idempotencyKey: key,
@@ -30,6 +31,7 @@ InventoryLotReceiptCommand _command({
       receivedAt: DateTime.utc(2026, 12, 15, 9),
       supplierId: supplier,
       supplierReference: reference,
+      source: source,
     );
 
 Future<(Directory, Sqlite3Database, SqliteInventoryReceivingStore)> _open() async {
@@ -118,6 +120,89 @@ void main() {
         event: 'event-2',
       );
       expect((await db.query('SELECT COUNT(*) AS n FROM inventory_receipt')).single['n'], 2);
+    });
+
+
+    test('typed source line identity rejects a second receipt in the same scope', () async {
+      final source = InventoryReceiptSource(
+        kind: InventoryReceiptSourceKind.purchaseOrderLine,
+        sourceId: 'po-42',
+        sourceLineId: 'line-7',
+      );
+      await receive(command: _command(source: source));
+      await expectLater(
+        receive(
+          command: _command(key: 'request-2', receipt: 'receipt-2', source: source),
+          fingerprint: 'sha256:v1:second-receipt',
+          lot: 'lot-2',
+          audit: 'audit-2',
+          event: 'event-2',
+        ),
+        throwsA(isA<InventoryReceiptSourceConflict>()),
+      );
+      expect((await db.query('SELECT COUNT(*) AS n FROM inventory_lot')).single['n'], 1);
+    });
+
+    test('distinct lines in one document and another tenant source are accepted', () async {
+      final firstSource = InventoryReceiptSource(
+        kind: InventoryReceiptSourceKind.supplierDeliveryLine,
+        sourceId: 'delivery-88',
+        sourceLineId: 'line-1',
+      );
+      final secondSource = InventoryReceiptSource(
+        kind: InventoryReceiptSourceKind.supplierDeliveryLine,
+        sourceId: 'delivery-88',
+        sourceLineId: 'line-2',
+      );
+      await receive(command: _command(source: firstSource));
+      await receive(
+        command: _command(key: 'request-2', receipt: 'receipt-2', source: secondSource),
+        fingerprint: 'sha256:v1:line-2',
+        lot: 'lot-2',
+        audit: 'audit-2',
+        event: 'event-2',
+      );
+      await receive(
+        tenant: 'tenant-b',
+        command: _command(source: firstSource),
+        fingerprint: 'sha256:v1:tenant-b',
+        lot: 'lot-tenant-b',
+        audit: 'audit-tenant-b',
+        event: 'event-tenant-b',
+      );
+      expect((await db.query('SELECT COUNT(*) AS n FROM inventory_lot')).single['n'], 3);
+    });
+
+    test('upgrades an existing version 1 receipt schema to version 2', () async {
+      final legacyDirectory = await Directory.systemTemp.createTemp('inventory-v1-');
+      final legacyDb = Sqlite3Database('${legacyDirectory.path}/inventory.db');
+      await legacyDb.open();
+      addTearDown(() async {
+        await legacyDb.close();
+        await legacyDirectory.delete(recursive: true);
+      });
+      await legacyDb.execute('''
+        CREATE TABLE inventory_receipt (
+          scope_id TEXT NOT NULL,
+          receipt_id TEXT NOT NULL,
+          lot_id TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          warehouse_id TEXT NOT NULL,
+          source_supplier_id TEXT,
+          source_reference TEXT,
+          received_at TEXT NOT NULL,
+          recorded_at TEXT NOT NULL,
+          PRIMARY KEY (scope_id, receipt_id),
+          UNIQUE (scope_id, lot_id)
+        )
+      ''');
+      await legacyDb.execute('PRAGMA user_version = 1');
+      final legacyStore = SqliteInventoryReceivingStore(legacyDb);
+      await legacyStore.initialize();
+      final version = await legacyDb.query('PRAGMA user_version');
+      expect(version.single.values.first, 2);
+      final columns = await legacyDb.query('PRAGMA table_info(inventory_receipt)');
+      expect(columns.map((row) => row['name']), containsAll(['source_type', 'source_id', 'source_line_id']));
     });
 
     test('scope partitions identical receipt and idempotency keys', () async {

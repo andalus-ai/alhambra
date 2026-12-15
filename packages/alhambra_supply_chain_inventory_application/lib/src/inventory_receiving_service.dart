@@ -69,6 +69,9 @@ final class InventoryReceivingService {
       c.bestBeforeAt?.toUtc().microsecondsSinceEpoch.toString() ?? '',
       c.supplierId ?? '',
       c.supplierReference ?? '',
+      c.source?.kind.code ?? '',
+      c.source?.sourceId ?? '',
+      c.source?.sourceLineId ?? '',
     ];
     final canonical = fields.map((v) => '${v.length}:$v').join('|');
     return 'sha256:v1:${sha256.convert(utf8.encode(canonical))}';

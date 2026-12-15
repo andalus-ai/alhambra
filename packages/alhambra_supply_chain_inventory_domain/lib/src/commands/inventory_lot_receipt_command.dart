@@ -1,4 +1,5 @@
 import '../models/inventory_quantity.dart';
+import '../models/inventory_receipt_source.dart';
 
 /// Idempotent request to receive a new lot into an authorized warehouse.
 ///
@@ -18,6 +19,7 @@ final class InventoryLotReceiptCommand {
     this.bestBeforeAt,
     this.supplierId,
     this.supplierReference,
+    this.source,
   }) {
     _requireText(idempotencyKey, 'idempotencyKey');
     _requireText(receiptId, 'receiptId');
@@ -46,6 +48,9 @@ final class InventoryLotReceiptCommand {
   final DateTime? bestBeforeAt;
   final String? supplierId;
   final String? supplierReference;
+
+  /// Optional for compatibility; new integrations should provide source-line identity.
+  final InventoryReceiptSource? source;
 
   static void _requireText(String value, String field) {
     if (value.trim().isEmpty) {
