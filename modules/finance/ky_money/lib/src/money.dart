@@ -41,10 +41,7 @@ final class Money implements Comparable<Money> {
   }
 
   /// Parses a canonical decimal string without exponent notation.
-  factory Money.parse({
-    required CurrencyCode currency,
-    required String value,
-  }) {
+  factory Money.parse({required CurrencyCode currency, required String value}) {
     final match = RegExp(r'^([+-]?)(\d+)(?:\.(\d+))?$').firstMatch(value);
     if (match == null) {
       throw FormatException('Invalid canonical decimal amount.', value);
@@ -107,7 +104,8 @@ final class Money implements Comparable<Money> {
     final targetScale = scale > other.scale ? scale : other.scale;
     return Money(
       currency: currency,
-      coefficient: _coefficient * _powerOfTen(targetScale - scale) +
+      coefficient:
+          _coefficient * _powerOfTen(targetScale - scale) +
           other._coefficient * _powerOfTen(targetScale - other.scale),
       scale: targetScale,
     );
@@ -118,7 +116,8 @@ final class Money implements Comparable<Money> {
     final targetScale = scale > other.scale ? scale : other.scale;
     return Money(
       currency: currency,
-      coefficient: _coefficient * _powerOfTen(targetScale - scale) -
+      coefficient:
+          _coefficient * _powerOfTen(targetScale - scale) -
           other._coefficient * _powerOfTen(targetScale - other.scale),
       scale: targetScale,
     );
