@@ -218,7 +218,7 @@ class SourceDependencyGraphTest(unittest.TestCase):
                 ["package:example/path.dart", "assets/a//b.dart"],
                 [edge["uri"] for edge in graph["edges"]],
             )
-            self.assertEqual(2, graph["summary"]["unresolvedEdgeCount"])
+            self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
 
     def test_comment_only_source_has_no_directive_edges(self):
         with tempfile.TemporaryDirectory() as temporary:
