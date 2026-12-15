@@ -204,6 +204,39 @@ final class LayoutDocument {
         ? node.copyWith(clearGroupId: true) : node).toList());
   }
 
+  /// Removes a set of nodes in one immutable revision.
+  LayoutDocument removeNodes(Iterable<String> nodeIds) {
+    final ids = nodeIds.toSet();
+    if (ids.isEmpty) return this;
+    if (!nodes.map((node) => node.id).toSet().containsAll(ids)) {
+      throw ArgumentError('All removed node IDs must belong to this document.');
+    }
+    return _next(nodes.where((node) => !ids.contains(node.id)).toList());
+  }
+
+  /// Duplicates a set of nodes in one revision, preserving input order.
+  /// New IDs must be unique and must not collide with existing node IDs.
+  LayoutDocument duplicateNodes(
+    Map<String, String> newIds, {
+    double offsetX = 16,
+    double offsetY = 16,
+  }) {
+    if (newIds.isEmpty) return this;
+    final sourceIds = newIds.keys.toSet();
+    if (!nodes.map((node) => node.id).toSet().containsAll(sourceIds)) {
+      throw ArgumentError('All duplicated node IDs must belong to this document.');
+    }
+    final targetIds = newIds.values.toSet();
+    if (targetIds.length != newIds.length ||
+        targetIds.any((id) => id.trim().isEmpty || nodeById(id) != null)) {
+      throw ArgumentError('New node IDs must be nonblank, unique and unused.');
+    }
+    final copies = nodes
+        .where((node) => sourceIds.contains(node.id))
+        .map((node) => node.duplicateAs(newIds[node.id]!, offsetX: offsetX, offsetY: offsetY));
+    return _next([...nodes, ...copies]);
+  }
+
   LayoutDocument removeNode(String nodeId) {
     final index = nodes.indexWhere((item) => item.id == nodeId);
     if (index < 0) throw StateError('Unknown layout node: $nodeId');
