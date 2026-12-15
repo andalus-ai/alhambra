@@ -74,11 +74,13 @@ final class CachingLayoutAssetPreviewResolver
     late final Future<ImageProvider<Object>?> pending;
     pending = delegate.resolve(reference, variantId: variantId).then(
       (provider) {
-        if (provider == null) _cache.remove(key);
+        if (provider == null && identical(_cache[key], pending)) {
+          _cache.remove(key);
+        }
         return provider;
       },
       onError: (Object error, StackTrace stackTrace) {
-        _cache.remove(key);
+        if (identical(_cache[key], pending)) _cache.remove(key);
         Error.throwWithStackTrace(error, stackTrace);
       },
     );
@@ -184,8 +186,8 @@ class _LayoutAssetPreviewState extends State<LayoutAssetPreview> {
             Theme.of(context).colorScheme.surfaceContainerHighest,
         child: LayoutBuilder(
           builder: (context, constraints) => SizedBox(
-            width: constraints.maxWidth,
-            height: constraints.maxHeight,
+            width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
+            height: constraints.hasBoundedHeight ? constraints.maxHeight : null,
             child: FutureBuilder<ImageProvider<Object>?>(
               future: _provider,
               builder: (context, snapshot) {
