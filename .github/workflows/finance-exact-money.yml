@@ -1,4 +1,4 @@
-name: Finance exact Money package
+name: Finance Money and Billing domain contracts
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "modules/finance/ky_money/**"
+      - "modules/finance/ky_billing_domain/**"
       - ".github/workflows/finance-exact-money.yml"
   workflow_dispatch:
 
