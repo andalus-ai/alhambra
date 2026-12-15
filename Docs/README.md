@@ -234,3 +234,6 @@ navigation layer; do not add another long inventory to this file.
 
 
 - [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.
+
+
+- [Restaurant layout asset metadata M14a](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md) — shared, pure-Dart versioned asset identity and metadata, with host-owned binary storage and authorization boundaries.
