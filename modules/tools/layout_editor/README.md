@@ -16,10 +16,14 @@ framework-neutral interaction contracts.
 ## Extension boundary
 
 This is a generic fallback renderer, not a universal component renderer.
-POS, Dashboard and Restaurant extensions should contribute their own visual
-renderers, inspectors, tools and domain validation through a future scoped
-registration API. The host owns persistence, IDs, authorization, tenant scope
-and server concurrency.
+POS, Dashboard and Restaurant extensions can register their own visual
+renderers through an immutable, editor-instance-scoped
+`LayoutComponentRegistry`. Each renderer receives the original `LayoutNode`,
+world-space bounds, selection state and current scale. Duplicate kinds are
+rejected deterministically. There is no global mutable registry or universal
+component enum. Inspectors, palettes, tools and domain validation remain
+extension/host responsibilities. The host owns persistence, IDs, authorization,
+tenant scope and server concurrency.
 
 The first canvas does not yet include resize handles, multi-select gestures,
 alignment guides, keyboard editing, per-node accessibility actions, layers,
