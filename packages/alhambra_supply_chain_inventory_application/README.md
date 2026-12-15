@@ -1,16 +1,20 @@
 # Supply Chain Inventory application
 
-Host-composed application services for Inventory receiving and reservations.
-This package coordinates trusted execution scope, host authorization, typed
-commands, deterministic versioned idempotency fingerprints and transaction
-ports. It contains no database or Flutter implementation.
+Host-composed application services for Inventory receiving, reservations and
+lot lifecycle changes. This package coordinates trusted execution scope, host
+authorization, typed commands, deterministic versioned idempotency fingerprints
+and transaction ports. It contains no database or Flutter implementation.
 
 The host must resolve `InventoryExecutionScope` from authenticated identity
 and membership. Its constructor is not a security boundary; only trusted
-composition code should create or pass it. Each receive/reserve/release action
-is authorized by the host-provided authorization port.
+composition code should create or pass it. Each receive/reserve/release/lifecycle
+action is authorized by the host-provided authorization port.
 
-Use `InventoryReservationService` for FEFO reservation and full release of
-an active reservation. It delegates atomic persistence to
-`InventoryReservationTransactionPort`. Partial consumption, partial release,
-and reservation expiry are not implemented in M25.
+Use `InventoryReservationService` for FEFO reservation and full release of an
+active reservation. Use `InventoryLotLifecycleService` for revision-checked
+status changes. Quality release requires an evidence reference, and recall
+requires a traceable case reference. The host authorization/policy adapter must
+verify those references; a non-empty string alone is not evidence verification.
+
+Partial consumption, partial release, reservation expiry and physical
+disposition are not implemented.

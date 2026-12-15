@@ -1,7 +1,7 @@
 # Supply Chain Inventory SQLite adapter
 
-This package implements receiving and the first transactional reservation
-slice against the shared `alhambra_data.Database` /
+This package implements receiving, lot lifecycle transitions and transactional
+reservations against the shared `alhambra_data.Database` /
 `DatabaseTransaction` contract. The host opens and owns the concrete
 connection, then supplies it here.
 
@@ -19,25 +19,33 @@ connection, then supplies it here.
   fingerprints conflict.
 - Release returns the complete active reservation balance, increments lot
   revisions, and persists a release audit/outbox event atomically.
-- Outbox rows are durable pending events only. Delivery remains at-least-once
-  and is delegated to the established dispatcher pattern.
+
+## Lifecycle guarantees
+
+- Status changes are scoped by tenant/workspace and warehouse membership,
+  checked against the expected revision, and idempotent.
+- Quality release requires a referenced evidence record and rejects a lot
+  whose hard expiry is at or before the transition instant. The host policy
+  must verify evidence; this adapter cannot inspect external documents.
+- Recall requires a traceable case reference and prevents future reservations
+  through the existing released-only allocation predicate.
+- Lot update, idempotency, audit and outbox records commit atomically.
+- Physical disposition, depletion and disposal are intentionally not exposed
+  as status-only transitions; they require quantity-reconciling movements.
 
 ## Schema
 
-Schema v3 rebuilds the original lot table to remove M23's initial-state-only
-constraints, preserve all existing rows, allow released/lifecycle statuses
-and bounded reservation balances, and adds reservation headers, allocations
-and scoped operation idempotency. The migration is transactional.
+Schema v3 supports lifecycle statuses and bounded reservation balances. It
+rebuilds the original lot table transactionally when upgrading earlier
+versions, preserving existing rows, and adds reservation headers,
+allocations and scoped operation idempotency. Lifecycle uses the existing
+shared tables and does not create a second lot ledger.
 
 ## Explicit boundaries
 
-Only lots already in `released` status are reservable. M25 does not implement
-the quality-release/status-transition workflow; that remains a separate
-policy-controlled capability. M25 supports whole-reservation release only:
-partial consumption, partial release, reservation expiry/timeout, picking,
-stock movement and dispatch are not implemented.
-
-The host owns database path, lifecycle, encryption/backup policy, identity,
-authorization and trusted scope. This adapter does not claim server-side
-multi-device stock authority, encryption at rest or cross-device sync. Run
-native sqflite integration separately from the pure-Dart SQLite adapter tests.
+Outbox rows are durable pending events only; delivery remains at-least-once
+and is delegated to the established dispatcher pattern. The host owns database
+path, lifecycle, encryption/backup policy, identity, authorization and trusted
+scope. This adapter does not claim server-side multi-device stock authority,
+encryption at rest or cross-device sync. Run native sqflite integration
+separately from the pure-Dart SQLite adapter tests.

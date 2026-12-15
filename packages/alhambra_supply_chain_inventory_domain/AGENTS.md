@@ -22,6 +22,9 @@
   fingerprint normalized typed fields with an explicit algorithm version.
 - Treat FEFO proposals as advisory; revalidate exact availability and revisions
   inside the reservation transaction using independent-connection tests.
-- Do not claim partial consumption, partial release, lot lifecycle transitions
-  or global multi-device authority unless those capabilities are implemented
-  and verified.
+- Lifecycle implementations require legal transition rules, evidence-aware
+  quality release, recall traceability, expected revisions and atomic audit /
+  outbox persistence. Do not implement physical disposal/depletion as a
+  status-only shortcut; reconcile exact quantities through Inventory movements.
+- Do not claim partial consumption, partial release or global multi-device
+  authority unless those capabilities are implemented and verified.
