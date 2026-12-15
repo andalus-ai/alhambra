@@ -149,3 +149,8 @@ The public `GanttScheduleActivityPanel` consumes the project-scoped host activit
 ## Host activity contract validation M25
 
 The host activity provider now rejects over-limit responses, blank or duplicate event IDs, blank summaries, and events that are not newest-first. It preserves equal-timestamp host order and returns an immutable snapshot. Invalid data raises `GanttScheduleActivityContractException`; Gantt does not silently repair audit ordering or identity. Authorization remains the host reader's responsibility. See [M25 activity contract validation](../../../Docs/GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md).
+
+
+### Host-owned activity pagination
+
+The project activity panel supports optional cursor pagination through `GanttScheduleActivityPageReader`. Hosts that only implement the original `GanttScheduleActivityReader` remain compatible as single-page feeds. Cursors are opaque, project-scoped host tokens; the host re-authorizes every page. Gantt validates each page and the cross-page ordering/identity boundary, preserves loaded events on retryable failures, and refreshes from the first page.
