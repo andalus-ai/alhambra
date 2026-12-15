@@ -95,3 +95,15 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Use LayoutAssetPreview in Flutter palettes/inspectors for loading/error
   states. Do not claim canvas image/background nodes until snapshot,
   invalidation, hit-testing, crop/rotation and lifecycle contracts exist.
+
+
+## Import staging (M22)
+
+- Reuse optional package modules/tools/layout_import (alhambra_layout_import) for portable package import orchestration; do not add staging logic to layout_core or layout_archive.
+- The dependency direction is layout_import -> layout_archive -> layout_core. Keep all three framework-neutral and free of filesystem/network/database/Flutter/provider dependencies.
+- LayoutZipArchiveCodec creates a validated in-memory preview only. LayoutImportSession then coordinates inspect -> stage -> resolve -> validate -> commit, or cancel/rollback.
+- Host adapters own quarantine storage, authentication, tenant/workspace authorization, MIME sniffing, malware scanning, deduplication, extension-aware reference rewriting, domain validation, transactions, idempotency, audit and cleanup.
+- Resolve every host-reported conflict explicitly. keepExisting requires compatible verified content; replaceExisting must update references in the same activation transaction; keepBoth requires a distinct stable asset ID and host/extension rewriting of opaque node properties. Never infer semantic references from generic properties or filenames.
+- Host activation must atomically activate the document and assets and be idempotent by stable session ID. Reconcile uncertain outcomes before retrying. Cancellation only applies before activation.
+- Stage tokens and activation receipts are opaque host values; never expose storage keys, credentials, signed URLs, absolute paths or tenant identifiers.
+- Import previews, validation reports and staging sessions are not persisted domain records. No consumer migration or automatic legacy conversion until real saved-layout fixtures and characterization tests exist.
