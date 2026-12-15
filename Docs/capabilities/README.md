@@ -32,6 +32,10 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
 - [F&B Kitchen scoped ticket query M8](../FNB_KITCHEN_SCOPED_TICKET_QUERY_M8.md)
 
+## Passenger localization
+
+- [Passenger localization M10 — ride discovery and history catalog expansion](../architecture/ALHAMBRA_LOCALIZATION_M10_RIDE_DISCOVERY_HISTORY.md)
+
 ## Finance and Accounting
 
 - [Finance capability family guide](../../modules/finance/README.md)
