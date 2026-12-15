@@ -2,14 +2,14 @@
 
 **Status:** legacy/source-tree audit in progress; not yet a supported standalone plugin package.
 
-This area contains layout-builder implementation sources and is the proposed home for the reusable layout editing foundation. Read the [M0 foundation audit](../../../Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md) before changing or moving code.
+This area contains layout-builder implementation sources and is the proposed home for the reusable layout editing foundation. Read the [M0 foundation audit](../../../Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md), [M1 contracts](../../../Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md), and [M2 consumer/compatibility audit](../../../Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md) before changing or moving code.
 
 ## Current source locations
 
 - `layout_builder/` — legacy/source-only tree containing the POS-oriented builder implementation and a shared-builder adapter.
 - `ky_layout_builder/` — nested Flutter package directory containing a second copy of the builder sources under `lib/layout_builder/`.
 
-Sampled model and adapter files in those trees have identical Git blob hashes. The full trees and their consumers have not yet been proven equivalent. Do not delete, rename or bulk-move either path.
+Sampled model and adapter files in those trees have identical Git blob hashes. The full trees have since been compared: all 111 tracked relative-path files are byte-identical by Git blob hash. This does not prove consumer or persistence compatibility; see M2. Do not delete, rename or bulk-move either path.
 
 ## Intended ownership
 

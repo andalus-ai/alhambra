@@ -22,7 +22,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Compatibility and migration
 
-- Do not bulk-move, rename or delete either existing builder tree until imports, exports, routes, providers, generated sources, persisted keys/JSON, templates, import/export and downstream consumers are traced.
+- Do not bulk-move, rename or delete either existing builder tree until imports, exports, routes, providers, generated sources, persisted keys/JSON, templates, import/export and downstream consumers are traced. Identical Git blob hashes across the two trees do not establish consumer or persistence compatibility and are not deletion authorization.
 - Preserve current serialized POS/Dashboard layout payloads with golden fixtures before changing codecs or defaults.
 - Unknown extension kinds and newer kind versions must not be coerced to a POS default. Preserve opaque payloads or report an explicit unsupported state.
 - Retain compatibility exports/adapters until consumers are migrated and a deprecation window is documented.
@@ -41,7 +41,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 ## Required checks
 
 For changes to layout tooling:
-1. Read `Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md` and `Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md`.
+1. Read `Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md`, `Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md`, and `Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md`.
 2. Trace all current consumers and persisted formats before public API or source-path changes.
 3. Add deterministic geometry/contract tests and golden serialization fixtures.
 4. Run formatter, analyzer and tests in the actual owning package/workspace.
