@@ -27,7 +27,7 @@ void main() {
           const Locale('id'),
         );
 
-        expect(strings, isA<PassengerLocalizationsId>());
+        expect(strings.localeName, 'id');
         expect(strings.commonContinue, 'Lanjutkan');
         expect(strings.settingsTitle, 'Pengaturan');
       },
