@@ -109,6 +109,11 @@ final class ProjectPortfolioReadConformanceSuite {
       workspaceId: _different(scope.workspaceId, 'workspace-probe'),
       principalId: scope.principalId,
     ), operation: 'workspace');
+    await _verifyRejectedScope(issues, port, ProjectStorageScope(
+      tenantId: scope.tenantId,
+      workspaceId: scope.workspaceId,
+      principalId: _different(scope.principalId, 'principal-probe'),
+    ), operation: 'principal');
 
     try {
       await port.readProject(scope: scope, projectId: '  ');

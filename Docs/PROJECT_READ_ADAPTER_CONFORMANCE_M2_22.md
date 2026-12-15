@@ -26,7 +26,7 @@ deliberate cross-tenant and cross-workspace requests.
 - The configured absent project returns null.
 - Blank project IDs fail with `ArgumentError`.
 - Portfolio and single-project reads reject tenant and workspace scope
-  mismatches.
+  mismatches in tenant, workspace and principal identity.
 
 The suite returns immutable, machine-readable issues and can throw on failure
 with `throwIfNotConformant`.

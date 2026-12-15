@@ -34,7 +34,7 @@ void main(){
     final p=_Port(scope:scope,records:[_record(id:'project-1')]);
     final r=await suite.verify(port:p,scope:scope,existingProjectId:'project-1',missingProjectId:'project-missing');
     expect(r.isConformant,isTrue,reason:r.issues.toString());
-    expect(p.portfolioQueries,3); expect(p.projectQueries,5);
+    expect(p.portfolioQueries,4); expect(p.projectQueries,6);
   });
   test('reports cross-tenant rows',() async {
     final p=_Port(scope:scope,records:[_record(id:'project-1',tenant:'tenant-b')]);
