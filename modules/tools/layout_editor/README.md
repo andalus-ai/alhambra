@@ -42,12 +42,66 @@ The editor applies grid snapping first, then alignment snapping to the translate
 
 ## Layer panel
 
-The shared editor includes a layer panel listing nodes in draw order. Reorder layers to change z-order; toggle visibility to hide/show a node; toggle locking to prevent direct selection and geometry editing. Layer metadata is part of the immutable in-memory document, so changes are undoable through the editor history when committed. These new flags are not yet added to a canonical persisted layout schema; the legacy codec remains a lossless legacy-payload passthrough. Hosts must not assume visibility/lock state round-trips through legacy export/import until a versioned schema and migration are implemented. Hidden and locked nodes remain in the document and retain their IDs and domain bindings. Duplicating a node creates a visible, unlocked visual copy with a new editor ID and no domain entity binding.
+The shared editor includes a layer panel listing nodes in draw order. Reorder layers to change z-order; toggle visibility to hide/show a node; toggle locking to prevent direct selection and geometry editing. Layer metadata is part of the immutable in-memory document, so changes are undoable through the editor history when committed. The canonical `alhambra.layout.document` v1 codec round-trips these flags. The legacy codec remains a lossless legacy-payload passthrough and does not add these fields to legacy payloads. Hidden and locked nodes remain in the document and retain their IDs and domain bindings. Duplicating a node creates a visible, unlocked visual copy with a new editor ID and no domain entity binding.
 
 The layer panel uses generic node kind and ID labels. Human-friendly naming, folders/groups, background/image assets, opacity, bulk layer operations and persistent asset references are intentionally deferred until their schema and asset lifecycle are defined.
+
+## Object management and history
+
+The shared editor exposes object rename, multi-object duplicate/delete, flat grouping/ungrouping, and local undo/redo. Object names are optional editor labels; component kind remains the extension dispatch key. Group IDs are editor-only flat visual grouping metadata, not nested domain relationships or operational aggregates. Group, ungroup, duplicate and delete commands commit atomically as one document revision. Duplicates receive new editor IDs, retain visual properties and display labels, reset visibility/locking to visible/unlocked, and deliberately clear domain entity bindings and group membership.
+
+Toolbar actions are touch-accessible. Keyboard shortcuts: Ctrl/Cmd+D duplicates; Ctrl/Cmd+G groups; Ctrl/Cmd+Shift+G ungroups; Delete/Backspace deletes; Ctrl/Cmd+Z undoes; Ctrl/Cmd+Y redoes. Rename is available through the toolbar dialog. Hosts may supply `createEditorId(prefix)` for their own ID strategy; the local fallback generates session IDs and is not a durable business identifier.
+
+Undo/redo is local snapshot history only. The host receives every resulting document through `onDocumentChanged`; it remains responsible for durable persistence and conflict handling. The canonical v1 codec round-trips object names and flat group metadata. The legacy passthrough codec remains unchanged and does not encode these fields.
 
 ## Extension boundary
 
 This is a generic fallback renderer, not a universal component renderer. POS, Dashboard and Restaurant extensions can register their own visual renderers through an immutable, editor-instance-scoped LayoutComponentRegistry. Inspectors, palettes, tools and domain validation remain extension/host responsibilities. The host owns persistence, IDs, authorization, tenant scope and server concurrency.
 
 Arrange and resize operations change editor-node geometry only. They do not mutate domain entities or enforce Restaurant clearance, circulation widths, accessibility routes, walls, doors or table capacity; those remain Restaurant spatial-domain validations. The canvas does not own collaboration, realtime operational state, image/asset management, import/export UI or 3D rendering.
+
+## Host-resolved asset previews (M14d)
+
+The package exports LayoutAssetPreview and LayoutAssetPreviewResolver for
+asset-library panels, palettes and inspector surfaces. Hosts inject an
+authorization-aware resolver that resolves an exact immutable
+LayoutAssetReference version and rendition ID to an ImageProvider. The widget
+handles loading, missing/error and image states, supports custom builders and
+re-resolves when the asset version or variant changes.
+
+CachingLayoutAssetPreviewResolver provides a bounded LRU cache keyed by asset
+ID, version and variant. Hosts must invalidate on permission changes and clear
+the cache on logout or tenant/workspace changes. It caches provider futures,
+not decoded ui.Image objects; Flutter ImageCache owns decoded image lifecycle.
+
+Do not perform I/O inside LayoutNodePainter or CustomPainter. The current canvas
+remains synchronous; image/background node rendering is a later milestone
+requiring explicit pre-resolved snapshots, hit testing and lifecycle design.
+
+
+## Synchronous image and background rendering (M14f)
+
+The canvas accepts optional `canvasBackground` and `resolvedImages` inputs.
+A host resolves and decodes exact immutable asset versions before building
+`LayoutResolvedImageSnapshot`; the canvas painter performs no I/O or decoding.
+The host retains ownership of decoded `ui.Image` objects and controls their
+disposal, invalidation and replacement. Do not share disposed images with a
+subsequent paint frame.
+
+Register `LayoutImageNodeRenderer.create(snapshot: ...)` for the namespaced
+`layout.image` kind. Image nodes store their `LayoutImagePlacement.toJson()`
+map under `properties['layoutImage']`. The renderer supports normalized crop,
+contain/cover/fill, opacity, center rotation and horizontal/vertical flips.
+Missing, malformed or unresolved assets render a neutral placeholder.
+
+Canvas backgrounds are independent of node order and can be solid, linear
+gradient, grid/dot/diagonal pattern or a resolved image. Pass a background and
+snapshot together; when either is absent the existing canvas background color
+continues to work. Background painting occurs in viewport/screen bounds before
+the optional grid and world-space nodes.
+
+This is a rendering bridge, not an asset lifecycle implementation. Hosts remain
+responsible for authorization, exact-version resolution, asynchronous decode,
+cache bounds, permission invalidation, logout/tenant clearing, image disposal,
+portable export usage indexes and background persistence envelopes. The
+renderer never reads a URL, file path or binary payload from node properties.

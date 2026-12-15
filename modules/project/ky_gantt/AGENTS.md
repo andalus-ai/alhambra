@@ -223,3 +223,47 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Keep missing-reader, transport/error, loading, and valid-empty states distinct. A missing reader is not an empty activity feed.
 - Do not infer actor identity, event meaning, or task metadata. Render only host-authored summary and disclosed fields.
 - The legacy `GanttTaskActivityStrip` is compatibility-only; do not extend it or silently adapt local edit records into the host feed.
+
+
+## Host activity contract validation M25
+
+- The Gantt activity provider validates every host response before exposing it: maximum 20 events, non-blank unique event IDs, non-blank host-authored summaries, and newest-first timestamps.
+- Equal timestamps retain host order. UTC timestamps are recommended but local DateTime values are not rejected solely for `isUtc == false`; DateTime comparisons represent the same absolute instant semantics.
+- Invalid responses throw `GanttScheduleActivityContractException`. Never silently sort, truncate, deduplicate, or synthesize audit/activity data.
+- This validation does not perform authorization. The host reader remains responsible for tenant/workspace/principal/project scope and event disclosure.
+
+
+## Host activity pagination M26
+
+- Implement `GanttScheduleActivityPageReader` only when the host supports cursor pagination; the legacy `GanttScheduleActivityReader` remains a compatible single-page reader.
+- Treat activity cursors as opaque host tokens. Pass them back unchanged with the same project scope; never parse, synthesize, persist, or reuse them across a different project/query/principal.
+- Re-authorize every page request in the host. A cursor is not an authorization credential and must be bound to the authenticated tenant/workspace/principal, project, filters, and stable sort definition.
+- Return at most 20 events per page in deterministic newest-first order. Use a stable tie-breaker for equal timestamps, such as immutable event ID.
+- Keep already rendered events visible while loading older pages. On page failure, preserve the feed and allow retry; refresh must restart from the first page.
+- Reject duplicate event IDs and ordering violations across page boundaries. Never silently sort, deduplicate, truncate, or skip audit events.
+- A null next cursor means the feed is complete. Legacy readers do not advertise pagination and must not receive non-null cursors.
+- Document whether the host provides snapshot-consistent pagination or best-effort pagination under concurrent event insertion/deletion.
+
+
+## Activity pagination consistency and conformance M27
+
+- Every paginated feed must explicitly declare `snapshotConsistent` or `bestEffort` consistency on each page. Never switch modes within a cursor chain.
+- Snapshot-consistent pages require one non-empty opaque `snapshotId`; every subsequent page must return the same ID. The host binds the cursor to that retained snapshot and enforces its retention/expiry policy.
+- Best-effort pages must not advertise a snapshot ID. Hosts should use deterministic keyset pagination ordered by event time descending plus an immutable event-ID tie-breaker. Concurrent writes may cause omissions or changes; document this limitation.
+- Re-authorize every page request. Throw `GanttScheduleActivityAccessDeniedException` when the current principal is no longer authorized; never rely on a previously issued cursor as permission.
+- Throw `GanttScheduleActivityCursorExpiredException` when a cursor/snapshot is no longer usable. The UI must refresh from page one, not retry the expired cursor indefinitely.
+- Keep the already displayed page visible after cursor expiry or authorization changes, but stop retrying the same cursor and offer an explicit feed refresh.
+- Run `expectGanttScheduleActivityReaderConformance` against host test adapters. It checks page bounds, identity, ordering, cursor advancement, and snapshot consistency over two pages; it does not prove tenant isolation, authorization, retention, or transaction isolation.
+- Host integration tests must additionally cover concurrent insert/delete, expired cursors, principal/role revocation, tenant/workspace switching, cursor tampering, and snapshot retention using the real host adapter.
+
+
+## Activity-feed concurrency and deterministic ordering M28
+
+- Paginated activity uses the total order `occurredAt DESC, eventId DESC`; the event ID comparison is stable ordinal/bytewise, never locale-sensitive.
+- Event IDs and occurrence timestamps are immutable. Corrections are new events, not in-place reorderings.
+- Encode the complete last-seen ordering tuple in best-effort keyset cursors; never use offsets for a mutable feed.
+- Best-effort traversal may not include newly inserted head events until refresh; document behavior for inserts behind the cursor and deletions. Never repeat already-returned IDs.
+- Snapshot-consistent pages must remain tied to the same immutable snapshot despite live inserts/deletes, until the documented expiry. Expired snapshots return the typed cursor-expired exception.
+- Re-authorize every page. Cursors and snapshot IDs are not authorization credentials and must not be replayable across tenant, workspace, principal, project, filter, or sort scopes.
+- Run host integration tests against the real storage/query and authorization adapters for equal-timestamp tie-breaks, concurrent insert/delete, snapshot stability/expiry, cursor tampering/replay, and authorization revocation.
+- The portable conformance fixture validates total order within and across the first two pages; it cannot prove completeness, transaction isolation, cursor security, or tenant isolation.

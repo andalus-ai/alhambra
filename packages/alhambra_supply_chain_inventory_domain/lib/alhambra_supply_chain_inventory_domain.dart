@@ -6,6 +6,7 @@
 library alhambra_supply_chain_inventory_domain;
 
 export 'src/models/inventory_quantity.dart';
+export 'src/models/inventory_receipt_source.dart';
 export 'src/models/inventory_lot_status.dart';
 export 'src/models/inventory_lot_snapshot.dart';
 export 'src/models/inventory_lot_reservation.dart';
