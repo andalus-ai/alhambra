@@ -39,6 +39,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
 - [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
+- [Dashboard persistent preferences M14](DASHBOARD_PERSISTENT_PREFERENCES_M14.md) — audits existing storage adapters, records the verified platform gaps, and defines the backend conformance gates before cross-platform rollout.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
