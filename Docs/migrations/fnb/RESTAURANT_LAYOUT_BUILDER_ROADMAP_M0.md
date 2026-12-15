@@ -19,7 +19,7 @@ The shared layout foundation has already advanced on main through its own M0-M5 
 
 The Restaurant-specific audit is recorded in [RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md](../../capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md). It confirms that ky_restaurant currently has floor-zone operational summary models and demo data, not an editable geometric venue/floor/area/table/seat model. It also corrects the earlier assumption that ky_layout_builder is a verified Dashboard package: its public barrel remains template scaffolding.
 
-Accordingly, M1 is a targeted Restaurant integration audit, not a reason to repeat shared Layout Builder M0-M5. The next Restaurant work is a contract-only spatial-domain spike over alhambra_layout_core; do not create a third editor or migrate either duplicate editor source tree in this milestone.
+Accordingly, M1 is a targeted Restaurant integration audit, not a reason to repeat shared Layout Builder M0-M5. The Restaurant Spatial Domain M0 contract-only spike is now added under `ky_restaurant/src/spatial`, backed by `alhambra_layout_core`; it is not an editor implementation. Do not create a third editor or migrate either duplicate editor source tree in this milestone.
 
 ## Delivery principles
 
@@ -261,3 +261,10 @@ separate opt-in capabilities.
 ## Initial implementation handoff
 
 The shared Layout Builder M0-M5 work is already present on main. The next Restaurant milestone is **Restaurant Spatial Domain M0 / contract-only spike** per the M1 audit. In parallel, the shared editor track must still complete its full local consumer/persistence graph and compatibility fixtures before any legacy source retirement. Do not repeat shared-core work or start an editor rewrite from this Restaurant roadmap.
+
+
+## Restaurant Spatial Domain M0 status
+
+The first additive contract slice defines venue/floor/area, table/seat identity, placed spatial objects, revision metadata, validation and strict schema-v1 JSON encoding. Restaurant spatial coordinates are millimetres; canvas and screen conversion belongs in the editor adapter. The existing service-zone read model remains unchanged and can be linked explicitly through `RestaurantArea.serviceZoneId`.
+
+M0 is intentionally incomplete: no persistence adapter, editor UI, floor-bound containment, asset registry, import/export package, reservation allocation, live operational overlay or 3D/AI implementation. Treat the contract as provisional until package CI and review pass.
