@@ -51,6 +51,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   LayoutViewport? _viewportAtGestureStart;
   LayoutResizeHandle? _activeResizeHandle;
   static const double _resizeHitRadius = 12;
+  bool _tapHandledByScale = false;
 
   @override
   void initState() {
@@ -107,12 +108,18 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     return null;
   }
 
+  bool get _extendSelection => HardwareKeyboard.instance.isShiftPressed;
+
   void _selectAt(Offset screenPosition) {
     final hit = _nodeAt(screenPosition);
     setState(() {
-      _selection = hit == null
-          ? EditorSelection.empty()
-          : EditorSelection([hit]);
+      if (hit == null) {
+        _selection = EditorSelection.empty();
+      } else if (_extendSelection) {
+        _selection = _selection.toggle(hit);
+      } else {
+        _selection = EditorSelection([hit]);
+      }
     });
     widget.onSelectionChanged?.call(_selection.nodeIds);
   }
@@ -155,12 +162,22 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final hit = _nodeAt(details.localFocalPoint);
     if (hit == null) {
       _gesture = null;
+      _tapHandledByScale = false;
       return;
     }
-    if (!_selection.contains(hit)) {
+    if (_extendSelection) {
+      _selection = _selection.toggle(hit);
+      widget.onSelectionChanged?.call(_selection.nodeIds);
+      _tapHandledByScale = true;
+      if (!_selection.contains(hit)) {
+        _gesture = null;
+        return;
+      }
+    } else if (!_selection.contains(hit)) {
       _selection = EditorSelection([hit]);
       widget.onSelectionChanged?.call(_selection.nodeIds);
     }
+    _tapHandledByScale = true;
     _gesture = LayoutGesture.move(
       document: _document,
       selection: _selection,
@@ -234,7 +251,13 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
           'Drag empty space to pan. Use two fingers to zoom.',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapUp: (details) => _selectAt(details.localPosition),
+        onTapUp: (details) {
+          if (_tapHandledByScale) {
+            _tapHandledByScale = false;
+          } else {
+            _selectAt(details.localPosition);
+          }
+        },
         onScaleStart: _startGesture,
         onScaleUpdate: _updateGesture,
         onScaleEnd: _finishGesture,
