@@ -107,3 +107,28 @@ dart test
 ```
 
 The adapter implements `KitchenTicketQueryPort` and supports optional order and station filters on scope-filtered ticket reads. Every query requires a host-resolved trusted scope; this adapter does not authorize that scope.
+
+
+## Durable ticket event journal and replay (M13)
+
+The adapter also implements `KitchenTicketSyncReplayPort`. Ticket-created
+snapshots and successful operator-transition snapshots are appended to the
+scope's event journal inside the same `BEGIN IMMEDIATE` transaction as the
+ticket mutation. Exact dispatch idempotency replays do not append duplicate
+events. Each scope has an independent monotonically increasing cursor.
+
+Use `currentCursor` to obtain the high-water mark and `replayAfter` for
+bounded pages (maximum 500). A cursor from another scope or ahead of the
+high-water mark is rejected. If retention has removed events after a cursor,
+the page returns `cursorExpired: true` with no partial events; the host must
+load a fresh authorized ticket snapshot before resuming.
+
+Retention is explicit and host-operated through
+`pruneSyncEventsBefore`. The supplied position is the first position to keep;
+older cursors become expired. Do not prune more aggressively than the retention
+window advertised to clients. The journal stores complete ticket snapshots,
+not only event deltas, so consumers can reconcile state versions.
+
+The journal is durable within this SQLite database and is not a transport. The
+host still owns authenticated scope, authorization, snapshot/replay orchestration,
+retention scheduling and WebSocket/SSE publication.

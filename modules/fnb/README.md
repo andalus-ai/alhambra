@@ -192,3 +192,5 @@ The audit identifies alhambra_layout_core as the existing shared-core candidate 
 
 
 - `ky_fnb_production/` adds optional recipe planning, unit conversion and lot-traceability contracts; Commerce Inventory remains authoritative for stock and lots.
+
+- [Kitchen SQLite durable event journal M13](../../Docs/FNB_KITCHEN_SQLITE_EVENT_JOURNAL_M13.md)

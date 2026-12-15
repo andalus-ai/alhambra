@@ -23,3 +23,14 @@ These rules apply to `modules/fnb/ky_kitchen_sqlite/**`.
 - Do not claim distributed atomicity with Commerce.
 - Run `dart format lib test`, `dart analyze` and `dart test`; report exact
   results and do not claim unexecuted checks.
+
+
+## Durable Kitchen sync journal (M13)
+
+- The scope cursor and ticket event row must be appended in the same SQLite transaction as the corresponding ticket mutation.
+- Dispatch idempotency replays must not append duplicate sync events. Successful ticket transitions append one full committed snapshot; rejected/stale commands append none.
+- Cursor positions are monotonically increasing per trusted scope. Never use timestamps as ordering keys.
+- Replay must enforce exact scope, reject future cursors, cap page size, and return strictly ordered events with a cursor at the last event.
+- Retention is explicit. A cursor older than the retained floor returns an expired result with no partial events; the host must obtain a fresh authorized snapshot.
+- Keep the durable journal separate from the dispatch outbox: the outbox tracks publication attempts, while the journal supports replay/recovery.
+- Host owns retention scheduling, authorization, transport and advertised retention window. Do not silently prune active client cursors.
