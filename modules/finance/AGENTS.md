@@ -335,3 +335,15 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Do not advertise XLSX until an actual XLSX encoder, direct dependency, and tests exist. CSV and PDF are the supported M1-S formats.
 - Explicitly disclose that current ledger values are legacy doubles without authoritative currency/scale metadata. These exports are not exact-Money, signed, statutory or audited report packages.
 - See `Docs/capabilities/finance/M1S_GL_AND_TRIAL_BALANCE_EXPORTS.md`.
+
+
+## M1-T Accounting package boundary
+
+- Treat `ky_accounting` as a transitional Flutter application package, not a pure Dart domain package or publishable plugin.
+- Keep direct dependencies declared by the package that imports them; never rely on the root Alhambra app's transitive dependencies.
+- Do not add guessed Git/path dependencies for missing legacy packages. The known `package:kaysir/services/local_database/local_storage_service.dart` imports are a blocker until replaced by an injected Alhambra storage port or isolated in a separately owned host adapter.
+- Keep `ky_money` Flutter-independent and shared; do not fork Money contracts inside Accounting.
+- Keep `ky_accounting_sqlite` optional and separate from Accounting UI/domain contracts.
+- Do not extract/move domain files until import/export/part, routes, Riverpod providers, serializers, storage keys, tests and downstream consumers have been traced.
+- Keep `ky_accounting` unpublished while the unresolved host dependency and mixed UI/domain boundary remain. Do not call the package independently resolvable until Flutter package resolution, analysis and tests pass on the supported toolchain.
+- See `Docs/capabilities/finance/M1T_KY_ACCOUNTING_PACKAGE_BOUNDARY.md`.
