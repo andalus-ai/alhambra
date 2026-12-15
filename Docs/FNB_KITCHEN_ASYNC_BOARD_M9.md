@@ -12,8 +12,9 @@ transition ports without changing the synchronous controller contract.
 - Load the currently selected station scope through `KitchenTicketQueryPort`.
 - Discard obsolete async responses after a later refresh, station change or
   disposal.
-- Send operator actions through `KitchenTicketTransitionPort` using a
-  host-generated command with the current ticket stage and state version.
+- Preserve the existing local handoff-verification guard before dispatching
+  operator actions through `KitchenTicketTransitionPort`.
+- Send host-generated commands with the current ticket stage and state version.
 - Refresh persisted tickets after every returned transition outcome to
   reconcile duplicate, stale and successful actions.
 - Expose idle/loading/refreshing/loaded/error states, action-in-progress and
