@@ -108,13 +108,14 @@ class LayoutAssetImportPolicy {
       }
       final width = inspection.width;
       final height = inspection.height;
+      final svgHeight = height ?? 0;
       if ((width == null) != (height == null) ||
           (width != null &&
               (width <= 0 ||
-                  height! <= 0 ||
+                  svgHeight <= 0 ||
                   width > limits.maxRasterDimension ||
-                  height > limits.maxRasterDimension ||
-                  width > limits.maxRasterPixels ~/ height))) {
+                  svgHeight > limits.maxRasterDimension ||
+                  width > limits.maxRasterPixels ~/ svgHeight))) {
         throw FormatException('SVG intrinsic dimensions exceed configured resource limits.');
       }
       if (!inspection.svgSanitized ||
