@@ -180,6 +180,23 @@ final class LayoutDocument {
     );
   }
 
+  /// Reorders every node in one atomic operation.
+  ///
+  /// [orderedNodeIds] must contain each current node ID exactly once.
+  LayoutDocument reorderNodes(List<String> orderedNodeIds) {
+    if (orderedNodeIds.length != nodes.length ||
+        orderedNodeIds.toSet().length != nodes.length ||
+        !orderedNodeIds.toSet().containsAll(nodes.map((node) => node.id))) {
+      throw ArgumentError.value(orderedNodeIds, 'orderedNodeIds',
+          'Must be an exact permutation of the document node IDs.');
+    }
+    final next = orderedNodeIds.map((id) => nodeById(id)!).toList();
+    for (var index = 0; index < next.length; index++) {
+      if (next[index].id != nodes[index].id) return _next(next);
+    }
+    return this;
+  }
+
   LayoutDocument reorderNode(String nodeId, int toIndex) {
     final fromIndex = nodes.indexWhere((item) => item.id == nodeId);
     if (fromIndex < 0) throw StateError('Unknown layout node: $nodeId');
