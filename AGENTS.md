@@ -167,6 +167,7 @@ Alhambra is a foundation for many independently composed products. A product hos
 ## Package architecture scanner
 
 - The package boundary checker must identify actual top-level Dart import/export directives, not directive-looking text in comments or string literals.
+- Dart block comments may nest; lexer changes must consume the full outer comment and keep nested-comment regression fixtures.
 - Keep regression fixtures for block comments, line comments, escaped/triple-quoted strings and conditional import/export URIs when changing its lexer.
 - Do not silence package-boundary failures with blanket dependency additions or by excluding legacy package trees without an explicit, reviewed ownership/readiness policy.
 
