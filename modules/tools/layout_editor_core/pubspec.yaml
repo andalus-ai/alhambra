@@ -1,0 +1,15 @@
+name: alhambra_layout_editor_core
+description: Framework-neutral viewport and interaction primitives for Alhambra layout editors.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  alhambra_layout_core:
+    path: ../layout_core
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0
