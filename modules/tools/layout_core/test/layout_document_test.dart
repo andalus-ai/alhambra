@@ -90,6 +90,10 @@ void main() {
       expect(ungrouped.revision, 3);
       expect(ungrouped.nodes.every((node) => node.groupId == null), isTrue);
       expect(ungrouped.ungroupNodes('missing'), same(ungrouped));
+      final twoGroups = grouped.groupNodes(['c', 'a'], groupId: 'group-2');
+      final allUngrouped = twoGroups.ungroupGroups(['group-1', 'group-2']);
+      expect(allUngrouped.revision, twoGroups.revision + 1);
+      expect(allUngrouped.nodes.every((node) => node.groupId == null), isTrue);
     });
 
     test('rejects duplicate IDs and unknown node operations', () {
