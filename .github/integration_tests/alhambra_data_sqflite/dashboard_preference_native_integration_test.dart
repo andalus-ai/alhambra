@@ -1,0 +1,127 @@
+import 'package:alhambra_data_sqflite/alhambra_data_sqflite.dart';
+import 'package:alhambra_plugin_host/alhambra_plugin_host.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:sqflite/sqflite.dart' show deleteDatabase, getDatabasesPath;
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  DashboardPreferenceScope scope({
+    String tenant = 'tenant-a',
+    DashboardPreferenceScopeType type = DashboardPreferenceScopeType.user,
+    String id = 'user-a',
+  }) =>
+      DashboardPreferenceScope(
+        productId: 'erp',
+        dashboardId: 'overview',
+        tenantId: tenant,
+        scope: type,
+        scopeId: id,
+      );
+
+  testWidgets(
+    'native dashboard preferences persist and enforce scoped compare-and-set',
+    (tester) async {
+      final directory = await getDatabasesPath();
+      final path = '$directory/alhambra_dashboard_preferences_m20.sqlite';
+      await deleteDatabase(path);
+
+      var revision = 0;
+      final codec = DashboardPreferenceCodec(migrations: const {});
+      SqfliteDatabase createDatabase() => SqfliteDatabase(path: path);
+      SqliteDashboardPreferenceStore createStore(SqfliteDatabase database) =>
+          SqliteDashboardPreferenceStore(
+            database: database,
+            codec: codec,
+            revisionGenerator: () => 'native-revision-${++revision}',
+          );
+
+      var database = createDatabase();
+      try {
+        await database.open();
+        var store = createStore(database);
+        await store.initialize();
+
+        final created = await store.save(
+          scope(),
+          preference: DashboardLayoutPreference(
+            sectionIds: ['sales', 'orders'],
+          ),
+          expectedRevision: null,
+        );
+        expect(created, isA<DashboardPreferenceWriteSuccess>());
+        final initial = (created as DashboardPreferenceWriteSuccess).snapshot;
+
+        final duplicateCreate = await store.save(
+          scope(),
+          preference: DashboardLayoutPreference(sectionIds: ['inventory']),
+          expectedRevision: null,
+        );
+        expect(duplicateCreate, isA<DashboardPreferenceWriteConflict>());
+        expect(
+          (duplicateCreate as DashboardPreferenceWriteConflict)
+              .current!
+              .revision,
+          initial.revision,
+        );
+
+        final updated = await store.save(
+          scope(),
+          preference: DashboardLayoutPreference(sectionIds: ['orders']),
+          expectedRevision: initial.revision,
+        );
+        expect(updated, isA<DashboardPreferenceWriteSuccess>());
+        final current = (updated as DashboardPreferenceWriteSuccess).snapshot;
+
+        final stale = await store.save(
+          scope(),
+          preference: DashboardLayoutPreference(sectionIds: ['stale-write']),
+          expectedRevision: initial.revision,
+        );
+        expect(stale, isA<DashboardPreferenceWriteConflict>());
+        expect(
+          (stale as DashboardPreferenceWriteConflict).current!.revision,
+          current.revision,
+        );
+
+        await store.save(
+          scope(type: DashboardPreferenceScopeType.workspace, id: 'workspace-a'),
+          preference: DashboardLayoutPreference(sectionIds: ['shared']),
+          expectedRevision: null,
+        );
+        await store.save(
+          scope(tenant: 'tenant-b'),
+          preference: DashboardLayoutPreference(sectionIds: ['isolated']),
+          expectedRevision: null,
+        );
+
+        await database.close();
+        database = createDatabase();
+        await database.open();
+        store = createStore(database);
+
+        final reloaded = await store.load(scope());
+        expect(reloaded, current);
+        expect(reloaded!.preference.sectionIds, ['orders']);
+        expect(
+          (await store.load(
+            scope(type: DashboardPreferenceScopeType.workspace, id: 'workspace-a'),
+          ))!
+              .preference
+              .sectionIds,
+          ['shared'],
+        );
+        expect(
+          (await store.load(scope(tenant: 'tenant-b')))!
+              .preference
+              .sectionIds,
+          ['isolated'],
+        );
+      } finally {
+        await database.close();
+        await deleteDatabase(path);
+      }
+    },
+  );
+}

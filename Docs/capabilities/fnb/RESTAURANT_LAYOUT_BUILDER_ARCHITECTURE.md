@@ -404,3 +404,56 @@ The architecture is ready to move into implementation only when:
 5. Coordinate units/transforms and document versioning are specified.
 6. Migration and persisted-data compatibility gates are documented.
 7. The first 2D milestone can be delivered without 3D or AI dependencies.
+
+
+## 10. Shared layout asset metadata
+
+The reusable asset contract belongs in `alhambra_layout_core`, not in
+Restaurant or POS/Dashboard vertical packages. It defines a versioned
+`LayoutAssetReference` and immutable `LayoutAssetMetadata` with asset kind,
+MIME type, declared byte length and SHA-256, optional intrinsic dimensions,
+system/workspace/personal owner scope, license, provenance and derived
+variants.
+
+Binary data, storage URLs, signed URLs and temporary paths are not embedded in
+layout documents. Hosts resolve references through an authorized asset
+repository and must independently inspect uploaded bytes, signatures, quotas,
+decompression limits and active content. Metadata is not an authorization
+credential or a security scan result. Imported ownership fields must never
+override trusted host scope.
+
+The Restaurant-specific integration and follow-on gates are recorded in
+[RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md](RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md).
+
+## 11. Image/vector ingestion safety and previews
+
+The shared alhambra_layout_core asset policy accepts trusted inspection results
+for PNG, JPEG, WebP and sanitized SVG. Enforce configurable file-byte,
+raster-dimension, raster-pixel and SVG-byte limits. Never trust a client MIME
+declaration or filename as proof of file type.
+
+The host must own signature inspection, bounded decoding, SHA-256 verification,
+SVG parsing/sanitization, malware scanning, quotas, authorization and storage.
+Reject SVG active content and external references; do not fetch remote resources
+during import. Sanitization must use a maintained parser, not regular
+expressions.
+
+Generate thumbnails and editor previews as separately hashed immutable asset
+variants using bounded rendition specs. Do not embed binary bytes, storage
+paths or signed URLs in spatial documents. Image rendering in the shared canvas
+remains a separate integration milestone because it needs asynchronous
+resolution, caching, loading/error states and platform verification.
+
+## 12. Host-resolved asset preview presentation
+
+The Flutter shared editor exposes a host-injected preview resolver keyed by
+immutable asset reference and rendition ID. Asset palette/inspector widgets
+show loading, unavailable/error and image states without placing storage or
+authorization logic in the editor. Provider-future caching is bounded and
+version/rendition keyed; hosts clear or invalidate it when identity, tenant,
+workspace or permissions change.
+
+CustomPainter and LayoutNodePainter remain synchronous and side-effect free.
+Do not perform network or storage I/O during paint. Canvas image/background
+nodes require a later design for pre-resolved image snapshots, cache
+invalidation, hit testing, crop/rotation and lifecycle.

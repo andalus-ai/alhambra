@@ -50,6 +50,59 @@ void main() {
     );
   });
 
+  test('conformance accepts descending event IDs for equal timestamps', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activityAt('event-z'), _activityAt('event-m')],
+        nextCursor: 'cursor-tie',
+      ),
+      'cursor-tie': GanttScheduleActivityPage(
+        items: [_activityAt('event-a')],
+      ),
+    });
+
+    await expectGanttScheduleActivityReaderConformance(
+      reader: reader,
+      projectId: 'project-equal-timestamps',
+    );
+  });
+
+  test('conformance rejects ascending event IDs for equal timestamps', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activityAt('event-a'), _activityAt('event-z')],
+      ),
+    });
+
+    await expectLater(
+      expectGanttScheduleActivityReaderConformance(
+        reader: reader,
+        projectId: 'project-invalid-tie-order',
+      ),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  test('conformance rejects an ascending tie-break across page boundary', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activityAt('event-a')],
+        nextCursor: 'cursor-tie',
+      ),
+      'cursor-tie': GanttScheduleActivityPage(
+        items: [_activityAt('event-z')],
+      ),
+    });
+
+    await expectLater(
+      expectGanttScheduleActivityReaderConformance(
+        reader: reader,
+        projectId: 'project-invalid-page-boundary',
+      ),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
   test('rejects a best-effort page that advertises a snapshot ID', () async {
     final reader = _PagedReader({
       null: GanttScheduleActivityPage(
@@ -375,6 +428,13 @@ void main() {
     expect(find.text('Activity old'), findsOneWidget);
   });
 }
+
+GanttScheduleActivity _activityAt(String id) => GanttScheduleActivity(
+  eventId: id,
+  kind: GanttScheduleActivityKind.taskUpdated,
+  summary: 'Activity $id',
+  occurredAt: DateTime.utc(2026, 12, 15, 12),
+);
 
 GanttScheduleActivity _activity(String id, {int minute = 0}) =>
     GanttScheduleActivity(

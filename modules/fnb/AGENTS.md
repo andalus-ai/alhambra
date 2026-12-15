@@ -68,7 +68,7 @@ keep the dependency graph acyclic.
 
 ## Supply Chain Inventory handoff
 
-- The legacy `modules/commerce/inventory/` tree is transitional; do not add new canonical stock, lot, reservation, quarantine, recall or movement ownership there.
+- The legacy `modules/commerce/inventory/` tree is transitional; do not add new canonical stock, lot, receipt, reservation, quarantine, recall or movement ownership there.
 - Keep F&B lot snapshots and FEFO planning advisory. The optional `FnbProductionLotTraceabilityPort` remains a host seam until a Supply Chain-owned Inventory API exists.
 - Do not create a second F&B lot/stock repository. The future Supply Chain owner must provide atomic, tenant-scoped reservation and lifecycle commands; the host supplies trusted scope and authorization.
 - Follow [F&B Supply Chain Inventory Handoff M16](../../Docs/FNB_SUPPLY_CHAIN_INVENTORY_HANDOFF_M16.md) before expanding lot traceability or food-safety workflows.
@@ -627,3 +627,77 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Keep labeled toolbar controls as the primary touch path and keyboard shortcuts additive. Preserve numeric inspector alternatives for users who cannot drag.
 - Canvas-level semantics do not prove full screen-reader navigation. Do not claim complete accessibility until individual object semantics, accessible multi-selection/layer navigation, focus order and platform assistive-technology audits are covered.
 - See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md`.
+
+
+## Shared layout asset contract (M14a)
+
+- Use `alhambra_layout_core`'s `LayoutAssetReference` and
+  `LayoutAssetMetadata` for reusable layout asset identity/metadata. Do not
+  create a Restaurant-only asset catalog or another asset ID/version scheme.
+- Asset references are immutable and versioned. Never persist binary bytes,
+  temporary file paths, signed URLs, public URLs or storage-provider keys in
+  spatial documents.
+- Keep system/workspace/personal ownership explicit. The host derives trusted
+  scope and authorizes every lookup; imported owner metadata is descriptive,
+  not proof of ownership.
+- Preserve SHA-256 and declared byte length as integrity metadata, but do not
+  trust declarations alone: host ingestion must inspect bytes, file signatures,
+  quotas, decompression limits and active content before accepting assets.
+- Preserve license and provenance metadata through copy/export. Do not assume
+  uploaded assets are redistributable or silently strip attribution.
+- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md`.
+
+
+## Layout shapes and furniture presets (M14b)
+
+- Reuse `alhambra_layout_core`'s platform-neutral `LayoutShapeDefinition`
+  and `LayoutCompositeShapeDefinition`; do not add Flutter `Path` or SVG
+  parsing to the domain model.
+- Restaurant furniture templates belong to the Restaurant capability, while
+  generic vector shape primitives belong to layout core.
+- Presets are visual templates only. Placing a chair, booth, counter or
+  service station must not create a table, seat, order, inventory or workforce
+  record. Tables and seats continue through their canonical domain factories.
+- Keep physical preset dimensions in millimetres; keep vector path coordinates
+  normalized to 0..1. The renderer converts normalized paths to placement
+  geometry.
+- Custom/imported assets require host registration, versioning, validation and
+  authorization. Built-in catalog IDs are stable and versioned.
+
+## Layout asset ingestion safety (M14c)
+
+- Use the shared alhambra_layout_core import policy and versioned asset
+  metadata; do not create a Restaurant-specific image upload pipeline.
+- Trust inspected file signatures and decoded dimensions, not filenames,
+  extensions, client MIME declarations or imported metadata.
+- Enforce byte, dimension, pixel and SVG limits before accepting assets.
+  Decode with explicit CPU/memory/time bounds to mitigate decompression bombs.
+- SVG must be parsed and sanitized with a maintained parser; reject scripts,
+  event handlers, foreignObject, external references, unsafe CSS/imports and
+  unsafe data URLs. Never fetch remote SVG references during import.
+- Keep upload authorization, tenant/workspace ownership, scanning, quotas,
+  hashing, storage and delivery in host-injected services.
+- Store thumbnails/previews as immutable, hashed asset variants; never embed
+  binary bytes, local paths or signed URLs in layout documents.
+- Do not claim image rendering is integrated into the shared canvas until
+  asynchronous resolution, cache lifecycle, loading/error states and platform
+  tests are implemented.
+## Typed Inventory receipt source identity (M24)
+- When an F&B production output is received as a stock lot, identify it with InventoryReceiptSourceKind.productionBatchOutput, the stable production batch ID and the exact output-line ID.
+- Ingredient demand is not a receipt. Continue to use the existing host-injected Inventory reservation/disposition contracts for ingredient reservations, use and waste.
+- Do not infer a source line from a supplier reference, recipe name, product ID, lot code or display label. The source aggregate and source-line IDs must be stable business identifiers supplied by the owning capability.
+- Keep source references tenant/workspace scoped by the Inventory adapter. F&B does not create a parallel receipt ledger or enforce source uniqueness locally.
+- A replay of the same source line is accepted only through the same Inventory idempotency key and identical canonical payload; a second independent receipt for that source line is a conflict requiring reconciliation.
+
+
+## Inventory reservation boundary (M25)
+- Production and kitchen workflows request ingredient availability/reservations through the host-composed Supply Chain Inventory application service; do not update lot reservation balances directly.
+- Finished production output receipts use the M24 productionBatchOutput source identity. Ingredient consumption and waste remain disposition/consumption workflows and are not receipt events.
+- The SQLite adapter only reserves lots already released by the owning quality/lifecycle workflow. Do not bypass that release policy or create a second F&B stock ledger.
+## Kitchen network transport integration (M18)
+
+- Reuse `alhambra_network`'s public `SseClient` contract through the optional `ky_kitchen_network` adapter; do not add an HTTP stack or duplicate SSE parser.
+- Treat SSE frames as wake-up notifications only. Durable Kitchen journal replay and atomic snapshots remain authoritative; never apply ticket state or advance checkpoints from transport payloads.
+- Bind each adapter to a host-authorized endpoint, trusted scope and fresh host-supplied headers. Reject scope mismatch and credential-bearing URLs; never accept tenant scope from SSE data.
+- Keep the network adapter optional and outside `ky_kitchen`'s core dependency graph.
+- The existing `SseClient` is an abstraction, not a concrete production HTTP implementation. Host supplies that implementation and owns token refresh, reconnect/backoff, connectivity scheduling and revocation. See [M18 SSE wake-up integration](../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).

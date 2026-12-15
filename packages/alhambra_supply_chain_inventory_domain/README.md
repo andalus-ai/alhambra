@@ -62,6 +62,10 @@ These are requirements on concrete adapters/services, not guarantees supplied
 by the interface. No database, repository, transaction manager, worker,
 outbox publisher or in-memory fake is included in this package.
 
+## Application contracts (M22)
+
+The [M22 application contract decision](../../../Docs/SUPPLY_CHAIN_INVENTORY_APPLICATION_CONTRACTS_M22.md) defines the trusted host boundary, authorization handoff, idempotency and receipt identity, atomic audit/outbox requirements, reservation consistency and lifecycle evidence policy. These are implementation requirements, not guarantees provided by the domain interfaces.
+
 ## F&B integration
 
 F&B's M15 `FnbIngredientLot` and FEFO planner remain compatibility-era
@@ -78,3 +82,20 @@ dart format --output=none --set-exit-if-changed .
 dart analyze
 dart test
 ```
+
+
+## Receipt source identity
+
+InventoryReceiptSource represents the upstream business source of a receipt:
+- kind distinguishes purchase-order lines, supplier-delivery lines, stock-transfer lines, production-batch outputs, customer-return lines and opening balances.
+- sourceId identifies the source aggregate/document.
+- sourceLineId identifies the exact line/output within that aggregate.
+
+The source is optional on the command for compatibility with older callers. New integrations should provide it. Supplier ID/reference remain descriptive supplier metadata and are not a substitute for typed source identity. Uniqueness is enforced by the receiving persistence adapter within tenant/workspace scope. Schema v2 adds nullable source columns and a partial unique index, preserving historical rows without inventing source IDs.
+
+F&B production should use productionBatchOutput for finished output receipts only. Ingredient consumption and waste remain Inventory disposition operations, not receipt sources.
+
+
+## Reservation contract
+
+The domain exports exact-quantity FEFO reservation commands, immutable per-lot allocations and a reservation result with active/released state. Allocation quantities must reconcile exactly to the requested quantity. Concrete adapters must revalidate released status, hard expiry, matching unit/scale and available balance inside the reservation transaction; best-before is advisory. Partial reservation must never be returned.

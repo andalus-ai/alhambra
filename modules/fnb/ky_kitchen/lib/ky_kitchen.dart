@@ -79,7 +79,6 @@ export 'src/models/kitchen_ticket_query.dart';
 
 export 'src/controllers/kitchen_board_async_coordinator.dart';
 
-export 'src/models/kitchen_ticket_sync.dart';
 export 'src/controllers/kitchen_board_sync_coordinator.dart';
 
 export 'src/screens/kitchen_board_operational_screen.dart';
@@ -91,3 +90,5 @@ export 'src/models/kitchen_ticket_sync_recovery.dart';
 
 export 'src/models/kitchen_ticket_sync_snapshot.dart';
 export 'src/models/kitchen_ticket_sync_session.dart';
+
+export 'src/models/kitchen_ticket_sync.dart';

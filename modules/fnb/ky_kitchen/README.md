@@ -228,3 +228,23 @@ sessions on deactivation or authorization revocation.
 The integration audit, startup/shutdown sequence, security invariants and
 acceptance test matrix are documented in
 [M17 host integration](../../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).
+
+
+## SSE wake-up adapter (M18)
+
+The optional `ky_kitchen_network` package adapts Alhambra's generic
+`SseClient` into `KitchenTicketSyncWakeupPort`. SSE frames are intentionally
+treated only as wake-up signals: payloads are not trusted as ticket state and
+do not advance a cursor. The session always reconciles from the scoped durable
+journal.
+
+The adapter is bound at construction to a host-authorized HTTPS endpoint,
+trusted scope and host-supplied headers. It rejects scope mismatch and
+credential-bearing URLs. Cancellation of the returned stream cancels the
+underlying SSE subscription.
+
+The current `alhambra_network` SSE API is an interface, not a concrete
+HTTP/SSE implementation. The host must inject its configured implementation,
+provide fresh authorization headers, and own reconnect/backoff and
+connectivity lifecycle. Do not interpret this adapter as a complete production
+SSE client. See [M18](../../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).

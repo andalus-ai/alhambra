@@ -5,13 +5,16 @@ on:
     paths:
       - "packages/alhambra_data/**"
       - "packages/alhambra_data_sqflite/**"
+      - "packages/alhambra_plugin_host/**"
       - ".github/workflows/alhambra-data-sqflite-mobile.yml"
       - ".github/integration_tests/alhambra_data_sqflite/**"
   pull_request:
     paths:
       - "packages/alhambra_data/**"
       - "packages/alhambra_data_sqflite/**"
+      - "packages/alhambra_plugin_host/**"
       - ".github/workflows/alhambra-data-sqflite-mobile.yml"
+      - ".github/integration_tests/alhambra_data_sqflite/**"
   workflow_dispatch:
 
 permissions:
@@ -47,7 +50,7 @@ jobs:
         with:
           flutter-version: "3.50.1"
           channel: stable
-      - name: Run native plugin integration test
+      - name: Run native plugin integration tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -78,5 +81,5 @@ jobs:
           xcrun simctl boot "$DEVICE_ID" || true
           xcrun simctl bootstatus "$DEVICE_ID" -b
           echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
-      - name: Run native plugin integration test
+      - name: Run native plugin integration tests
         run: bash .github/integration_tests/alhambra_data_sqflite/run_native_integration.sh "${{ steps.simulator.outputs.device_id }}"

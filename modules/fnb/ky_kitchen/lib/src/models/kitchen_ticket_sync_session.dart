@@ -38,7 +38,8 @@ class KitchenTicketSyncSessionResult {
 class KitchenTicketSyncSession {
   KitchenTicketSyncSession({
     required this.trustedScopeId,
-    required KitchenTicketSyncPort syncPort,
+    KitchenTicketSyncPort? syncPort,
+    KitchenTicketSyncWakeupPort? wakeupPort,
     required KitchenTicketSyncReplayPort replayPort,
     required KitchenTicketSyncCheckpointPort checkpointPort,
     required KitchenTicketSyncSnapshotPort snapshotPort,
@@ -49,6 +50,7 @@ class KitchenTicketSyncSession {
     this.maxPagesPerRound = 20,
     this.maxRecoveryRounds = 8,
   }) : _syncPort = syncPort,
+       _wakeupPort = wakeupPort,
        _replayPort = replayPort,
        _checkpointPort = checkpointPort,
        _snapshotPort = snapshotPort,
@@ -58,6 +60,9 @@ class KitchenTicketSyncSession {
          replayPort: replayPort,
          checkpointPort: checkpointPort,
        ) {
+    if (syncPort == null && wakeupPort == null) {
+      throw ArgumentError('A Kitchen sync notification or wake-up port is required.');
+    }
     if (trustedScopeId.trim().isEmpty || trustedScopeId != trustedScopeId.trim()) {
       throw ArgumentError.value(trustedScopeId, 'trustedScopeId');
     }
@@ -68,7 +73,8 @@ class KitchenTicketSyncSession {
   }
 
   final String trustedScopeId;
-  final KitchenTicketSyncPort _syncPort;
+  final KitchenTicketSyncPort? _syncPort;
+  final KitchenTicketSyncWakeupPort? _wakeupPort;
   final KitchenTicketSyncReplayPort _replayPort;
   final KitchenTicketSyncCheckpointPort _checkpointPort;
   final KitchenTicketSyncSnapshotPort _snapshotPort;
@@ -81,6 +87,7 @@ class KitchenTicketSyncSession {
   final int maxRecoveryRounds;
 
   StreamSubscription<KitchenTicketSyncEvent>? _subscription;
+  StreamSubscription<KitchenTicketSyncWakeup>? _wakeupSubscription;
   Future<KitchenTicketSyncSessionResult>? _running;
   bool _started = false;
   bool _disposed = false;
@@ -100,16 +107,23 @@ class KitchenTicketSyncSession {
     _started = true;
     _status = KitchenTicketSyncSessionStatus.synchronizing;
     try {
-      _subscription = _syncPort.watchTickets(trustedScopeId: trustedScopeId).listen(
-        _onNotification,
-        onError: (Object error, StackTrace stack) {
-          _error = error;
-          _status = KitchenTicketSyncSessionStatus.failed;
-        },
-        onDone: () {
-          if (_started && !_disposed) _status = KitchenTicketSyncSessionStatus.synchronizing;
-        },
-      );
+      if (_wakeupPort != null) {
+        _wakeupSubscription = _wakeupPort.watchWakeups(
+          trustedScopeId: trustedScopeId,
+        ).listen(
+          _onWakeup,
+          onError: _onTransportError,
+          onDone: _onTransportDone,
+        );
+      } else {
+        _subscription = _syncPort!.watchTickets(
+          trustedScopeId: trustedScopeId,
+        ).listen(
+          _onNotification,
+          onError: _onTransportError,
+          onDone: _onTransportDone,
+        );
+      }
       return await synchronize(stationId: stationId);
     } catch (error) {
       _error = error;
@@ -135,8 +149,30 @@ class KitchenTicketSyncSession {
     return run;
   }
 
+  void _onTransportError(Object error, StackTrace stack) {
+    _error = error;
+    _status = KitchenTicketSyncSessionStatus.failed;
+  }
+
+  void _onTransportDone() {
+    if (_started && !_disposed) {
+      _status = KitchenTicketSyncSessionStatus.synchronizing;
+    }
+  }
+
+  void _onWakeup(KitchenTicketSyncWakeup wakeup) {
+    if (!_started || _disposed ||
+        wakeup.trustedScopeId != trustedScopeId) return;
+    _recordWakeup();
+  }
+
   void _onNotification(KitchenTicketSyncEvent event) {
     if (!_started || _disposed || event.trustedScopeId != trustedScopeId) return;
+    _recordWakeup();
+  }
+
+  void _recordWakeup() {
+    if (!_started || _disposed) return;
     if (_bufferedNotifications < maxBufferedNotifications) {
       _bufferedNotifications++;
     } else {
@@ -252,7 +288,9 @@ class KitchenTicketSyncSession {
   Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) async {
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
     await _subscription?.cancel();
+    await _wakeupSubscription?.cancel();
     _subscription = null;
+    _wakeupSubscription = null;
     _started = false;
     return start(stationId: stationId ?? _stationId);
   }
@@ -260,7 +298,9 @@ class KitchenTicketSyncSession {
   Future<void> stop() async {
     _started = false;
     await _subscription?.cancel();
+    await _wakeupSubscription?.cancel();
     _subscription = null;
+    _wakeupSubscription = null;
     // Let an in-flight idempotent apply/checkpoint step finish before
     // reporting stopped. No queued notification may start another recovery.
     final running = _running;
