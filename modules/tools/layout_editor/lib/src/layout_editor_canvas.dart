@@ -424,7 +424,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         }
       }
     }
-    if (_selection.isNotEmpty &&
+    if (!_selection.isEmpty &&
         (event.logicalKey == LogicalKeyboardKey.delete ||
             event.logicalKey == LogicalKeyboardKey.backspace)) {
       _deleteSelection();
