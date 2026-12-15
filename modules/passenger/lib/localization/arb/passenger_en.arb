@@ -279,5 +279,13 @@
   },
   "@historyRate": {
     "description": "Passenger historyRate presentation message."
+  },
+  "ridePickupLabel": "Pickup",
+  "rideDropoffLabel": "Drop-off",
+  "@ridePickupLabel": {
+    "description": "Passenger ridePickupLabel presentation message."
+  },
+  "@rideDropoffLabel": {
+    "description": "Passenger rideDropoffLabel presentation message."
   }
 }

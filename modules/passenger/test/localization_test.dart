@@ -30,6 +30,14 @@ void main() {
         expect(strings.localeName, 'id');
         expect(strings.commonContinue, 'Lanjutkan');
         expect(strings.settingsTitle, 'Pengaturan');
+        expect(strings.rideChooseTitle, 'Pilih perjalanan');
+        expect(strings.rideAvailable, 'Pilihan perjalanan tersedia');
+        expect(strings.ridePickupLabel, 'Jemput');
+        expect(strings.rideDropoffLabel, 'Tujuan');
+        expect(strings.rideFinalFareNote('Standar'), contains('Standar'));
+        expect(strings.rideBookSelected('Standar'), 'Pesan Standar');
+        expect(strings.historyTitle, 'Riwayat perjalanan');
+        expect(strings.historySearchHint, contains('Cari berdasarkan'));
       },
     );
 

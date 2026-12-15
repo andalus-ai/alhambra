@@ -40,6 +40,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 ## Passenger localization
 
 - [Passenger localization M10 — ride discovery and history catalog expansion](../architecture/ALHAMBRA_LOCALIZATION_M10_RIDE_DISCOVERY_HISTORY.md)
+- [Passenger localization M11 — ride discovery and history UI migration](../architecture/ALHAMBRA_LOCALIZATION_M11_RIDE_DISCOVERY_HISTORY_UI.md)
 
 ## Finance and Accounting
 

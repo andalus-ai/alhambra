@@ -1,0 +1,113 @@
+import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_archive/layout_archive.dart';
+import 'package:archive/archive.dart';
+import 'package:test/test.dart';
+
+void main() {
+  final digest = List.filled(64, 'a').join();
+  final document = LayoutDocument(
+    id: 'venue-floor',
+    nodes: [
+      LayoutNode(
+        id: 'background',
+        kind: 'layout.background',
+        geometry: const LayoutRect(left: 0, top: 0, width: 800, height: 600),
+      ),
+    ],
+  );
+  final asset = LayoutAssetReference(
+    id: 'asset/background:floor',
+    kind: 'image',
+    mimeType: 'image/png',
+    fileName: 'floor.png',
+    byteLength: 4,
+    sha256: digest,
+    width: 800,
+    height: 600,
+  );
+  final package = LayoutPortablePackage(
+    document: document,
+    assetManifest: LayoutAssetManifest(layoutId: 'venue-floor', assets: [asset]),
+    assetBytes: {asset.id: [1, 2, 3, 4]},
+    assetUsages: [
+      LayoutAssetUsage(assetId: asset.id, nodeId: 'background', role: 'background'),
+    ],
+  );
+
+  group('LayoutZipArchiveCodec', () {
+    test('round-trips the index and binary assets', () {
+      final codec = LayoutZipArchiveCodec();
+      final bytes = codec.encode(package, sha256: (_) => digest);
+      final preview = codec.decode(bytes, sha256: (_) => digest);
+
+      expect(preview.package.document.id, 'venue-floor');
+      expect(preview.package.assetManifest.assetById(asset.id)!.fileName, 'floor.png');
+      expect(preview.package.assetBytes[asset.id], [1, 2, 3, 4]);
+      expect(preview.assetCount, 1);
+      expect(preview.expandedByteLength, greaterThan(4));
+    });
+
+    test('rejects an archive that exceeds compressed input limit', () {
+      final codec = LayoutZipArchiveCodec(
+        limits: const LayoutArchiveLimits(maxArchiveBytes: 4),
+      );
+      expect(
+        () => codec.decode([1, 2, 3, 4, 5], sha256: (_) => digest),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects declared expanded size before reading package entries', () {
+      final codec = LayoutZipArchiveCodec(
+        limits: const LayoutArchiveLimits(maxTotalExpandedBytes: 8),
+      );
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      expect(
+        () => codec.decode(encoded, sha256: (_) => digest),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects an unexpected ZIP entry', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final decoded = ZipDecoder().decodeBytes(encoded);
+      decoded.addFile(ArchiveFile('layout/extra.txt', 1, [65]));
+      final tampered = ZipEncoder().encodeBytes(decoded);
+
+      expect(
+        () => LayoutZipArchiveCodec().decode(tampered, sha256: (_) => digest),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects digest mismatch before returning an import preview', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      expect(
+        () => LayoutZipArchiveCodec().decode(
+          encoded,
+          sha256: (_) => List.filled(64, 'b').join(),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects oversized asset and index limits during export', () {
+      final codec = LayoutZipArchiveCodec(
+        limits: const LayoutArchiveLimits(maxAssetBytes: 2),
+      );
+      expect(
+        () => codec.encode(package, sha256: (_) => digest),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects invalid configured limits', () {
+      expect(
+        () => LayoutZipArchiveCodec(
+          limits: const LayoutArchiveLimits(maxAssetCount: 0),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+}

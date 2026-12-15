@@ -279,5 +279,13 @@
   },
   "@historyRate": {
     "description": "Passenger historyRate presentation message."
+  },
+  "ridePickupLabel": "Jemput",
+  "rideDropoffLabel": "Tujuan",
+  "@ridePickupLabel": {
+    "description": "Passenger ridePickupLabel presentation message."
+  },
+  "@rideDropoffLabel": {
+    "description": "Passenger rideDropoffLabel presentation message."
   }
 }

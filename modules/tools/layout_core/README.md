@@ -6,7 +6,7 @@ Pure-Dart primitives shared by layout-capable modules.
 
 The package provides framework-neutral geometry, immutable in-memory layout
 editing contracts, local undo/redo snapshots and a preservation-oriented
-legacy JSON compatibility boundary. It has no Flutter, Riverpod, POS,
+legacy JSON compatibility boundary and the versioned canonical document codec. It has no Flutter, Riverpod, POS,
 Dashboard, F&B or Restaurant dependency.
 
 ## Geometry
@@ -45,3 +45,70 @@ compatibility still requires real saved-layout exports and round-trip
 comparisons against the legacy serializers. Persistence, authorization,
 tenant scope, server revisions, domain placement validation, presentation
 rendering and realtime collaboration belong to host/domain/editor layers.
+
+## Canonical persistence
+
+`CanonicalLayoutCodec` reads and writes the new `alhambra.layout.document` schema v1. It round-trips ordered nodes, editor labels/groups, visibility/locking, geometry, optional domain references and opaque extension properties. Missing visibility/locking fields default to visible/unlocked. The codec rejects unknown schema identifiers, unsupported versions, malformed geometry and duplicate node IDs. It deliberately omits local revision counters, selection, viewport, gesture drafts and undo/redo history.
+
+Canonical v1 is a new format; it does not automatically migrate legacy POS payloads. `LegacyLayoutCodec` remains the lossless compatibility path. Hosts must obtain real consumer exports and add migration/round-trip characterization before switching production persistence.
+
+
+## Asset references and manifests
+
+`LayoutAssetReference` and `LayoutAssetManifest` define stable asset metadata using the `alhambra.layout.assets` schema v1. References contain an asset ID, open kind, MIME type, display filename, byte length and optional SHA-256/pixel dimensions. They never contain bytes, URLs, local paths or storage credentials. The manifest is ordered and unique by asset ID.
+
+Hosts must verify uploaded bytes, MIME sniffing, limits, hashes, authorization, tenant scope, storage, offline cache and lifecycle. Node/extension properties may refer to stable asset IDs; hosts validate those IDs against the manifest. Portable package/container and binary import/export are described below.
+
+## Reusable asset metadata (M14a)
+
+The pure-Dart asset contract is shared by layout-capable domains:
+
+- `LayoutAssetReference` identifies an immutable asset version without
+  embedding storage URLs or binary bytes.
+- `LayoutAssetMetadata` records kind, MIME type, byte length, SHA-256,
+  optional intrinsic dimensions, owner scope, license, provenance and variants.
+- `LayoutAssetMetadataCodec` provides strict JSON encode/decode and rejects
+  unknown enum values or invalid identity/integrity metadata.
+
+System assets have no owner ID; workspace and personal assets require one.
+Hosts must derive the trusted owner scope from authenticated context rather
+than accepting it as authorization from an imported document. The metadata
+codec is not an upload validator, malware scanner, storage adapter or access
+control boundary. A host asset repository must verify bytes against SHA-256,
+inspect actual file signatures, enforce quotas and resolve references under
+trusted scope.
+
+
+## Reusable vector shape definitions (M14b)
+
+- `LayoutShapeDefinition` stores versioned normalized vector paths using
+  platform-neutral move, line, quadratic, cubic and close commands.
+- `LayoutCompositeShapeDefinition` composes versioned shape references using
+  normalized placement rectangles and rotation.
+- Coordinates are normalized to 0..1; rendering and physical sizing belong to
+  the consuming editor/domain adapter. No Flutter `Path`, SVG parser or
+  storage implementation is included.
+- Validate definitions at import/catalog boundaries. Hosts still own asset
+  registration, persistence, authorization and resolution.
+
+
+## Portable export/import package (M20)
+
+`LayoutPortablePackage` combines a canonical document, asset manifest,
+explicit node-to-asset usage index and binary payloads keyed by stable asset ID.
+Its JSON index uses `alhambra.layout.package` schema v1; binary bytes are
+separate from the JSON index.
+
+The package validates document/manifest identity, exact manifest/binary
+membership, known node and asset references, duplicate usages, unreferenced
+assets, byte lengths and optional SHA-256 digests. The host supplies the
+SHA-256 function; core does not select a crypto package or use platform APIs.
+
+Asset usage is explicit. Core does not inspect extension-owned node properties
+or assume a universal `assetId` convention. Hosts/extensions provide the usage
+index and validate their own property conventions.
+
+This is an in-memory package/index contract, not a ZIP archive implementation.
+Hosts own container I/O, streaming, malware scanning, MIME sniffing,
+authorization, tenant scope, offline caching, retention, garbage collection
+and atomic activation. No existing consumer is migrated.

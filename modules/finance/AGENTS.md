@@ -348,3 +348,14 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Legacy Kaysir key/payload migration must be implemented by a host integration that can still access the old store. Read and verify legacy data before writing scoped replacements; preserve backups and raw payload evidence. Do not delete historical data or dual-write indefinitely.
 - Propagate hydration and storage errors; never convert a failed read into an empty successful repository.
 - See `Docs/capabilities/finance/M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md`.
+
+
+## Billing host adapter implementation gate (M2-D2)
+
+- The optional Billing host adapter must implement the existing `AlhambraPlugin` API and register views/navigation only through `PluginContext.ui.views` and `PluginContext.ui.navigation`. Never create a Billing-specific plugin manager, route manager or contribution registry.
+- Use `PluginManager` and the runtime's owner-scoped cleanup. `registerGroup` through `PluginContext.ui.navigation` assigns the current plugin as group owner; do not access runtime registries directly.
+- Navigation context filters are visibility hints only. They do not authorize invoice access. Inject trusted tenant/legal-entity scope and authorization-aware Billing application services from the host; fail closed when missing.
+- Keep GoRouter/deep-link compatibility separate from view/navigation contributions. Do not claim navigation entries provide route restoration or authorization.
+- Do not make the adapter depend on the mixed legacy `ky_billing` package until a minimal presentation/application surface has a reviewed public barrel and accurate direct dependencies. Keep `ky_billing_domain` Flutter- and plugin-runtime-independent.
+- Test activation, duplicate registration, cross-owner ID rejection, partial-activation rollback, deactivation cleanup (including thrown deactivation), and invoice scope/authorization at the application boundary.
+- See `Docs/capabilities/finance/BILLING_HOST_ADAPTER_CONTRACT_M2D2.md`.
