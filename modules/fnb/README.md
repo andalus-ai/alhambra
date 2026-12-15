@@ -12,6 +12,7 @@ Identity or generic application-shell domains.
 | `ky_fnb_core/` | Shared F&B models, summaries and small shared widgets | Keep the canonical F&B vocabulary here; progressively separate pure domain contracts from Flutter presentation where evidence warrants it. |
 | `ky_restaurant/` | Restaurant workspace, floor, reservations, menu and operational UI | Keep restaurant-specific workflows; consume shared F&B and Commerce contracts through ports. |
 | `ky_kitchen/` | Kitchen board, tickets, stations, handoffs and production UI | Keep kitchen execution and preparation workflow; do not own Commerce orders, inventory or duplicate recipe records. |
+| `ky_restaurant_kitchen/` | Optional Restaurant-to-Kitchen context and ticket-link contracts | Keep cross-capability references here; neither Restaurant nor Kitchen imports the other. |
 | `restaurant/` | Older restaurant repositories, services and widgets | Treat as a legacy migration source; trace imports and persistence before forwarding, moving or retiring. |
 | `../coffee/` | Legacy coffee-specific app/module source | Audit as a specialized F&B contribution; do not make it a dependency of restaurant or F&B core. |
 
@@ -127,6 +128,7 @@ inspected and the canonical owners reused.
 - [Shared F&B core](ky_fnb_core/README.md)
 - [Restaurant operations](ky_restaurant/README.md)
 - [Kitchen operations](ky_kitchen/README.md)
+- [Optional Restaurant-to-Kitchen integration](ky_restaurant_kitchen/README.md)
 - [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
 - [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
@@ -134,6 +136,7 @@ inspected and the canonical owners reused.
 - [Durable Kitchen ticket actions M7](../../Docs/FNB_KITCHEN_DURABLE_TICKET_ACTIONS_M7.md)
 - [Operational Kitchen Board M8](../../Docs/FNB_KITCHEN_OPERATIONAL_BOARD_M8.md)
 - [Optional Kitchen SQLite adapter](ky_kitchen_sqlite/README.md)
+- [Restaurant-to-Kitchen integration M11](../../Docs/FNB_RESTAURANT_KITCHEN_INTEGRATION_M11.md)
 
 ## Validation
 
