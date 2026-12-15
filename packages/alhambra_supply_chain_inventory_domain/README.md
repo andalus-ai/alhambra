@@ -62,6 +62,10 @@ These are requirements on concrete adapters/services, not guarantees supplied
 by the interface. No database, repository, transaction manager, worker,
 outbox publisher or in-memory fake is included in this package.
 
+## Application contracts (M22)
+
+The [M22 application contract decision](../../../Docs/SUPPLY_CHAIN_INVENTORY_APPLICATION_CONTRACTS_M22.md) defines the trusted host boundary, authorization handoff, idempotency and receipt identity, atomic audit/outbox requirements, reservation consistency and lifecycle evidence policy. These are implementation requirements, not guarantees provided by the domain interfaces.
+
 ## F&B integration
 
 F&B's M15 `FnbIngredientLot` and FEFO planner remain compatibility-era
