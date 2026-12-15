@@ -5,7 +5,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 ## Ownership
 
 - `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
-- `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
+- `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping, arrange commands, group resize and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
 - `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it owns pointer/touch routing, hit testing, accessibility, rendering and the editor-instance-scoped `LayoutComponentRegistry`. It may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
 - Do not add POS product/cart, Dashboard KPI/query, or Restaurant floor/table/seat semantics to shared core or editor UI.
@@ -18,7 +18,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
-- Keep viewport transforms, selection, snapping and gesture drafts domain-neutral. `modules/tools/layout_editor` owns pointer/touch routing, hit testing, accessibility, keyboard controls and rendering; convert screen-space deltas to world-space deltas before invoking core gestures.
+- Keep viewport transforms, selection, snapping, arrange commands and gesture drafts domain-neutral. Convert screen-space deltas to world-space deltas before invoking core gestures.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
 - Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
 - Grid and smart alignment snapping are editor-only geometry aids. Alignment targets exclude selected nodes and use a configurable world-unit threshold; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
@@ -49,10 +49,8 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Do not move/delete legacy builder trees until imports, routes, providers, persistence formats and downstream consumers are traced and characterization tests pass.
 - Require real saved-layout exports and serializer comparisons before consumer migration; characterization fixtures are not production evidence.
 - Run formatter, analyzer and tests in the owning package/workspace. Report checks not executed explicitly.
-- M4-M9 tests are authored but must not be described as runtime-verified until run in the actual checkout.
-- Validate layout_editor with Flutter tooling as well as both pure-Dart dependencies; report unavailable runtime checks explicitly.
-- Validate both layout_core and layout_editor_core packages in the owning checkout, including path dependency resolution, formatting, analysis and tests.
-
+- Do not describe authored tests as runtime-verified until executed in the actual checkout.
+- Validate both pure-Dart packages, including path dependency resolution, formatting, analysis and tests; validate the Flutter package with Flutter tooling too.
 
 ## Flutter canvas package
 
@@ -61,5 +59,5 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
 - Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas provides tap selection, Shift+tap multi-selection, atomic group movement, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, extension renderer dispatch and four-corner single-node resizing with minimum dimensions. Group resize, keyboard commands, accessibility command mapping, and collaboration are not implemented yet. Smart alignment guides are transient editor feedback; Restaurant physical constraints remain domain-owned.
+- The current canvas supports tap and Shift+tap multi-selection, atomic group movement, empty-space pan, pinch zoom, grid and smart alignment snapping, extension renderer dispatch, and four-corner single-node resizing. Group resize commands are available in the pure-Dart core but interactive group handles and arrange-command UI are not implemented yet.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.
