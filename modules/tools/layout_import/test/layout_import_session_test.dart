@@ -53,7 +53,7 @@ void main() {
     final session = LayoutImportSession(sessionId: 'session-1', preview: preview(), host: host);
     await session.stage();
     expect(session.state, LayoutImportState.staged);
-    expect(() => session.validate(), throwsStateError);
+    await expectLater(session.validate(), throwsStateError);
     session.resolve(const LayoutImportConflictResolution(conflictId: 'c1', policy: LayoutImportConflictPolicy.keepExisting));
     expect((await session.validate()).isValid, isTrue);
     final receipt = await session.commit();
@@ -86,7 +86,7 @@ void main() {
     await session.stage();
     expect((await session.validate()).isValid, isFalse);
     expect(session.state, LayoutImportState.resolved);
-    expect(() => session.commit(), throwsStateError);
+    await expectLater(session.commit(), throwsStateError);
     host.validation = LayoutImportValidation(errors: [], warnings: ['review recommended']);
     expect((await session.validate()).warnings, ['review recommended']);
     await session.commit();
@@ -115,6 +115,6 @@ void main() {
     session.resolve(const LayoutImportConflictResolution(conflictId: 'c1', policy: LayoutImportConflictPolicy.replaceExisting));
     await session.validate();
     await session.commit();
-    expect(() => session.cancel(), throwsStateError);
+    await expectLater(session.cancel(), throwsStateError);
   });
 }
