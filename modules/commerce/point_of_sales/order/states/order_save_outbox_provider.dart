@@ -51,6 +51,7 @@ class POSOrderSaveOutboxNotifier extends StateNotifier<POSOrderSaveOutbox>
   final POSOrderSaveOutboxRepository? _repository;
   Future<void>? _hydrateFuture;
   Future<void>? _persistFuture;
+  Object? _persistenceError;
   var _hasLocalMutations = false;
 
   POSOrderSaveOutboxNotifier({POSOrderSaveOutboxRepository? repository})
@@ -63,6 +64,10 @@ class POSOrderSaveOutboxNotifier extends StateNotifier<POSOrderSaveOutbox>
   Future<void> hydrate() {
     return _hydrateFuture ??= _hydrateFromRepository();
   }
+
+  /// Most recent persistence failure, if the latest queued write failed.
+  /// A later successful write clears this value.
+  Object? get persistenceError => _persistenceError;
 
   Future<void> flushPersistence() {
     return _persistFuture ?? Future<void>.value();
@@ -133,15 +138,36 @@ class POSOrderSaveOutboxNotifier extends StateNotifier<POSOrderSaveOutbox>
 
     state = nextState;
     _hasLocalMutations = true;
-    unawaited(_queuePersist());
+    final pending = _queuePersist();
+    // Mutations remain synchronous for UI callers. Attach an error observer
+    // while preserving explicit failure propagation through flushPersistence.
+    unawaited(
+      pending.then<void>(
+        (_) {},
+        onError: (Object error, StackTrace stackTrace) {},
+      ),
+    );
   }
 
   Future<void> _queuePersist() {
     final repository = _repository;
     if (repository == null) return Future<void>.value();
 
-    final pending = _persistFuture?.catchError((_) {}) ?? Future<void>.value();
+    final previous = _persistFuture;
+    final pending = previous?.catchError((Object _) {}) ?? Future<void>.value();
     final snapshot = state;
-    return _persistFuture = pending.then((_) => repository.save(snapshot));
+    final write = pending.then((_) => repository.save(snapshot));
+    _persistFuture = write;
+    unawaited(
+      write.then<void>(
+        (_) {
+          if (identical(_persistFuture, write)) _persistenceError = null;
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (identical(_persistFuture, write)) _persistenceError = error;
+        },
+      ),
+    );
+    return write;
   }
 }

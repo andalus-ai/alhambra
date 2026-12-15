@@ -67,3 +67,12 @@ repository-level `AGENTS.md`.
   read-back, rollback and old-key compatibility gates.
 - See [POS outbox storage and encryption safety audit M21](../../../Docs/COMMERCE_POS_OUTBOX_STORAGE_ENCRYPTION_AUDIT_M21.md)
   for the confirmed source findings and required acceptance tests.
+
+## POS outbox persistence lifecycle
+
+- Keep snapshot writes serialized in the host notifier; do not allow a later mutation to be overwritten by an earlier asynchronous write.
+- Fire-and-forget UI mutations must attach an error observer. Critical lifecycle/checkout paths must explicitly await `flushPersistence()` and handle failures.
+- Preserve local mutations that occur while hydration is pending; never apply a stale hydration result over newer in-memory state.
+- A later successful full-snapshot write may recover from an earlier failed write, but persistence failure must remain observable until that recovery succeeds.
+- Tests using in-memory ports verify orchestration only. They do not establish database atomicity, encryption, crash durability, cross-process locking or backup recoverability.
+- See [POS outbox persistence lifecycle M22](../../../Docs/COMMERCE_POS_OUTBOX_PERSISTENCE_LIFECYCLE_M22.md).
