@@ -10,8 +10,9 @@ DEVICE_ID="$1"
 REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 PACKAGE_PATH="$REPO_ROOT/packages/alhambra_data_sqflite"
 TEST_SOURCE="$REPO_ROOT/.github/integration_tests/alhambra_data_sqflite/sqflite_native_integration_test.dart"
-HOST_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/alhambra-sqflite-host.XXXXXX")"
-trap 'rm -rf "$HOST_DIR"' EXIT
+HOST_PARENT="$(mktemp -d "${RUNNER_TEMP:-/tmp}/alhambra-sqflite-host.XXXXXX")"
+HOST_DIR="$HOST_PARENT/host"
+trap 'rm -rf "$HOST_PARENT"' EXIT
 
 flutter create --platforms=android,ios --project-name alhambra_sqflite_host "$HOST_DIR"
 
