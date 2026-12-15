@@ -98,7 +98,7 @@ void _paintRestaurantNode({
         canvas.drawRRect(shape, paint);
         canvas.drawRRect(shape, outline);
       }
-      _drawSeats(canvas, bounds, seatCount, scale);
+      _drawSeats(canvas, bounds, seatCount);
       _drawCenteredText(
         canvas,
         table?.code ??
@@ -158,10 +158,13 @@ void _paintRestaurantNode({
   canvas.restore();
 }
 
-void _drawSeats(ui.Canvas canvas, ui.Rect bounds, int count, double scale) {
+void _drawSeats(ui.Canvas canvas, ui.Rect bounds, int count) {
   if (count <= 0) return;
   final radius =
-      math.max(24.0, math.min(bounds.width, bounds.height) * 0.08).toDouble();
+      math.max(
+        2.0 / math.max(scale, 0.01),
+        math.min(bounds.width, bounds.height) * 0.08,
+      ).toDouble();
   final orbitX = bounds.width / 2 + radius * 1.7;
   final orbitY = bounds.height / 2 + radius * 1.7;
   final center = bounds.center;
