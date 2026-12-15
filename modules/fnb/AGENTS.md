@@ -577,3 +577,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Client `canPublish` is advisory only. The host must revalidate the exact revision on the server during the publish transaction with authorization, reservation reconciliation, audit and outbox.
 - Validation must not mutate the spatial document. Distinguish errors/blocking from warnings/info.
 - Focused tests are authored but must not be described as passing until CI runs.
+
+
+## SQLite durable Kitchen sync journal (M13)
+
+- `ky_kitchen_sqlite` owns the optional durable replay adapter; `ky_kitchen` owns only the transport-independent cursor and replay contracts.
+- Append full ticket snapshots transactionally with dispatch acceptance and successful ticket transitions. Never write the journal in a post-commit callback.
+- The journal is distinct from the dispatch outbox and operator action audit; do not reuse either as a ticket-state event log.
+- Scope cursors are monotonically increasing and tenant/workspace isolated. Retention expiry must force a fresh authorized snapshot, never a partial replay.
+- See `Docs/FNB_KITCHEN_SQLITE_EVENT_JOURNAL_M13.md`.

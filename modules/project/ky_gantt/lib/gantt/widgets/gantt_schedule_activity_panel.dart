@@ -6,9 +6,9 @@ import '../services/gantt_activity_time_service.dart';
 
 /// Displays the host-authoritative activity feed for one project.
 ///
-/// This widget deliberately does not read the legacy local edit history. The
-/// host reader must enforce tenant, workspace, principal, and project access.
-class GanttScheduleActivityPanel extends ConsumerWidget {
+/// Older pages are appended without replacing the visible snapshot. Cursors
+/// are host-owned and opaque; this widget only passes them back unchanged.
+class GanttScheduleActivityPanel extends ConsumerStatefulWidget {
   const GanttScheduleActivityPanel({
     required this.projectId,
     this.selectedTaskId,
@@ -21,8 +21,113 @@ class GanttScheduleActivityPanel extends ConsumerWidget {
   final ValueChanged<String>? onTaskSelected;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final activity = ref.watch(ganttHostScheduleActivityProvider(projectId));
+  ConsumerState<GanttScheduleActivityPanel> createState() =>
+      _GanttScheduleActivityPanelState();
+}
+
+class _GanttScheduleActivityPanelState
+    extends ConsumerState<GanttScheduleActivityPanel> {
+  final List<GanttScheduleActivity> _olderItems = [];
+  final Set<String> _usedCursors = {};
+  String? _nextCursor;
+  bool _hasLoadedPage = false;
+  bool _loadingMore = false;
+  Object? _loadMoreError;
+  int _generation = 0;
+
+  @override
+  void didUpdateWidget(covariant GanttScheduleActivityPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.projectId != widget.projectId) _resetPages();
+  }
+
+  void _resetPages() {
+    _generation++;
+    _olderItems.clear();
+    _usedCursors.clear();
+    _nextCursor = null;
+    _hasLoadedPage = false;
+    _loadingMore = false;
+    _loadMoreError = null;
+  }
+
+  Future<void> _refresh() async {
+    setState(_resetPages);
+    ref.invalidate(
+      ganttHostScheduleActivityPageProvider((projectId, null)),
+    );
+  }
+
+  Future<void> _loadMore(String cursor) async {
+    if (_loadingMore || _usedCursors.contains(cursor)) return;
+    final generation = _generation;
+    final projectId = widget.projectId;
+    setState(() {
+      _loadingMore = true;
+      _loadMoreError = null;
+    });
+    try {
+      final page = await ref.read(
+        ganttHostScheduleActivityPageProvider((projectId, cursor)).future,
+      );
+      final existingIds = {
+        ..._olderItems.map((item) => item.eventId),
+      };
+      // The first page is supplied separately by the provider; compare against
+      // the currently rendered feed before accepting an older page.
+      final firstPage = ref.read(
+        ganttHostScheduleActivityPageProvider((projectId, null)),
+      ).valueOrNull;
+      final visible = [...?firstPage?.items, ..._olderItems];
+      for (final item in page.items) {
+        if (!existingIds.add(item.eventId) ||
+            visible.any((current) => current.eventId == item.eventId)) {
+          throw GanttScheduleActivityContractException(
+            'duplicate event ID across activity pages: ${item.eventId}',
+          );
+        }
+      }
+      if (visible.isNotEmpty &&
+          page.items.isNotEmpty &&
+          page.items.first.occurredAt.isAfter(visible.last.occurredAt)) {
+        throw const GanttScheduleActivityContractException(
+          'activity pages must preserve newest-first ordering across page boundaries',
+        );
+      }
+      if (!mounted || generation != _generation) return;
+      if (page.nextCursor != null &&
+          (_usedCursors.contains(page.nextCursor) || page.nextCursor == cursor)) {
+        throw const GanttScheduleActivityContractException(
+          'activity pagination cursor cycle detected',
+        );
+      }
+      setState(() {
+        _usedCursors.add(cursor);
+        _olderItems.addAll(page.items);
+        _nextCursor = page.nextCursor;
+        _hasLoadedPage = true;
+      });
+    } catch (error) {
+      if (mounted) {
+        ref.invalidate(
+          ganttHostScheduleActivityPageProvider((projectId, cursor)),
+        );
+        if (generation == _generation) {
+          setState(() => _loadMoreError = error);
+        }
+      }
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _loadingMore = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activity = ref.watch(
+      ganttHostScheduleActivityPageProvider((widget.projectId, null)),
+    );
     return activity.when(
       loading: () => const _ActivityState(
         icon: Icons.hourglass_top_rounded,
@@ -31,40 +136,75 @@ class GanttScheduleActivityPanel extends ConsumerWidget {
       ),
       error: (error, _) => _ActivityUnavailable(
         error: error,
-        onRetry: () => ref.invalidate(
-          ganttHostScheduleActivityProvider(projectId),
-        ),
+        onRetry: _refresh,
       ),
-      data: (items) {
-        if (items.isEmpty) {
-          return const _ActivityState(
-            icon: Icons.history_rounded,
-            message: 'No schedule activity yet',
-          );
-        }
+      data: (page) {
+        final items = [...page.items, ..._olderItems];
+        final cursor = _hasLoadedPage ? _nextCursor : page.nextCursor;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Schedule activity',
-                style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            for (final item in items)
-              ListTile(
-                key: ValueKey('gantt-activity-${item.eventId}'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(_iconFor(item.kind)),
-                title: Text(item.summary, maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-                subtitle: Text([
-                  if (item.taskTitle?.isNotEmpty == true) item.taskTitle!,
-                  if (item.actorLabel?.isNotEmpty == true) item.actorLabel!,
-                  ganttActivityTimeLabel(item.occurredAt.toLocal()),
-                ].join(' · ')),
-                selected: item.taskId != null && item.taskId == selectedTaskId,
-                onTap: item.taskId == null || onTaskSelected == null
-                    ? null
-                    : () => onTaskSelected!(item.taskId!),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Schedule activity',
+                      style: Theme.of(context).textTheme.titleSmall),
+                ),
+                IconButton(
+                  tooltip: 'Refresh activity',
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
+            if (items.isEmpty)
+              const _ActivityState(
+                icon: Icons.history_rounded,
+                message: 'No schedule activity yet',
+              )
+            else
+              for (final item in items)
+                ListTile(
+                  key: ValueKey('gantt-activity-${item.eventId}'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(_iconFor(item.kind)),
+                  title: Text(item.summary, maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
+                  subtitle: Text([
+                    if (item.taskTitle?.isNotEmpty == true) item.taskTitle!,
+                    if (item.actorLabel?.isNotEmpty == true) item.actorLabel!,
+                    ganttActivityTimeLabel(item.occurredAt.toLocal()),
+                  ].join(' · ')),
+                  selected: item.taskId != null &&
+                      item.taskId == widget.selectedTaskId,
+                  onTap: item.taskId == null || widget.onTaskSelected == null
+                      ? null
+                      : () => widget.onTaskSelected!(item.taskId!),
+                ),
+            if (_loadMoreError != null) ...[
+              const SizedBox(height: 8),
+              Text('Could not load older activity',
+                  style: Theme.of(context).textTheme.bodySmall),
+              TextButton.icon(
+                onPressed: cursor == null ? null : () => _loadMore(cursor),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry loading older activity'),
+              ),
+            ],
+            if (cursor != null)
+              Align(
+                alignment: Alignment.center,
+                child: TextButton(
+                  onPressed: _loadingMore ? null : () => _loadMore(cursor),
+                  child: _loadingMore
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Load older activity'),
+                ),
               ),
           ],
         );
@@ -100,7 +240,9 @@ class _ActivityUnavailable extends StatelessWidget {
           : 'Could not load schedule activity',
       detail: unavailable
           ? 'Connect a GanttScheduleActivityReader to show the project activity feed.'
-          : null,
+          : error is GanttScheduleActivityPaginationUnavailableException
+              ? 'The host activity reader does not support older pages.'
+              : null,
       action: TextButton.icon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh_rounded),

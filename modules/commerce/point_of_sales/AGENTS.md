@@ -103,3 +103,25 @@ repository-level `AGENTS.md`.
 - Do not add the Sembast adapter to the standalone host's default runtime
   dependencies until encryption and Android/iOS device integration gates pass.
 - See [POS Sembast snapshot adapter M25](../../../Docs/COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md).
+
+## POS durable backend selection (M24)
+
+- Before selecting a POS snapshot backend, inspect the existing shared data
+  adapters and the standalone host dependency graph. Do not add another
+  database engine because a package happens to be available in pubspec.
+- `alhambra_data_sembast` is the first candidate for a focused adapter spike,
+  not an approved production POS backend. Its existing in-memory tests do not
+  prove file-backed Android/iOS persistence, process-kill recovery, encryption
+  or backup/restore.
+- Do not couple POS domain/application packages directly to Sembast, ObjectBox,
+  Hive or SQLite. Keep concrete engines behind a host-owned implementation of
+  `POSOrderSaveOutboxSnapshotStore`.
+- The generic `LocalStore` CRUD API does not itself promise transactional
+  replacement, cross-process serialization, crash durability or encryption.
+  State those guarantees only when verified against the selected engine.
+- Keep missing adapter/key behavior fail-closed. Never persist an outbox as
+  plaintext while describing it as encrypted, and never migrate/re-key legacy
+  LocalDB data without a verified backup, read-back and rollback procedure.
+- Follow the Android/iOS file-backed integration, restart, corruption,
+  concurrency, backup/restore and encryption acceptance gates in
+  [POS storage backend readiness M24](../../../Docs/COMMERCE_POS_STORAGE_BACKEND_READINESS_M24.md).

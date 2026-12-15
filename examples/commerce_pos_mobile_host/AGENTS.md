@@ -11,11 +11,9 @@
 - Do not add a second plugin manager, device registry or permission framework.
 - Run formatting, analysis, widget tests and native host build checks.
 - Physical-device validation is a separate release gate; never equate simulator/native compilation with camera permission or hardware validation. Record each device session using the M2e template and omit customer barcode payloads.
-
 - Guard asynchronous scanner startup against lifecycle changes; startup completing after backgrounding must not reactivate capture.
 - Fence every pending camera start with a lifecycle generation; a pause/inactive transition invalidates the start even if the app resumes before native startup completes.
 - Treat a replacement composition as a new ownership generation. Pending starts, stops and scan-stream callbacks from the previous composition must never mutate the replacement host state or operate on the replacement scanner.
-
-- Target Flutter 3.50+ and use the standalone `material_ui` package for Material widgets; keep adapter-only widget contracts on `package:flutter/widgets.dart`.
-
 - Treat a scanner stream error as the end of the current scan session: invalidate pending startup, stop the captured scanner instance before showing recovery, and require a fresh user action to restart. If stop fails, never present the camera as safely idle.
+- Do not assume every OS camera interruption or permission change is emitted by the barcode stream. Validate controller-state/error behavior on physical Android and iOS before implementing an adapter-specific notification contract.
+- Permission changes made in system settings are revalidated on the next explicit Start; returning to foreground must never auto-start capture.

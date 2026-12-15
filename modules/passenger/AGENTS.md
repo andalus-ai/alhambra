@@ -21,6 +21,7 @@ Run the focused localization contract from this module directory:
 ```sh
 flutter pub get
 flutter gen-l10n
+python3 -m unittest discover -s scripts -p 'test_validate_arb_catalogs.py' -v
 python3 scripts/validate_arb_catalogs.py
 python3 scripts/check_localization_usage.py
 dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart test/localization_test.dart
