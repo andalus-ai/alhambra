@@ -25,7 +25,7 @@ Android/iOS application boilerplate is added to the reusable adapter package.
 
 ## CI lanes
 
-`.github/workflows/alhambra-data-sqflite-native.yml` runs independently on:
+`.github/workflows/alhambra-data-sqflite-mobile.yml` runs independently on:
 
 - Android API 35 emulator (Ubuntu runner).
 - An available iPhone simulator (macOS runner).
