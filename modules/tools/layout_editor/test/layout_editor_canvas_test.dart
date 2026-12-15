@@ -158,4 +158,46 @@ void main() {
     expect(rendererCalled, isTrue);
   });
 
+
+  testWidgets('resizes a selected node from its corner in one commit',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'floor-plan',
+      nodes: [
+        LayoutNode(
+          id: 'table-1',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(
+            left: 10, top: 10, width: 100, height: 60,
+          ),
+        ),
+      ],
+    );
+    LayoutDocument? committed;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: LayoutEditorCanvas(
+              document: document,
+              onDocumentChanged: (next) => committed = next,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.dragFrom(const Offset(10, 10), const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(committed, isNotNull);
+    expect(committed!.revision, 1);
+    expect(committed!.nodeById('table-1')!.geometry,
+        const LayoutRect(left: 20, top: 20, width: 90, height: 50));
+  });
+
 }
