@@ -43,18 +43,22 @@ final class LayoutGesture {
       throw ArgumentError('Gesture deltas must be finite.');
     }
     final delta = snapSettings.snapPoint(LayoutPoint(deltaX, deltaY));
-    var next = base;
-    for (final id in nodeIds) {
-      final node = base.nodeById(id)!;
+    final selectedIds = nodeIds.toSet();
+    final nextNodes = base.nodes.map((node) {
+      if (!selectedIds.contains(node.id)) return node;
       final geometry = LayoutRect(
         left: node.geometry.left + delta.x,
         top: node.geometry.top + delta.y,
         width: node.geometry.width,
         height: node.geometry.height,
       ).validated();
-      next = next.updateNode(node.copyWith(geometry: geometry));
-    }
-    draft = next;
+      return node.copyWith(geometry: geometry);
+    }).toList(growable: false);
+    draft = LayoutDocument(
+      id: base.id,
+      nodes: nextNodes,
+      revision: base.revision + 1,
+    );
     return draft;
   }
 
@@ -65,8 +69,13 @@ final class LayoutGesture {
       throw ArgumentError('Resize gesture must target its single selected node.');
     }
     final snapped = snapSettings.snapRect(proposedGeometry).validated();
-    draft = base.updateNode(
-      base.nodeById(nodeId)!.copyWith(geometry: snapped),
+    final nextNodes = base.nodes.map((node) {
+      return node.id == nodeId ? node.copyWith(geometry: snapped) : node;
+    }).toList(growable: false);
+    draft = LayoutDocument(
+      id: base.id,
+      nodes: nextNodes,
+      revision: base.revision + 1,
     );
     return draft;
   }
