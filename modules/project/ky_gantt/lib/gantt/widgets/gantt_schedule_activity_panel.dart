@@ -107,11 +107,13 @@ class _GanttScheduleActivityPanelState
         _hasLoadedPage = true;
       });
     } catch (error) {
-      ref.invalidate(
-        ganttHostScheduleActivityPageProvider((widget.projectId, cursor)),
-      );
-      if (mounted && generation == _generation) {
-        setState(() => _loadMoreError = error);
+      if (mounted) {
+        ref.invalidate(
+          ganttHostScheduleActivityPageProvider((widget.projectId, cursor)),
+        );
+        if (generation == _generation) {
+          setState(() => _loadMoreError = error);
+        }
       }
     } finally {
       if (mounted && generation == _generation) {
