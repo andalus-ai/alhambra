@@ -7,11 +7,13 @@ export 'bank_statement_repository.dart';
 
 /// Host-composed repository; storage must be bound to trusted tenant and
 /// legal-entity context.
-final bankStatementRepositoryProvider = Provider<BankStatementRepository>((ref) {
-  final store = ref
-      .watch(financeSnapshotStorageProvider)
-      .forKey('accounting.bank_statement.snapshot.v1');
-  return LocalBankStatementRepository(
-    store: store,
-  );
-});
+final bankStatementRepositoryProvider = Provider<BankStatementRepository>(
+  (ref) {
+    final store = ref
+        .watch(financeSnapshotStorageProvider)
+        .forKey('accounting.bank_statement.snapshot.v1');
+    return LocalBankStatementRepository(
+      store: store,
+    );
+  },
+);
