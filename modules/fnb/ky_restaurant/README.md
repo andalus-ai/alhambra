@@ -110,3 +110,17 @@ its own renderers to the shared `alhambra_layout_editor` canvas through
 wrapper fits millimetre-based area geometry to the available viewport; the
 shared editor continues to own gestures, selection and local history. See the
 [M11 Restaurant editor extension](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_EDITOR_EXTENSION_M11.md).
+
+
+### Restaurant layout authoring palette
+
+M12 adds an extension-owned component catalog and a touch-friendly
+`RestaurantLayoutPalette`. The host supplies the selected area, an
+area-local insertion point in millimetres, identity generators and a callback
+that merges the resulting placement draft.
+
+A table placement draft contains three linked identity layers: the spatial
+placement ID, canonical Restaurant table ID and individual seat IDs. The host
+must persist these records together. Non-table placements do not create
+business entities. See the
+[M12 palette contract](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md).
