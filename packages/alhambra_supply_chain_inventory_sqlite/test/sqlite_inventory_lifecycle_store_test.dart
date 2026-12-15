@@ -103,7 +103,38 @@ void main() {
       expect((await db.query('SELECT COUNT(*) AS n FROM inventory_outbox')).single['n'], 1);
     });
 
-    test('same key with a different fingerprint conflicts', () async {
+    test('idempotent replay still enforces current warehouse scope', () async {
+      await insertLot();
+      await change();
+      final restrictedScope = InventoryExecutionScope(
+        tenantId: 'tenant-1',
+        workspaceId: 'workspace-1',
+        principalId: 'operator-1',
+        warehouseIds: const {'warehouse-2'},
+      );
+      await expectLater(
+        store.changeStatus(
+          scope: restrictedScope,
+          actorId: 'operator-1',
+          command: InventoryLotStatusChangeCommand(
+            idempotencyKey: 'status-key',
+            lotId: 'lot-1',
+            expectedRevision: 0,
+            targetStatus: InventoryLotStatus.released,
+            occurredAt: DateTime.utc(2026, 12, 15, 10),
+            reasonCode: 'quality_passed',
+            sourceReference: 'qa-report-1',
+          ),
+          payloadFingerprint: 'sha256:v1:status',
+          auditId: 'audit-replay',
+          eventId: 'event-replay',
+          recordedAt: DateTime.utc(2026, 12, 15, 10, 2),
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('same key with a different fingerprint conflicts', async {
       await insertLot();
       await change();
       await expectLater(

@@ -51,6 +51,9 @@ final class SqliteInventoryLifecycleStore
           if (replay == null) {
             throw StateError('Committed lifecycle idempotency result is missing.');
           }
+          if (!scope.warehouseIds.contains(replay['warehouse_id'])) {
+            throw StateError('Lot is outside the trusted execution scope.');
+          }
           return _snapshot(replay);
         }
 
