@@ -24,7 +24,10 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Grid and smart alignment snapping are editor-only geometry aids. Alignment targets exclude selected nodes and use a configurable world-unit threshold; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
 - Keep persistence, authorization, tenant scope, server concurrency, routing and realtime transport in host/domain adapters.
 - Layer visibility and locking are generic editor-node metadata; hidden nodes are not painted or hit-tested, and locked nodes are painted but excluded from direct selection/geometry gestures. Layer reordering changes document draw order in one revision. Do not interpret these flags as domain authorization or operational state.
-- Keep layer labels generic until a deliberate node-name schema is added. Background images/assets, opacity, folders/groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
+- Object names are optional editor labels; component kind remains the extension dispatch key. Flat group IDs are editor-only visual metadata, not nested domain aggregates. Group/ungroup, multi-duplicate and multi-delete must be atomic document operations.
+- Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
+- Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
+- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Background/image assets, opacity, folders/hierarchical groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
 
 ## Document and history invariants
 
