@@ -57,7 +57,7 @@ Canonical v1 is a new format; it does not automatically migrate legacy POS paylo
 
 `LayoutAssetReference` and `LayoutAssetManifest` define stable asset metadata using the `alhambra.layout.assets` schema v1. References contain an asset ID, open kind, MIME type, display filename, byte length and optional SHA-256/pixel dimensions. They never contain bytes, URLs, local paths or storage credentials. The manifest is ordered and unique by asset ID.
 
-Hosts must verify uploaded bytes, MIME sniffing, limits, hashes, authorization, tenant scope, storage, offline cache and lifecycle. Node/extension properties may refer to stable asset IDs; hosts validate those IDs against the manifest. Portable package/container and binary import/export are separate later work.
+Hosts must verify uploaded bytes, MIME sniffing, limits, hashes, authorization, tenant scope, storage, offline cache and lifecycle. Node/extension properties may refer to stable asset IDs; hosts validate those IDs against the manifest. Portable package/container and binary import/export are described below.
 
 ## Reusable asset metadata (M14a)
 
@@ -90,3 +90,25 @@ trusted scope.
   storage implementation is included.
 - Validate definitions at import/catalog boundaries. Hosts still own asset
   registration, persistence, authorization and resolution.
+
+
+## Portable export/import package (M20)
+
+`LayoutPortablePackage` combines a canonical document, asset manifest,
+explicit node-to-asset usage index and binary payloads keyed by stable asset ID.
+Its JSON index uses `alhambra.layout.package` schema v1; binary bytes are
+separate from the JSON index.
+
+The package validates document/manifest identity, exact manifest/binary
+membership, known node and asset references, duplicate usages, unreferenced
+assets, byte lengths and optional SHA-256 digests. The host supplies the
+SHA-256 function; core does not select a crypto package or use platform APIs.
+
+Asset usage is explicit. Core does not inspect extension-owned node properties
+or assume a universal `assetId` convention. Hosts/extensions provide the usage
+index and validate their own property conventions.
+
+This is an in-memory package/index contract, not a ZIP archive implementation.
+Hosts own container I/O, streaming, malware scanning, MIME sniffing,
+authorization, tenant scope, offline caching, retention, garbage collection
+and atomic activation. No existing consumer is migrated.
