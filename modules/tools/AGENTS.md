@@ -6,6 +6,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
+- `layout_editor_flutter` owns the optional Flutter canvas, editor-instance-scoped component renderer registry and Flutter input/presentation adapters. It depends on both pure-Dart core packages; do not add Flutter dependencies to either core package.
 - `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
 - A future Flutter canvas/presentation adapter remains a separate optional package; do not add Flutter dependencies to either core package.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
@@ -19,7 +20,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
-- Keep viewport transforms, selection, snapping and gesture drafts domain-neutral. UI adapters own pointer/touch routing, hit testing, accessibility, keyboard controls and rendering.
+- Keep viewport transforms, selection, snapping and gesture drafts domain-neutral. `layout_editor_flutter` owns pointer/touch routing, hit testing, accessibility, keyboard controls and rendering; convert screen-space deltas to world-space deltas before invoking core gestures.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
 - Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
 - Current snapping is grid-only. Do not claim alignment-guide, smart-snap or physical-clearance behavior until implemented in the appropriate layer.
@@ -53,3 +54,14 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - M4-M9 tests are authored but must not be described as runtime-verified until run in the actual checkout.
 - Validate layout_editor with Flutter tooling as well as both pure-Dart dependencies; report unavailable runtime checks explicitly.
 - Validate both layout_core and layout_editor_core packages in the owning checkout, including path dependency resolution, formatting, analysis and tests.
+
+
+## Flutter canvas package
+
+- Reuse `alhambra_layout_editor_flutter` for Flutter editor surfaces; do not create a separate canvas implementation inside Restaurant, POS or Dashboard.
+- Register extension-owned renderers through a per-editor `LayoutComponentRegistry`; never use a global mutable registry or universal component enum.
+- Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
+- Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
+- Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
+- The current canvas provides basic selection and drag-to-move only. Do not claim pinch zoom, resize handles, keyboard commands, accessibility command mapping, smart snapping, or collaboration until those capabilities are implemented and tested.
+- Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.
