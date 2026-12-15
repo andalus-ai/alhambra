@@ -262,20 +262,25 @@ class _ActivityUnavailable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unavailable = error is GanttScheduleActivityUnavailableException;
+    final accessDenied = error is GanttScheduleActivityAccessDeniedException;
     return _ActivityState(
       icon: Icons.cloud_off_outlined,
       message: unavailable
           ? 'Schedule activity is not configured by the host'
-          : 'Could not load schedule activity',
+          : accessDenied
+              ? 'Access to schedule activity is not authorized'
+              : 'Could not load schedule activity',
       detail: unavailable
           ? 'Connect a GanttScheduleActivityReader to show the project activity feed.'
-          : error is GanttScheduleActivityPaginationUnavailableException
-              ? 'The host activity reader does not support older pages.'
-              : null,
+          : accessDenied
+              ? 'Refresh the host session or permissions before trying again.'
+              : error is GanttScheduleActivityPaginationUnavailableException
+                  ? 'The host activity reader does not support older pages.'
+                  : null,
       action: TextButton.icon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh_rounded),
-        label: const Text('Retry'),
+        label: Text(accessDenied ? 'Refresh activity feed' : 'Retry'),
       ),
     );
   }
