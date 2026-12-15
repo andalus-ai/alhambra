@@ -22,7 +22,9 @@ final class LayoutNode {
       throw ArgumentError.value(kindVersion, 'kindVersion');
     }
     geometry.validated();
-    if (domainEntityId != null) _requireNonBlank(domainEntityId!, 'domainEntityId');
+    if (domainEntityId != null) {
+      _requireNonBlank(domainEntityId!, 'domainEntityId');
+    }
   }
 
   final String id;
@@ -51,14 +53,24 @@ final class LayoutNode {
         properties: properties ?? _properties,
       );
 
-  LayoutNode duplicateAs(String newId, {double offsetX = 0, double offsetY = 0}) =>
+  /// Duplicates visual configuration with a new ID and no entity binding.
+  LayoutNode duplicateAs(
+    String newId, {
+    double offsetX = 0,
+    double offsetY = 0,
+  }) =>
       LayoutNode(
         id: newId,
         kind: kind,
         kindVersion: kindVersion,
         // A duplicated visual node must not silently duplicate a business
         // entity reference. The host may explicitly bind a new entity later.
-        geometry: geometry.translate(offsetX, offsetY),
+        geometry: LayoutRect(
+          left: geometry.left + offsetX,
+          top: geometry.top + offsetY,
+          width: geometry.width,
+          height: geometry.height,
+        ).validated(),
         properties: _properties,
       );
 
@@ -210,7 +222,6 @@ final class LayoutDocumentHistory {
     if (next.revision <= _current.revision) {
       throw ArgumentError('Committed document revision must increase.');
     }
-    if (identical(next, _current)) return _current;
     _undo.add(_current);
     _redo.clear();
     _current = next;
