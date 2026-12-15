@@ -73,6 +73,14 @@ keep the dependency graph acyclic.
 - Do not create a second F&B lot/stock repository. The future Supply Chain owner must provide atomic, tenant-scoped reservation and lifecycle commands; the host supplies trusted scope and authorization.
 - Follow [F&B Supply Chain Inventory Handoff M16](../../Docs/FNB_SUPPLY_CHAIN_INVENTORY_HANDOFF_M16.md) before expanding lot traceability or food-safety workflows.
 
+## Supply Chain Inventory domain package
+
+- New canonical read contracts live in `packages/alhambra_supply_chain_inventory_domain`; depend on its public barrel only.
+- `InventoryLotSnapshot` is an Inventory-owned read model, not an F&B lot entity. `InventoryLotReadPort` must be backed by a host adapter that resolves trusted scope and enforces authorization.
+- Use `InventoryQuantity`'s integer coefficient/scale representation for exact stock quantities. Do not use `double` as authoritative stock arithmetic or infer unit conversions.
+- Keep M15 F&B lot DTOs and FEFO planning as a compatibility seam until an explicit M19 adapter migration; do not duplicate the canonical lot master or ledger.
+- M17 does not implement persistence, lifecycle commands, reservations, stock movements or outbox. Those belong to the owning Inventory service/adapter in later milestones.
+
 ## External capability boundaries
 
 - Reuse Commerce Product/Catalog, Cart, Checkout, Order and POS. Do not add a
