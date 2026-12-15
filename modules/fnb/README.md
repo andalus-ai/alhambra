@@ -141,6 +141,7 @@ inspected and the canonical owners reused.
 - [Restaurant-to-Kitchen integration M11](../../Docs/FNB_RESTAURANT_KITCHEN_INTEGRATION_M11.md)
 - [Menu, Recipe and Inventory integration M12](../../Docs/FNB_MENU_RECIPE_INVENTORY_INTEGRATION_M12.md)
 - [Recipe Production and Inventory Operations M13](../../Docs/FNB_RECIPE_PRODUCTION_INVENTORY_OPERATIONS_M13.md)
+- [Supply Chain Inventory handoff M16](../../Docs/FNB_SUPPLY_CHAIN_INVENTORY_HANDOFF_M16.md)
 - [Recipe Units and Quantity Precision M14](../../Docs/FNB_RECIPE_UOM_PRECISION_M14.md)
 - [Recipe Production and Inventory Operations M13](../../Docs/FNB_RECIPE_PRODUCTION_INVENTORY_OPERATIONS_M13.md)
 - [Optional Recipe Production package](ky_fnb_production/README.md)
