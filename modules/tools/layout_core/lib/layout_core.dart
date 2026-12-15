@@ -7,3 +7,4 @@ export 'src/geometry/layout_point.dart';
 export 'src/geometry/layout_rect.dart';
 export 'src/geometry/layout_size.dart';
 export 'src/serialization/legacy_layout_document.dart';
+export 'src/serialization/legacy_layout_view.dart';
