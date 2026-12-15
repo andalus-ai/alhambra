@@ -39,6 +39,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
 - [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
+- [SQLite connection transaction safety M15](SQLITE_CONNECTION_TRANSACTION_SAFETY_M15.md) — serializes shared-connection operations, scopes transaction handles to callbacks, and adds focused Dart VM validation.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
