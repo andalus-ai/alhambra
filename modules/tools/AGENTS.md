@@ -108,3 +108,22 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Host activation must atomically activate the document and assets and be idempotent by stable session ID. Reconcile uncertain outcomes before retrying. Cancellation only applies before activation.
 - Stage tokens and activation receipts are opaque host values; never expose storage keys, credentials, signed URLs, absolute paths or tenant identifiers.
 - Import previews, validation reports and staging sessions are not persisted domain records. No consumer migration or automatic legacy conversion until real saved-layout fixtures and characterization tests exist.
+
+
+## Synchronous image rendering (M14f)
+
+- `layout_editor` exposes `LayoutResolvedImageSnapshot`, an immutable
+  exact-version lookup of already-decoded Flutter images. Hosts retain
+  ownership of decoded `ui.Image` instances and own disposal/invalidation.
+- Pass `canvasBackground` and `resolvedImages` together to
+  `LayoutEditorCanvas` to paint solid, gradient, pattern or resolved image
+  backgrounds synchronously before grid and nodes.
+- Register `LayoutImageNodeRenderer.create(snapshot: ...)` for
+  `layout.image`. Placement JSON is read only from the namespaced
+  `layoutImage` extension property. Invalid/unresolved references render a
+  placeholder.
+- No resolver, Future, decode, network/storage access or `ui.Image`
+  construction is permitted inside `LayoutNodePainter` or
+  `CustomPainter`. The snapshot is a frame input, not an asset cache.
+- Hosts rebuild snapshots when resolved versions change and must not paint
+  images after disposal. Preserve existing renderer callback signatures.
