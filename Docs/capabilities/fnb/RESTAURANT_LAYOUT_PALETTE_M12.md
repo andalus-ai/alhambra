@@ -1,6 +1,6 @@
 # Restaurant Layout Palette M12
 
-**Status:** implementation proposed in PR #<pending>. The component catalog,
+**Status:** implementation proposed in [PR #514](https://github.com/andalus-ai/alhambra/pull/514). The component catalog,
 placement factory and touch-friendly palette are authored; package validation
 must run in the owning Flutter workspace before merge.
 
