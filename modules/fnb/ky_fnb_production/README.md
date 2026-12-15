@@ -1,51 +1,28 @@
 # ky_fnb_production
 
-Optional F&B recipe production planning and Inventory port contracts.
+Optional F&B recipe production planning, unit conversion and Inventory port contracts.
 
 ## Ownership
 
 - ky_fnb_core owns canonical recipe and ingredient definitions.
-- ky_fnb_production derives immutable, scaled ingredient demand and defines
-  the host-facing Inventory command boundary.
-- Commerce Inventory remains authoritative for warehouse stock, reservations,
-  consumption, waste, reversals and stock movements.
-- Production hosts own batch persistence, operator workflow, authorization,
-  idempotency storage, transaction orchestration and outbox delivery.
-- Kitchen remains responsible for order preparation tickets and station work.
+- ky_fnb_production derives immutable scaled demand and provides production-specific unit conversion contracts.
+- Commerce Product owns canonical product identity; Commerce Inventory owns stock, reservations, consumption, waste and movements.
+- Production hosts own persistence, operator workflow, authorization, idempotency, transaction orchestration and outbox delivery.
+- Kitchen owns order preparation tickets and station work.
 
-## Production planning
+## Recipe units
 
-FnbProductionBatchPlan.fromRecipe scales each recipe ingredient by
-targetYieldQuantity / recipe.yieldQuantity. It preserves the recipe's
-ingredient units exactly. It does not guess conversions between kg/g, L/ml,
-pieces or package units. A future unit-of-measure capability must provide
-versioned conversion rules and precision/rounding policy.
+FnbProductionBatchPlan preserves declared ingredient units until a host explicitly requests conversion through FnbUnitCatalog.
+The catalog is immutable and versioned. Units declare physical dimensions and target precision. Conversion ratios use positive integers; only explicit same-dimension direct or reverse rules are allowed. Results include the catalog version and precision.
 
-Every plan requires a batch ID, recipe revision, idempotency key and warehouse
-reference. These are correlation and command inputs, not proof of access.
-productId must resolve to a canonical Commerce Product. A legacy
-inventoryItemId is preserved as a compatibility hint but is never used as a
-substitute for product identity or trusted warehouse selection.
+The conservative metric catalog includes mg/g/kg, ml/l and piece. It does not infer density, mass-volume conversions, package sizes, supplier packaging or count-to-weight conversions. These require explicit product/ingredient-specific configuration and separately versioned policy.
 
-## Inventory commands
+Unknown legacy free-text units remain unchanged until reviewed and mapped. The in-memory planner uses doubles; Inventory adapters must convert to the authoritative decimal/fixed-point representation before stock mutation. Display rounding is not ledger rounding.
 
-FnbProductionInventoryPort defines three explicit operations:
+## Inventory boundary
 
-1. reserve: reserve the complete ingredient demand at one authorized
-   warehouse; partial reservation must not be reported as full acceptance.
-2. commitDisposition: after production, report actual used and wasted
-   quantities separately against the reservation.
-3. release: release an unused reservation with a reason.
+FnbProductionInventoryPort exposes reserve, commitDisposition and release. Concrete adapters must enforce trusted scope, idempotency, reservation limits and atomic stock/outbox commits. Recipe demand is not an inventory movement.
 
-Concrete adapters must atomically deduplicate idempotency keys, reject
-same-key/different-payload replays, validate stock and reservation limits,
-and commit stock mutations with an outbox record in one transaction. The
-current Inventory UI-oriented callback services are not a production adapter
-and must not be called as though they provide these guarantees.
+## Exclusions
 
-## Deliberate exclusions
-
-No Inventory database dependency, stock ledger, unit conversion engine,
-warehouse selector, production UI, batch persistence or Kitchen ticket
-implementation is included. Hosts compose the package only when they need
-recipe production planning.
+No duplicate product catalog, stock ledger, Inventory database dependency, production UI, batch persistence or Kitchen ticket implementation is added.
