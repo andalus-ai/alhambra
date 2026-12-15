@@ -46,6 +46,8 @@ README. Documentation is grouped by capability and ownership.
 - [KY Gantt public UI host boundary M18](GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md) — removes internal screen-path imports from the plugin host and establishes stable public package barrels for contracts and widgets. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
+- [Dart package boundary scanner correctness M24](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M24.md) — avoids treating directive-like text inside comments and strings as Dart imports/exports, while preserving actual boundary checks.
+
 ## Architecture and ownership
 
 - [Commerce POS outbox storage and encryption safety audit M21](COMMERCE_POS_OUTBOX_STORAGE_ENCRYPTION_AUDIT_M21.md) — records the verified host-storage boundary, legacy key risk, plaintext SQLite limitation and non-destructive migration gates.
