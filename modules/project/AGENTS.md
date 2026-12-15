@@ -126,3 +126,46 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Treat historical hard-coded encryption-password defaults as compromised. Never restore or reuse them as current credentials.
 - Unexpected source exceptions must stop migration before target access. Rejected source results must not read or write the target.
 - Do not implement a guessed LocalDB/Hive adapter. The concrete backend and cryptographic implementation remain unverified.
+
+
+## Compiled Project plugin adapter (M2.18)
+
+- The compiled host adapter lives at `packages/alhambra_plugin_project`,
+  matching the standalone app's declared package path.
+- Keep it thin: it may compose the Project asynchronous portfolio read screen
+  and host-provided read context, but must not duplicate Project domain logic,
+  create a plugin manager/router, or expose legacy route catalogs.
+- Compose through `injectedDomainPluginPacksProvider`, never the Pro plugin
+  list. Hosts that do not select Project should not depend on the adapter.
+- The adapter's `ProjectPortfolioReadContext` and session revision must be
+  constructed from one authenticated host session. Recreate the plugin when
+  principal, tenant or workspace changes.
+- `ProjectStorageScope` and plugin capability metadata are not authorization.
+  The injected read port must authorize every query.
+- Existing PluginManager owns contribution cleanup. Do not add a second
+  registry or manual cleanup path.
+- M2.18 is read-only and does not activate legacy Project routes, writes,
+  Finance, Gantt, Scrumboard, storage or snapshot migration.
+- See `Docs/PROJECT_PLUGIN_ADAPTER_M2_18.md` for the package boundary and
+  validation scope.
+## Standalone host composition audit (M2.17)
+
+- The standalone `alhambra/` application does not currently compose Project
+  Management. Its Community plugin bundle has no Project plugin, and its
+  bootstrap does not override `injectedDomainPluginPacksProvider`.
+- Do not interpret the required Project snapshot storage provider as a
+  standalone-app startup failure while Project consumers are not mounted.
+  Any host that mounts those consumers must still provide the authenticated
+  storage context before they are read.
+- The standalone host's declared `packages/alhambra_plugin_project` path was
+  absent from the audited main tree. Do not redirect it to
+  `ky_project_management` without first creating and validating a thin
+  compiled host adapter with the existing plugin runtime.
+- Project route definitions do not prove host registration or reachability.
+  Verify actual Router/view contribution registration before claiming that a
+  Project route is available.
+- Compose Project through the existing
+  `injectedDomainPluginPacksProvider` seam, not the Pro-edition plugin list.
+  Keep Project optional for hosts that do not select it.
+- See `Docs/PROJECT_HOST_COMPOSITION_AUDIT_M2_17.md` for the verified source
+  inventory and M2.18 acceptance gates.

@@ -31,7 +31,19 @@ outbox or persistence. A migration still requires explicit source decimal data,
 currency assignment, rounding policy, versioned import/export and
 backup/restore fixtures.
 
-The package's manifest and public root API also remain unready: source imports
-include runtime packages absent from its manifest, and legacy route integration
-references `ky_core` and `kaysir` without corresponding package manifests in
-the repository-wide scan. See [Billing M2-C dependency and persistence audit](../../../Docs/capabilities/finance/BILLING_DEPENDENCY_AND_PERSISTENCE_AUDIT_M2C.md).
+## Host/plugin integration boundary
+
+The legacy `BillingFeatures` / `FeatureRoutes` implementation still imports
+`ky_core` feature-route APIs, while the route contract audit imports the
+legacy `kaysir` feature-route API. Do not add guessed package versions or
+create another route/plugin manager.
+
+The intended host integration is through Alhambra's existing
+`AlhambraPlugin`, `PluginContext.ui.views` and
+`PluginContext.ui.navigation` contracts. Keep deep-link/GoRouter compatibility
+separate from host navigation contributions; a navigation entry is not itself
+a deep-link route. The root public barrel remains intentionally unexpanded
+until the package dependencies and stable public API are reviewed.
+
+See [Billing M2-D host/plugin integration audit](../../../Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md)
+for ownership, migration gates and known limitations.

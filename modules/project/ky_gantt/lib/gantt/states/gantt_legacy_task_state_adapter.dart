@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ky_gantt/ky_gantt.dart' as gantt;
 
 import 'gantt_filter_provider.dart';
-import 'gantt_timeline_state.dart';
+import 'gantt_legacy_task_store.dart';
 import 'gantt_workspace_state.dart';
 
 final ganttVisibleBranchTaskIdsProvider = Provider<Set<String>>((ref) {
