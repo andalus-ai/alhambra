@@ -124,3 +124,15 @@ placement ID, canonical Restaurant table ID and individual seat IDs. The host
 must persist these records together. Non-table placements do not create
 business entities. See the
 [M12 palette contract](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md).
+
+
+### Restaurant layout property inspector
+
+M13b adds `RestaurantLayoutInspector` for the selected spatial object. It edits
+area-local X/Y, width/height (millimetres) and rotation (degrees), validates
+finite values and positive dimensions, and emits a typed
+`RestaurantLayoutGeometryPatch`. The host decides how to merge and persist the
+patch. For tables, canonical code, capacity and seat count are displayed as
+read-only until M13c adds revision-checked semantic commands. The host composes
+this inspector beside the canvas on wide screens or in a bottom sheet on narrow
+screens; the inspector itself remains presentation-only.
