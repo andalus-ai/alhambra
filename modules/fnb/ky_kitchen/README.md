@@ -144,3 +144,7 @@ KitchenTicketQueueList(queue: queue, onTicketSelected: openTicket);
 `KitchenTicketQueryPort` is the storage-agnostic read boundary for durable kitchen boards. It supports optional order and station filters while always requiring a trusted host-resolved scope. `SqliteKitchenDispatchStore` implements this port and applies all supplied filters in one parameterized query. Existing `listTickets(trustedScopeId, orderId)` callers remain source-compatible; station filtering is additive.
 
 The port is a persistence query, not an authorization system or live subscription. Hosts must authorize the scope, refresh or subscribe using their own lifecycle, and provide the resulting tickets to `KitchenBoardController.updateData`. Do not make the core package depend on SQLite, Riverpod, a router or a realtime transport.
+
+## Async durable board integration (M9)
+
+`KitchenBoardAsyncCoordinator` composes the existing synchronous `KitchenBoardController` with host-provided `KitchenTicketQueryPort` and `KitchenTicketTransitionPort` implementations. It exposes load/action lifecycle state, performs station-scoped refreshes, discards obsolete responses and refreshes persisted tickets after durable action outcomes. The host supplies trusted scope, a fresh idempotency key and authenticated operator context through the command factory. The coordinator does not own authorization, persistence, polling, realtime subscriptions or durable history presentation. Existing in-memory controller consumers remain unchanged.
