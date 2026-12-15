@@ -1,0 +1,21 @@
+name: alhambra_supply_chain_inventory_sqlite
+description: SQLite receiving transaction adapter for Supply Chain Inventory.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  alhambra_data:
+    path: ../alhambra_data
+  alhambra_supply_chain_inventory_domain:
+    path: ../alhambra_supply_chain_inventory_domain
+  alhambra_supply_chain_inventory_application:
+    path: ../alhambra_supply_chain_inventory_application
+
+dev_dependencies:
+  alhambra_data_sqlite:
+    path: ../alhambra_data_sqlite
+  test: ^1.24.0
+  lints: ^3.0.0
