@@ -753,6 +753,59 @@ abstract interface class GanttScheduleActivityReader {
   });
 }
 
+/// Host-owned paginated activity reader. It is optional for compatibility;
+/// legacy readers expose a single page and cannot load older events.
+final ganttScheduleActivityPageReaderProvider =
+    Provider<GanttScheduleActivityPageReader?>((ref) {
+  final reader = ref.watch(ganttScheduleActivityReaderProvider);
+  return reader is GanttScheduleActivityPageReader ? reader : null;
+});
+
+/// Loads one page. The family key contains project scope and opaque cursor.
+final ganttHostScheduleActivityPageProvider = FutureProvider.family<
+    GanttScheduleActivityPage, (String, String?)>((ref, request) async {
+  final (projectId, cursor) = request;
+  final reader = ref.watch(ganttScheduleActivityReaderProvider);
+  if (reader == null) {
+    throw const GanttScheduleActivityUnavailableException();
+  }
+
+  final GanttScheduleActivityPage page;
+  if (reader is GanttScheduleActivityPageReader) {
+    page = await reader.readActivityPage(
+      projectId: projectId,
+      cursor: cursor,
+      limit: _ganttScheduleActivityLimit,
+    );
+  } else {
+    if (cursor != null) {
+      throw const GanttScheduleActivityPaginationUnavailableException();
+    }
+    final items = await reader.readActivities(
+      projectId: projectId,
+      limit: _ganttScheduleActivityLimit,
+    );
+    page = GanttScheduleActivityPage(items: items);
+  }
+
+  _validateGanttScheduleActivities(page.items);
+  final nextCursor = page.nextCursor;
+  if (nextCursor != null &&
+      (nextCursor.trim().isEmpty || nextCursor == cursor)) {
+    throw const GanttScheduleActivityContractException(
+      'next cursor must be non-blank and advance the current cursor',
+    );
+  }
+  return page;
+});
+
+class GanttScheduleActivityPaginationUnavailableException implements Exception {
+  const GanttScheduleActivityPaginationUnavailableException();
+
+  @override
+  String toString() => 'The configured activity reader does not support pagination.';
+}
+
 /// Host-owned activity reader. Null means no activity source is configured.
 final ganttScheduleActivityReaderProvider =
     Provider<GanttScheduleActivityReader?>((ref) => null);
