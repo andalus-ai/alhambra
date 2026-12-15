@@ -52,10 +52,11 @@ void main() {
         sessionRevision: 'session-revision-a',
       );
 
+      final plugin = plugins.single as ProjectManagementPlugin;
       expect(
         () => plugins.add(
           ProjectManagementPlugin(
-            readContext: plugins.single.readContext,
+            readContext: plugin.readContext,
             sessionRevision: 'session-revision-b',
           ),
         ),
