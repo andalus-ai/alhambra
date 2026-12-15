@@ -491,10 +491,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         .map((node) => node.groupId!)
         .toSet();
     if (groupIds.isEmpty) return;
-    var next = _document;
-    for (final groupId in groupIds) {
-      next = next.ungroupNodes(groupId);
-    }
+    final next = _document.ungroupGroups(groupIds);
     _commitDocumentOperation(next);
   }
 
