@@ -10,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  alhambra_data:
+    path: ../alhambra_data
   alhambra_plugin_api:
     path: ../alhambra_plugin_api
   alhambra_plugin_runtime:
@@ -18,3 +20,5 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  alhambra_data_sqlite:
+    path: ../alhambra_data_sqlite

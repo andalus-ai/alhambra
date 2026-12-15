@@ -31,7 +31,10 @@ void main() {
 
     test('separates tenant, product, dashboard and scope identity', () {
       expect(_scope(), isNot(_scope(tenant: 'tenant-b')));
-      expect(_scope(), isNot(_scope(type: DashboardPreferenceScopeType.workspace)));
+      expect(
+        _scope(),
+        isNot(_scope(type: DashboardPreferenceScopeType.workspace)),
+      );
       expect(_scope(), isNot(_scope(id: 'user-b')));
     });
   });
@@ -133,7 +136,9 @@ void main() {
       );
     });
 
-    test('returns current snapshot on stale revision without overwriting', () async {
+    test(
+      'returns current snapshot on stale revision without overwriting',
+      () async {
       final store = InMemoryDashboardPreferenceStore();
       final scope = _scope();
       final created = await store.save(
@@ -155,7 +160,9 @@ void main() {
       expect((await store.load(scope))!.preference.sectionIds, ['sales']);
     });
 
-    test('isolates user and workspace preferences and tenant partitions', () async {
+    test(
+      'isolates user and workspace preferences and tenant partitions',
+      () async {
       final store = InMemoryDashboardPreferenceStore();
       await store.save(
         _scope(),
