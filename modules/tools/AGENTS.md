@@ -44,8 +44,8 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 For changes to layout tooling:
 1. Read `Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md`, `Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md`, `Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md`, and `Docs/architecture/LAYOUT_BUILDER_ARCHITECTURE_M3.md`.
 2. Trace all current consumers and persisted formats before public API or source-path changes.
-3. Extend the M4 geometry tests and legacy POS characterization fixture; add deterministic contract tests and broader golden serialization fixtures.
+3. Extend M4 geometry coverage and M5 legacy-codec tests; add real saved-layout golden fixtures and semantic compatibility tests before consumer migration.
 4. Run formatter, analyzer and tests in the actual owning package/workspace.
 5. Report unrun source graph, Flutter platform or integration checks explicitly.
 
-M4 introduces geometry source and authored tests, but must not be described as tested until Dart/Flutter checks and fixture round-trip validation run in the owning checkout. A documentation-only milestone must not be described as a completed code extraction or tested runtime contract.
+M4 introduced geometry source and authored tests; M5 adds a lossless JSON-structure codec and authored round-trip tests. Neither milestone may be described as runtime-verified until Dart formatting, analysis, tests and comparisons against the legacy Flutter serializer run in the owning checkout. A structural JSON round trip is not proof of semantic compatibility.
