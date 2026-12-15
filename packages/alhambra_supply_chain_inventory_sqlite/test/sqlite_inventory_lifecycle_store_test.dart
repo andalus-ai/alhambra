@@ -134,7 +134,7 @@ void main() {
       );
     });
 
-    test('same key with a different fingerprint conflicts', async {
+    test('same key with a different fingerprint conflicts', () async {
       await insertLot();
       await change();
       await expectLater(
