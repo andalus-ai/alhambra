@@ -82,6 +82,30 @@ void main() {
     expect(find.text('Load older activity'), findsNothing);
   });
 
+  testWidgets('rejects duplicate identities across page boundaries', (tester) async {
+    final reader = _PagedReader({
+      null: _page(['new'], next: 'cursor-2'),
+      'cursor-2': _page(['new']),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load older activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity new'), findsOneWidget);
+    expect(find.text('Could not load older activity'), findsOneWidget);
+  });
+
   testWidgets('failed older page preserves feed and can be retried',
       (tester) async {
     final reader = _PagedReader({
