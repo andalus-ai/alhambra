@@ -117,30 +117,36 @@ abstract final class RestaurantLayoutPlacementFactory {
     required String Function() createTableCode,
   }) {
     final definition = RestaurantLayoutComponentCatalog.forKind(kind);
-    final objectId = createId();
-    if (objectId.trim().isEmpty) {
-      throw ArgumentError('Generated placement ID must not be empty.');
+    final generatedIds = <String>{};
+    String allocateId() {
+      final id = createId();
+      if (id.trim().isEmpty || !generatedIds.add(id)) {
+        throw ArgumentError('Generated IDs must be unique and non-empty.');
+      }
+      return id;
     }
 
+    final objectId = allocateId();
     RestaurantTable? table;
     var seats = <RestaurantSeat>[];
     if (definition.createsTable) {
-      final tableId = createId();
-      if (tableId.trim().isEmpty || tableId == objectId) {
-        throw ArgumentError('Table and placement IDs must be distinct.');
-      }
+      final tableId = allocateId();
       final capacity = definition.defaultTableCapacity!;
       seats = [
         for (var index = 0; index < definition.defaultSeatCount; index++)
           RestaurantSeat(
-            id: createId(),
+            id: allocateId(),
             tableId: tableId,
             label: '${index + 1}',
           ),
       ];
+      final tableCode = createTableCode();
+      if (tableCode.trim().isEmpty) {
+        throw ArgumentError('Generated table code must not be empty.');
+      }
       table = RestaurantTable(
         id: tableId,
-        code: createTableCode(),
+        code: tableCode,
         capacity: capacity,
         seatIds: seats.map((seat) => seat.id),
       );
