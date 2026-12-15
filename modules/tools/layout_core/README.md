@@ -45,3 +45,23 @@ compatibility still requires real saved-layout exports and round-trip
 comparisons against the legacy serializers. Persistence, authorization,
 tenant scope, server revisions, domain placement validation, presentation
 rendering and realtime collaboration belong to host/domain/editor layers.
+
+
+## Reusable asset metadata (M14a)
+
+The pure-Dart asset contract is shared by layout-capable domains:
+
+- `LayoutAssetReference` identifies an immutable asset version without
+  embedding storage URLs or binary bytes.
+- `LayoutAssetMetadata` records kind, MIME type, byte length, SHA-256,
+  optional intrinsic dimensions, owner scope, license, provenance and variants.
+- `LayoutAssetMetadataCodec` provides strict JSON encode/decode and rejects
+  unknown enum values or invalid identity/integrity metadata.
+
+System assets have no owner ID; workspace and personal assets require one.
+Hosts must derive the trusted owner scope from authenticated context rather
+than accepting it as authorization from an imported document. The metadata
+codec is not an upload validator, malware scanner, storage adapter or access
+control boundary. A host asset repository must verify bytes against SHA-256,
+inspect actual file signatures, enforce quotas and resolve references under
+trusted scope.
