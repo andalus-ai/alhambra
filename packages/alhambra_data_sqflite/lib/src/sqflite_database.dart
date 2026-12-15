@@ -33,7 +33,7 @@ final class SqfliteDatabase implements contracts.Database {
     this.singleInstance = true,
     this.onCreate,
     this.onUpgrade,
-  }) : _factory = factory ?? sq.databaseFactory;
+  }) : _factoryOverride = factory;
 
   /// Host-selected database path or platform-specific database name.
   final String path;
@@ -54,7 +54,7 @@ final class SqfliteDatabase implements contracts.Database {
   /// Optional host-owned schema upgrade callback.
   final SqfliteOnUpgrade? onUpgrade;
 
-  final sq.DatabaseFactory _factory;
+  final sq.DatabaseFactory? _factoryOverride;
   sq.Database? _database;
   Future<void> _operationTail = Future<void>.value();
 
@@ -64,7 +64,8 @@ final class SqfliteDatabase implements contracts.Database {
   @override
   Future<void> open() => _serialize(() async {
         if (isOpen) return;
-        final database = await _factory.openDatabase(
+        final factory = _factoryOverride ?? sq.databaseFactory;
+        final database = await factory.openDatabase(
           path,
           options: sq.OpenDatabaseOptions(
             version: version,
