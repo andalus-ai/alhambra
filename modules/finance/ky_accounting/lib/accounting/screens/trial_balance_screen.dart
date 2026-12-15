@@ -30,6 +30,7 @@ class TrialBalanceScreen extends ConsumerStatefulWidget {
 }
 
 class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
+  bool _isExporting = false;
   static const _ledgerReviewService = TrialBalanceLedgerReviewService();
 
   final _currency = NumberFormat.currency(
@@ -64,7 +65,7 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
           IconButton(
             tooltip: 'Export trial balance',
             icon: const Icon(Icons.download_rounded),
-            onPressed: ledgerReady ? _showExportDialog : null,
+            onPressed: ledgerReady && !_isExporting ? _showExportDialog : null,
           ),
         ],
       ),
@@ -617,6 +618,9 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
       return;
     }
 
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+
     final transactions = ref.read(postedLedgerTransactionsProvider);
     final report = ref.read(trialBalanceServiceProvider).buildReport(
       transactions: transactions,
@@ -679,6 +683,10 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
     } catch (error) {
       if (mounted) {
         _showExportMessage('Trial balance export failed: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
       }
     }
   }
