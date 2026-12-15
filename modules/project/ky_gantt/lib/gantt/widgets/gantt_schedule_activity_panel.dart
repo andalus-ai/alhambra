@@ -107,6 +107,9 @@ class _GanttScheduleActivityPanelState
         _hasLoadedPage = true;
       });
     } catch (error) {
+      ref.invalidate(
+        ganttHostScheduleActivityPageProvider((widget.projectId, cursor)),
+      );
       if (mounted && generation == _generation) {
         setState(() => _loadMoreError = error);
       }
