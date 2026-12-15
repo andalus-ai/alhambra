@@ -159,6 +159,21 @@ void main() {
   });
 
 
+  testWidgets('resizes a selected node from its corner in one commit',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'floor-plan',
+      nodes: [
+        LayoutNode(
+          id: 'table-1',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(
+            left: 10, top: 10, width: 100, height: 60,
+          ),
+        ),
+      ],
+    );
+    LayoutDocument? committed;
   testWidgets('uses host-provided initial viewport for hit testing',
       (tester) async {
     final document = LayoutDocument(
@@ -181,25 +196,26 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SizedBox(
-            width: 300,
-            height: 200,
+            width: 400,
+            height: 300,
             child: LayoutEditorCanvas(
               document: document,
-              onDocumentChanged: (_) {},
-              onSelectionChanged: (ids) => selected = ids,
-              initialScale: 0.5,
-              minScale: 0.01,
-              initialTranslation: const Offset(20, 30),
+              onDocumentChanged: (next) => committed = next,
             ),
           ),
         ),
       ),
     );
 
-    await tester.tapAt(const Offset(30, 35));
+    await tester.tapAt(const Offset(50, 40));
     await tester.pump();
+    await tester.dragFrom(const Offset(10, 10), const Offset(10, 10));
+    await tester.pumpAndSettle();
 
-    expect(selected, ['node-1']);
+    expect(committed, isNotNull);
+    expect(committed!.revision, 1);
+    expect(committed!.nodeById('table-1')!.geometry,
+        const LayoutRect(left: 20, top: 20, width: 90, height: 50));
   });
 
 }

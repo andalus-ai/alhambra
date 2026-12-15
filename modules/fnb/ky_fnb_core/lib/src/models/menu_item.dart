@@ -10,6 +10,7 @@ class FnbMenuItem {
     required this.categoryId,
     required this.priceCents,
     this.description = '',
+    this.productId,
     this.recipeId,
     this.stationId,
     this.prepMinutes = 0,
@@ -26,6 +27,9 @@ class FnbMenuItem {
   final String categoryId;
   final int priceCents;
   final String description;
+
+  /// Canonical Commerce Product ID; menu identity remains F&B-owned.
+  final String? productId;
   final String? recipeId;
   final String? stationId;
   final int prepMinutes;
@@ -65,6 +69,8 @@ class FnbMenuItem {
     String? categoryId,
     int? priceCents,
     String? description,
+    String? productId,
+    bool clearProductId = false,
     String? recipeId,
     String? stationId,
     int? prepMinutes,
@@ -80,6 +86,7 @@ class FnbMenuItem {
       categoryId: categoryId ?? this.categoryId,
       priceCents: priceCents ?? this.priceCents,
       description: description ?? this.description,
+      productId: clearProductId ? null : productId ?? this.productId,
       recipeId: recipeId ?? this.recipeId,
       stationId: stationId ?? this.stationId,
       prepMinutes: prepMinutes ?? this.prepMinutes,

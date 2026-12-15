@@ -393,3 +393,46 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   UI until those features have their own contracts and tests.
 - The host still owns floor/area selection, draft merging, validation,
   authorization, persistence, revisioning and publish.
+## Menu, Recipe and Inventory identity (M12)
+
+- `FnbMenuItem.id` is the stable F&B menu presentation identity;
+  `FnbMenuItem.productId` optionally references the canonical Commerce Product.
+  Do not replace menu IDs with Product IDs or duplicate Product master data.
+- `FnbRecipeIngredient.productId` is the canonical ingredient Product ID.
+  Prefer it for warehouse-independent ingredient identity.
+- Preserve `inventoryItemId` for compatibility with existing data; treat it as
+  a legacy/location-specific InventoryItem reference, not a global product ID.
+- Resolve warehouse stock through Inventory using trusted host venue/warehouse
+  context. Never infer a stock row from a product name, SKU string or list index.
+- Ingredient demand is not a stock reservation or movement. Only explicit,
+  idempotent Inventory outcomes may confirm reservation, consumption, waste or
+  reversal. Recipe/menu cost remains an operational projection, not Finance truth.
+- Preserve product references in historical recipe/order/kitchen snapshots when
+  a product is retired. Missing/ambiguous links must remain visibly unresolved.
+- See [M12 integration contract](../../Docs/FNB_MENU_RECIPE_INVENTORY_INTEGRATION_M12.md).
+
+
+## Recipe Production and Inventory Operations (M13)
+
+- Keep recipe scaling and production orchestration in optional
+  ky_fnb_production; do not turn ky_fnb_core into a production workflow store
+  or add production dependencies to Restaurant/Kitchen.
+- A production plan is demand only. It is not a reservation, stock movement,
+  consumption record or persisted production batch.
+- Scale quantities only against a versioned recipe yield. Preserve ingredient
+  units; never silently convert kg/g, L/ml, pieces or package units.
+- Require canonical Commerce Product identity for Inventory resolution.
+  Preserve legacy inventoryItemId only as a compatibility hint; never use it
+  to infer product identity or warehouse authorization.
+- Inventory owns reservation, consumption, waste, release, reversal and stock
+  movements. Use host-injected ports; do not call callback-driven Inventory UI
+  mutation services as if they were transactional commands.
+- Reservation, disposition and release commands must be idempotent and
+  atomically reject same-key/different-payload replays. Inventory mutations
+  and outbox records must commit together in concrete adapters.
+- Keep consumed and wasted quantities separate and bounded by the active
+  reservation. Kitchen ticket completion is not itself an Inventory command.
+- Host resolves trusted tenant/workspace/principal/venue/warehouse scope,
+  authorization, batch persistence and operator identity. Command IDs are
+  references, never proof of access.
+- See the M13 production and Inventory contract in Docs.

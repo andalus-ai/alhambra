@@ -20,7 +20,8 @@ pressure consistently.
   ownership, and audit events for shared alert action flows.
 - `FnbMenu`, `FnbMenuCategory`, `FnbMenuItem`, and `FnbMenuAvailability`
   describe reusable menu books, sellable items, display ordering, kitchen
-  routing, and availability state.
+  routing, and availability state. `FnbMenuItem.productId` optionally links
+  to the canonical Commerce Product without replacing the F&B menu item ID.
 - `FnbMenuRecipeReadiness` evaluates menu item recipe linkage, gross margin,
   allergen exposure, and kitchen station routing for restaurant and kitchen
   surfaces.
@@ -31,6 +32,9 @@ pressure consistently.
   and restock lenses.
 - `FnbRecipe` and `FnbRecipeIngredient` describe recipe timing, yield,
   production steps, dietary tags, ingredient quantities, and costing.
+  `FnbRecipeIngredient.productId` optionally links to the canonical Commerce
+  Product; `inventoryItemId` remains a compatibility reference to a
+  location-specific InventoryItem.
 - `FnbRecipeProductionEntry` pairs a recipe with its sellable menu item for
   shared production review, margin, allergen, and linkage labels.
 - `FnbRecipeProductionSummary` builds station-scoped production review
