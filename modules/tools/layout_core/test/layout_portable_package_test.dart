@@ -104,7 +104,7 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => createPackage().validateIntegrity(sha256: (_) => 'b' * 64),
+        () => createPackage().validateIntegrity(sha256: (_) => List.filled(64, 'b').join()),
         throwsFormatException,
       );
     });
