@@ -20,6 +20,8 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.initialScale = 1,
     this.minScale = 0.1,
     this.initialTranslation = Offset.zero,
+    this.enableAlignmentSnapping = true,
+    this.alignmentSnapThreshold = 8,
     super.key,
   });
 
@@ -36,6 +38,8 @@ class LayoutEditorCanvas extends StatefulWidget {
   final double initialScale;
   final double minScale;
   final Offset initialTranslation;
+  final bool enableAlignmentSnapping;
+  final double alignmentSnapThreshold;
 
   @override
   State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
@@ -52,6 +56,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   LayoutResizeHandle? _activeResizeHandle;
   static const double _resizeHitRadius = 12;
   bool _tapHandledByScale = false;
+  List<LayoutAlignmentGuide> _alignmentGuides = const [];
+  static const _alignmentSnapper = LayoutAlignmentSnapper();
 
   @override
   void initState() {
@@ -148,6 +154,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _startGesture(ScaleStartDetails details) {
+    _alignmentGuides = const [];
     _gestureOrigin = details.localFocalPoint;
     _viewportAtGestureStart = _viewport;
     _activeResizeHandle = _resizeHandleAt(details.localFocalPoint);
@@ -181,7 +188,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gesture = LayoutGesture.move(
       document: _document,
       selection: _selection,
-      snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
+      snapSettings: LayoutSnapSettings(),
     );
   }
 
@@ -216,11 +223,25 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       final draft = gesture.updateResize(nodeId, resized);
       setState(() => _document = draft);
     } else if (gesture != null) {
-      final draft = gesture.updateMove(
+      final rawDelta = LayoutPoint(
         dx / startViewport.scale,
         dy / startViewport.scale,
       );
-      setState(() => _document = draft);
+      final gridDelta = LayoutSnapSettings(gridSize: widget.gridSize)
+          .snapPoint(rawDelta);
+      final alignment = widget.enableAlignmentSnapping
+          ? _alignmentSnapper.snapMove(
+              document: gesture.base,
+              selection: _selection,
+              proposedDelta: gridDelta,
+              threshold: widget.alignmentSnapThreshold,
+            )
+          : LayoutAlignmentResult(delta: gridDelta);
+      final draft = gesture.updateMove(alignment.delta.x, alignment.delta.y);
+      setState(() {
+        _document = draft;
+        _alignmentGuides = alignment.guides;
+      });
     } else {
       setState(() {
         _viewport = startViewport.panBy(LayoutPoint(dx, dy));
@@ -242,6 +263,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gestureOrigin = null;
     _viewportAtGestureStart = null;
     _activeResizeHandle = null;
+    _alignmentGuides = const [];
   }
 
   @override
@@ -271,6 +293,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
             selectionColor: widget.selectionColor,
             gridSize: widget.showGrid ? widget.gridSize : null,
             registry: widget.registry,
+            alignmentGuides: _alignmentGuides,
           ),
           child: const SizedBox.expand(),
         ),
@@ -289,6 +312,7 @@ class _LayoutCanvasPainter extends CustomPainter {
     required this.selectionColor,
     required this.gridSize,
     required this.registry,
+    required this.alignmentGuides,
   });
 
   final LayoutDocument document;
@@ -299,6 +323,7 @@ class _LayoutCanvasPainter extends CustomPainter {
   final Color selectionColor;
   final double? gridSize;
   final LayoutComponentRegistry? registry;
+  final List<LayoutAlignmentGuide> alignmentGuides;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -322,11 +347,35 @@ class _LayoutCanvasPainter extends CustomPainter {
         _paintFallbackNode(canvas, rect, node, selected);
       }
     }
+    _paintAlignmentGuides(canvas);
     if (selectedNodeIds.length == 1) {
       final selectedNode = document.nodeById(selectedNodeIds.single);
       if (selectedNode != null) _paintResizeHandles(canvas, selectedNode);
     }
     canvas.restore();
+  }
+
+  void _paintAlignmentGuides(Canvas canvas) {
+    if (alignmentGuides.isEmpty) return;
+    final paint = Paint()
+      ..color = selectionColor.withValues(alpha: 0.8)
+      ..strokeWidth = 1.2 / viewport.scale
+      ..style = PaintingStyle.stroke;
+    for (final guide in alignmentGuides) {
+      if (guide.axis == LayoutAlignmentAxis.vertical) {
+        canvas.drawLine(
+          Offset(guide.position, guide.start),
+          Offset(guide.position, guide.end),
+          paint,
+        );
+      } else {
+        canvas.drawLine(
+          Offset(guide.start, guide.position),
+          Offset(guide.end, guide.position),
+          paint,
+        );
+      }
+    }
   }
 
   void _paintResizeHandles(Canvas canvas, LayoutNode node) {
@@ -401,5 +450,6 @@ class _LayoutCanvasPainter extends CustomPainter {
       oldDelegate.nodeColor != nodeColor ||
       oldDelegate.selectionColor != selectionColor ||
       oldDelegate.gridSize != gridSize ||
-      oldDelegate.registry != registry;
+      oldDelegate.registry != registry ||
+      oldDelegate.alignmentGuides != alignmentGuides;
 }

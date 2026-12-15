@@ -21,7 +21,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep viewport transforms, selection, snapping and gesture drafts domain-neutral. `modules/tools/layout_editor` owns pointer/touch routing, hit testing, accessibility, keyboard controls and rendering; convert screen-space deltas to world-space deltas before invoking core gestures.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
 - Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
-- Current snapping is grid-only. Do not claim alignment-guide, smart-snap or physical-clearance behavior until implemented in the appropriate layer.
+- Grid and smart alignment snapping are editor-only geometry aids. Alignment targets exclude selected nodes and use a configurable world-unit threshold; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
 - Keep persistence, authorization, tenant scope, server concurrency, routing and realtime transport in host/domain adapters.
 
 ## Document and history invariants
@@ -61,5 +61,5 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
 - Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas provides tap selection, Shift+tap multi-selection, atomic group movement, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, extension renderer dispatch and four-corner single-node resizing with minimum dimensions. Group resize, keyboard commands, accessibility command mapping, alignment guides, smart snapping and collaboration are not implemented yet.
+- The current canvas provides tap selection, Shift+tap multi-selection, atomic group movement, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, extension renderer dispatch and four-corner single-node resizing with minimum dimensions. Group resize, keyboard commands, accessibility command mapping, and collaboration are not implemented yet. Smart alignment guides are transient editor feedback; Restaurant physical constraints remain domain-owned.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.

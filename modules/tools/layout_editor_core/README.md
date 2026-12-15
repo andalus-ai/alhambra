@@ -10,6 +10,7 @@ any vertical domain.
   zoom with configurable scale bounds.
 - EditorSelection: single/multi-selection state and selected-node bounds.
 - LayoutSnapSettings: optional grid snapping for points and rectangle origins.
+- LayoutAlignmentSnapper: threshold-based alignment of selected bounds to unselected node edges/centers, returning transient world-space guides.
 - LayoutGesture: transient move/resize drafts, cancellation and one-shot
   completion suitable for a single LayoutDocumentHistory.commit.
 
@@ -22,5 +23,5 @@ pointer movement and commit once at gesture completion, never commit per frame.
 
 This package deliberately does not define restaurant floors/tables/seats,
 POS catalog widgets, dashboard widgets, persistence, collaboration, realtime
-operational state, or 3D rendering. Alignment guides and advanced constraints
-are later work; current snapping is grid-only.
+operational state, or 3D rendering. Smart alignment is editor feedback only;
+physical clearance and placement constraints remain vertical-domain concerns.
