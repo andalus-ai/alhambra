@@ -1,6 +1,7 @@
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_editor_core/layout_editor_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'layout_component_registry.dart';
 
@@ -54,8 +55,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   Offset? _gestureOrigin;
   LayoutViewport? _viewportAtGestureStart;
   LayoutResizeHandle? _activeResizeHandle;
-  static const double _resizeHitRadius = 12;
+  static const double _resizeHitRadius = 22;
+  static const double _minimumGroupBounds = 16;
   bool _tapHandledByScale = false;
+  bool _groupResizeInProgress = false;
   List<LayoutAlignmentGuide> _alignmentGuides = const [];
   static const _alignmentSnapper = LayoutAlignmentSnapper();
 
@@ -93,6 +96,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _selection = EditorSelection(widget.selectedNodeIds);
     _viewport = _initialViewport();
     _gesture = null;
+    _groupResizeInProgress = false;
   }
 
   LayoutViewport _initialViewport() => LayoutViewport(
@@ -131,11 +135,12 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   LayoutResizeHandle? _resizeHandleAt(Offset screenPosition) {
-    if (_selection.nodeIds.length != 1) return null;
-    final node = _document.nodeById(_selection.nodeIds.single);
-    if (node == null) return null;
-    final rect = Rect.fromLTWH(node.geometry.left, node.geometry.top,
-        node.geometry.width, node.geometry.height);
+    if (_selection.isEmpty) return null;
+    final bounds = _selection.boundsIn(_document);
+    if (bounds == null) return null;
+    final rect = Rect.fromLTWH(
+      bounds.left, bounds.top, bounds.width, bounds.height,
+    );
     final corners = <LayoutResizeHandle, Offset>{
       LayoutResizeHandle.topLeft: rect.topLeft,
       LayoutResizeHandle.topRight: rect.topRight,
@@ -148,7 +153,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final radius = _resizeHitRadius / _viewport.scale;
     for (final entry in corners.entries) {
       if ((world.x - entry.value.dx).abs() <= radius &&
-          (world.y - entry.value.dy).abs() <= radius) return entry.key;
+          (world.y - entry.value.dy).abs() <= radius) {
+        return entry.key;
+      }
     }
     return null;
   }
@@ -158,7 +165,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gestureOrigin = details.localFocalPoint;
     _viewportAtGestureStart = _viewport;
     _activeResizeHandle = _resizeHandleAt(details.localFocalPoint);
+    _groupResizeInProgress =
+        _activeResizeHandle != null && _selection.isMultiple;
     if (_activeResizeHandle != null) {
+      _tapHandledByScale = true;
       _gesture = LayoutGesture.move(
         document: _document,
         selection: _selection,
@@ -173,7 +183,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       return;
     }
     if (_extendSelection) {
-      _selection = _selection.toggle(hit);
+      setState(() => _selection = _selection.toggle(hit));
       widget.onSelectionChanged?.call(_selection.nodeIds);
       _tapHandledByScale = true;
       if (!_selection.contains(hit)) {
@@ -181,7 +191,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         return;
       }
     } else if (!_selection.contains(hit)) {
-      _selection = EditorSelection([hit]);
+      setState(() => _selection = EditorSelection([hit]));
       widget.onSelectionChanged?.call(_selection.nodeIds);
     }
     _tapHandledByScale = true;
@@ -190,6 +200,46 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       selection: _selection,
       snapSettings: LayoutSnapSettings(),
     );
+  }
+
+  LayoutRect _groupResizeTarget(
+    LayoutRect original,
+    LayoutResizeHandle handle,
+    double deltaX,
+    double deltaY,
+  ) {
+    var left = original.left;
+    var top = original.top;
+    var right = original.right;
+    var bottom = original.bottom;
+    final movesLeft = handle == LayoutResizeHandle.topLeft ||
+        handle == LayoutResizeHandle.bottomLeft;
+    final movesTop = handle == LayoutResizeHandle.topLeft ||
+        handle == LayoutResizeHandle.topRight;
+    if (movesLeft) {
+      left = (left + deltaX)
+          .clamp(double.negativeInfinity, right - _minimumGroupBounds)
+          .toDouble();
+    } else {
+      right = (right + deltaX)
+          .clamp(left + _minimumGroupBounds, double.infinity)
+          .toDouble();
+    }
+    if (movesTop) {
+      top = (top + deltaY)
+          .clamp(double.negativeInfinity, bottom - _minimumGroupBounds)
+          .toDouble();
+    } else {
+      bottom = (bottom + deltaY)
+          .clamp(top + _minimumGroupBounds, double.infinity)
+          .toDouble();
+    }
+    return LayoutRect(
+      left: left,
+      top: top,
+      width: right - left,
+      height: bottom - top,
+    ).validated();
   }
 
   void _updateGesture(ScaleUpdateDetails details) {
@@ -211,17 +261,38 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final dy = details.localFocalPoint.dy - origin.dy;
     final gesture = _gesture;
     if (gesture != null && _activeResizeHandle != null) {
-      final nodeId = gesture.nodeIds.single;
-      final original = gesture.base.nodeById(nodeId)!.geometry;
-      final resized = resizeLayoutRect(
-        original: original,
-        handle: _activeResizeHandle!,
-        deltaX: dx / startViewport.scale,
-        deltaY: dy / startViewport.scale,
-        snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
-      );
-      final draft = gesture.updateResize(nodeId, resized);
-      setState(() => _document = draft);
+      if (_groupResizeInProgress) {
+        final originalBounds = EditorSelection(gesture.nodeIds)
+            .boundsIn(gesture.base)!;
+        final target = _groupResizeTarget(
+          originalBounds,
+          _activeResizeHandle!,
+          dx / startViewport.scale,
+          dy / startViewport.scale,
+        );
+        final draft = LayoutArrange.resizeGroup(
+          gesture.base,
+          gesture.nodeIds,
+          target,
+          constraints: const LayoutGroupResizeConstraints(
+            minNodeWidth: 1,
+            minNodeHeight: 1,
+          ),
+        );
+        setState(() => _document = draft);
+      } else {
+        final nodeId = gesture.nodeIds.single;
+        final original = gesture.base.nodeById(nodeId)!.geometry;
+        final resized = resizeLayoutRect(
+          original: original,
+          handle: _activeResizeHandle!,
+          deltaX: dx / startViewport.scale,
+          deltaY: dy / startViewport.scale,
+          snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
+        );
+        final draft = gesture.updateResize(nodeId, resized);
+        setState(() => _document = draft);
+      }
     } else if (gesture != null) {
       final rawDelta = LayoutPoint(
         dx / startViewport.scale,
@@ -252,51 +323,156 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   void _finishGesture(ScaleEndDetails details) {
     final gesture = _gesture;
     if (gesture != null && !gesture.isFinished) {
-      final committed = gesture.finish();
+      final gestureResult = gesture.finish();
+      final committed = _groupResizeInProgress ? _document : gestureResult;
       if (committed.revision > _history.current.revision) {
         _history.commit(committed);
         _document = _history.current;
         widget.onDocumentChanged(_document);
       }
     }
-    _gesture = null;
-    _gestureOrigin = null;
-    _viewportAtGestureStart = null;
-    _activeResizeHandle = null;
-    _alignmentGuides = const [];
+    setState(() {
+      _gesture = null;
+      _gestureOrigin = null;
+      _viewportAtGestureStart = null;
+      _activeResizeHandle = null;
+      _groupResizeInProgress = false;
+      _alignmentGuides = const [];
+    });
+  }
+
+  void _commitArrange(LayoutDocument next) {
+    if (next.revision <= _history.current.revision) return;
+    setState(() {
+      _history.commit(next);
+      _document = _history.current;
+    });
+    widget.onDocumentChanged(_document);
+  }
+
+  void _align(LayoutAlignmentCommand command) {
+    _commitArrange(LayoutArrange.align(_document, _selection.nodeIds, command));
+  }
+
+  void _distribute(LayoutDistributionAxis axis) {
+    _commitArrange(LayoutArrange.distribute(_document, _selection.nodeIds, axis));
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        !(HardwareKeyboard.instance.isControlPressed ||
+            HardwareKeyboard.instance.isMetaPressed) ||
+        !HardwareKeyboard.instance.isShiftPressed ||
+        !_selection.isMultiple) {
+      return KeyEventResult.ignored;
+    }
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.keyL:
+        _align(LayoutAlignmentCommand.left);
+        break;
+      case LogicalKeyboardKey.keyC:
+        _align(LayoutAlignmentCommand.horizontalCenter);
+        break;
+      case LogicalKeyboardKey.keyR:
+        _align(LayoutAlignmentCommand.right);
+        break;
+      case LogicalKeyboardKey.keyT:
+        _align(LayoutAlignmentCommand.top);
+        break;
+      case LogicalKeyboardKey.keyM:
+        _align(LayoutAlignmentCommand.verticalCenter);
+        break;
+      case LogicalKeyboardKey.keyB:
+        _align(LayoutAlignmentCommand.bottom);
+        break;
+      case LogicalKeyboardKey.keyH:
+        _distribute(LayoutDistributionAxis.horizontal);
+        break;
+      case LogicalKeyboardKey.keyV:
+        _distribute(LayoutDistributionAxis.vertical);
+        break;
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  Widget _buildArrangeToolbar() {
+    Widget command(String label, VoidCallback onPressed) => TextButton(
+      onPressed: onPressed,
+      child: Text(label),
+    );
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            command('Align left', () => _align(LayoutAlignmentCommand.left)),
+            command('Center H', () =>
+                _align(LayoutAlignmentCommand.horizontalCenter)),
+            command('Align right', () => _align(LayoutAlignmentCommand.right)),
+            command('Align top', () => _align(LayoutAlignmentCommand.top)),
+            command('Center V', () =>
+                _align(LayoutAlignmentCommand.verticalCenter)),
+            command('Align bottom', () =>
+                _align(LayoutAlignmentCommand.bottom)),
+            const VerticalDivider(width: 1),
+            command('Distribute H', () =>
+                _distribute(LayoutDistributionAxis.horizontal)),
+            command('Distribute V', () =>
+                _distribute(LayoutDistributionAxis.vertical)),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Layout editor canvas. Tap an item to select it. Drag to move. '
-          'Drag empty space to pan. Use two fingers to zoom.',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapUp: (details) {
-          if (_tapHandledByScale) {
-            _tapHandledByScale = false;
-          } else {
-            _selectAt(details.localPosition);
-          }
-        },
-        onScaleStart: _startGesture,
-        onScaleUpdate: _updateGesture,
-        onScaleEnd: _finishGesture,
-        child: CustomPaint(
-          painter: _LayoutCanvasPainter(
-            document: _document,
-            viewport: _viewport,
-            selectedNodeIds: _selection.nodeIds.toSet(),
-            backgroundColor: widget.backgroundColor,
-            nodeColor: widget.nodeColor,
-            selectionColor: widget.selectionColor,
-            gridSize: widget.showGrid ? widget.gridSize : null,
-            registry: widget.registry,
-            alignmentGuides: _alignmentGuides,
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _handleKeyEvent,
+      child: Column(
+        children: [
+          if (_selection.isMultiple) _buildArrangeToolbar(),
+          Expanded(
+            child: Semantics(
+              label: 'Layout editor canvas. Tap an item to select it. Drag to '
+                  'move. Drag empty space to pan. Use two fingers to zoom. '
+                  'With multiple items selected, drag a corner handle to '
+                  'resize the group.',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  if (_tapHandledByScale) {
+                    _tapHandledByScale = false;
+                  } else {
+                    _selectAt(details.localPosition);
+                  }
+                },
+                onScaleStart: _startGesture,
+                onScaleUpdate: _updateGesture,
+                onScaleEnd: _finishGesture,
+                child: CustomPaint(
+                  painter: _LayoutCanvasPainter(
+                    document: _document,
+                    viewport: _viewport,
+                    selectedNodeIds: _selection.nodeIds.toSet(),
+                    backgroundColor: widget.backgroundColor,
+                    nodeColor: widget.nodeColor,
+                    selectionColor: widget.selectionColor,
+                    gridSize: widget.showGrid ? widget.gridSize : null,
+                    registry: widget.registry,
+                    alignmentGuides: _alignmentGuides,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
           ),
-          child: const SizedBox.expand(),
-        ),
+        ],
       ),
     );
   }
@@ -348,11 +524,31 @@ class _LayoutCanvasPainter extends CustomPainter {
       }
     }
     _paintAlignmentGuides(canvas);
-    if (selectedNodeIds.length == 1) {
-      final selectedNode = document.nodeById(selectedNodeIds.single);
-      if (selectedNode != null) _paintResizeHandles(canvas, selectedNode);
-    }
+    if (selectedNodeIds.isNotEmpty) _paintSelectionBounds(canvas);
     canvas.restore();
+  }
+
+  void _paintSelectionBounds(Canvas canvas) {
+    final bounds = EditorSelection(selectedNodeIds).boundsIn(document);
+    if (bounds == null) return;
+    final rect = Rect.fromLTWH(
+      bounds.left, bounds.top, bounds.width, bounds.height,
+    );
+    final outline = Paint()
+      ..color = selectionColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2 / viewport.scale;
+    canvas.drawRect(rect, outline);
+    final handleSize = 8 / viewport.scale;
+    final handlePaint = Paint()..color = selectionColor;
+    for (final corner in [
+      rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight,
+    ]) {
+      canvas.drawRect(
+        Rect.fromCenter(center: corner, width: handleSize, height: handleSize),
+        handlePaint,
+      );
+    }
   }
 
   void _paintAlignmentGuides(Canvas canvas) {
@@ -375,21 +571,6 @@ class _LayoutCanvasPainter extends CustomPainter {
           paint,
         );
       }
-    }
-  }
-
-  void _paintResizeHandles(Canvas canvas, LayoutNode node) {
-    final rect = Rect.fromLTWH(node.geometry.left, node.geometry.top,
-        node.geometry.width, node.geometry.height);
-    final handleSize = 8 / viewport.scale;
-    final handlePaint = Paint()..color = selectionColor;
-    for (final corner in [
-      rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight,
-    ]) {
-      canvas.drawRect(
-        Rect.fromCenter(center: corner, width: handleSize, height: handleSize),
-        handlePaint,
-      );
     }
   }
 

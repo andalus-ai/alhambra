@@ -212,4 +212,133 @@ void main() {
     expect(committed!.nodeById('table-1')!.geometry,
         const LayoutRect(left: 20, top: 20, width: 90, height: 50));
   });
+
+  testWidgets('arrange toolbar aligns a multi-selection in one update',
+      (tester) async {
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(twoNodes: true),
+      onChanged: (next) => committed = next,
+    ));
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tapAt(const Offset(190, 40));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    expect(find.text('Align left'), findsOneWidget);
+    await tester.tap(find.text('Align left'));
+    await tester.pump();
+    expect(committed, isNotNull);
+    expect(committed!.revision, 1);
+    expect(committed!.nodeById('table-1')!.geometry.left, 10);
+    expect(committed!.nodeById('table-2')!.geometry.left, 10);
+  });
+
+  testWidgets('multi-selection corner handle resizes the group once',
+      (tester) async {
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(twoNodes: true),
+      onChanged: (next) => committed = next,
+    ));
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tapAt(const Offset(190, 40));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    final canvasOrigin = tester.getTopLeft(find.byType(CustomPaint));
+    await tester.dragFrom(
+      canvasOrigin + const Offset(250, 70),
+      const Offset(20, 20),
+    );
+    await tester.pumpAndSettle();
+    expect(committed, isNotNull);
+    expect(committed!.revision, 1);
+    expect(committed!.nodeById('table-1')!.geometry.width, greaterThan(100));
+    expect(committed!.nodeById('table-2')!.geometry.width, greaterThan(100));
+    expect(committed!.nodeById('table-2')!.geometry.right, closeTo(270, 0.01));
+  });
+
+  testWidgets('Ctrl+Shift+L keyboard shortcut aligns selected nodes',
+      (tester) async {
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(twoNodes: true),
+      onChanged: (next) => committed = next,
+    ));
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tapAt(const Offset(190, 40));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyL);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyL);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+
+    expect(committed, isNotNull);
+    expect(committed!.revision, 1);
+    expect(committed!.nodeById('table-2')!.geometry.left, 10);
+  });
+
+  testWidgets('distribute toolbar command spaces three selected nodes',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'distribution-floor',
+      nodes: [
+        LayoutNode(
+          id: 'one',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 10, top: 10, width: 40, height: 30),
+        ),
+        LayoutNode(
+          id: 'two',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 100, top: 10, width: 40, height: 30),
+        ),
+        LayoutNode(
+          id: 'three',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 250, top: 10, width: 40, height: 30),
+        ),
+      ],
+    );
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: document,
+      onChanged: (next) => committed = next,
+    ));
+
+    await tester.tapAt(const Offset(25, 25));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tapAt(const Offset(115, 25));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    final canvasOrigin = tester.getTopLeft(find.byType(CustomPaint));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tapAt(canvasOrigin + const Offset(270, 25));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    expect(find.text('Distribute H'), findsOneWidget);
+    await tester.tap(find.text('Distribute H'));
+    await tester.pump();
+
+    expect(committed, isNotNull);
+    expect(committed!.revision, 1);
+    expect(committed!.nodeById('one')!.geometry.left, 10);
+    expect(committed!.nodeById('two')!.geometry.left, 130);
+    expect(committed!.nodeById('three')!.geometry.left, 250);
+  });
 }
