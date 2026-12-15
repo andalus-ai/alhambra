@@ -14,7 +14,7 @@ final class SqliteInventoryReceivingStore
   SqliteInventoryReceivingStore(this.database);
 
   final Database database;
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   Future<void> initialize() async {
     // Configure lock waiting on this connection; host still owns its lifecycle.
@@ -54,12 +54,12 @@ final class SqliteInventoryReceivingStore
           unit_code TEXT NOT NULL,
           quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
           quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
-          reserved_coefficient INTEGER NOT NULL DEFAULT 0 CHECK (reserved_coefficient = 0),
+          reserved_coefficient INTEGER NOT NULL DEFAULT 0 CHECK (reserved_coefficient >= 0 AND reserved_coefficient <= quantity_coefficient),
           received_at TEXT NOT NULL,
           expiry_at TEXT,
           best_before_at TEXT,
-          status TEXT NOT NULL CHECK (status = 'received'),
-          revision INTEGER NOT NULL CHECK (revision = 0),
+          status TEXT NOT NULL CHECK (status IN ('received', 'quarantined', 'released', 'recalled', 'depleted', 'disposed')),
+          revision INTEGER NOT NULL CHECK (revision >= 0),
           supplier_id TEXT,
           supplier_reference TEXT,
           PRIMARY KEY (scope_id, lot_id)
@@ -113,6 +113,89 @@ final class SqliteInventoryReceivingStore
         CREATE UNIQUE INDEX IF NOT EXISTS inventory_receipt_source_line
         ON inventory_receipt(scope_id, source_type, source_id, source_line_id)
         WHERE source_type IS NOT NULL
+      ''');
+      if (version > 0 && version < 3) {
+        // M23 constrained lots to the initial received state and zero reserved
+        // quantity. Rebuild the table transactionally to support reservation
+        // balances and the complete lifecycle vocabulary without losing rows.
+        await tx.execute('ALTER TABLE inventory_lot RENAME TO inventory_lot_legacy');
+        await tx.execute('''
+          CREATE TABLE inventory_lot (
+            scope_id TEXT NOT NULL,
+            lot_id TEXT NOT NULL,
+            product_id TEXT NOT NULL,
+            warehouse_id TEXT NOT NULL,
+            lot_code TEXT NOT NULL,
+            unit_code TEXT NOT NULL,
+            quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
+            quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+            reserved_coefficient INTEGER NOT NULL DEFAULT 0
+              CHECK (reserved_coefficient >= 0 AND reserved_coefficient <= quantity_coefficient),
+            received_at TEXT NOT NULL,
+            expiry_at TEXT,
+            best_before_at TEXT,
+            status TEXT NOT NULL CHECK (status IN
+              ('received', 'quarantined', 'released', 'recalled', 'depleted', 'disposed')),
+            revision INTEGER NOT NULL CHECK (revision >= 0),
+            supplier_id TEXT,
+            supplier_reference TEXT,
+            PRIMARY KEY (scope_id, lot_id)
+          )
+        ''');
+        await tx.execute('''
+          INSERT INTO inventory_lot
+            (scope_id, lot_id, product_id, warehouse_id, lot_code, unit_code,
+             quantity_coefficient, quantity_scale, reserved_coefficient,
+             received_at, expiry_at, best_before_at, status, revision,
+             supplier_id, supplier_reference)
+          SELECT scope_id, lot_id, product_id, warehouse_id, lot_code, unit_code,
+                 quantity_coefficient, quantity_scale, reserved_coefficient,
+                 received_at, expiry_at, best_before_at, status, revision,
+                 supplier_id, supplier_reference
+          FROM inventory_lot_legacy
+        ''');
+        await tx.execute('DROP TABLE inventory_lot_legacy');
+      }
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS inventory_reservation (
+          scope_id TEXT NOT NULL,
+          reservation_id TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          warehouse_id TEXT NOT NULL,
+          unit_code TEXT NOT NULL,
+          quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
+          quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+          state TEXT NOT NULL CHECK (state IN ('active', 'released')),
+          created_at TEXT NOT NULL,
+          released_at TEXT,
+          release_reason TEXT,
+          PRIMARY KEY (scope_id, reservation_id)
+        )
+      ''');
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS inventory_reservation_allocation (
+          scope_id TEXT NOT NULL,
+          reservation_id TEXT NOT NULL,
+          allocation_index INTEGER NOT NULL CHECK (allocation_index >= 0),
+          lot_id TEXT NOT NULL,
+          quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
+          quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+          lot_revision INTEGER NOT NULL CHECK (lot_revision >= 0),
+          expiry_at TEXT,
+          PRIMARY KEY (scope_id, reservation_id, lot_id)
+        )
+      ''');
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS inventory_reservation_idempotency (
+          scope_id TEXT NOT NULL,
+          operation TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL,
+          fingerprint TEXT NOT NULL,
+          reservation_id TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (scope_id, operation, idempotency_key)
+        )
       ''');
       await tx.execute('''
         CREATE INDEX IF NOT EXISTS inventory_outbox_pending

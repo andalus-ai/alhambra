@@ -635,3 +635,9 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Do not infer a source line from a supplier reference, recipe name, product ID, lot code or display label. The source aggregate and source-line IDs must be stable business identifiers supplied by the owning capability.
 - Keep source references tenant/workspace scoped by the Inventory adapter. F&B does not create a parallel receipt ledger or enforce source uniqueness locally.
 - A replay of the same source line is accepted only through the same Inventory idempotency key and identical canonical payload; a second independent receipt for that source line is a conflict requiring reconciliation.
+
+
+## Inventory reservation boundary (M25)
+- Production and kitchen workflows request ingredient availability/reservations through the host-composed Supply Chain Inventory application service; do not update lot reservation balances directly.
+- Finished production output receipts use the M24 productionBatchOutput source identity. Ingredient consumption and waste remain disposition/consumption workflows and are not receipt events.
+- The SQLite adapter only reserves lots already released by the owning quality/lifecycle workflow. Do not bypass that release policy or create a second F&B stock ledger.
