@@ -424,3 +424,22 @@ override trusted host scope.
 
 The Restaurant-specific integration and follow-on gates are recorded in
 [RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md](RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md).
+
+## 11. Image/vector ingestion safety and previews
+
+The shared alhambra_layout_core asset policy accepts trusted inspection results
+for PNG, JPEG, WebP and sanitized SVG. Enforce configurable file-byte,
+raster-dimension, raster-pixel and SVG-byte limits. Never trust a client MIME
+declaration or filename as proof of file type.
+
+The host must own signature inspection, bounded decoding, SHA-256 verification,
+SVG parsing/sanitization, malware scanning, quotas, authorization and storage.
+Reject SVG active content and external references; do not fetch remote resources
+during import. Sanitization must use a maintained parser, not regular
+expressions.
+
+Generate thumbnails and editor previews as separately hashed immutable asset
+variants using bounded rendition specs. Do not embed binary bytes, storage
+paths or signed URLs in spatial documents. Image rendering in the shared canvas
+remains a separate integration milestone because it needs asynchronous
+resolution, caching, loading/error states and platform verification.

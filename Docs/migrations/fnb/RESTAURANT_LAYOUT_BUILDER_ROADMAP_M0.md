@@ -386,3 +386,19 @@ persisted-document evidence first.
 - No canvas renderer, user-authored shape editor, binary asset storage or
   persistence integration is claimed. Catalog presets remain visual-only and
   do not create operational table/seat records.
+
+## M14 asset foundation progress
+
+- **M14a:** versioned, platform-neutral asset identity and metadata contract
+  (asset reference, ownership scope, provenance, license and variants).
+- **M14b:** normalized vector path/composite-shape contracts and Restaurant
+  furniture presets. Presets remain visual-only.
+- **M14c:** trusted image/vector inspection policy for PNG/JPEG/WebP and
+  sanitized SVG, bounded raster/SVG resource limits, and standard preview
+  rendition specs. Actual decoding, SVG sanitization, scanning, storage and
+  authorization remain host responsibilities. Async image rendering in the
+  canvas is intentionally deferred.
+
+M14a → M14b → M14c are stacked dependencies. Merge in order and retarget each
+successor to main only after its predecessor lands. The current M14c contract
+does not change Restaurant spatial schema v1 or legacy POS/Dashboard formats.
