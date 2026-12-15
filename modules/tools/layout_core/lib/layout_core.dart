@@ -12,3 +12,5 @@ export 'src/serialization/legacy_layout_view.dart';
 
 export 'src/layout_asset_metadata.dart';
 export 'src/layout_asset_metadata_codec.dart';
+
+export 'src/layout_shape_definition.dart';
