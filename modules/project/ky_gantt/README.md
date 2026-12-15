@@ -154,3 +154,8 @@ The host activity provider now rejects over-limit responses, blank or duplicate 
 ### Host-owned activity pagination
 
 The project activity panel supports optional cursor pagination through `GanttScheduleActivityPageReader`. Hosts that only implement the original `GanttScheduleActivityReader` remain compatible as single-page feeds. Cursors are opaque, project-scoped host tokens; the host re-authorizes every page. Gantt validates each page and the cross-page ordering/identity boundary, preserves loaded events on retryable failures, and refreshes from the first page.
+
+
+### Activity pagination consistency and host conformance
+
+Paginated activity readers declare either snapshot-consistent or best-effort behavior. Snapshot-consistent pages carry the same opaque snapshot ID; best-effort pages use a deterministic keyset order and explicitly make no immutable-snapshot promise. Hosts re-authorize every page and use typed cursor-expired/access-denied exceptions. The test-only `expectGanttScheduleActivityReaderConformance` fixture checks the visible two-page contract; each host must still test authorization, concurrent writes, cursor tampering/expiry, and retention against its own adapter.

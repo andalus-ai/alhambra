@@ -125,3 +125,27 @@ repository-level `AGENTS.md`.
 - Follow the Android/iOS file-backed integration, restart, corruption,
   concurrency, backup/restore and encryption acceptance gates in
   [POS storage backend readiness M24](../../../Docs/COMMERCE_POS_STORAGE_BACKEND_READINESS_M24.md).
+
+
+## POS outbox encryption design and activation gate (M26)
+
+- The Sembast POS snapshot adapter stores plaintext JSON and is not approved
+  for production sales/customer data.
+- The SecureStore key resolver protects key material only; it does not encrypt
+  snapshots or database files.
+- Do not treat transitive `crypto` / `pointycastle` lockfile entries or the
+  legacy `ky_security` module as an approved POS authenticated-encryption
+  implementation.
+- Keep key resolution, authenticated encryption, envelope encoding, storage
+  and host composition as separate responsibilities.
+- Any implementation must use a reviewed maintained authenticated-encryption
+  library, explicit nonce policy, versioned envelope, trusted-scope AAD,
+  fail-closed tamper/wrong-key handling and preservation of the prior record.
+- Never silently generate a replacement key for an existing database. Key
+  rotation and storage migration require backup, read-back, rollback and
+  old-key compatibility evidence.
+- Do not activate the Sembast adapter in the standalone host runtime until
+  package tests, plaintext-leakage regression, Android/iOS integration,
+  backup/restore and restart/recovery gates pass.
+- Follow the design and M27 acceptance plan in
+  [POS outbox encryption design M26](../../../Docs/COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md).

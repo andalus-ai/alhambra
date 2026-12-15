@@ -207,5 +207,77 @@
   },
   "@settingsDeleteAccount": {
     "description": "Passenger settingsDeleteAccount message."
+  },
+  "rideChooseTitle": "Pilih perjalanan",
+  "rideAvailable": "Pilihan perjalanan tersedia",
+  "rideFareDetails": "Rincian tarif",
+  "rideFinalFareNote": "Tarif akhir untuk {rideType} dapat sedikit berubah bergantung pada lalu lintas dan rute yang ditempuh.",
+  "rideBookSelected": "Pesan {rideType}",
+  "historyTitle": "Riwayat perjalanan",
+  "historyAll": "Semua",
+  "historyUpcoming": "Akan datang",
+  "historyCancelled": "Dibatalkan",
+  "historySearchHint": "Cari berdasarkan tempat atau jenis perjalanan",
+  "historyExportSuccess": "Laporan pengeluaran berhasil diekspor",
+  "historyEmptyTitle": "Perjalanan tidak ditemukan",
+  "historyEmptySubtitle": "Perjalanan yang Anda lakukan akan muncul di sini",
+  "historyRepeat": "Ulangi",
+  "historyRate": "Beri penilaian",
+  "@rideChooseTitle": {
+    "description": "Passenger rideChooseTitle presentation message."
+  },
+  "@rideAvailable": {
+    "description": "Passenger rideAvailable presentation message."
+  },
+  "@rideFareDetails": {
+    "description": "Passenger rideFareDetails presentation message."
+  },
+  "@rideFinalFareNote": {
+    "description": "Passenger rideFinalFareNote presentation message.",
+    "placeholders": {
+      "rideType": {
+        "type": "String",
+        "example": "Standard"
+      }
+    }
+  },
+  "@rideBookSelected": {
+    "description": "Passenger rideBookSelected presentation message.",
+    "placeholders": {
+      "rideType": {
+        "type": "String",
+        "example": "Standard"
+      }
+    }
+  },
+  "@historyTitle": {
+    "description": "Passenger historyTitle presentation message."
+  },
+  "@historyAll": {
+    "description": "Passenger historyAll presentation message."
+  },
+  "@historyUpcoming": {
+    "description": "Passenger historyUpcoming presentation message."
+  },
+  "@historyCancelled": {
+    "description": "Passenger historyCancelled presentation message."
+  },
+  "@historySearchHint": {
+    "description": "Passenger historySearchHint presentation message."
+  },
+  "@historyExportSuccess": {
+    "description": "Passenger historyExportSuccess presentation message."
+  },
+  "@historyEmptyTitle": {
+    "description": "Passenger historyEmptyTitle presentation message."
+  },
+  "@historyEmptySubtitle": {
+    "description": "Passenger historyEmptySubtitle presentation message."
+  },
+  "@historyRepeat": {
+    "description": "Passenger historyRepeat presentation message."
+  },
+  "@historyRate": {
+    "description": "Passenger historyRate presentation message."
   }
 }

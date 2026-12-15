@@ -86,3 +86,5 @@ export 'src/screens/kitchen_board_operational_screen.dart';
 export 'src/widgets/kitchen_ticket_audit_history_panel.dart';
 
 export 'src/models/kitchen_ticket_sync_replay.dart';
+
+export 'src/models/kitchen_ticket_sync_recovery.dart';
