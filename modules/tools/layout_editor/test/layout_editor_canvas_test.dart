@@ -1,7 +1,8 @@
+import 'dart:ui' as ui;
+
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_editor/layout_editor.dart';
 import 'package:flutter/material.dart';
-import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -88,4 +89,73 @@ void main() {
         const LayoutPoint(30, 25));
     expect(committed!.revision, 1);
   });
+
+  test('renderer registry rejects duplicate component kinds', () {
+    void painter(
+      ui.Canvas canvas,
+      ui.Rect bounds,
+      LayoutNode node,
+      bool selected,
+      double scale,
+    ) {}
+
+    expect(
+      () => LayoutComponentRegistry([
+        LayoutComponentRenderer(kind: 'restaurant.table', paint: painter),
+        LayoutComponentRenderer(kind: 'restaurant.table', paint: painter),
+      ]),
+      throwsArgumentError,
+    );
+  });
+
+  testWidgets('uses the registered extension renderer for its node kind',
+      (tester) async {
+    var rendererCalled = false;
+    final document = LayoutDocument(
+      id: 'floor-plan',
+      nodes: [
+        LayoutNode(
+          id: 'table-1',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(
+            left: 10,
+            top: 10,
+            width: 100,
+            height: 60,
+          ),
+        ),
+      ],
+    );
+    final registry = LayoutComponentRegistry([
+      LayoutComponentRenderer(
+        kind: 'restaurant.table',
+        paint: (canvas, bounds, node, selected, scale) {
+          rendererCalled = true;
+          canvas.drawOval(
+            bounds,
+            ui.Paint()..color = const ui.Color(0xFF00AA00),
+          );
+        },
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: LayoutEditorCanvas(
+              document: document,
+              registry: registry,
+              onDocumentChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(rendererCalled, isTrue);
+  });
+
 }
