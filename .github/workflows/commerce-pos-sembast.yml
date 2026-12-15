@@ -1,0 +1,41 @@
+name: Commerce POS Sembast Snapshot Adapter
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_commerce_pos_storage/**"
+      - "packages/alhambra_commerce_pos_sembast/**"
+      - "packages/alhambra_commerce_pos_domain/**"
+      - "modules/commerce/point_of_sales/order/repositories/**"
+      - ".github/workflows/commerce-pos-sembast.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_commerce_pos_storage/**"
+      - "packages/alhambra_commerce_pos_sembast/**"
+      - "packages/alhambra_commerce_pos_domain/**"
+      - "modules/commerce/point_of_sales/order/repositories/**"
+      - ".github/workflows/commerce-pos-sembast.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Analyze and test POS Sembast adapter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_commerce_pos_sembast
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve package dependencies
+        run: dart pub get
+      - name: Analyze adapter package
+        run: dart analyze --fatal-infos
+      - name: Test file-backed adapter
+        run: dart test --reporter expanded
