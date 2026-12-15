@@ -55,7 +55,8 @@ final class BillingInvoiceMoneyTotals {
     if (json.keys.toSet().difference(requiredKeys).isNotEmpty ||
         !json.keys.toSet().containsAll(requiredKeys)) {
       throw const FormatException(
-        'Billing totals JSON must contain exactly schemaVersion, subtotal, discount, tax and total.',
+        'Billing totals JSON must contain exactly schemaVersion, subtotal, '
+        'discount, tax and total.',
       );
     }
 
