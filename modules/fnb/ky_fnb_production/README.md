@@ -26,3 +26,11 @@ FnbProductionInventoryPort exposes reserve, commitDisposition and release. Concr
 ## Exclusions
 
 No duplicate product catalog, stock ledger, Inventory database dependency, production UI, batch persistence or Kitchen ticket implementation is added.
+
+## Ingredient lot traceability
+
+`FnbLotAllocationPlan.fefo` creates a deterministic, all-or-nothing FEFO proposal from an Inventory-provided lot snapshot. It filters by product, warehouse, unit, released status, positive availability and hard expiry. Expiry-less lots are last; ties use receipt time and lot ID. This is not a reservation: the Inventory adapter must revalidate and reserve atomically.
+
+`FnbProductionLotTraceabilityPort` is an optional host-injected extension for listing eligible lots, reserving lot quantities and recording used/wasted disposition against the batch and recipe revision. The concrete adapter owns genealogy persistence, trusted scope, authorization, idempotency, outbox and ledger consistency. `bestBeforeAt` remains advisory metadata and is not treated as hard expiry.
+
+No lot master, stock ledger, supplier receiving workflow, quarantine UI or recall execution engine is added to F&B.
