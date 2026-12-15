@@ -465,3 +465,17 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Convert only through explicit rules within the same physical dimension. Never infer density, supplier pack size, count-to-weight or mass-to-volume conversions.
 - Preserve unknown legacy unit labels until a reviewed mapping exists. Round once at the target unit precision and retain the catalog version with conversion results.
 - Inventory adapters must convert planning values to the Inventory owner's decimal/fixed-point representation before committing stock changes.
+
+
+## Ingredient lot traceability and food safety (M15)
+
+- Commerce Inventory remains the sole authority for physical stock, lot balances, reservations, quarantine, recall, disposal and stock movements. F&B production owns only recipe-to-lot genealogy contracts and FEFO planning over an Inventory-provided snapshot.
+- Lot IDs, supplier references, warehouse IDs and product IDs are opaque references. The host must resolve and authorize them in trusted tenant/workspace scope; DTO identifiers are never authorization.
+- FEFO candidates must match canonical product, warehouse and unit, be released, have positive available quantity and not be past their hard expiry instant. Quarantined, recalled, depleted and expired lots must never be allocated.
+- Sort eligible lots by earliest expiry first; expiry-less lots come last. Break ties by receipt time then stable lot ID for deterministic plans. A plan must fail closed on insufficient quantity and never return a partial allocation as success.
+- `bestBeforeAt` is informational quality guidance, not interchangeable with a hard `expiryAt`. Hosts apply the relevant food-safety policy; do not silently treat best-before as expiry.
+- Reserve lots atomically with the canonical Inventory ledger and idempotency/outbox boundary. The FEFO planner is advisory against a snapshot; Inventory must revalidate balances, status and expiry inside the reservation transaction.
+- Persist production batch ID, recipe revision, product ID, lot ID, warehouse, allocated/used/wasted quantity, unit, timestamps and source reservation so forward and backward recall queries are possible.
+- A recall/quarantine event must block new allocations immediately at Inventory authority and trigger host workflows to identify affected open/finished batches and downstream orders. Do not auto-cancel sales or notify customers directly from the F&B package.
+- Keep supplier identity, receiving, lot status transitions and physical stock mutation in Commerce Inventory / procurement capabilities. F&B must not add a parallel lot ledger.
+- See `Docs/FNB_INGREDIENT_LOT_TRACEABILITY_M15.md`.

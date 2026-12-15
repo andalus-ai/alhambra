@@ -184,3 +184,6 @@ The audit identifies alhambra_layout_core as the existing shared-core candidate 
 - See [Restaurant layout builder audit](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md)
   and [Restaurant layout roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md).
 
+
+
+- `ky_fnb_production/` adds optional recipe planning, unit conversion and lot-traceability contracts; Commerce Inventory remains authoritative for stock and lots.
