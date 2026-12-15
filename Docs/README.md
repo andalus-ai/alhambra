@@ -229,3 +229,6 @@ navigation layer; do not add another long inventory to this file.
 
 
 - [Dashboard preference sqflite conformance M19](DASHBOARD_PREFERENCE_SQFLITE_CONFORMANCE_M19.md) — runs the existing transactional dashboard preference store against the optional sqflite adapter, covering file reopen, compare-and-set conflicts, scope isolation and codec migration without duplicating storage logic.
+
+
+- [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.
