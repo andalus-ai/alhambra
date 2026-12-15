@@ -1,0 +1,9 @@
+The AllCraft Brand Assets Notice
+================================
+
+This fork replaces the upstream ArtCraft brand marks in accordance with the
+upstream brand policy (which requires modified versions and forks to remove
+upstream ArtCraft trademarks).
+
+All source code in this repository remains dual-licensed under MIT OR Apache-2.0
+(see LICENSE-MIT, LICENSE-APACHE, and NOTICE).

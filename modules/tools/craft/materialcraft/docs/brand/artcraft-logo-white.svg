@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 40" width="220" height="40">
+  <rect x="2" y="4" width="32" height="32" rx="8" fill="#D946EF"/>
+  <path d="M18 11 L26 29 H22.2 L20.4 24.6 H15.6 L13.8 29 H10 Z M16.9 21.3 H19.1 L18 18.2 Z" fill="#FFFFFF"/>
+  <text x="44" y="26" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#F5F5F5">The AllCraft</text>
+</svg>
