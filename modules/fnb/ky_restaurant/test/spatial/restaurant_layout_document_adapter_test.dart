@@ -139,6 +139,51 @@ void main() {
     );
   });
 
+  test('rejects zero-sized geometry from an editor document', () {
+    final editor = LayoutDocument(
+      id: 'area-main',
+      nodes: [
+        LayoutNode(
+          id: 'zero-width',
+          kind: 'restaurant.wall',
+          kindVersion: 1,
+          geometry: const LayoutRect(left: 0, top: 0, width: 0, height: 100),
+        ),
+      ],
+    );
+    expect(
+      () => RestaurantLayoutDocumentAdapter.fromLayoutDocument(
+        edited: editor,
+        areaId: 'area-main',
+        tableIds: {'table-12'},
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('rejects unrecognized extension properties instead of dropping them', () {
+    final editor = LayoutDocument(
+      id: 'area-main',
+      nodes: [
+        LayoutNode(
+          id: 'future-wall',
+          kind: 'restaurant.wall',
+          kindVersion: 1,
+          geometry: const LayoutRect(left: 0, top: 0, width: 100, height: 100),
+          properties: {'futureField': 'must-not-disappear'},
+        ),
+      ],
+    );
+    expect(
+      () => RestaurantLayoutDocumentAdapter.fromLayoutDocument(
+        edited: editor,
+        areaId: 'area-main',
+        tableIds: {'table-12'},
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('rejects table nodes without a canonical table reference', () {
     final editor = LayoutDocument(
       id: 'area-main',
