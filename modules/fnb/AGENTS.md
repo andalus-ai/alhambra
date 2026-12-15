@@ -549,3 +549,14 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Semantic table duplication must create new table, placement and seat IDs and a unique code. Never clone canonical identity.
 - Validate the complete returned document before persistence; commit aggregate changes and audit/outbox atomically in the host.
 - Focused command tests are authored but must not be reported as passing until package CI executes them.
+
+
+## Restaurant spatial validation (M13d)
+
+- Use `RestaurantSpatialValidator` for pure-Dart draft findings; do not duplicate spatial validation inside renderers or generic editor widgets.
+- Keep stable rule codes and severity. Findings should include related object/area/floor IDs so the host can focus the shared editor selection.
+- All physical dimensions are millimetres. Do not hard-code jurisdictional aisle, door, accessibility or table-size rules; inject explicit host policy.
+- AABB checks for rotated objects are conservative approximations. Door approach and pairwise aisle-gap checks are screening heuristics, not accessibility or building-code certification.
+- Client `canPublish` is advisory only. The host must revalidate the exact revision on the server during the publish transaction with authorization, reservation reconciliation, audit and outbox.
+- Validation must not mutate the spatial document. Distinguish errors/blocking from warnings/info.
+- Focused tests are authored but must not be described as passing until CI runs.
