@@ -56,6 +56,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M1-Q report export hydration boundary](M1Q_REPORT_EXPORT_HYDRATION.md)
 - [M1-R authoritative consumer and export inventory](M1R_AUTHORITATIVE_CONSUMER_AND_EXPORT_INVENTORY.md)
 - [M1-S General Ledger and Trial Balance exports](M1S_GL_AND_TRIAL_BALANCE_EXPORTS.md)
+- [M1-T Accounting package boundary and dependency audit](M1T_KY_ACCOUNTING_PACKAGE_BOUNDARY.md)
 - [M0 consolidation baseline](../../FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [M1 source and consumer audit](M1_SOURCE_AND_CONSUMER_AUDIT.md)
 - [M1-N family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
