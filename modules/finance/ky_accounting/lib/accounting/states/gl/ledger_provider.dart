@@ -59,12 +59,32 @@ final ledgerProvider =
       return LedgerNotifier();
     });
 
-final combinedLedgerProvider = Provider<List<LedgerTransaction>>((ref) {
-  final manualTransactions = ref.watch(ledgerProvider);
+/// Projects only successfully hydrated posted journals into the legacy
+/// transaction read model. Authoritative ledger consumers must use this
+/// provider rather than [combinedLedgerProvider], which also includes demo
+/// and manually entered in-memory transactions.
+final postedLedgerTransactionsProvider = Provider<List<LedgerTransaction>>((ref) {
   final chartOfAccounts = ref.watch(accountingChartProvider);
   final postedTransactions = ref
       .watch(postedLedgerProvider)
-      .expand((posting) => posting.toLedgerTransactions(chartOfAccounts));
+      .expand((posting) => posting.toLedgerTransactions(chartOfAccounts))
+      .toList(growable: false);
+
+  return postedTransactions
+    ..sort((a, b) {
+      final dateCompare = b.date.compareTo(a.date);
+      if (dateCompare != 0) {
+        return dateCompare;
+      }
+      return b.id.compareTo(a.id);
+    });
+});
+
+/// Legacy/demo composition retained temporarily for migration compatibility.
+/// Do not use this provider for authoritative GL, trial-balance, or statements.
+final combinedLedgerProvider = Provider<List<LedgerTransaction>>((ref) {
+  final manualTransactions = ref.watch(ledgerProvider);
+  final postedTransactions = ref.watch(postedLedgerTransactionsProvider);
 
   return [...manualTransactions, ...postedTransactions]..sort((a, b) {
     final dateCompare = b.date.compareTo(a.date);
