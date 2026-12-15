@@ -165,4 +165,87 @@ void main() {
       throwsStateError,
     );
   });
+  test('runs host schema upgrades transactionally', () async {
+    final path = '${temporaryDirectory.path}/migration.sqlite';
+    final initial = SqfliteDatabase(
+      path: path,
+      factory: databaseFactoryFfi,
+      version: 1,
+      onCreate: (transaction, version) async {
+        await transaction.execute(
+          'CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+        );
+      },
+    );
+    await initial.open();
+    await initial.close();
+
+    final upgraded = SqfliteDatabase(
+      path: path,
+      factory: databaseFactoryFfi,
+      version: 2,
+      onUpgrade: (transaction, oldVersion, newVersion) async {
+        expect(oldVersion, 1);
+        expect(newVersion, 2);
+        await transaction.execute(
+          'ALTER TABLE records ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
+        );
+      },
+    );
+    await upgraded.open();
+    final columns = await upgraded.query('PRAGMA table_info(records)');
+    expect(columns.map((column) => column['name']),
+        containsAll(['id', 'value', 'archived']));
+    await upgraded.close();
+  });
+
+  test('independent connections serialize competing write transactions',
+      () async {
+    final path = '${temporaryDirectory.path}/connections.sqlite';
+    final first = SqfliteDatabase(
+      path: path,
+      factory: databaseFactoryFfi,
+      singleInstance: false,
+    );
+    final second = SqfliteDatabase(
+      path: path,
+      factory: databaseFactoryFfi,
+      singleInstance: false,
+    );
+    await first.open();
+    await first.execute(
+      'CREATE TABLE writes (id INTEGER PRIMARY KEY, source TEXT NOT NULL)',
+    );
+    await second.open();
+
+    await Future.wait([
+      first.transaction((transaction) async {
+        for (var index = 0; index < 10; index++) {
+          await transaction.execute(
+            'INSERT INTO writes (source) VALUES (:source)',
+            parameters: {'source': 'first'},
+          );
+        }
+      }),
+      second.transaction((transaction) async {
+        for (var index = 0; index < 10; index++) {
+          await transaction.execute(
+            'INSERT INTO writes (source) VALUES (:source)',
+            parameters: {'source': 'second'},
+          );
+        }
+      }),
+    ]);
+
+    final rows = await first.query(
+      'SELECT source, COUNT(*) AS count FROM writes GROUP BY source',
+    );
+    expect(rows, hasLength(2));
+    expect(rows.map((row) => row['count']).reduce(
+          (left, right) => (left as int) + (right as int),
+        ), 20);
+    await first.close();
+    await second.close();
+  });
+
 }
