@@ -206,6 +206,9 @@ void main() {
       path: path,
       factory: databaseFactoryFfi,
       singleInstance: false,
+      onConfigure: (transaction) async {
+        await transaction.execute('PRAGMA busy_timeout = 5000');
+      },
     );
     final second = SqfliteDatabase(
       path: path,
