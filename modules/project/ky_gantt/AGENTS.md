@@ -231,3 +231,15 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Equal timestamps retain host order. UTC timestamps are recommended but local DateTime values are not rejected solely for `isUtc == false`; DateTime comparisons represent the same absolute instant semantics.
 - Invalid responses throw `GanttScheduleActivityContractException`. Never silently sort, truncate, deduplicate, or synthesize audit/activity data.
 - This validation does not perform authorization. The host reader remains responsible for tenant/workspace/principal/project scope and event disclosure.
+
+
+## Host activity pagination M26
+
+- Implement `GanttScheduleActivityPageReader` only when the host supports cursor pagination; the legacy `GanttScheduleActivityReader` remains a compatible single-page reader.
+- Treat activity cursors as opaque host tokens. Pass them back unchanged with the same project scope; never parse, synthesize, persist, or reuse them across a different project/query/principal.
+- Re-authorize every page request in the host. A cursor is not an authorization credential and must be bound to the authenticated tenant/workspace/principal, project, filters, and stable sort definition.
+- Return at most 20 events per page in deterministic newest-first order. Use a stable tie-breaker for equal timestamps, such as immutable event ID.
+- Keep already rendered events visible while loading older pages. On page failure, preserve the feed and allow retry; refresh must restart from the first page.
+- Reject duplicate event IDs and ordering violations across page boundaries. Never silently sort, deduplicate, truncate, or skip audit events.
+- A null next cursor means the feed is complete. Legacy readers do not advertise pagination and must not receive non-null cursors.
+- Document whether the host provides snapshot-consistent pagination or best-effort pagination under concurrent event insertion/deletion.
