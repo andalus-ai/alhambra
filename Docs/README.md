@@ -217,3 +217,5 @@ navigation layer; do not add another long inventory to this file.
 \n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
 
 - [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
+
+- [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
