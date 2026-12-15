@@ -49,7 +49,7 @@ class _RideHistoryScreenState extends ConsumerState<RideHistoryScreen> with Sing
           unselectedLabelColor: AppColors.textSecondary,
           indicatorColor: AppColors.primary,
           labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          tabs: const [Tab(text: strings.historyAll), Tab(text: strings.historyUpcoming), Tab(text: strings.historyCancelled)],
+          tabs: [Tab(text: strings.historyAll), Tab(text: strings.historyUpcoming), Tab(text: strings.historyCancelled)],
         ),
       ),
       body: Column(
@@ -84,7 +84,7 @@ class _TripList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (trips.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.receipt_long_rounded,
         title: PassengerLocalizations.of(context).historyEmptyTitle,
         subtitle: PassengerLocalizations.of(context).historyEmptySubtitle,
