@@ -18,6 +18,7 @@ InventoryLotReceiptCommand _command({
   String receipt = 'receipt-1',
   String supplier = 'supplier-1',
   String reference = 'delivery-1',
+  InventoryReceiptSource? source,
 }) =>
     InventoryLotReceiptCommand(
       idempotencyKey: key,
@@ -30,6 +31,7 @@ InventoryLotReceiptCommand _command({
       receivedAt: DateTime.utc(2026, 12, 15, 9),
       supplierId: supplier,
       supplierReference: reference,
+      source: source,
     );
 
 Future<(Directory, Sqlite3Database, SqliteInventoryReceivingStore)> _open() async {
