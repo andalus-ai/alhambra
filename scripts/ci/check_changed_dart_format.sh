@@ -10,8 +10,10 @@ base_sha="$1"
 shift
 
 if [[ -z "$base_sha" || "$base_sha" == "0000000000000000000000000000000000000000" ]]; then
-  echo "A valid comparison base SHA is required." >&2
-  exit 2
+  base_sha="$(git rev-parse HEAD^)" || {
+    echo "Unable to determine a comparison base SHA." >&2
+    exit 2
+  }
 fi
 
 mapfile -t changed_files < <(git diff --name-only "$base_sha" "$GITHUB_SHA" -- '*.dart')
