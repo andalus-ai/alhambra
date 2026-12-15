@@ -31,6 +31,22 @@ class KitchenTicketSyncReplayPage {
     required this.hasMore,
     required this.cursorExpired,
   }) : events = List<KitchenTicketSyncEvent>.unmodifiable(events) {
+    var previousPosition = -1;
+    for (final event in this.events) {
+      if (event.trustedScopeId != nextCursor.trustedScopeId) {
+        throw ArgumentError('Replay event scope does not match its cursor.');
+      }
+      final position = event.cursorPosition;
+      if (position == null || position <= previousPosition ||
+          position > nextCursor.position) {
+        throw ArgumentError('Replay events require strictly increasing durable positions.');
+      }
+      previousPosition = position;
+    }
+    if (this.events.isNotEmpty &&
+        this.events.last.cursorPosition != nextCursor.position) {
+      throw ArgumentError('nextCursor must identify the last returned event.');
+    }
     if (cursorExpired && events.isNotEmpty) {
       throw ArgumentError('An expired cursor cannot return a partial page.');
     }
