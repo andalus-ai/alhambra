@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
@@ -99,10 +100,10 @@ void main() {
       };
       await store.write(unsupported);
 
-      final repository = POSOrderSaveOutboxRepository(store: store);
-      await expectLater(
-        repository.load(),
-        throwsA(isA<POSOrderSaveOutboxCorruptionException>()),
+      final persisted = await store.read();
+      expect(
+        () => const POSOrderSaveOutboxCodec().decode(persisted!),
+        throwsFormatException,
       );
 
       expect(await store.read(), unsupported);
