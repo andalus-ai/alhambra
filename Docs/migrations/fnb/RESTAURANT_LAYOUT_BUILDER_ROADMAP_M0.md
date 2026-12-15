@@ -272,7 +272,7 @@ M0 is intentionally incomplete: no persistence adapter, editor UI, floor-bound c
 
 ## Updated integration sequence after shared Layout Core M7
 
-The shared core now provides immutable `LayoutDocument`,
+The shared core now provides immutable in-memory `LayoutDocument`,
 `LayoutNode` and `LayoutDocumentHistory` contracts. Restaurant's first
 adapter milestone connects one area at a time without depending on the legacy
 POS editor:
