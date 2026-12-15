@@ -27,9 +27,10 @@ native plugin dependencies are not added to the shared contract package.
 ## Tests
 
 The package contract suite uses `sqflite_common_ffi` as an injected test
-factory. It covers persistence across close/reopen, named binding and parser
-edge cases, missing parameters, commit/rollback, escaped transaction handles,
-concurrent calls and predictable post-close errors.
+factory. It covers persistence across close/reopen, host schema migration,
+named binding and parser edge cases, missing parameters, commit/rollback,
+escaped transaction handles, queued calls, competing independent connections
+and predictable post-close errors.
 
 These tests validate the adapter contract against SQLite through FFI. They do
 not prove Android/iOS plugin registration, native lifecycle behavior, device
