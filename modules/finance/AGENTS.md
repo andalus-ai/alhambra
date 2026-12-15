@@ -359,3 +359,13 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Do not make the adapter depend on the mixed legacy `ky_billing` package until a minimal presentation/application surface has a reviewed public barrel and accurate direct dependencies. Keep `ky_billing_domain` Flutter- and plugin-runtime-independent.
 - Test activation, duplicate registration, cross-owner ID rejection, partial-activation rollback, deactivation cleanup (including thrown deactivation), and invoice scope/authorization at the application boundary.
 - See `Docs/capabilities/finance/BILLING_HOST_ADAPTER_CONTRACT_M2D2.md`.
+## M1-T Accounting package boundary
+
+- Treat `ky_accounting` as a transitional Flutter application package, not a pure Dart domain package or publishable plugin.
+- Keep direct dependencies declared by the package that imports them; never rely on the root Alhambra app's transitive dependencies.
+- Do not add guessed Git/path dependencies for missing legacy packages. The known `package:kaysir/services/local_database/local_storage_service.dart` imports are a blocker until replaced by an injected Alhambra storage port or isolated in a separately owned host adapter.
+- Keep `ky_money` Flutter-independent and shared; do not fork Money contracts inside Accounting.
+- Keep `ky_accounting_sqlite` optional and separate from Accounting UI/domain contracts.
+- Do not extract/move domain files until import/export/part, routes, Riverpod providers, serializers, storage keys, tests and downstream consumers have been traced.
+- Keep `ky_accounting` unpublished while the unresolved host dependency and mixed UI/domain boundary remain. Do not call the package independently resolvable until Flutter package resolution, analysis and tests pass on the supported toolchain.
+- See `Docs/capabilities/finance/M1T_KY_ACCOUNTING_PACKAGE_BOUNDARY.md`.
