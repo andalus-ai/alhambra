@@ -436,3 +436,11 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   authorization, batch persistence and operator identity. Command IDs are
   references, never proof of access.
 - See the M13 production and Inventory contract in Docs.
+
+
+## Recipe units and precision (M14)
+
+- Unit definitions and conversion rules are immutable and versioned. Use the optional ky_fnb_production catalog; do not add a second product or stock unit master.
+- Convert only through explicit rules within the same physical dimension. Never infer density, supplier pack size, count-to-weight or mass-to-volume conversions.
+- Preserve unknown legacy unit labels until a reviewed mapping exists. Round once at the target unit precision and retain the catalog version with conversion results.
+- Inventory adapters must convert planning values to the Inventory owner's decimal/fixed-point representation before committing stock changes.
