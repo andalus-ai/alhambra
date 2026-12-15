@@ -147,7 +147,7 @@ final class AuthorizedProjectPortfolioReadPort
     if (supplied.tenantId != _context.scope.tenantId ||
         supplied.workspaceId != _context.scope.workspaceId ||
         supplied.principalId != _context.scope.principalId) {
-      throw ProjectPortfolioAccessDenied(operation);
+      throw ProjectPortfolioScopeRejected(operation);
     }
   }
 

@@ -234,3 +234,5 @@ navigation layer; do not add another long inventory to this file.
 
 
 - [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.
+
+- [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
