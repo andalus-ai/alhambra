@@ -34,10 +34,100 @@ def dependency_entries(manifest: dict[str, Any]) -> dict[str, Any]:
     return dependencies
 
 
-DIRECTIVE_RE = re.compile(r"^[ \t]*(import|export)[ \t]+([^;]*);", re.MULTILINE | re.DOTALL)
-URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
 PRODUCT_PACKAGE_RE = re.compile(r"^(?:wayang|andalus|cifr|iket|gamelan|aqli)(?:_|/|$)")
 
+
+def _skip_string(source: str, index: int) -> int:
+    quote = source[index]
+    triple = source.startswith(quote * 3, index)
+    delimiter = quote * (3 if triple else 1)
+    cursor = index + len(delimiter)
+    while cursor < len(source):
+        if source[cursor] == "\\":
+            cursor += 2
+            continue
+        if source.startswith(delimiter, cursor):
+            return cursor + len(delimiter)
+        if not triple and source[cursor] == "\n":
+            return cursor + 1
+        cursor += 1
+    return cursor
+
+
+def _skip_comment(source: str, index: int) -> int:
+    if source.startswith("//", index):
+        newline = source.find("\n", index + 2)
+        return len(source) if newline < 0 else newline + 1
+    if source.startswith("/*", index):
+        end = source.find("*/", index + 2)
+        return len(source) if end < 0 else end + 2
+    return index
+
+
+def _directive_uris(declaration: str) -> list[str]:
+    uris: list[str] = []
+    cursor = 0
+    while cursor < len(declaration):
+        comment_end = _skip_comment(declaration, cursor)
+        if comment_end != cursor:
+            cursor = comment_end
+            continue
+        if declaration[cursor] in ("'", '"'):
+            end = _skip_string(declaration, cursor)
+            literal = declaration[cursor:end]
+            quote = declaration[cursor]
+            width = 3 if literal.startswith(quote * 3) else 1
+            uris.append(literal[width:-width])
+            cursor = end
+            continue
+        cursor += 1
+    return uris
+
+
+def _iter_directives(source: str):
+    """Yield top-level Dart import/export declarations, excluding comments and strings."""
+    cursor = 0
+    brace_depth = 0
+    while cursor < len(source):
+        comment_end = _skip_comment(source, cursor)
+        if comment_end != cursor:
+            cursor = comment_end
+            continue
+        char = source[cursor]
+        if char in ("'", '"'):
+            cursor = _skip_string(source, cursor)
+            continue
+        if char == "{":
+            brace_depth += 1
+            cursor += 1
+            continue
+        if char == "}":
+            brace_depth = max(0, brace_depth - 1)
+            cursor += 1
+            continue
+        keyword = next((word for word in ("import", "export") if source.startswith(word, cursor)), None)
+        if brace_depth == 0 and keyword:
+            before_ok = cursor == 0 or not (source[cursor - 1].isalnum() or source[cursor - 1] in "_$")
+            end_keyword = cursor + len(keyword)
+            after_ok = end_keyword == len(source) or not (source[end_keyword].isalnum() or source[end_keyword] in "_$")
+            if before_ok and after_ok:
+                semicolon = end_keyword
+                while semicolon < len(source):
+                    comment_end = _skip_comment(source, semicolon)
+                    if comment_end != semicolon:
+                        semicolon = comment_end
+                        continue
+                    if source[semicolon] in ("'", '"'):
+                        semicolon = _skip_string(source, semicolon)
+                        continue
+                    if source[semicolon] == ";":
+                        break
+                    semicolon += 1
+                if semicolon < len(source):
+                    yield keyword, source[cursor:semicolon]
+                    cursor = semicolon + 1
+                    continue
+        cursor += 1
 
 def validate_source_boundaries(root: Path, packages: dict[str, dict[str, Any]]) -> list[str]:
     """Check Dart imports/exports in package lib trees against declared boundaries."""
@@ -55,9 +145,8 @@ def validate_source_boundaries(root: Path, packages: dict[str, dict[str, Any]]) 
                 errors.append(f"{source.relative_to(root)}: cannot read Dart source: {exc}")
                 continue
             relative_source = source.relative_to(root).as_posix()
-            for match in DIRECTIVE_RE.finditer(content):
-                directive, declaration = match.groups()
-                for uri in URI_RE.findall(declaration):
+            for directive, declaration in _iter_directives(content):
+                for uri in _directive_uris(declaration):
                     if uri.startswith("dart:"):
                         continue
                     if uri.startswith("package:"):

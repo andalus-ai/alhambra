@@ -1,0 +1,23 @@
+name: alhambra_plugin_project
+description: Compiled Alhambra host adapter for the Project portfolio read capability.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+  flutter: ">=3.50.1"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  alhambra_plugin_api:
+    path: ../alhambra_plugin_api
+  ky_project_management:
+    path: ../../modules/project/ky_project_management
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  alhambra_plugin_test:
+    path: ../alhambra_plugin_test

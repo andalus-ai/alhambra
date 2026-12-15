@@ -76,7 +76,12 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
           return;
         }
         unawaited(
-          _handleStreamError(error, stackTrace, scanner, compositionGeneration),
+          _handleStreamError(
+            error,
+            stackTrace,
+            scanner,
+            compositionGeneration,
+          ),
         );
       },
     );
