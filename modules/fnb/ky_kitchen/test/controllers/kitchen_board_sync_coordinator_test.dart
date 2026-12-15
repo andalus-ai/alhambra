@@ -37,6 +37,43 @@ void main() {
     controller.dispose();
   });
 
+  test('buffers events during initial snapshot and replays after it', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final initial = _ticket();
+    final snapshotStarted = Completer<void>();
+    final releaseSnapshot = Completer<List<KitchenTicket>>();
+    final query = _QueryPort(() {
+      if (!snapshotStarted.isCompleted) snapshotStarted.complete();
+      return releaseSnapshot.future;
+    });
+    final controller = _controller(initial);
+    final sync = KitchenBoardSyncCoordinator(
+      controller: controller,
+      queryPort: query,
+      syncPort: _SyncPort(stream.stream),
+      trustedScopeId: 'scope-a',
+    );
+
+    final starting = sync.start();
+    await snapshotStarted.future;
+    stream.add(_event(
+      'during-snapshot',
+      initial.copyWith(
+        stage: KitchenTicketStage.firing,
+        stateVersion: 1,
+      ),
+    ));
+    releaseSnapshot.complete([initial]);
+    expect(await starting, isTrue);
+    expect(controller.queue.tickets.single.stage, KitchenTicketStage.firing);
+    expect(controller.queue.tickets.single.stateVersion, 1);
+
+    await sync.stop();
+    await stream.close();
+    sync.dispose();
+    controller.dispose();
+  });
+
   test('refreshes durable state on a version gap and rejects foreign scope', () async {
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
     final initial = _ticket();
