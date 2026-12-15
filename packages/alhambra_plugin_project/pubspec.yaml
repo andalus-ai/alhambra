@@ -10,6 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  alhambra_core:
+    path: ../alhambra_core
+  alhambra_identity:
+    path: ../alhambra_identity
   alhambra_plugin_api:
     path: ../alhambra_plugin_api
   ky_project_management:
