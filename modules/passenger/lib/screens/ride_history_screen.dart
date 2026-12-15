@@ -39,7 +39,7 @@ class _RideHistoryScreenState extends ConsumerState<RideHistoryScreen> with Sing
         actions: [
           IconButton(
             onPressed: () => ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text(strings.historyExportSuccess))),
+                .showSnackBar(SnackBar(content: Text(strings.historyExportSuccess))),
             icon: const Icon(Icons.ios_share_rounded),
           ),
         ],
