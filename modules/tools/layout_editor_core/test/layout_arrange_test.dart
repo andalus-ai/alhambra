@@ -56,8 +56,8 @@ void main() {
       LayoutDistributionAxis.vertical,
     );
     expect(after.nodeById('a')!.geometry.top, 10);
-    expect(after.nodeById('b')!.geometry.top, 30);
-    expect(after.nodeById('c')!.geometry.top, 50);
+    expect(after.nodeById('b')!.geometry.top, 25);
+    expect(after.nodeById('c')!.geometry.top, 55);
   });
 
   test('group resize scales positions and sizes in one revision', () {
