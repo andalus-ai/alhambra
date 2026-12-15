@@ -164,3 +164,27 @@ The visible labeled toolbar is the primary touch path, while keyboard commands
 are additive. Canvas-level semantics are not a claim of complete screen-reader
 object navigation. See
 [Restaurant accessible editing and arrangement M13e](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md).
+
+
+### Shared layout asset metadata (M14a)
+
+The reusable, Flutter-independent asset identity and metadata contract lives
+in `alhambra_layout_core`. Use `LayoutAssetReference(assetId, version)`
+and `LayoutAssetMetadata` rather than introducing a Restaurant-specific
+asset record. Metadata includes MIME type, byte length, SHA-256, optional
+dimensions, ownership scope, license, provenance and variants. Binary content
+and storage URLs are deliberately excluded; the host resolves references
+through an authorized asset repository. See
+[Restaurant layout asset metadata M14a](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md).
+
+
+### Shape and furniture library (M14b)
+
+The Restaurant package exports `RestaurantFurnitureCatalog`, a reusable
+starter catalog of normalized vector shapes and millimetre-sized furniture
+presets (chairs, armchairs, sofas, booths, counters, bars, service stations,
+storage cabinets, dividers and planters). These are visual templates, not
+operational entities. Use the shared `LayoutShapeDefinition` /
+`LayoutCompositeShapeDefinition` contracts from `alhambra_layout_core`.
+Placement must still go through the Restaurant layout factory and host command
+boundary; do not create table/seat identities from furniture presets.
