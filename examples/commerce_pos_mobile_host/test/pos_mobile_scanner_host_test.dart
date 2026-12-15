@@ -185,6 +185,92 @@ void main() {
     },
   );
 
+
+  testWidgets('locks scanner after stream error when camera stop fails', (
+    tester,
+  ) async {
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    driver.stopError = StateError('native stop failed');
+    driver.controller.addError(
+      const MobilePOSBarcodeScannerException(
+        MobilePOSBarcodeScannerFailure.unknown,
+      ),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(driver.stopCalls, 1);
+    expect(
+      find.text('Unable to stop the camera. Close and reopen the scanner.'),
+      findsOneWidget,
+    );
+    expect(find.text('Close and reopen scanner'), findsOneWidget);
+
+    // A failed native stop leaves adapter ownership uncertain. Do not let
+    // another Start falsely report success from the adapter's cached state.
+    await tester.tap(find.text('Close and reopen scanner'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  testWidgets('locks scanner when lifecycle stop fails', (tester) async {
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    driver.stopError = StateError('native stop failed');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pumpAndSettle();
+
+    expect(driver.stopCalls, 1);
+    expect(
+      find.text('Unable to stop the camera. Close and reopen the scanner.'),
+      findsOneWidget,
+    );
+    expect(find.text('Close and reopen scanner'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close and reopen scanner'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   testWidgets('maps permission denial to actionable host guidance', (
     tester,
   ) async {
@@ -284,6 +370,7 @@ class _FakeDriver implements MobilePOSScannerDriver {
   int stopCalls = 0;
   int disposeCalls = 0;
   Object? startError;
+  Object? stopError;
   Completer<void>? startGate;
 
   @override
@@ -305,6 +392,7 @@ class _FakeDriver implements MobilePOSScannerDriver {
   @override
   Future<void> stop() async {
     stopCalls++;
+    if (stopError case final error?) throw error;
   }
 
   @override

@@ -635,3 +635,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Do not infer a source line from a supplier reference, recipe name, product ID, lot code or display label. The source aggregate and source-line IDs must be stable business identifiers supplied by the owning capability.
 - Keep source references tenant/workspace scoped by the Inventory adapter. F&B does not create a parallel receipt ledger or enforce source uniqueness locally.
 - A replay of the same source line is accepted only through the same Inventory idempotency key and identical canonical payload; a second independent receipt for that source line is a conflict requiring reconciliation.
+
+
+## Kitchen network transport integration (M18)
+
+- Reuse `alhambra_network`'s public `SseClient` contract through the optional `ky_kitchen_network` adapter; do not add an HTTP stack or duplicate SSE parser.
+- Treat SSE frames as wake-up notifications only. Durable Kitchen journal replay and atomic snapshots remain authoritative; never apply ticket state or advance checkpoints from transport payloads.
+- Bind each adapter to a host-authorized endpoint, trusted scope and fresh host-supplied headers. Reject scope mismatch and credential-bearing URLs; never accept tenant scope from SSE data.
+- Keep the network adapter optional and outside `ky_kitchen`'s core dependency graph.
+- The existing `SseClient` is an abstraction, not a concrete production HTTP implementation. Host supplies that implementation and owns token refresh, reconnect/backoff, connectivity scheduling and revocation. See [M18 SSE wake-up integration](../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).

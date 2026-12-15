@@ -255,3 +255,15 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Keep the already displayed page visible after cursor expiry or authorization changes, but stop retrying the same cursor and offer an explicit feed refresh.
 - Run `expectGanttScheduleActivityReaderConformance` against host test adapters. It checks page bounds, identity, ordering, cursor advancement, and snapshot consistency over two pages; it does not prove tenant isolation, authorization, retention, or transaction isolation.
 - Host integration tests must additionally cover concurrent insert/delete, expired cursors, principal/role revocation, tenant/workspace switching, cursor tampering, and snapshot retention using the real host adapter.
+
+
+## Activity-feed concurrency and deterministic ordering M28
+
+- Paginated activity uses the total order `occurredAt DESC, eventId DESC`; the event ID comparison is stable ordinal/bytewise, never locale-sensitive.
+- Event IDs and occurrence timestamps are immutable. Corrections are new events, not in-place reorderings.
+- Encode the complete last-seen ordering tuple in best-effort keyset cursors; never use offsets for a mutable feed.
+- Best-effort traversal may not include newly inserted head events until refresh; document behavior for inserts behind the cursor and deletions. Never repeat already-returned IDs.
+- Snapshot-consistent pages must remain tied to the same immutable snapshot despite live inserts/deletes, until the documented expiry. Expired snapshots return the typed cursor-expired exception.
+- Re-authorize every page. Cursors and snapshot IDs are not authorization credentials and must not be replayable across tenant, workspace, principal, project, filter, or sort scopes.
+- Run host integration tests against the real storage/query and authorization adapters for equal-timestamp tie-breaks, concurrent insert/delete, snapshot stability/expiry, cursor tampering/replay, and authorization revocation.
+- The portable conformance fixture validates total order within and across the first two pages; it cannot prove completeness, transaction isolation, cursor security, or tenant isolation.

@@ -1,0 +1,31 @@
+name: F&B Kitchen network adapter
+
+on:
+  push:
+    paths:
+      - "modules/fnb/ky_kitchen/**"
+      - "modules/fnb/ky_kitchen_network/**"
+      - "packages/alhambra_network/**"
+      - ".github/workflows/fnb-kitchen-network.yml"
+  pull_request:
+    paths:
+      - "modules/fnb/ky_kitchen/**"
+      - "modules/fnb/ky_kitchen_network/**"
+      - "packages/alhambra_network/**"
+      - ".github/workflows/fnb-kitchen-network.yml"
+
+jobs:
+  test-kitchen-network-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Test network adapter
+        working-directory: modules/fnb/ky_kitchen_network
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed .
+          dart analyze
+          dart test

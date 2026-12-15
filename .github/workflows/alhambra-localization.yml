@@ -126,7 +126,7 @@ jobs:
       - name: Enforce generated localization usage
         run: python3 scripts/check_localization_usage.py
       - name: Format localization-owned Dart files
-        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart test/localization_test.dart
+        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/screens/ride_discovery_screen.dart lib/screens/ride_history_screen.dart test/localization_test.dart
       - name: Test isolated Passenger localization contract
         run: flutter test test/localization_test.dart --reporter expanded
 

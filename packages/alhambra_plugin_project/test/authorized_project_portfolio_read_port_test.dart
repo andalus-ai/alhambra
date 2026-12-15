@@ -223,7 +223,7 @@ void main() {
     test('rejects a caller-supplied cross-scope query', () async {
       await expectLater(
         port.readPortfolio(scope: _scope(tenant: 'tenant-b')),
-        throwsA(isA<ProjectPortfolioAccessDenied>()),
+        throwsA(isA<ProjectPortfolioScopeRejected>()),
       );
       expect(authorization.calls, 0);
       expect(delegate.portfolioCalls, 0);
