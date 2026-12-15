@@ -66,6 +66,12 @@ void main() {
     expect(() => LayoutCanvasBackground(kind: LayoutBackgroundKind.linearGradient,
       gradientStops: const [LayoutGradientStop(position: 0, colorArgb: 0)]).validated(), throwsArgumentError);
     expect(() => LayoutCanvasBackground(kind: LayoutBackgroundKind.pattern, patternSpacing: 0).validated(), throwsArgumentError);
+    expect(() => LayoutCanvasBackground(kind: LayoutBackgroundKind.solid, colorArgb: -1).validated(), throwsArgumentError);
+    expect(() => LayoutCanvasBackground(kind: LayoutBackgroundKind.linearGradient,
+      gradientStops: const [
+        LayoutGradientStop(position: .8, colorArgb: 0),
+        LayoutGradientStop(position: .2, colorArgb: 1),
+      ]).validated(), throwsArgumentError);
     expect(() => LayoutCanvasBackground(kind: LayoutBackgroundKind.linearGradient,
       gradientStops: const [
         LayoutGradientStop(position: 0, colorArgb: 0),
