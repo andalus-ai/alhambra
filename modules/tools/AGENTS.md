@@ -127,3 +127,19 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   `CustomPainter`. The snapshot is a frame input, not an asset cache.
 - Hosts rebuild snapshots when resolved versions change and must not paint
   images after disposal. Preserve existing renderer callback signatures.
+
+
+## Image/background inspector ownership (M14g)
+
+- Use shared `LayoutImageInspector` and
+  `LayoutCanvasBackgroundInspector` for generic image/background presentation
+  fields. Do not create parallel inspector widgets in Restaurant/POS/Dashboard.
+- Inspectors are callback-driven and emit validated immutable contract values;
+  they do not persist documents, mutate domain entities or create durable audit
+  records. The host owns atomic document/floor-envelope updates and undo entry
+  boundaries.
+- Asset identity/version selection belongs to the host asset library. The
+  background inspector preserves gradient stops and image references; a host
+  picker/gradient-stop editor may be composed alongside it.
+- On mobile, place inspectors in a scrollable bottom sheet or side sheet; on
+  wider screens use a persistent inspector pane. Keep touch controls usable.
