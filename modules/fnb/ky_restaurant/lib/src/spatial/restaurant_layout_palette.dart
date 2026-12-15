@@ -1,3 +1,4 @@
+import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:flutter/material.dart';
 
 import 'restaurant_layout_component_catalog.dart';
@@ -5,10 +6,13 @@ import 'restaurant_spatial_models.dart';
 
 /// Touch-friendly Restaurant palette that emits domain-safe placement drafts.
 ///
-/// The host decides where to place the item and how to merge/persist the
-/// returned table, seats and spatial object into its current draft.
+/// The host supplies the selected area's identity and the insertion point in
+/// area-local millimetres. It decides how to merge/persist the returned table,
+/// seats and spatial object into its current draft.
 class RestaurantLayoutPalette extends StatelessWidget {
   const RestaurantLayoutPalette({
+    required this.areaId,
+    required this.insertionPoint,
     required this.onPlacementRequested,
     required this.createId,
     required this.createTableCode,
@@ -17,6 +21,8 @@ class RestaurantLayoutPalette extends StatelessWidget {
     this.compact = false,
   });
 
+  final String areaId;
+  final LayoutPoint Function() insertionPoint;
   final ValueChanged<RestaurantLayoutPlacementDraft> onPlacementRequested;
   final String Function() createId;
   final String Function() createTableCode;
@@ -25,38 +31,6 @@ class RestaurantLayoutPalette extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final children = [
-      for (final definition in definitions)
-        SizedBox(
-          width: compact ? 112 : 148,
-          child: Semantics(
-            button: true,
-            label: 'Add ${definition.label}',
-            child: OutlinedButton(
-              onPressed: () {
-                onPlacementRequested(
-                  RestaurantLayoutPlacementFactory.create(
-                    kind: definition.kind,
-                    areaId: '',
-                    origin: const _PaletteOrigin.zero(),
-                    createId: createId,
-                    createTableCode: createTableCode,
-                  ),
-                );
-              },
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 52),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 10,
-                ),
-              ),
-              child: Text(definition.label),
-            ),
-          ),
-        ),
-    ];
-
     return Material(
       color: Theme.of(context).colorScheme.surface,
       child: Padding(
@@ -64,16 +38,39 @@ class RestaurantLayoutPalette extends StatelessWidget {
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: children,
+          children: [
+            for (final definition in definitions)
+              SizedBox(
+                width: compact ? 112 : 148,
+                child: Semantics(
+                  button: true,
+                  label: 'Add ${definition.label}',
+                  child: OutlinedButton(
+                    onPressed: () {
+                      onPlacementRequested(
+                        RestaurantLayoutPlacementFactory.create(
+                          kind: definition.kind,
+                          areaId: areaId,
+                          origin: insertionPoint(),
+                          createId: createId,
+                          createTableCode: createTableCode,
+                        ),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 52),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                    ),
+                    child: Text(definition.label),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
-}
-
-/// Internal marker used only to keep palette construction independent of
-/// canvas coordinates. Hosts should use [RestaurantLayoutPlacementFactory]
-/// with the selected world-space insertion point for actual placement.
-final class _PaletteOrigin extends Object {
-  const _PaletteOrigin.zero();
 }
