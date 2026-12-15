@@ -1,0 +1,291 @@
+import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_editor_core/layout_editor_core.dart';
+import 'package:flutter/material.dart';
+
+import 'layout_component_registry.dart';
+
+/// A domain-neutral, touch-friendly 2D layout canvas.
+class LayoutEditorCanvas extends StatefulWidget {
+  const LayoutEditorCanvas({
+    required this.document,
+    required this.onDocumentChanged,
+    this.selectedNodeIds = const [],
+    this.onSelectionChanged,
+    this.gridSize,
+    this.showGrid = true,
+    this.backgroundColor = const Color(0xFFF7F8FA),
+    this.nodeColor = const Color(0xFFE2E8F0),
+    this.selectionColor = const Color(0xFF2563EB),
+    this.registry,
+    super.key,
+  });
+
+  final LayoutDocument document;
+  final ValueChanged<LayoutDocument> onDocumentChanged;
+  final List<String> selectedNodeIds;
+  final ValueChanged<List<String>>? onSelectionChanged;
+  final double? gridSize;
+  final bool showGrid;
+  final Color backgroundColor;
+  final Color nodeColor;
+  final Color selectionColor;
+  final LayoutComponentRegistry? registry;
+
+  @override
+  State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
+}
+
+class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
+  late LayoutDocument _document;
+  late LayoutDocumentHistory _history;
+  late EditorSelection _selection;
+  LayoutViewport _viewport = LayoutViewport();
+  LayoutGesture? _gesture;
+  Offset? _gestureOrigin;
+  LayoutViewport? _viewportAtGestureStart;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetFromWidget();
+  }
+
+  @override
+  void didUpdateWidget(covariant LayoutEditorCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.document != widget.document ||
+        oldWidget.document.revision != widget.document.revision ||
+        oldWidget.document.id != widget.document.id) {
+      _resetFromWidget();
+    }
+    if (oldWidget.selectedNodeIds != widget.selectedNodeIds) {
+      _selection = EditorSelection(widget.selectedNodeIds);
+    }
+  }
+
+  void _resetFromWidget() {
+    _document = widget.document;
+    _history = LayoutDocumentHistory(_document);
+    _selection = EditorSelection(widget.selectedNodeIds);
+    _gesture = null;
+  }
+
+  String? _nodeAt(Offset screenPosition) {
+    final world = _viewport.screenToWorld(
+      LayoutPoint(screenPosition.dx, screenPosition.dy),
+    );
+    for (final node in _document.nodes.reversed) {
+      if (node.geometry.contains(world)) return node.id;
+    }
+    return null;
+  }
+
+  void _selectAt(Offset screenPosition) {
+    final hit = _nodeAt(screenPosition);
+    setState(() {
+      _selection = hit == null
+          ? EditorSelection.empty()
+          : EditorSelection([hit]);
+    });
+    widget.onSelectionChanged?.call(_selection.nodeIds);
+  }
+
+  void _startGesture(ScaleStartDetails details) {
+    _gestureOrigin = details.localFocalPoint;
+    _viewportAtGestureStart = _viewport;
+    final hit = _nodeAt(details.localFocalPoint);
+    if (hit == null) {
+      _gesture = null;
+      return;
+    }
+    if (!_selection.contains(hit)) {
+      _selection = EditorSelection([hit]);
+      widget.onSelectionChanged?.call(_selection.nodeIds);
+    }
+    _gesture = LayoutGesture.move(
+      document: _document,
+      selection: _selection,
+      snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
+    );
+  }
+
+  void _updateGesture(ScaleUpdateDetails details) {
+    final origin = _gestureOrigin;
+    final startViewport = _viewportAtGestureStart;
+    if (origin == null || startViewport == null) return;
+
+    if (details.pointerCount > 1) {
+      setState(() {
+        _viewport = startViewport.zoomAt(
+          startViewport.scale * details.scale,
+          LayoutPoint(details.localFocalPoint.dx, details.localFocalPoint.dy),
+        );
+      });
+      return;
+    }
+
+    final dx = details.localFocalPoint.dx - origin.dx;
+    final dy = details.localFocalPoint.dy - origin.dy;
+    final gesture = _gesture;
+    if (gesture != null) {
+      final draft = gesture.updateMove(
+        dx / startViewport.scale,
+        dy / startViewport.scale,
+      );
+      setState(() => _document = draft);
+    } else {
+      setState(() {
+        _viewport = startViewport.panBy(LayoutPoint(dx, dy));
+      });
+    }
+  }
+
+  void _finishGesture(ScaleEndDetails details) {
+    final gesture = _gesture;
+    if (gesture != null && !gesture.isFinished) {
+      final committed = gesture.finish();
+      if (committed.revision > _history.current.revision) {
+        _history.commit(committed);
+        _document = _history.current;
+        widget.onDocumentChanged(_document);
+      }
+    }
+    _gesture = null;
+    _gestureOrigin = null;
+    _viewportAtGestureStart = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Layout editor canvas. Tap an item to select it. Drag to move. '
+          'Drag empty space to pan. Use two fingers to zoom.',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (details) => _selectAt(details.localPosition),
+        onScaleStart: _startGesture,
+        onScaleUpdate: _updateGesture,
+        onScaleEnd: _finishGesture,
+        child: CustomPaint(
+          painter: _LayoutCanvasPainter(
+            document: _document,
+            viewport: _viewport,
+            selectedNodeIds: _selection.nodeIds.toSet(),
+            backgroundColor: widget.backgroundColor,
+            nodeColor: widget.nodeColor,
+            selectionColor: widget.selectionColor,
+            gridSize: widget.showGrid ? widget.gridSize : null,
+            registry: widget.registry,
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+class _LayoutCanvasPainter extends CustomPainter {
+  const _LayoutCanvasPainter({
+    required this.document,
+    required this.viewport,
+    required this.selectedNodeIds,
+    required this.backgroundColor,
+    required this.nodeColor,
+    required this.selectionColor,
+    required this.gridSize,
+    required this.registry,
+  });
+
+  final LayoutDocument document;
+  final LayoutViewport viewport;
+  final Set<String> selectedNodeIds;
+  final Color backgroundColor;
+  final Color nodeColor;
+  final Color selectionColor;
+  final double? gridSize;
+  final LayoutComponentRegistry? registry;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawColor(backgroundColor, BlendMode.src);
+    if (gridSize != null && gridSize! > 0) _paintGrid(canvas, size);
+    canvas.save();
+    canvas.translate(viewport.translation.x, viewport.translation.y);
+    canvas.scale(viewport.scale);
+    for (final node in document.nodes) {
+      final rect = Rect.fromLTWH(
+        node.geometry.left,
+        node.geometry.top,
+        node.geometry.width,
+        node.geometry.height,
+      );
+      final selected = selectedNodeIds.contains(node.id);
+      final renderer = registry?.rendererFor(node.kind);
+      if (renderer != null) {
+        renderer.paint(canvas, rect, node, selected, viewport.scale);
+      } else {
+        _paintFallbackNode(canvas, rect, node, selected);
+      }
+    }
+    canvas.restore();
+  }
+
+  void _paintFallbackNode(
+    Canvas canvas,
+    Rect rect,
+    LayoutNode node,
+    bool selected,
+  ) {
+    canvas.drawRect(rect, Paint()..color = nodeColor);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..color = selected ? selectionColor : const Color(0xFF94A3B8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (selected ? 2 : 1) / viewport.scale,
+    );
+    final label = TextPainter(
+      text: TextSpan(
+        text: node.kind,
+        style: TextStyle(
+          color: const Color(0xFF1E293B),
+          fontSize: 11 / viewport.scale,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: rect.width);
+    label.paint(
+      canvas,
+      Offset(rect.left + 4 / viewport.scale, rect.top + 4 / viewport.scale),
+    );
+  }
+
+  void _paintGrid(Canvas canvas, Size size) {
+    final step = gridSize! * viewport.scale;
+    if (step < 4) return;
+    final paint = Paint()
+      ..color = const Color(0xFFE2E8F0)
+      ..strokeWidth = 0.5;
+    final startX = viewport.translation.x % step;
+    final startY = viewport.translation.y % step;
+    for (var x = startX; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (var y = startY; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LayoutCanvasPainter oldDelegate) =>
+      oldDelegate.document != document ||
+      oldDelegate.viewport != viewport ||
+      oldDelegate.selectedNodeIds != selectedNodeIds ||
+      oldDelegate.backgroundColor != backgroundColor ||
+      oldDelegate.nodeColor != nodeColor ||
+      oldDelegate.selectionColor != selectionColor ||
+      oldDelegate.gridSize != gridSize ||
+      oldDelegate.registry != registry;
+}
