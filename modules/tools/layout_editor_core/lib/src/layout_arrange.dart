@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:alhambra_layout_core/layout_core.dart';
 
 /// Alignment edge/axis used by editor arrange commands.
@@ -198,9 +196,9 @@ List<LayoutNode> _selectedNodes(
 }
 
 LayoutRect _bounds(List<LayoutNode> nodes) {
-  final left = nodes.map((node) => node.geometry.left).reduce(math.min);
+  final left = nodes.map((node) => node.geometry.left).reduce(_min);
   final top = nodes.map((node) => node.geometry.top).reduce(math.min);
-  final right = nodes.map((node) => node.geometry.right).reduce(math.max);
+  final right = nodes.map((node) => node.geometry.right).reduce(_max);
   final bottom = nodes.map((node) => node.geometry.bottom).reduce(math.max);
   return LayoutRect(
     left: left,
@@ -240,3 +238,6 @@ double _axisEnd(LayoutRect rect, LayoutDistributionAxis axis) =>
 
 double _axisExtent(LayoutRect rect, LayoutDistributionAxis axis) =>
     axis == LayoutDistributionAxis.horizontal ? rect.width : rect.height;
+
+double _min(double a, double b) => a < b ? a : b;
+double _max(double a, double b) => a > b ? a : b;
