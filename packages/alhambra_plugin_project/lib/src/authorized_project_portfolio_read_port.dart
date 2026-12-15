@@ -83,7 +83,6 @@ final class AuthorizedProjectPortfolioReadPort
         type: 'project_portfolio',
         id: _context.workspaceId,
         organizationId: _context.organizationId,
-        ownerId: _context.scope.principalId,
       ),
       context: {
         'workspaceId': _context.scope.workspaceId,
@@ -113,7 +112,6 @@ final class AuthorizedProjectPortfolioReadPort
         type: 'project',
         id: AlhambraId(normalizedId),
         organizationId: _context.organizationId,
-        ownerId: _context.scope.principalId,
       ),
       context: {
         'workspaceId': _context.scope.workspaceId,
