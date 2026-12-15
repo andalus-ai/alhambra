@@ -268,3 +268,38 @@ The shared Layout Builder M0-M5 work is already present on main. The next Restau
 The first additive contract slice defines venue/floor/area, table/seat identity, placed spatial objects, revision metadata, validation and strict schema-v1 JSON encoding. Restaurant spatial coordinates are millimetres; canvas and screen conversion belongs in the editor adapter. The existing service-zone read model remains unchanged and can be linked explicitly through `RestaurantArea.serviceZoneId`.
 
 M0 is intentionally incomplete: no persistence adapter, editor UI, floor-bound containment, asset registry, import/export package, reservation allocation, live operational overlay or 3D/AI implementation. Treat the contract as provisional until package CI and review pass.
+
+
+## Updated integration sequence after shared Layout Core M7
+
+The shared core now provides immutable `LayoutDocument`,
+`LayoutNode` and `LayoutDocumentHistory` contracts. Restaurant's first
+adapter milestone connects one area at a time without depending on the legacy
+POS editor:
+
+- **Restaurant Adapter M1:** map Restaurant area placements to/from shared
+  editor nodes; preserve table IDs as domain references; keep geometry in
+  millimetres; reject unknown kinds and invalid bindings.
+- **Restaurant Editor M2:** implement a real shared Flutter editor shell and
+  extension registry in the shared tooling package. The current
+  `ky_layout_builder` public barrel is still scaffold-only; do not treat its
+  nested POS editor source as a public extension API.
+- **Restaurant Catalog M3:** add Restaurant-owned component definitions,
+  inspectors and renderers for tables, seats, walls, doors, windows, furniture,
+  counters and service stations.
+- **Restaurant Geometry M4:** add area/floor transforms, bounds and
+  containment, snapping, selection, rotation, grouping and editor-local
+  undo/redo integration.
+- **Assets & Backgrounds M5:** add reusable asset metadata, custom shapes,
+  image/background references and calibration.
+- **Portability M6:** add safe native JSON/ZIP import/export, validation,
+  migrations, checksums and raster/vector export.
+- **Draft & Publish M7:** add host-backed draft persistence, immutable
+  published revisions, audit and reservation-safe table identity
+  reconciliation.
+- **Runtime M8+:** customer table/seat selection and atomic holds, operational
+  overlays, then optional 3D and camera/AI observations.
+
+The adapter's reverse conversion returns area placements only. It does not
+save or publish; the host remains responsible for persistence, concurrency,
+authorization and durable revision assignment.
