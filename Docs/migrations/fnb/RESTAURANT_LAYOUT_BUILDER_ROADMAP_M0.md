@@ -457,3 +457,25 @@ claimed.
 placeholder behavior and background paint paths; Flutter format/analyze/test
 must pass in CI before merge. This milestone does not implement upload/storage,
 asset library UI, crop handles, camera monitoring or 3D.
+
+
+### M14g — Shared image and background inspectors
+
+**Implementation branch:** `feat/layout-image-inspector-m14g`
+
+- Add callback-driven shared Flutter inspectors for placed image and canvas
+  background presentation contracts.
+- Expose image fit, normalized crop, opacity, rotation, flips and export
+  inclusion; preserve immutable asset ID/version identity.
+- Expose background kind, solid ARGB color, gradient angle, pattern and
+  spacing, image fit/opacity and export inclusion.
+- Keep asset picking and gradient-stop editing host-composed; no duplicate
+  Restaurant/POS/Dashboard inspector implementations.
+- Keep document/floor persistence and undo boundaries in the host; widgets
+  only emit validated immutable values.
+- Add widget tests for immutable patches, background-kind changes and disabled
+  controls. Support compact mobile sheets and wider persistent inspector panes.
+
+**Deferred:** interactive on-canvas crop handles, asset selection, full gradient
+stop editing, persistence/history integration and calibration. Require Flutter
+format/analyze/test CI evidence before merge.
