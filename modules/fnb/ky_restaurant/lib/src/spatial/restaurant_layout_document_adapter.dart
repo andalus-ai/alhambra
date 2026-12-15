@@ -67,6 +67,14 @@ abstract final class RestaurantLayoutDocumentAdapter {
         );
       }
 
+      if (!node.geometry.isValid ||
+          node.geometry.width <= 0 ||
+          node.geometry.height <= 0) {
+        throw FormatException(
+          'Spatial node "\${node.id}" must have positive, finite geometry.',
+        );
+      }
+
       final properties = node.properties;
       final unknownKeys = properties.keys
           .where((key) => key != 'rotationDegrees' && key != 'assetId')
