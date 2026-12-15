@@ -42,7 +42,7 @@ The editor applies grid snapping first, then alignment snapping to the translate
 
 ## Layer panel
 
-The shared editor includes a layer panel listing nodes in draw order. Reorder layers to change z-order; toggle visibility to hide/show a node; toggle locking to prevent direct selection and geometry editing. Layer metadata is part of the immutable in-memory document, so changes are undoable through the host history when the host commits each emitted document. Hidden and locked nodes remain in the document and retain their IDs and domain bindings. Duplicating a node creates a visible, unlocked visual copy with a new editor ID and no domain entity binding.
+The shared editor includes a layer panel listing nodes in draw order. Reorder layers to change z-order; toggle visibility to hide/show a node; toggle locking to prevent direct selection and geometry editing. Layer metadata is part of the immutable in-memory document, so changes are undoable through the editor history when committed. These new flags are not yet added to a canonical persisted layout schema; the legacy codec remains a lossless legacy-payload passthrough. Hosts must not assume visibility/lock state round-trips through legacy export/import until a versioned schema and migration are implemented. Hidden and locked nodes remain in the document and retain their IDs and domain bindings. Duplicating a node creates a visible, unlocked visual copy with a new editor ID and no domain entity binding.
 
 The layer panel uses generic node kind and ID labels. Human-friendly naming, folders/groups, background/image assets, opacity, bulk layer operations and persistent asset references are intentionally deferred until their schema and asset lifecycle are defined.
 
