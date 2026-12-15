@@ -38,6 +38,13 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Reject host storage SDK imports in Accounting
+        run: |
+          if grep -R --line-number --include='*.dart' 'package:kaysir/' lib; then
+            echo 'Kaysir storage SDK imports must remain in host integration packages.'
+            exit 1
+          fi
+
       - name: Resolve package dependencies
         run: flutter pub get
 
