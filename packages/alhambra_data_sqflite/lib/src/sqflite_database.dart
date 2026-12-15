@@ -4,9 +4,7 @@ import 'package:alhambra_data/alhambra_data.dart' as contracts;
 import 'package:sqflite/sqflite.dart' as sq;
 
 /// Callback used to configure a newly opened connection.
-typedef SqfliteOnConfigure = Future<void> Function(
-  contracts.DatabaseTransaction database,
-);
+typedef SqfliteOnConfigure = Future<void> Function(sq.Database database);
 
 /// Callback used to create an application-owned schema.
 typedef SqfliteOnCreate = Future<void> Function(
@@ -82,12 +80,7 @@ final class SqfliteDatabase implements contracts.Database {
             onConfigure: onConfigure == null
                 ? null
                 : (db) async {
-                    final transaction = _SqfliteTransaction(db);
-                    try {
-                      await onConfigure!(transaction);
-                    } finally {
-                      transaction.close();
-                    }
+                    await onConfigure!(db);
                   },
             onCreate: onCreate == null
                 ? null
