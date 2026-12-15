@@ -144,6 +144,25 @@ void main() {
       );
     });
 
+    test('transaction handle cannot be used after callback completes', () async {
+      await db.execute('CREATE TABLE transaction_lifetime (value INTEGER)');
+      late DatabaseTransaction escaped;
+      await db.transaction((tx) async {
+        escaped = tx;
+        await tx.execute('INSERT INTO transaction_lifetime VALUES (1)');
+      });
+
+      await expectLater(
+        escaped.query('SELECT value FROM transaction_lifetime'),
+        throwsStateError,
+      );
+      expect(
+        (await db.query('SELECT COUNT(*) AS count FROM transaction_lifetime'))
+            .single['count'],
+        1,
+      );
+    });
+
     test('query on closed db throws StateError', () async {
       await db.close();
       expect(() => db.query('SELECT 1'), throwsStateError);
