@@ -56,14 +56,14 @@ final class LegacyLayoutView {
         if (value is! Map) {
           diagnostics.add(LegacyLayoutDiagnostic(
             code: 'invalid_component',
-            path: r'$.components[$index]',
+            path: r'$.components[' '$index]',
             message: 'The component entry is not an object.',
           ));
           continue;
         }
         final component = LegacyComponentView._(
           _copyMap(value),
-          r'$.components[$index]',
+          r'$.components[' '$index]',
         );
         components.add(component);
         diagnostics.addAll(component.diagnostics);
@@ -99,12 +99,18 @@ final class LegacyComponentView {
     final height = _number('height', issues);
 
     if (width != null && width < 0) {
-      issues.add(_issue('invalid_geometry', 'width',
-          'Width must be non-negative; raw value is preserved.'));
+      issues.add(_issue(
+        'invalid_geometry',
+        'width',
+        'Width must be non-negative; raw value is preserved.',
+      ));
     }
     if (height != null && height < 0) {
-      issues.add(_issue('invalid_geometry', 'height',
-          'Height must be non-negative; raw value is preserved.'));
+      issues.add(_issue(
+        'invalid_geometry',
+        'height',
+        'Height must be non-negative; raw value is preserved.',
+      ));
     }
 
     _geometry = x != null &&
