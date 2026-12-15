@@ -149,3 +149,26 @@ repository-level `AGENTS.md`.
   backup/restore and restart/recovery gates pass.
 - Follow the design and M27 acceptance plan in
   [POS outbox encryption design M26](../../../Docs/COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md).
+
+
+## POS cryptography dependency gate (M27)
+
+- Do not add `cryptography`, `cryptography_plus`, `pointycastle` or any
+  other package to POS runtime dependencies solely because it exposes an
+  AES-GCM API. Follow the exact-version security review in
+  [POS cryptography dependency evaluation M27](../../../Docs/COMMERCE_POS_CRYPTO_DEPENDENCY_EVALUATION_M27.md).
+- M27 did not approve a cryptographic dependency. The Sembast adapter remains
+  plaintext and must not be used for production sales/customer data.
+- Do not use legacy `ky_security` / `ky_face` encryption helpers for POS.
+  Their current implementations do not meet the POS key, nonce, AEAD or
+  fail-closed requirements.
+- Never substitute AES-CBC/CTR plus a home-grown HMAC composition for an
+  approved AEAD provider. Never silently fall back to an unreviewed provider
+  or plaintext on any platform.
+- A future provider must have exact pinned versions, source review, relevant
+  security-report resolution/regression evidence, authenticated AAD and tag
+  failure tests, nonce policy, platform-selection tests and mobile integration
+  evidence before it can be composed into POS.
+- Keep the crypto provider separate from the key resolver, envelope codec,
+  Sembast adapter and host lifecycle. SecureStore stores key material; it
+  does not encrypt snapshots.
