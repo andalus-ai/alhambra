@@ -79,11 +79,11 @@ def mask_dart_comments(source: str) -> str:
     cursor = 0
     while cursor < len(source):
         if source.startswith("//", cursor):
-            end = source.find("\\n", cursor + 2)
+            end = source.find(chr(10), cursor + 2)
             if end < 0:
                 end = len(source)
             for index in range(cursor, end):
-                if chars[index] != "\\r":
+                if chars[index] != chr(13):
                     chars[index] = " "
             cursor = end
             continue
@@ -101,7 +101,7 @@ def mask_dart_comments(source: str) -> str:
                 else:
                     cursor += 1
             for index in range(start, cursor):
-                if chars[index] not in "\\r\\n":
+                if chars[index] not in (chr(13), chr(10)):
                     chars[index] = " "
             continue
 
@@ -110,11 +110,11 @@ def mask_dart_comments(source: str) -> str:
         raw_prefix = (
             source[cursor] in "rR"
             and cursor + 1 < len(source)
-            and source[cursor + 1] in "'\\\""
+            and source[cursor + 1] in ("'", '"')
             and (cursor == 0 or not (source[cursor - 1].isalnum() or source[cursor - 1] in "_$"))
         )
         quote_index = cursor + 1 if raw_prefix else cursor
-        if source[quote_index] in "'\\\"":
+        if source[quote_index] in ("'", '"'):
             quote = source[quote_index]
             triple = source.startswith(quote * 3, quote_index)
             delimiter = quote * (3 if triple else 1)
@@ -123,13 +123,14 @@ def mask_dart_comments(source: str) -> str:
                 if source.startswith(delimiter, cursor):
                     cursor += len(delimiter)
                     break
-                if not raw_prefix and source[cursor] == "\\\\":
+                if not raw_prefix and source[cursor] == chr(92):
                     cursor += 2
                 else:
                     cursor += 1
             continue
         cursor += 1
     return "".join(chars)
+
 
 def scan(root: Path) -> dict[str, Any]:
     root = root.resolve()
