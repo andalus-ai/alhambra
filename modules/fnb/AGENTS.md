@@ -537,3 +537,15 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   alternatives to drag gestures.
 - Run the focused inspector widget tests and package analyzer; report actual
   results and never infer success from authored tests.
+
+
+## Restaurant spatial semantic commands (M13c)
+
+- Use `RestaurantSpatialCommandService` for table/seat semantic draft mutations; do not mutate canonical records through renderer or generic editor node properties.
+- Every command requires the expected draft revision and a non-empty idempotency key. The service returns a new validated document; it does not persist.
+- Bind one command-service instance to one trusted draft scope. The built-in idempotency cache is process-local only; durable idempotency, authorization, tenant scope, optimistic concurrency, audit and atomic persistence belong to the host.
+- Inject durable ID/revision generators and host reservation-reference policies. Never assume the package can see active bookings by itself.
+- Seat removal and canonical table deletion are blocked unless host policy explicitly approves. A visual placement detach must preserve the table and seat entities.
+- Semantic table duplication must create new table, placement and seat IDs and a unique code. Never clone canonical identity.
+- Validate the complete returned document before persistence; commit aggregate changes and audit/outbox atomically in the host.
+- Focused command tests are authored but must not be reported as passing until package CI executes them.
