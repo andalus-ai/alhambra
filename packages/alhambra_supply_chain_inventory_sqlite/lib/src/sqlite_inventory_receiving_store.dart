@@ -14,7 +14,7 @@ final class SqliteInventoryReceivingStore
   SqliteInventoryReceivingStore(this.database);
 
   final Database database;
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   Future<void> initialize() async {
     // Configure lock waiting on this connection; host still owns its lifecycle.
@@ -35,6 +35,9 @@ final class SqliteInventoryReceivingStore
           warehouse_id TEXT NOT NULL,
           source_supplier_id TEXT,
           source_reference TEXT,
+          source_type TEXT,
+          source_id TEXT,
+          source_line_id TEXT,
           received_at TEXT NOT NULL,
           recorded_at TEXT NOT NULL,
           PRIMARY KEY (scope_id, receipt_id),
@@ -101,6 +104,16 @@ final class SqliteInventoryReceivingStore
             CHECK (state IN ('pending', 'leased', 'delivered', 'deadLetter'))
         )
       ''');
+      if (version == 1) {
+        await tx.execute('ALTER TABLE inventory_receipt ADD COLUMN source_type TEXT');
+        await tx.execute('ALTER TABLE inventory_receipt ADD COLUMN source_id TEXT');
+        await tx.execute('ALTER TABLE inventory_receipt ADD COLUMN source_line_id TEXT');
+      }
+      await tx.execute('''
+        CREATE UNIQUE INDEX IF NOT EXISTS inventory_receipt_source_line
+        ON inventory_receipt(scope_id, source_type, source_id, source_line_id)
+        WHERE source_type IS NOT NULL
+      ''');
       await tx.execute('''
         CREATE INDEX IF NOT EXISTS inventory_outbox_pending
         ON inventory_outbox(state, occurred_at)
@@ -149,6 +162,22 @@ final class SqliteInventoryReceivingStore
         if (existingReceipt.isNotEmpty) {
           throw const InventoryReceiptConflict();
         }
+        if (command.source != null) {
+          final source = command.source!;
+          final existingSource = await tx.query('''
+            SELECT receipt_id FROM inventory_receipt
+            WHERE scope_id = :scope AND source_type = :type
+              AND source_id = :source AND source_line_id = :line
+          ''', parameters: {
+            'scope': scopeId,
+            'type': source.kind.name,
+            'source': source.sourceId,
+            'line': source.sourceLineId,
+          });
+          if (existingSource.isNotEmpty) {
+            throw const InventoryReceiptSourceConflict();
+          }
+        }
         final receivedAt = command.receivedAt.toUtc().toIso8601String();
         final recorded = recordedAt.toUtc().toIso8601String();
         final expiry = command.expiryAt?.toUtc().toIso8601String();
@@ -167,9 +196,11 @@ final class SqliteInventoryReceivingStore
         await tx.execute('''
           INSERT INTO inventory_receipt
             (scope_id, receipt_id, lot_id, product_id, warehouse_id,
-             source_supplier_id, source_reference, received_at, recorded_at)
+             source_supplier_id, source_reference, source_type, source_id,
+             source_line_id, received_at, recorded_at)
           VALUES (:scope, :receipt, :lot, :product, :warehouse,
-                  :supplier, :reference, :received, :recorded)
+                  :supplier, :reference, :sourceType, :sourceId,
+                  :sourceLineId, :received, :recorded)
         ''', parameters: {
           'scope': scopeId,
           'receipt': command.receiptId,
@@ -178,6 +209,9 @@ final class SqliteInventoryReceivingStore
           'warehouse': command.warehouseId,
           'supplier': command.supplierId,
           'reference': command.supplierReference,
+          'sourceType': command.source?.kind.name,
+          'sourceId': command.source?.sourceId,
+          'sourceLineId': command.source?.sourceLineId,
           'received': receivedAt,
           'recorded': recorded,
         });
@@ -223,6 +257,11 @@ final class SqliteInventoryReceivingStore
             'quantityCoefficient': command.quantity.coefficient,
             'quantityScale': command.quantity.scale,
             'unitCode': command.unitCode,
+            if (command.source != null) 'source': {
+              'kind': command.source!.kind.name,
+              'sourceId': command.source!.sourceId,
+              'sourceLineId': command.source!.sourceLineId,
+            },
           }),
         });
         await tx.execute('''
@@ -246,6 +285,11 @@ final class SqliteInventoryReceivingStore
             'quantityScale': command.quantity.scale,
             'unitCode': command.unitCode,
             'receivedAt': receivedAt,
+            if (command.source != null) 'source': {
+              'kind': command.source!.kind.name,
+              'sourceId': command.source!.sourceId,
+              'sourceLineId': command.source!.sourceLineId,
+            },
           }),
         });
         return InventoryLotSnapshot(

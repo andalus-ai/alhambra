@@ -74,3 +74,11 @@ final class InventoryReceiptConflict implements Exception {
   @override
   String toString() => 'Inventory receipt identifier already exists.';
 }
+
+/// A source document line has already been received in this scope.
+final class InventoryReceiptSourceConflict implements Exception {
+  const InventoryReceiptSourceConflict();
+
+  @override
+  String toString() => 'Inventory receipt source line already exists.';
+}
