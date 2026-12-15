@@ -15,7 +15,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - Search both existing layout-builder trees and their consumers before creating another model, provider, widget or adapter.
 - Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; Flutter/editor UI -> editor interaction core and layout core; host -> selected extensions and persistence adapters.
-- The generic Flutter canvas is a fallback renderer only. Vertical modules must contribute scoped renderers/tools/inspectors rather than adding vertical branches to the shared canvas.
+- The generic Flutter canvas is a fallback renderer only. Vertical modules contribute scoped renderers through `LayoutComponentRegistry`, plus their own tools/inspectors, rather than adding vertical branches to the shared canvas.
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
@@ -40,7 +40,8 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - Component definitions own kind versions, property schemas/defaults and domain placement validation.
 - Renderer/inspector contributions belong to optional Flutter extensions, not pure-Dart core.
-- Registration is host/editor-instance scoped; reject duplicate extension IDs and kinds deterministically.
+- Registration is host/editor-instance scoped; reject duplicate extension IDs and kinds deterministically. `LayoutComponentRegistry` is immutable and must never become a global mutable singleton.
+- Renderer callbacks are synchronous paint-only functions. They receive a node, world-space bounds, selected state and scale; they must not perform I/O, mutate documents or retain the canvas.
 - Dashboard charts reuse existing Tenun integration.
 - Restaurant capacity, clearance, walls, doors and access routes belong to Restaurant spatial services, not generic geometry.
 
