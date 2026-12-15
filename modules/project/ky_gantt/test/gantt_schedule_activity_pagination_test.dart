@@ -152,9 +152,8 @@ class _PagedReader extends _LegacyReader
   }) async {
     requests.add((projectId, cursor, limit));
     final result = pages[cursor];
-    if (result is Error) throw result;
-    if (result is StateError) throw result;
-    return result! as GanttScheduleActivityPage;
+    if (result is GanttScheduleActivityPage) return result;
+    throw result!;
   }
 }
 
