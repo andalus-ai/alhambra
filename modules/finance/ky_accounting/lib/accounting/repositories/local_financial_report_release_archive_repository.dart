@@ -1,6 +1,6 @@
 import 'dart:async';
-import '../../accounting_core/ports/finance_snapshot_storage.dart';
 
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/financial_report_release_archive.dart';
 import 'financial_report_release_archive_repository.dart';
