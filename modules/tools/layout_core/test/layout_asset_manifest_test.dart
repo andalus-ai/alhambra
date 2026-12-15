@@ -12,7 +12,7 @@ void main() {
           mimeType: 'image/png',
           fileName: 'brand-logo.png',
           byteLength: 2048,
-          sha256: 'a' * 64,
+          sha256: List.filled(64, 'a').join(),
           width: 512,
           height: 256,
         ),
