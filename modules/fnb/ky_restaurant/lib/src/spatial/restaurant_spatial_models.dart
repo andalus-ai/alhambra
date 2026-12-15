@@ -77,9 +77,15 @@ class RestaurantSpatialDocument {
       _validateRect(area.bounds);
     }
     for (final table in tables) {
+      if (table.code.trim().isEmpty) {
+        throw ArgumentError('Table codes must be non-empty.');
+      }
       if (table.capacity <= 0) {
         throw ArgumentError.value(table.capacity, 'capacity',
             'Table capacity must be positive.');
+      }
+      if (table.seatIds.toSet().length != table.seatIds.length) {
+        throw ArgumentError('Table "${table.id}" contains duplicate seat references.');
       }
       if (table.seatIds.length > table.capacity) {
         throw ArgumentError('Table "${table.id}" has more seats than capacity.');
@@ -101,6 +107,10 @@ class RestaurantSpatialDocument {
         throw ArgumentError('Spatial object "${object.id}" references an unknown area.');
       }
       _validateRect(object.bounds);
+      if (!object.rotationDegrees.isFinite) {
+        throw ArgumentError.value(object.rotationDegrees, 'rotationDegrees',
+            'Rotation must be finite.');
+      }
       if (object.kind == RestaurantSpatialObjectKind.table &&
           (object.tableId == null || !tableById.containsKey(object.tableId))) {
         throw ArgumentError('A table placement must reference a Restaurant table.');
