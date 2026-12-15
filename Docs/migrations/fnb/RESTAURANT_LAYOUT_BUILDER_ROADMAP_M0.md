@@ -402,3 +402,18 @@ persisted-document evidence first.
 M14a → M14b → M14c are stacked dependencies. Merge in order and retarget each
 successor to main only after its predecessor lands. The current M14c contract
 does not change Restaurant spatial schema v1 or legacy POS/Dashboard formats.
+
+### M14d — Host-resolved preview presentation
+
+- Add Flutter preview widget for asset palettes and inspector surfaces.
+- Resolve exact immutable asset versions and rendition IDs through a
+  host-injected, authorization-aware resolver.
+- Add bounded provider-future LRU cache with version/variant keys, explicit
+  invalidation and session/workspace clearing.
+- Provide loading, unavailable/error and image states with responsive sizing.
+- Keep CustomPainter synchronous; canvas image/background nodes remain a
+  follow-up requiring pre-resolved snapshots, hit-testing and lifecycle design.
+
+**Exit:** widget/cache tests cover version isolation, deduplication, failure,
+invalidation and bounded eviction. Actual canvas image nodes and background
+layers are not part of M14d.
