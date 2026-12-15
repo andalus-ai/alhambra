@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_accounting/accounting/repositories/finance_snapshot_storage_provider.dart';
 import 'package:ky_accounting/accounting/repositories/journal_approval_repository_provider.dart';
 import 'package:ky_accounting/accounting/repositories/posted_ledger_repository_provider.dart';
-import 'package:ky_accounting/accounting/accounting_core/ports/finance_snapshot_storage.dart';
+import 'package:ky_accounting/ky_accounting.dart';
 
 class _FakeSnapshotStore implements FinanceSnapshotStore {
   Map<String, dynamic>? value;
@@ -49,7 +49,9 @@ void main() {
     );
   });
 
-  test('journal approval uses its stable snapshot key through host storage', () {
+  test(
+    'journal approval uses its stable snapshot key through host storage',
+    () {
     final storage = _FakeSnapshotStorage();
     final container = ProviderContainer(
       overrides: [
@@ -60,9 +62,10 @@ void main() {
 
     container.read(journalApprovalRepositoryProvider);
 
-    expect(
-      storage.requestedKeys,
-      ['accounting.journal_approval.snapshot.v1'],
-    );
-  });
+      expect(
+        storage.requestedKeys,
+        ['accounting.journal_approval.snapshot.v1'],
+      );
+    },
+  );
 }
