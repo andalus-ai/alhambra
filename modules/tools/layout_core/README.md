@@ -4,39 +4,40 @@ Pure-Dart primitives shared by layout-capable modules.
 
 ## Scope
 
-The package provides framework-neutral point, size, and rectangle value
-objects in logical layout units, plus a preservation-oriented reader/writer for
-the existing legacy layout JSON formats. It has no Flutter, Riverpod, POS,
-Dashboard, F&B, or Restaurant dependency.
+The package provides framework-neutral geometry values, a preservation-oriented
+legacy JSON codec and a read-only semantic compatibility view. It has no
+Flutter, Riverpod, POS, Dashboard, F&B or Restaurant dependency.
 
 ## Geometry
 
-- `LayoutPoint`, `LayoutSize`, and `LayoutRect` are immutable value objects.
+- `LayoutPoint`, `LayoutSize` and `LayoutRect` are immutable values.
 - Call `validated()` at trust boundaries to reject non-finite coordinates and
   negative dimensions.
-- Zero-sized rectangles and dimensions are allowed.
+- Zero-sized dimensions are allowed.
 
-## Legacy compatibility codec
+## Legacy JSON codec
 
-`LegacyLayoutCodec` reads either the raw legacy layout object or the known
-`kaysir.layout.export` wrapper at schema version 1. It retains the original
-root payload and nested layout map, including unknown root fields, unknown
-component type keys, and extension-owned nested properties. Encoding writes the
-same shape that was read; it does not normalize, rename, or silently drop data.
+`LegacyLayoutCodec` reads raw legacy layout objects and the known
+`kaysir.layout.export` wrapper at schema version 1. It preserves unknown root
+fields, component type keys and extension-owned nested values. Encoding retains
+the original payload shape. Unknown schemas remain opaque; unsupported
+versions of the known wrapper fail explicitly.
 
-The codec deliberately does not map legacy component types to the old closed
-POS enum. Unknown or newer known-wrapper schema versions fail explicitly rather
-than being guessed or coerced. An unrecognized wrapper schema is retained as an
-opaque raw object; callers should not assume it is a decoded export package.
+## Semantic compatibility view
+
+`LegacyLayoutView.fromDocument(document)` exposes common envelope metadata and
+read-only component projections. `LegacyComponentView.geometry` is available
+only when x, y, width and height are finite numbers and dimensions are
+non-negative. Missing or malformed fields produce diagnostics; no defaults are
+invented and raw values remain available through defensive copies.
+
+The view is not a replacement for legacy models or domain validation. The
+original `LegacyLayoutDocument` remains the source of truth for re-encoding.
 
 ## Compatibility limits
 
-This is a lossless JSON-structure boundary, not yet a semantic adapter to
-`ComponentData` or `LayoutState`. It does not apply legacy defaults, validate
-domain rules, migrate schema versions, or merge editor runtime state. Full
-compatibility still requires representative saved-layout fixtures and
-round-trip comparisons against the actual legacy Flutter serializer.
-
-Flutter presentation values (colors, borders, padding, shadows and radii)
-remain outside this package. Domain entity identity and live operational state
-also remain outside the shared geometry layer.
+No consumer migration is included. Production compatibility still requires
+real saved-layout exports from the legacy applications and round-trip
+comparisons against their actual serializers. Flutter presentation values,
+domain entity identity, physical Restaurant constraints and live operational
+state remain outside this shared package.

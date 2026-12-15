@@ -4,7 +4,8 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Ownership
 
-- `modules/tools/layout_core` now contains the initial `alhambra_layout_core` pure-Dart geometry package. The optional `alhambra_layout_editor` (Flutter) remains a proposed package until implementation and workspace conventions are validated.
+- `modules/tools/layout_core` contains the `alhambra_layout_core` pure-Dart geometry, legacy JSON preservation and read-only compatibility view.
+- The optional `alhambra_layout_editor` (Flutter) remains a proposed package until implementation and workspace conventions are validated.
 - Treat the shared layout core as a domain-neutral geometry/document contract only.
 - Treat the shared editor as reusable editing interactions and extension slots.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
@@ -15,7 +16,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - Before creating a model, service, widget, provider, package or adapter, search both layout-builder trees and their consumers.
 - Keep the dependency direction: domain extension -> layout contracts/core; editor UI -> contracts/core; host -> selected extensions and persistence adapters.
-- Shared core must be pure Dart and must not import Flutter, Riverpod, POS, Dashboard, F&B or Restaurant packages. Replace Flutter geometry/style types with neutral value objects before extracting the core.
+- Shared core must be pure Dart and must not import Flutter, Riverpod, POS, Dashboard, F&B or Restaurant packages.
 - Shared editor UI may use Flutter but must not depend on a concrete domain catalog or global provider.
 - Use namespaced string component kinds and extension-scoped definitions; never grow a universal `ComponentType` enum or renderer switch for all domains.
 - Keep editor-node IDs separate from domain entity IDs. A move/resize/duplicate operation must not mutate the referenced business entity.
@@ -23,12 +24,15 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Compatibility and migration
 
-- Do not bulk-move, rename or delete either existing builder tree until imports, exports, routes, providers, generated sources, persisted keys/JSON, templates, import/export and downstream consumers are traced. Identical Git blob hashes across the two trees do not establish consumer or persistence compatibility and are not deletion authorization.
+- Do not bulk-move, rename or delete either existing builder tree until imports, exports, routes, providers, generated sources, persisted keys/JSON, templates, import/export and downstream consumers are traced.
 - Preserve current serialized POS/Dashboard layout payloads with golden fixtures before changing codecs or defaults. Keep design-time document data separate from transient editor-session state.
 - Unknown extension kinds and newer kind versions must not be coerced to a POS default. Preserve opaque payloads or report an explicit unsupported state.
+- The M5 codec is the lossless JSON source of truth. M6 semantic views are read-only projections; never encode a semantic view in place of the original document.
+- Do not invent defaults for absent or malformed legacy geometry. Surface diagnostics and retain the raw payload.
+- Do not treat characterization fixtures as production exports. Obtain real saved-layout samples and compare against each legacy serializer before consumer migration.
 - Retain compatibility exports/adapters until consumers are migrated and a deprecation window is documented.
-- Do not invent or add a `ky_builder_shared` dependency to resolve the current adapter import without locating its authoritative package/workspace owner.
-- Do not claim that a local undo stack is durable audit, or that editor collaboration is conflict-safe without a defined revision/merge protocol.
+- Do not invent or add a `ky_builder_shared` dependency without locating its authoritative package/workspace owner.
+- Do not claim local undo is durable audit or collaboration is conflict-safe without a defined revision/merge protocol.
 
 ## Extension quality
 
@@ -41,11 +45,11 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Required checks
 
-For changes to layout tooling:
-1. Read `Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md`, `Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md`, `Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md`, and `Docs/architecture/LAYOUT_BUILDER_ARCHITECTURE_M3.md`.
+For layout tooling changes:
+1. Read the M0 foundation audit, M1 contracts, M2 consumer audit and M3 architecture docs.
 2. Trace all current consumers and persisted formats before public API or source-path changes.
-3. Extend M4 geometry coverage and M5 legacy-codec tests; add real saved-layout golden fixtures and semantic compatibility tests before consumer migration.
+3. Add geometry, legacy codec and semantic-view tests. Require real saved-layout fixtures before migration.
 4. Run formatter, analyzer and tests in the actual owning package/workspace.
 5. Report unrun source graph, Flutter platform or integration checks explicitly.
 
-M4 introduced geometry source and authored tests; M5 adds a lossless JSON-structure codec and authored round-trip tests. Neither milestone may be described as runtime-verified until Dart formatting, analysis, tests and comparisons against the legacy Flutter serializer run in the owning checkout. A structural JSON round trip is not proof of semantic compatibility.
+M4-M6 add pure-Dart source and authored tests. They must not be described as runtime-verified until Dart formatting, package resolution, analysis and tests run in the owning checkout. A structural JSON round trip or semantic projection is not proof of runtime compatibility.
