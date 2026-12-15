@@ -79,7 +79,7 @@ an explicit host command and outcome.
 
 ## Supply Chain Inventory domain package
 
-The canonical pure-Dart Inventory lot read contracts, exact quantity type and typed receipt source identity are in [alhambra_supply_chain_inventory_domain](../../packages/alhambra_supply_chain_inventory_domain/README.md). F&B production consumes Inventory through host adapters; F&B packages do not own lot persistence, stock balances, receipts or reservations. For finished goods received into stock, use productionBatchOutput with the stable production batch ID and output-line ID. Recipe ingredient demand remains a reservation/consumption workflow, not a receipt. Purchase and transfer adapters supply their own stable source document and line IDs. See [M17 domain foundation](../../Docs/SUPPLY_CHAIN_INVENTORY_DOMAIN_M17.md) and [M24 typed source identity](../../Docs/SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md).
+The canonical pure-Dart Inventory lot read contracts and exact quantity type are in [`alhambra_supply_chain_inventory_domain`](../../packages/alhambra_supply_chain_inventory_domain/README.md). F&B production consumes these through a host adapter; the F&B packages do not own lot persistence, stock balances or reservations. See [M17 domain foundation](../../Docs/SUPPLY_CHAIN_INVENTORY_DOMAIN_M17.md).
 
 ## Product composition profiles
 
@@ -201,3 +201,5 @@ The audit identifies alhambra_layout_core as the existing shared-core candidate 
 The optional `ky_kitchen` session contract composes live notifications,
 durable journal replay, compare-and-set checkpoints and atomic snapshots.
 See [Kitchen sync session M16](../../Docs/FNB_KITCHEN_SYNC_SESSION_M16.md).
+
+M24 typed receipt source identity: finished production output uses the stable production batch ID and output-line ID; ingredient demand remains a reservation/consumption workflow. See [Supply Chain Inventory M24](../../Docs/SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md).

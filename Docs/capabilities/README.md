@@ -23,6 +23,8 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Persistence and transaction decision M20](../SUPPLY_CHAIN_INVENTORY_PERSISTENCE_DECISION_M20.md)
 - [Mobile storage readiness M21](../SUPPLY_CHAIN_INVENTORY_MOBILE_STORAGE_READINESS_M21.md)
 - [Application contracts M22](../SUPPLY_CHAIN_INVENTORY_APPLICATION_CONTRACTS_M22.md)
+- [Transactional receiving implementation M23](../SUPPLY_CHAIN_INVENTORY_RECEIVING_M23.md)
+- [Typed receipt source identity M24](../SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)
@@ -161,9 +163,3 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [M7 Passenger locale ownership and compatibility retirement](../architecture/ALHAMBRA_LOCALIZATION_M7_PASSENGER_LOCALE_OWNERSHIP.md)
 - [M8 Passenger focused localization validation](../architecture/ALHAMBRA_LOCALIZATION_M8_PASSENGER_VALIDATION.md)
 - [M9 Passenger ARB validator hardening](../architecture/ALHAMBRA_LOCALIZATION_M9_VALIDATOR_HARDENING.md)
-
-
-## Supply Chain Inventory
-
-- [Transactional Inventory receiving M23](../SUPPLY_CHAIN_INVENTORY_RECEIVING_M23.md)
-- [Typed receipt source identity M24](../SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md)
