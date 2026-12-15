@@ -6,8 +6,6 @@ import '../models/kitchen_ticket.dart';
 import '../models/kitchen_ticket_query.dart';
 import '../models/kitchen_ticket_queue.dart';
 import '../models/kitchen_ticket_sync.dart';
-import '../models/kitchen_ticket_sync_replay.dart';
-import '../models/kitchen_ticket_sync_snapshot.dart';
 import 'kitchen_board_controller.dart';
 
 /// Connection state for the optional kitchen realtime integration.
@@ -22,7 +20,6 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
     required KitchenTicketQueryPort queryPort,
     required KitchenTicketSyncPort syncPort,
     required this.trustedScopeId,
-    this.snapshotPort,
     this.eventIdCacheLimit = 2048,
     this.maxBufferedEvents = 4096,
   }) : _queryPort = queryPort,
@@ -39,8 +36,6 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
   final KitchenTicketQueryPort _queryPort;
   final KitchenTicketSyncPort _syncPort;
   final String trustedScopeId;
-  final KitchenTicketSyncSnapshotPort? snapshotPort;
-  KitchenTicketSyncCursor? _snapshotCursor;
   final int eventIdCacheLimit;
   final int maxBufferedEvents;
   final Map<String, int> _seenEventIds = {};
@@ -87,25 +82,17 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
         },
       );
 
-      final snapshot = snapshotPort == null ? null : await snapshotPort!.loadSnapshot(
-        trustedScopeId: trustedScopeId, stationId: stationId,
+      final tickets = await _queryPort.listTickets(
+        trustedScopeId: trustedScopeId,
+        stationId: stationId,
       );
-      final tickets = snapshot == null
-          ? await _queryPort.listTickets(trustedScopeId: trustedScopeId, stationId: stationId)
-          : snapshot.tickets;
       if (_disposed || generation != _generation) return false;
-      if (snapshot != null) {
-        if (snapshot.cursor.trustedScopeId != trustedScopeId) throw StateError('Kitchen snapshot cursor belongs to another scope.');
-        _snapshotCursor = snapshot.cursor;
-      } else {
-        _snapshotCursor = null;
-      }
       _applySnapshot(tickets);
       _snapshotReady = true;
       final pending = List<KitchenTicketSyncEvent>.of(_bufferedEvents);
       _bufferedEvents.clear();
       for (final event in pending) {
-        if (_isAfterSnapshotCursor(event)) _applyEvent(event);
+        _applyEvent(event);
       }
       if (_bufferOverflowed) {
         _bufferOverflowed = false;
@@ -154,17 +141,11 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
   Future<void> _refreshAfterGap(int generation) async {
     try {
       final stationId = controller.selectedStationId;
-      final snapshot = snapshotPort == null ? null : await snapshotPort!.loadSnapshot(
-        trustedScopeId: trustedScopeId, stationId: stationId,
+      final tickets = await _queryPort.listTickets(
+        trustedScopeId: trustedScopeId,
+        stationId: stationId,
       );
-      final tickets = snapshot == null
-          ? await _queryPort.listTickets(trustedScopeId: trustedScopeId, stationId: stationId)
-          : snapshot.tickets;
       if (_disposed || generation != _generation) return;
-      if (snapshot != null) {
-        if (snapshot.cursor.trustedScopeId != trustedScopeId) throw StateError('Kitchen snapshot cursor belongs to another scope.');
-        _snapshotCursor = snapshot.cursor;
-      }
       _applySnapshot(tickets);
       _error = null;
       if (_subscription != null) _setStatus(KitchenBoardSyncStatus.connected);
@@ -192,14 +173,8 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
     );
   }
 
-  bool _isAfterSnapshotCursor(KitchenTicketSyncEvent event) {
-    final cursor = _snapshotCursor;
-    final position = event.cursorPosition;
-    return cursor == null || position == null || position > cursor.position;
-  }
-
   void _applyEvent(KitchenTicketSyncEvent event) {
-    if (_disposed || event.trustedScopeId != trustedScopeId || !_isAfterSnapshotCursor(event)) return;
+    if (_disposed || event.trustedScopeId != trustedScopeId) return;
     if (event.eventId.trim().isEmpty ||
         event.eventId != event.eventId.trim() ||
         _seenEventIds.containsKey(event.eventId)) {
