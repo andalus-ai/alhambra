@@ -59,11 +59,12 @@ final ledgerProvider =
       return LedgerNotifier();
     });
 
-/// Projects only successfully hydrated posted journals into the legacy
-/// transaction read model. Authoritative ledger consumers must use this
-/// provider rather than [combinedLedgerProvider], which also includes demo
-/// and manually entered in-memory transactions.
-final postedLedgerTransactionsProvider = Provider<List<LedgerTransaction>>((ref) {
+/// Projects posted journals into the legacy transaction read model.
+/// Consumers must also check [postedLedgerHydrationStatusProvider] before
+/// presenting authoritative values. Do not use [combinedLedgerProvider],
+/// which also includes demo and manually entered in-memory transactions.
+final postedLedgerTransactionsProvider =
+    Provider<List<LedgerTransaction>>((ref) {
   final chartOfAccounts = ref.watch(accountingChartProvider);
   final postedTransactions = ref
       .watch(postedLedgerProvider)
