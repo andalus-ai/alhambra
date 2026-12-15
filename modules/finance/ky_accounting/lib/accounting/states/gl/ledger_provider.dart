@@ -68,7 +68,7 @@ final postedLedgerTransactionsProvider = Provider<List<LedgerTransaction>>((ref)
   final postedTransactions = ref
       .watch(postedLedgerProvider)
       .expand((posting) => posting.toLedgerTransactions(chartOfAccounts))
-      .toList(growable: false);
+      .toList();
 
   return postedTransactions
     ..sort((a, b) {
