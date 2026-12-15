@@ -69,8 +69,8 @@ class LayoutAssetImportAssessment {
   final int? width;
   final int? height;
 
-  int? get pixelCount => width == null ? null : width! * height!;
-  double? get aspectRatio => width == null ? null : width! / height!;
+  int? get pixelCount => width == null || height == null ? null : width! * height!;
+  double? get aspectRatio => width == null || height == null ? null : width! / height!;
 }
 
 /// Validates inspected metadata against conservative import resource limits.
@@ -106,8 +106,16 @@ class LayoutAssetImportPolicy {
       if (inspection.byteLength > limits.maxSvgBytes) {
         throw FormatException('SVG exceeds the configured SVG byte limit.');
       }
-      if (inspection.width != null || inspection.height != null) {
-        throw FormatException('SVG intrinsic dimensions must be resolved by the SVG adapter, not trusted from this inspection.');
+      final width = inspection.width;
+      final height = inspection.height;
+      if ((width == null) != (height == null) ||
+          (width != null &&
+              (width <= 0 ||
+                  height! <= 0 ||
+                  width > limits.maxRasterDimension ||
+                  height > limits.maxRasterDimension ||
+                  width > limits.maxRasterPixels ~/ height))) {
+        throw FormatException('SVG intrinsic dimensions exceed configured resource limits.');
       }
       if (!inspection.svgSanitized ||
           inspection.svgHasActiveContent ||
@@ -118,6 +126,8 @@ class LayoutAssetImportPolicy {
         format: format,
         mimeType: mime,
         byteLength: inspection.byteLength,
+        width: width,
+        height: height,
       );
     }
 
