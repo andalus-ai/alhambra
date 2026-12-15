@@ -226,3 +226,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
 
+
+- [Project tenant-safe read contract M2.21](PROJECT_TENANT_SAFE_READ_CONTRACT_M2_21.md) — adds tenant/workspace identity to portfolio projections and rejects missing or cross-scope rows in the authorized adapter; host query filtering remains mandatory.

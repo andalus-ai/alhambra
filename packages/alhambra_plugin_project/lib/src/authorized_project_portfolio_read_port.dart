@@ -3,9 +3,6 @@ import 'package:alhambra_identity/alhambra_identity.dart';
 import 'package:ky_project_management/ky_project_management.dart';
 
 /// Immutable identity and resource scope for one Project read boundary.
-///
-/// The principal must be the authenticated actor supplied by the host, never
-/// a value reconstructed from a route, form or client-controlled request.
 final class ProjectPortfolioAuthorizationContext {
   ProjectPortfolioAuthorizationContext({
     required this.principal,
@@ -33,8 +30,6 @@ final class ProjectPortfolioAuthorizationContext {
 }
 
 /// A read was rejected or authorization could not be established.
-///
-/// This exception intentionally omits policy internals and sensitive details.
 final class ProjectPortfolioAccessDenied implements Exception {
   const ProjectPortfolioAccessDenied(this.operation);
 
@@ -44,11 +39,12 @@ final class ProjectPortfolioAccessDenied implements Exception {
   String toString() => 'Project portfolio access denied ($operation).';
 }
 
-/// Decorates a host-owned Project query port with Alhambra authorization.
+/// Decorates host queries with authorization and returned-row scope checks.
 ///
-/// Authorization is checked before every query. The delegate remains
-/// responsible for applying tenant/workspace predicates to its data query;
-/// this decorator does not pretend that authorization metadata filters data.
+/// The host query must still apply tenant/workspace predicates in the actual
+/// database/API query. This decorator validates the identity carried back by
+/// each record; it cannot compensate for a dishonest or incorrectly mapped
+/// data source.
 final class AuthorizedProjectPortfolioReadPort
     implements ProjectPortfolioReadPort {
   AuthorizedProjectPortfolioReadPort({
@@ -92,6 +88,9 @@ final class AuthorizedProjectPortfolioReadPort
     );
 
     final records = await _delegate.readPortfolio(scope: _context.scope);
+    for (final record in records) {
+      _requireRecordScope(record, 'portfolio');
+    }
     return List<ProjectPortfolioRecord>.unmodifiable(records);
   }
 
@@ -124,10 +123,24 @@ final class AuthorizedProjectPortfolioReadPort
       scope: _context.scope,
       projectId: normalizedId,
     );
-    if (record != null && record.id != normalizedId) {
-      throw StateError('Project query returned a different resource.');
+    if (record != null) {
+      if (record.id != normalizedId) {
+        throw StateError('Project query returned a different resource.');
+      }
+      _requireRecordScope(record, 'project');
     }
     return record;
+  }
+
+  void _requireRecordScope(ProjectPortfolioRecord record, String operation) {
+    if (record.tenantId == null ||
+        record.workspaceId == null ||
+        record.tenantId!.trim().isEmpty ||
+        record.workspaceId!.trim().isEmpty ||
+        record.tenantId!.trim() != _context.scope.tenantId ||
+        record.workspaceId!.trim() != _context.scope.workspaceId) {
+      throw ProjectPortfolioAccessDenied(operation);
+    }
   }
 
   void _requireExactScope(ProjectStorageScope supplied, String operation) {
@@ -161,8 +174,6 @@ final class AuthorizedProjectPortfolioReadPort
     } on ProjectPortfolioAccessDenied {
       rethrow;
     } catch (_) {
-      // Authorization outages and unexpected failures must never fall through
-      // to the data source.
       throw ProjectPortfolioAccessDenied(operation);
     }
   }
