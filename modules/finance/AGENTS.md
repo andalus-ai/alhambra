@@ -239,3 +239,13 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Retry must restart hydration and visibly return to loading before showing data. Do not auto-clear, repair or overwrite the stored snapshot.
 - Keep the manual/demo ledger stream explicitly non-authoritative. Do not mix it into financial statements or describe it as posted GL history.
 - M1-L covers GL, trial balance and journal approval entry points only. Trace and gate every remaining report/export consumer before calling the migration complete.
+
+## M1-O dependency graph and optionality audit
+
+- Reuse `scripts/architecture/source_dependency_graph.py` as the repository-wide lexical graph source; do not create a competing URI scanner.
+- Use `scripts/architecture/finance_dependency_audit.py` to derive Finance ownership edges, Project/Commerce optionality candidates and resolved path-package dependency cycles from the source graph.
+- Treat Project/Commerce-to-Finance edges as review candidates, not automatic defects: confirm whether the edge is an intentional optional adapter, test-only reference or accidental mandatory dependency before changing it.
+- Keep Finance domain dependencies inward toward small shared contracts such as `ky_money`; never import sibling private implementation or introduce package cycles.
+- Review unresolved Finance edges individually. Do not suppress them or add guessed dependencies just to make the scanner green.
+- The audit is lexical evidence. Conditional imports, dynamic registration, generated code, reflection, string routes, persisted keys, backups and external consumers still require manual/checkout-backed review.
+- CI publishes the Finance ownership/optionality report and full source graph as artifacts. A report with candidates is not a passing architecture decision; every candidate needs an explicit disposition before package/path migration.
