@@ -126,7 +126,7 @@ abstract final class LayoutImageNodeRenderer {
         ..style = PaintingStyle.stroke
         ..strokeWidth = (selected ? 2 : 1) / scale,
     );
-    final iconSize = (bounds.shortestSide * 0.28).clamp(8.0, 28.0);
+    final iconSize = (bounds.shortestSide * 0.28).clamp(8.0, 28.0).toDouble();
     final icon = Rect.fromCenter(
       center: bounds.center, width: iconSize, height: iconSize * 0.72,
     );
