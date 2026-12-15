@@ -312,3 +312,15 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Keep report-pack provider and export-service pure transformation contracts distinct from authorization and durable posting guarantees. A hydrated local snapshot is not proof of trusted tenant/legal-entity scope, exact Money, source completeness, tax correctness or statutory compliance.
 - Tax/VAT settlement summaries and statutory filing checklists are currently report-pack calculations/operational readiness aids, not tax returns, legal determinations or proof of submission. Do not label them as filing, tax advice or compliance confirmation without jurisdiction-specific validated policy and authoritative source evidence.
 - Keep direct service builders usable for deterministic tests, but production export entry points must enforce the hydration boundary before calling them.
+
+
+## M1-R authoritative consumer boundaries
+
+- Authoritative General Ledger, Trial Balance and financial-statement projections must use posted journal records only. Do not use `combinedLedgerProvider` for authoritative balances; it includes the legacy in-memory demo/manual transaction stream.
+- Route journal creation through Journal Approval and the posting workflow. Do not add a UI-only transaction directly to the ledger projection.
+- Keep the posted-only projection reusable and separate from legacy compatibility composition. Do not delete `combinedLedgerProvider` until all direct consumers and migration dependencies are traced.
+- A hydration gate is not sufficient if the consumer calculates from a mixed or demo source. Review both readiness and provider lineage for every consumer.
+- Treat export/share/print handlers as action boundaries: re-check hydration immediately before capturing report providers or generating output. Button disabled state alone is insufficient.
+- Distinguish authoritative accounting balances from operational KPIs owned by Commerce, POS, Inventory, Project and other capabilities. Do not relabel operational metrics as posted accounting figures.
+- The GL and Trial Balance export affordances currently provide snackbar/queue feedback only; do not claim XLSX/CSV/PDF artifact generation until an implementation and tests prove it.
+- See `Docs/capabilities/finance/M1R_AUTHORITATIVE_CONSUMER_AND_EXPORT_INVENTORY.md` for the bounded source inventory, repairs and unresolved cross-capability consumer tracing.
