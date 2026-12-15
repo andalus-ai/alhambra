@@ -10,6 +10,7 @@ class _FakeResolver implements LayoutAssetPreviewResolver {
   _FakeResolver(this.provider);
 
   final ImageProvider<Object>? provider;
+  Object? error;
   int calls = 0;
   String? lastVariantId;
 
@@ -20,6 +21,7 @@ class _FakeResolver implements LayoutAssetPreviewResolver {
   }) async {
     calls++;
     lastVariantId = variantId;
+    if (error != null) throw error!;
     return provider;
   }
 }
@@ -106,6 +108,22 @@ void main() {
     expect(cache.length, 0);
     await cache.resolve(reference, variantId: 'thumbnail');
     expect(delegate.calls, 2);
+  });
+
+  test('cache does not retain missing or failed resolutions', () async {
+    final delegate = _FakeResolver(null);
+    final cache = CachingLayoutAssetPreviewResolver(delegate);
+    await cache.resolve(reference, variantId: 'thumbnail');
+    expect(cache.length, 0);
+    delegate.error = StateError('temporary resolver failure');
+    await expectLater(
+      cache.resolve(reference, variantId: 'thumbnail'),
+      throwsA(isA<StateError>()),
+    );
+    expect(cache.length, 0);
+    delegate.error = null;
+    await cache.resolve(reference, variantId: 'thumbnail');
+    expect(delegate.calls, 3);
   });
 
   test('cache is bounded and variants are distinct cache keys', () async {
