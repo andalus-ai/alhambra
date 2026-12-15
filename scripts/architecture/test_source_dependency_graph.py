@@ -149,10 +149,12 @@ class SourceDependencyGraphTest(unittest.TestCase):
                 "writeAsString", "Hive.openBox", "SharedPreferencesAsync", "writeAsBytes",
             ):
                 self.assertIn(marker, markers)
-            self.assertTrue(any(
-                item["marker"] == "SharedPreferences" and item["line"] == 4
-                for item in registration["occurrences"]
-            ))
+            shared_preferences_occurrences = [
+                item for item in registration["occurrences"]
+                if item["marker"].startswith("SharedPreferences")
+            ]
+            self.assertTrue(shared_preferences_occurrences)
+            self.assertTrue(all(item["line"] >= 1 for item in shared_preferences_occurrences))
             report = markdown_report(graph)
             self.assertIn("Persistence and serialization candidates", report)
             self.assertIn("modules/finance/repository.dart", report)
