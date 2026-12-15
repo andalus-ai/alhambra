@@ -213,6 +213,97 @@ void main() {
         const LayoutRect(left: 20, top: 20, width: 90, height: 50));
   });
 
+  testWidgets('duplicates selected object and supports undo and redo', (tester) async {
+    LayoutDocument? committed;
+    final document = LayoutDocument(
+      id: 'named-floor',
+      nodes: [
+        LayoutNode(
+          id: 'table-1',
+          kind: 'restaurant.table',
+          name: 'Window table',
+          domainEntityId: 'domain-table-1',
+          geometry: const LayoutRect(left: 10, top: 10, width: 100, height: 60),
+        ),
+      ],
+    );
+    await tester.pumpWidget(editorHost(
+      document: document,
+      onChanged: (next) => committed = next,
+    ));
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Duplicate object'));
+    await tester.pump();
+
+    expect(committed!.revision, 1);
+    expect(committed!.nodes, hasLength(2));
+    final copy = committed!.nodes.last;
+    expect(copy.name, 'Window table');
+    expect(copy.domainEntityId, isNull);
+    expect(copy.geometry.left, 26);
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(committed!.revision, 2);
+    expect(committed!.nodes, hasLength(1));
+
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pump();
+    expect(committed!.revision, 3);
+    expect(committed!.nodes, hasLength(2));
+  });
+
+  testWidgets('groups and ungroups selected objects in single operations',
+      (tester) async {
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(twoNodes: true),
+      onChanged: (next) => committed = next,
+    ));
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tapAt(const Offset(190, 40));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    await tester.tap(find.byTooltip('Group objects'));
+    await tester.pump();
+    final groupId = committed!.nodeById('table-1')!.groupId;
+    expect(groupId, isNotNull);
+    expect(committed!.nodeById('table-2')!.groupId, groupId);
+    expect(committed!.revision, 1);
+
+    await tester.tap(find.byTooltip('Ungroup objects'));
+    await tester.pump();
+    expect(committed!.nodeById('table-1')!.groupId, isNull);
+    expect(committed!.nodeById('table-2')!.groupId, isNull);
+    expect(committed!.revision, 2);
+  });
+
+  testWidgets('renames and deletes selected object', (tester) async {
+    LayoutDocument? committed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(),
+      onChanged: (next) => committed = next,
+    ));
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Rename object'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Entrance table');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(committed!.nodeById('table-1')!.name, 'Entrance table');
+    expect(committed!.revision, 1);
+    await tester.tap(find.byTooltip('Delete object'));
+    await tester.pump();
+    expect(committed!.nodes, isEmpty);
+    expect(committed!.revision, 2);
+  });
+
   testWidgets('layer panel toggles visibility and locking as document edits',
       (tester) async {
     LayoutDocument? committed;
