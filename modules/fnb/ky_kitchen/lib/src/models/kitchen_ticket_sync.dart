@@ -10,12 +10,17 @@ class KitchenTicketSyncEvent {
     required this.trustedScopeId,
     required this.ticket,
     required this.occurredAt,
-  });
+    this.cursorPosition,
+  }) : assert(cursorPosition == null || cursorPosition >= 0);
 
   final String eventId;
   final String trustedScopeId;
   final KitchenTicket ticket;
   final DateTime occurredAt;
+
+  /// Durable per-scope sequence assigned by the event journal, when present.
+  /// Ephemeral transports may omit it but cannot support gap-free replay.
+  final int? cursorPosition;
 }
 
 /// Host-provided realtime transport. Implementations should emit committed
