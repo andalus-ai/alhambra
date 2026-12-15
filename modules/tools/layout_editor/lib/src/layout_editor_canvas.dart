@@ -66,17 +66,18 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gesture = null;
   }
 
-  void _selectAt(Offset screenPosition) {
+  String? _nodeAt(Offset screenPosition) {
     final world = _viewport.screenToWorld(
       LayoutPoint(screenPosition.dx, screenPosition.dy),
     );
-    String? hit;
     for (final node in _document.nodes.reversed) {
-      if (node.geometry.contains(world)) {
-        hit = node.id;
-        break;
-      }
+      if (node.geometry.contains(world)) return node.id;
     }
+    return null;
+  }
+
+  void _selectAt(Offset screenPosition) {
+    final hit = _nodeAt(screenPosition);
     setState(() {
       _selection = hit == null
           ? EditorSelection.empty()
@@ -88,9 +89,14 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   void _startGesture(ScaleStartDetails details) {
     _gestureOrigin = details.focalPoint;
     _viewportAtGestureStart = _viewport;
-    if (_selection.isEmpty) {
+    final hit = _nodeAt(details.focalPoint);
+    if (hit == null) {
       _gesture = null;
       return;
+    }
+    if (!_selection.contains(hit)) {
+      _selection = EditorSelection([hit]);
+      widget.onSelectionChanged?.call(_selection.nodeIds);
     }
     _gesture = LayoutGesture.move(
       document: _document,
