@@ -479,3 +479,30 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - A recall/quarantine event must block new allocations immediately at Inventory authority and trigger host workflows to identify affected open/finished batches and downstream orders. Do not auto-cancel sales or notify customers directly from the F&B package.
 - Keep supplier identity, receiving, lot status transitions and physical stock mutation in Commerce Inventory / procurement capabilities. F&B must not add a parallel lot ledger.
 - See `Docs/FNB_INGREDIENT_LOT_TRACEABILITY_M15.md`.
+
+## Restaurant layout inspector and command rules (M13)
+
+- Keep Restaurant field descriptors and physical/domain validation in
+  `ky_restaurant`; keep generic selection, geometry manipulation and local
+  history in `alhambra_layout_editor`.
+- Inspector widgets emit typed proposed patches. They must not write directly
+  to canonical domain records or persistence.
+- Geometry is millimetres and rotation is degrees. Never persist canvas or
+  screen pixels.
+- Table code, capacity and seat identities are semantic Restaurant data, not
+  arbitrary renderer properties. Keep seat IDs consistent with table records.
+- A visual duplicate must clear/reject canonical table identity. Semantic
+  table duplication must allocate a new table ID, seat IDs and unique code.
+- Deleting a visual table placement must not implicitly delete its table,
+  seats or reservation references. Require an explicit host/domain policy.
+- Keep local visual undo/redo distinct from durable command reversal and audit.
+  Persisted reversals are new authorized commands with new revisions.
+- Host owns trusted scope, authorization, durable ID/code allocation,
+  persistence, optimistic concurrency, audit and publish.
+- Do not hard-code universal aisle/clearance rules. Physical policy is
+  configurable and findings identify affected objects and severity.
+- Until adapter/codec round-trips a property losslessly, keep that property
+  read-only; never silently discard it on save.
+- See
+  `Docs/capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md`
+  for the field, patch, command, validation and acceptance contracts.
