@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kaysir/features/finance/accounting/widgets/trx/trx_table.dart';
 
+import '../accounting_path.dart';
 import '../models/ledger_filter.dart';
 import '../models/ledger_trx.dart';
 import '../states/accounting_core_provider.dart';
@@ -27,7 +29,7 @@ class _GLScreenState extends ConsumerState<GLScreen> {
     final ledgerReady =
         ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
     final filter = ref.watch(ledgerFilterProvider);
-    final allTransactions = ref.watch(combinedLedgerProvider);
+    final allTransactions = ref.watch(postedLedgerTransactionsProvider);
     final transactions = ref.watch(filteredLedgerProvider(filter));
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
@@ -51,9 +53,9 @@ class _GLScreenState extends ConsumerState<GLScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         elevation: 4,
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.post_add_rounded),
         onPressed: ledgerReady
-            ? () => _showAddTransactionDialog(context, ref)
+            ? () => context.go(AccountingPath.journalApproval)
             : null,
       ),
       body: PostedLedgerHydrationGate(
