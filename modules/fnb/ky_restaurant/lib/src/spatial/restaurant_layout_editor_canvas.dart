@@ -33,8 +33,29 @@ class RestaurantLayoutEditorCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutEditorCanvas(
-      document: document,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final area = spatialDocument.areas.where((item) => item.id == document.id).firstOrNull;
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
+        final canFit = area != null &&
+            width.isFinite && height.isFinite &&
+            width > 0 && height > 0 &&
+            area.bounds.width > 0 && area.bounds.height > 0;
+        final scale = canFit
+            ? (width / area.bounds.width).clamp(0.01, 8.0) <
+                    (height / area.bounds.height).clamp(0.01, 8.0)
+                ? (width / area.bounds.width).clamp(0.01, 8.0).toDouble()
+                : (height / area.bounds.height).clamp(0.01, 8.0).toDouble()
+            : 1.0;
+        final translation = canFit
+            ? Offset(
+                (width - area.bounds.width * scale) / 2,
+                (height - area.bounds.height * scale) / 2,
+              )
+            : Offset.zero;
+        return LayoutEditorCanvas(
+          document: document,
       registry: RestaurantLayoutComponentRegistry.fromDocument(
         spatialDocument,
       ),
@@ -43,7 +64,12 @@ class RestaurantLayoutEditorCanvas extends StatelessWidget {
       onSelectionChanged: onSelectionChanged,
       gridSize: gridSize,
       showGrid: showGrid,
-      backgroundColor: backgroundColor,
+          backgroundColor: backgroundColor,
+          initialScale: scale,
+          minScale: 0.01,
+          initialTranslation: translation,
+        );
+      },
     );
   }
 }
