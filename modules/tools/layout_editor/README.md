@@ -105,3 +105,24 @@ responsible for authorization, exact-version resolution, asynchronous decode,
 cache bounds, permission invalidation, logout/tenant clearing, image disposal,
 portable export usage indexes and background persistence envelopes. The
 renderer never reads a URL, file path or binary payload from node properties.
+
+
+## Image and background inspectors (M14g)
+
+Use `LayoutImageInspector(value: placement, onChanged: ...)` for placed image
+presentation. It emits validated immutable placements for fit, normalized crop,
+opacity, rotation, flips and export inclusion. Asset identity/version is
+read-only; asset selection remains the host's asset-library responsibility.
+
+Use `LayoutCanvasBackgroundInspector(value: background, onChanged: ...)`
+for background kind, solid ARGB color, gradient angle, pattern/spacing and
+image fit/opacity, plus export inclusion. Gradient stop editing and selecting
+an image background asset remain host-provided workflows; the inspector
+preserves the existing stop list and exact image reference.
+
+Both widgets are callback-driven and do not persist or create history. The
+host should translate each completed user interaction into one immutable
+document/floor-envelope update and one undo-history entry. Place them in a
+scrollable side sheet or bottom sheet on compact screens; use a persistent
+inspector pane on wider layouts. Asset authorization, image loading and
+background envelope persistence remain host responsibilities.
