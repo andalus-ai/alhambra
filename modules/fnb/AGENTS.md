@@ -66,6 +66,13 @@ Never import another package's private implementation or create mutual
 package dependencies to achieve reuse. Use public APIs and host-injected ports;
 keep the dependency graph acyclic.
 
+## Supply Chain Inventory handoff
+
+- The legacy `modules/commerce/inventory/` tree is transitional; do not add new canonical stock, lot, reservation, quarantine, recall or movement ownership there.
+- Keep F&B lot snapshots and FEFO planning advisory. The optional `FnbProductionLotTraceabilityPort` remains a host seam until a Supply Chain-owned Inventory API exists.
+- Do not create a second F&B lot/stock repository. The future Supply Chain owner must provide atomic, tenant-scoped reservation and lifecycle commands; the host supplies trusted scope and authorization.
+- Follow [F&B Supply Chain Inventory Handoff M16](../../Docs/FNB_SUPPLY_CHAIN_INVENTORY_HANDOFF_M16.md) before expanding lot traceability or food-safety workflows.
+
 ## External capability boundaries
 
 - Reuse Commerce Product/Catalog, Cart, Checkout, Order and POS. Do not add a
