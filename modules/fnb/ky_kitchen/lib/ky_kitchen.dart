@@ -78,3 +78,6 @@ export 'src/models/kitchen_ticket_transition.dart';
 export 'src/models/kitchen_ticket_query.dart';
 
 export 'src/controllers/kitchen_board_async_coordinator.dart';
+
+export 'src/models/kitchen_ticket_sync.dart';
+export 'src/controllers/kitchen_board_sync_coordinator.dart';
