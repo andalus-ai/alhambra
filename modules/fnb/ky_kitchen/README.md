@@ -196,3 +196,19 @@ M12 defines the domain contract and invariants only. It does not yet provide a
 SQLite event journal, transport adapter, cursor retention policy or host replay
 orchestration. Those are the next implementation boundary; see
 [Durable sync cursors M12](../../../Docs/FNB_KITCHEN_DURABLE_SYNC_CURSORS_M12.md).
+
+
+## Durable sync checkpoint recovery (M14)
+
+`KitchenTicketSyncRecoveryRunner` replays the M13 journal from a host-owned
+checkpoint. It applies events sequentially and advances the checkpoint only
+after each successful application through compare-and-set. A crash between
+application and checkpoint persistence can redeliver an event, so handlers
+must be idempotent. Replay is bounded by page size (1–500) and page budget.
+
+The runner reports completion, page-budget exhaustion, cursor expiry and
+checkpoint conflict. Expired cursors never auto-reset: the host must apply a
+fresh authorized snapshot, then replace the checkpoint with the cursor
+consistent with that snapshot. The host owns durable checkpoint storage,
+authorization, live subscription and buffering, snapshot consistency and
+transport. Cursors are not authorization tokens.

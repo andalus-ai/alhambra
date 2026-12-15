@@ -586,3 +586,13 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - The journal is distinct from the dispatch outbox and operator action audit; do not reuse either as a ticket-state event log.
 - Scope cursors are monotonically increasing and tenant/workspace isolated. Retention expiry must force a fresh authorized snapshot, never a partial replay.
 - See `Docs/FNB_KITCHEN_SQLITE_EVENT_JOURNAL_M13.md`.
+
+
+## Kitchen durable sync recovery (M14)
+
+- Reuse `KitchenTicketSyncRecoveryRunner` for ordered durable replay; do not duplicate replay loops in UI or transport packages.
+- Host owns durable scope-bound checkpoint storage and compare-and-set advancement.
+- Apply handlers must be idempotent; checkpoint only after successful application. Recovery is at-least-once.
+- Subscribe before replay, buffer sequenced live events, then drain only positions newer than the recovered checkpoint.
+- Expired cursors require a fresh authorized snapshot and snapshot-consistent cursor before checkpoint replacement.
+- A cursor is not an authorization credential. Surface page-budget and checkpoint-conflict outcomes.
