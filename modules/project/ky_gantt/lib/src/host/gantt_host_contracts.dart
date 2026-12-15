@@ -800,6 +800,18 @@ final ganttHostScheduleActivityPageProvider = FutureProvider.family<
   }
 
   _validateGanttScheduleActivities(page.items);
+  if (page.consistency == GanttScheduleActivityConsistency.snapshotConsistent &&
+      (page.snapshotId == null || page.snapshotId!.trim().isEmpty)) {
+    throw const GanttScheduleActivityContractException(
+      'snapshot-consistent activity pages require a non-blank snapshot ID',
+    );
+  }
+  if (page.consistency == GanttScheduleActivityConsistency.bestEffort &&
+      page.snapshotId != null) {
+    throw const GanttScheduleActivityContractException(
+      'best-effort activity pages must not advertise a snapshot ID',
+    );
+  }
   final nextCursor = page.nextCursor;
   if (nextCursor != null &&
       (nextCursor.trim().isEmpty || nextCursor == cursor || page.items.isEmpty)) {
@@ -809,6 +821,22 @@ final ganttHostScheduleActivityPageProvider = FutureProvider.family<
   }
   return page;
 });
+
+/// The host cursor has expired or no longer identifies a retained feed snapshot.
+class GanttScheduleActivityCursorExpiredException implements Exception {
+  const GanttScheduleActivityCursorExpiredException();
+
+  @override
+  String toString() => 'The schedule activity cursor has expired.';
+}
+
+/// The host no longer authorizes the current principal to read this feed.
+class GanttScheduleActivityAccessDeniedException implements Exception {
+  const GanttScheduleActivityAccessDeniedException();
+
+  @override
+  String toString() => 'Access to schedule activity is no longer authorized.';
+}
 
 class GanttScheduleActivityPaginationUnavailableException implements Exception {
   const GanttScheduleActivityPaginationUnavailableException();
