@@ -59,13 +59,19 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   @override
   void didUpdateWidget(covariant LayoutEditorCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.document != widget.document ||
+    final documentChanged =
+        oldWidget.document != widget.document ||
         oldWidget.document.revision != widget.document.revision ||
-        oldWidget.document.id != widget.document.id ||
-        oldWidget.initialScale != widget.initialScale ||
+        oldWidget.document.id != widget.document.id;
+    if (documentChanged) {
+      _resetFromWidget();
+    } else if (oldWidget.initialScale != widget.initialScale ||
         oldWidget.minScale != widget.minScale ||
         oldWidget.initialTranslation != widget.initialTranslation) {
-      _resetFromWidget();
+      _viewport = _initialViewport();
+      _gesture = null;
+      _gestureOrigin = null;
+      _viewportAtGestureStart = null;
     }
     if (oldWidget.selectedNodeIds != widget.selectedNodeIds) {
       _selection = EditorSelection(widget.selectedNodeIds);
@@ -76,16 +82,18 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _document = widget.document;
     _history = LayoutDocumentHistory(_document);
     _selection = EditorSelection(widget.selectedNodeIds);
-    _viewport = LayoutViewport(
-      translation: LayoutPoint(
-        widget.initialTranslation.dx,
-        widget.initialTranslation.dy,
-      ),
-      scale: widget.initialScale,
-      minScale: widget.minScale,
-    );
+    _viewport = _initialViewport();
     _gesture = null;
   }
+
+  LayoutViewport _initialViewport() => LayoutViewport(
+    translation: LayoutPoint(
+      widget.initialTranslation.dx,
+      widget.initialTranslation.dy,
+    ),
+    scale: widget.initialScale,
+    minScale: widget.minScale,
+  );
 
   String? _nodeAt(Offset screenPosition) {
     final world = _viewport.screenToWorld(
