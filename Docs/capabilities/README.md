@@ -55,6 +55,10 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 
 ## UI, layouts, Home and Admin
 
+- [Shared layout builder foundation audit M0](../architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md) — ownership and migration boundaries for shared geometry/editor mechanics with independent POS, Dashboard and Restaurant extensions.
+- [Shared layout contracts M1](../architecture/LAYOUT_BUILDER_CONTRACTS_M1.md) — proposed versioned document, node, geometry, extension, renderer and command contracts.
+- [Layout builder consumer and compatibility audit M2](../architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md) — full duplicate-tree comparison, adjacent consumer inventory, package blockers and extraction safety gate.
+
 - [UI package boundaries](../ALHAMBRA_UI_PACKAGE_BOUNDARIES.md)
 - [Layout plugin extensibility](../LAYOUT_PLUGIN_EXTENSIBILITY.md)
 - [Reusable Home/Admin shell composition M4](../REUSABLE_HOME_ADMIN_SHELL_COMPOSITION_M4.md)

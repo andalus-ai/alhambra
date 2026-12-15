@@ -1,0 +1,182 @@
+import 'package:flutter/foundation.dart';
+
+import 'kitchen_board_controller.dart';
+import '../models/kitchen_ticket.dart';
+import '../models/kitchen_ticket_action.dart';
+import '../models/kitchen_ticket_query.dart';
+import '../models/kitchen_ticket_queue.dart';
+import '../models/kitchen_ticket_transition.dart';
+
+/// Lifecycle of a durable kitchen board read.
+enum KitchenBoardLoadStatus { idle, loading, refreshing, loaded, error }
+
+/// Coordinates durable ticket reads and transitions with the legacy board.
+///
+/// This class deliberately does not own authentication, authorization,
+/// persistence, routing, subscriptions or command identity generation.
+/// [trustedScopeId] must be resolved by the host, and [commandFactory] must
+/// create a fresh idempotency key and trusted operator context for each intent.
+class KitchenBoardAsyncCoordinator extends ChangeNotifier {
+  KitchenBoardAsyncCoordinator({
+    required this.controller,
+    required KitchenTicketQueryPort queryPort,
+    required KitchenTicketTransitionPort transitionPort,
+    required this.trustedScopeId,
+    required KitchenTicketTransitionCommand Function(
+      KitchenTicket ticket,
+      KitchenTicketAction action,
+    )
+    commandFactory,
+  }) : _queryPort = queryPort,
+       _transitionPort = transitionPort,
+       _commandFactory = commandFactory;
+
+  final KitchenBoardController controller;
+  final KitchenTicketQueryPort _queryPort;
+  final KitchenTicketTransitionPort _transitionPort;
+  final String trustedScopeId;
+  final KitchenTicketTransitionCommand Function(
+    KitchenTicket ticket,
+    KitchenTicketAction action,
+  )
+  _commandFactory;
+
+  KitchenBoardLoadStatus _status = KitchenBoardLoadStatus.idle;
+  Object? _error;
+  KitchenTicketTransitionResult? _lastTransitionResult;
+  bool _actionInProgress = false;
+  String? _lastActionBlockReason;
+  bool _disposed = false;
+  int _requestGeneration = 0;
+
+  KitchenBoardLoadStatus get status => _status;
+  Object? get error => _error;
+  KitchenTicketTransitionResult? get lastTransitionResult =>
+      _lastTransitionResult;
+  bool get actionInProgress => _actionInProgress;
+  String? get lastActionBlockReason => _lastActionBlockReason;
+  bool get hasData => _status == KitchenBoardLoadStatus.loaded ||
+      controller.queue.tickets.isNotEmpty;
+
+  /// Loads the current station scope, discarding responses made obsolete by
+  /// a later refresh or by a station selection change.
+  Future<bool> refresh() async {
+    if (_disposed) return false;
+    final generation = ++_requestGeneration;
+    final requestedStationId = controller.selectedStationId;
+    _setState(
+      status: controller.queue.tickets.isEmpty
+          ? KitchenBoardLoadStatus.loading
+          : KitchenBoardLoadStatus.refreshing,
+      error: null,
+    );
+
+    try {
+      final tickets = await _queryPort.listTickets(
+        trustedScopeId: trustedScopeId,
+        stationId: requestedStationId,
+      );
+      if (_disposed ||
+          generation != _requestGeneration ||
+          requestedStationId != controller.selectedStationId) {
+        return false;
+      }
+      controller.updateData(
+        queue: KitchenTicketQueue(
+          tickets: tickets,
+          now: controller.queue.now,
+        ),
+      );
+      _setState(status: KitchenBoardLoadStatus.loaded, error: null);
+      return true;
+    } catch (error) {
+      if (_disposed ||
+          generation != _requestGeneration ||
+          requestedStationId != controller.selectedStationId) {
+        return false;
+      }
+      _setState(status: KitchenBoardLoadStatus.error, error: error);
+      return false;
+    }
+  }
+
+  /// Sends an operator action through the durable transition port.
+  ///
+  /// The command factory must use the ticket's current [stateVersion] and
+  /// stage. The durable adapter remains authoritative and may reject stale
+  /// commands. The board is refreshed after every returned outcome so the
+  /// UI reconciles with persisted state, including duplicate/stale outcomes.
+  Future<KitchenTicketTransitionResult?> applyAction({
+    required String ticketId,
+    required KitchenTicketAction action,
+  }) async {
+    if (_disposed || _actionInProgress) return null;
+    final ticket = _findTicket(ticketId);
+    if (ticket == null) return null;
+
+    final blockReason = controller.ticketActionBlockReason(
+      ticket: ticket,
+      action: action,
+    );
+    if (blockReason != null) {
+      _lastActionBlockReason = blockReason;
+      notifyListeners();
+      return null;
+    }
+
+    final command = _commandFactory(ticket, action);
+    if (command.ticketId != ticket.id ||
+        command.expectedStage != ticket.stage ||
+        command.expectedStateVersion != ticket.stateVersion) {
+      throw ArgumentError(
+        'commandFactory must preserve ticket identity, stage and stateVersion',
+      );
+    }
+
+    _actionInProgress = true;
+    _lastActionBlockReason = null;
+    _lastTransitionResult = null;
+    _setState(status: _status, error: null);
+    try {
+      final result = await _transitionPort.transitionTicket(
+        trustedScopeId: trustedScopeId,
+        command: command,
+      );
+      if (_disposed) return result;
+      _lastTransitionResult = result;
+      await refresh();
+      return result;
+    } catch (error) {
+      if (!_disposed) {
+        _setState(status: KitchenBoardLoadStatus.error, error: error);
+      }
+      rethrow;
+    } finally {
+      if (!_disposed) {
+        _actionInProgress = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  KitchenTicket? _findTicket(String ticketId) {
+    for (final ticket in controller.queue.tickets) {
+      if (ticket.id == ticketId) return ticket;
+    }
+    return null;
+  }
+
+  void _setState({required KitchenBoardLoadStatus status, Object? error}) {
+    if (_disposed) return;
+    _status = status;
+    _error = error;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _requestGeneration++;
+    super.dispose();
+  }
+}
