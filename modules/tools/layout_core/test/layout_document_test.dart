@@ -61,6 +61,19 @@ void main() {
       expect(initial.nodeById('editor-1')!.domainEntityId, 'table-123');
     });
 
+    test('duplicates and deletes multiple objects in one revision', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
+      final duplicated = initial.duplicateNodes({'a': 'a-copy', 'b': 'b-copy'});
+      expect(duplicated.revision, 1);
+      expect(duplicated.nodes.map((node) => node.id), ['a', 'b', 'c', 'a-copy', 'b-copy']);
+      expect(duplicated.nodeById('a-copy')!.domainEntityId, isNull);
+      expect(duplicated.nodeById('a-copy')!.geometry.left, 16);
+      final deleted = duplicated.removeNodes(['a-copy', 'b-copy']);
+      expect(deleted.revision, 2);
+      expect(deleted.nodes.map((node) => node.id), ['a', 'b', 'c']);
+      expect(() => initial.duplicateNodes({'a': 'b'}), throwsArgumentError);
+    });
+
     test('renames, groups and ungroups nodes in atomic immutable updates', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
       final renamed = initial.renameNode('a', 'Window table');
