@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_accounting/accounting/accounting_core/models/exact_ledger_posting.dart';
 import 'package:ky_accounting/accounting/accounting_core/models/journal_entry.dart';
+import 'package:ky_accounting/accounting/accounting_core/models/ledger_posting.dart';
 import 'package:ky_accounting/accounting/accounting_core/ports/accounting_posting_transaction.dart';
 import 'package:ky_accounting/accounting/accounting_core/ports/exact_accounting_posting_transaction.dart';
 import 'package:ky_accounting/accounting/accounting_core/services/exact_posting_coordinator.dart';
@@ -180,10 +181,18 @@ class _MemoryUnitOfWork implements ExactAccountingPostingUnitOfWork {
   ) async {
     transactionCount++;
     final pending = <String>[];
-    final tx = _MemoryTransaction(records, postings, pending, (write) {
+    final stagedRecords = Map<PostingSourceIdentity, PostingIdempotencyRecord>.from(records);
+    final stagedPostings = Map<PostingSourceIdentity, ExactLedgerPosting>.from(postings);
+    final tx = _MemoryTransaction(stagedRecords, stagedPostings, pending, (write) {
       if (failOn == write) throw StateError('Injected $write failure');
     });
     final result = await action(tx);
+    records
+      ..clear()
+      ..addAll(stagedRecords);
+    postings
+      ..clear()
+      ..addAll(stagedPostings);
     committedWrites.addAll(pending);
     return result;
   }
