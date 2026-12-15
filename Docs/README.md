@@ -49,6 +49,7 @@ README. Documentation is grouped by capability and ownership.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 - [Dart package boundary scanner correctness M24](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M24.md) — avoids treating directive-like text inside comments and strings as Dart imports/exports, while preserving actual boundary checks.
+- [Dart package boundary scanner nested-comment correctness M25](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M25.md) — handles Dart's nested block comments so fake directives inside outer comments remain ignored.
 - [Plugin host Web scaffold and focused CI formatting M23](architecture/PLUGIN_HOST_WEB_PLATFORM_M23.md) — adds the Flutter Web bootstrap entry point and scopes formatting CI to changed Dart files without hiding package architecture debt.
 
 ## Architecture and ownership
