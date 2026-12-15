@@ -132,3 +132,13 @@ not only event deltas, so consumers can reconcile state versions.
 The journal is durable within this SQLite database and is not a transport. The
 host still owns authenticated scope, authorization, snapshot/replay orchestration,
 retention scheduling and WebSocket/SSE publication.
+
+
+## Atomic ticket snapshot and cursor (M15)
+
+`SqliteKitchenDispatchStore.loadSnapshot` implements
+`KitchenTicketSyncSnapshotPort`. It reads scope-filtered ticket rows and the
+journal high-water cursor within one `BEGIN IMMEDIATE` transaction, so a
+concurrent ticket mutation cannot fall between the snapshot and cursor reads.
+The cursor remains scope-wide when ticket rows are station-filtered. The host
+must authorize the trusted scope before calling this adapter.
