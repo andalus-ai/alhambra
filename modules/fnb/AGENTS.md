@@ -296,3 +296,14 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Host owns authentication, authorization, trusted scope, event publication, transport lifecycle, retry/backoff and durable cursor storage. A client event's scope is a partition selector, never proof of authorization.
 - Never make realtime mandatory for a single-device kitchen. Existing async refresh and host-controlled polling remain valid fallbacks; do not add timers or transport packages to the domain package.
 - Test duplicate, out-of-order, stale, foreign-scope, revision-gap, reconnect, cancellation and multi-device convergence against each concrete host adapter.
+
+
+## Operational Kitchen Board integration
+
+- Keep `KitchenBoardScreen` as the reusable presentation surface and use `KitchenBoardOperationalScreen` when durable operations are required; do not silently change preview/demo behavior to require persistence.
+- Route operator stage changes through `KitchenBoardAsyncCoordinator` and `KitchenTicketTransitionPort`; never call the in-memory `applyTicketAction` as the production persistence path.
+- Refresh scoped ticket reads when station selection changes and use request generations to discard stale asynchronous responses.
+- Load persisted audit history through the transition port, filter by trusted scope and ticket, and discard responses for tickets no longer selected.
+- Keep trusted scope, authenticated operator identity, authorization, command ID generation and permission checks in the host. Widget callbacks and role labels are not security controls.
+- Durable audit history is append-only; do not expose a clear/delete action on persisted audit records. Local in-memory action history is a separate preview convenience.
+- Surface loading, refresh, action-in-progress and read-error states without hiding previously loaded ticket data during a refresh.

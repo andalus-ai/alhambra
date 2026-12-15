@@ -132,6 +132,7 @@ inspected and the canonical owners reused.
 - [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
 - [Kitchen SQLite persistence M6](../../Docs/FNB_KITCHEN_SQLITE_PERSISTENCE_M6.md)
 - [Durable Kitchen ticket actions M7](../../Docs/FNB_KITCHEN_DURABLE_TICKET_ACTIONS_M7.md)
+- [Operational Kitchen Board M8](../../Docs/FNB_KITCHEN_OPERATIONAL_BOARD_M8.md)
 - [Optional Kitchen SQLite adapter](ky_kitchen_sqlite/README.md)
 
 ## Validation
