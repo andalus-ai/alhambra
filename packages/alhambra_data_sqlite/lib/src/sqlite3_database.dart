@@ -139,7 +139,7 @@ final class Sqlite3Database implements contracts.Database {
     if (parameters.isEmpty) return (query, const []);
     final args = <Object?>[];
     final sql = query.replaceAllMapped(
-      RegExp(r':(\\w+)'),
+      RegExp(r':(\w+)'),
       (match) {
         final name = match.group(1)!;
         if (!parameters.containsKey(name)) {
