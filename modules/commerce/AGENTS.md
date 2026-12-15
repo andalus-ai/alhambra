@@ -115,3 +115,14 @@ when checks were not executed.
 - For multi-device/server-authoritative Inventory, select and verify the actual server database, isolation level, trusted tenant/warehouse authorization, audit and outbox integration before implementation.
 - Keep database drivers and schemas out of `alhambra_supply_chain_inventory_domain`. Do not add a generic transaction framework solely to mask backend-specific semantics.
 - First adapter vertical slice is receipt + lot creation + idempotency + audit + outbox in one transaction. Require independent-connection or real server concurrency tests and restart/recovery tests before calling it durable.
+
+
+## Inventory local persistence adapter selection (M21)
+
+- Read [Supply Chain Inventory mobile storage readiness M21](../../Docs/SUPPLY_CHAIN_INVENTORY_MOBILE_STORAGE_READINESS_M21.md) and the M20 persistence decision before implementing storage.
+- Reuse `alhambra_data.Database` and `DatabaseTransaction` as the shared engine-neutral persistence boundary where sufficient. Do not create a second database abstraction.
+- A future Inventory persistence package may depend on the shared data contract, but must not depend directly on Flutter, `sqflite`, `sqlite3`, Riverpod or legacy Commerce state.
+- Host composition selects `alhambra_data_sqflite` for Android/iOS local storage or `alhambra_data_sqlite` for its documented Dart VM/desktop/server targets. Neither is a Web adapter.
+- The presence of an Android/iOS integration workflow is not proof that its native lanes passed. Require recorded Android and iOS results plus host-specific migration, restart, lifecycle and competing-writer tests.
+- Local SQLite is not the authority for cross-device concurrent stock mutations. Use a server-authoritative transaction boundary for shared warehouse stock.
+- Before schema work, define trusted host context, idempotency replay/fingerprint, Inventory audit and outbox contracts, receipt identity and reservation concurrency rules.

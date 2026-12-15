@@ -13,15 +13,14 @@ Inventory backend.
 
 1. Preserve `packages/alhambra_supply_chain_inventory_domain` as the
    framework- and storage-neutral canonical domain contract.
-2. For supported Dart VM, desktop and server-side local deployments, a future
-   optional SQLite adapter may follow the existing
-   `modules/fnb/ky_kitchen_sqlite` transactional adapter pattern and reuse
-   the repository's `sqlite3` conventions.
-3. Do not claim Android, iOS or Web support from
-   `packages/alhambra_data_sqlite`: its package instructions explicitly limit
-   the current FFI implementation to macOS, Linux, Windows and server
-   environments. Mobile requires a separate supported adapter and platform
-   evidence; Web requires a separate browser-native storage decision.
+2. For Dart VM/desktop/server-side local deployments, an Inventory adapter
+   may use the existing `alhambra_data.Database` contract with
+   `alhambra_data_sqlite` where its documented FFI platform support applies.
+3. For Android/iOS local deployments, the same Inventory adapter boundary may
+   use `alhambra_data_sqflite`, the optional Flutter adapter backed by native
+   `sqflite`. This package is distinct from the FFI adapter and has separate
+   native integration acceptance gates. Web still requires a browser-native
+   storage decision and is not covered by either SQLite package.
 4. Do not use a single-device SQLite database as the authority for
    server-authoritative multi-device stock, reservation, recall or warehouse
    concurrency. That deployment needs a server-side transactional adapter
@@ -112,7 +111,10 @@ passed through that service.
 ## What remains unproven
 
 - No Inventory SQLite adapter currently exists.
-- No supported mobile SQLite adapter was established by this audit.
+- `alhambra_data_sqflite` now exists as an optional Android/iOS adapter, but
+  its presence and FFI contract tests alone do not prove native device
+  durability or production readiness. See M21 for the current evidence and
+  remaining native acceptance gates.
 - No server-authoritative Inventory API/database implementation was identified
   and validated for multi-device concurrent stock mutations.
 - No host-specific authentication/warehouse authorization integration was
@@ -137,15 +139,16 @@ profile. Then:
 5. Implement receipt + lot + idempotency + audit + outbox as one vertical
    slice, with file-backed and independent-connection integration tests for a
    local SQLite profile or real server integration tests for a remote profile.
-6. Add mobile adapter work only after selecting a supported mobile driver and
-   running Android/iOS build, migration, restart and competing-writer tests.
+6. Reuse `alhambra_data_sqflite` for Android/iOS only after its Android and iOS
+   native integration lanes pass and host-specific migration, restart,
+   competing-writer and lifecycle tests are recorded.
 7. Add compatibility read projections for legacy Commerce screens; never
    dual-write the legacy in-memory providers and canonical Inventory store.
 
 ## M20 outcome
 
 M20 identifies reusable transaction patterns and sets explicit platform and
-deployment boundaries. It intentionally adds no database schema, fake
-repository, generic unit-of-work layer, or second stock ledger. The next
-implementation task is host/deployment selection followed by the first
-transactional receiving vertical slice.
+deployment boundaries. M21 supersedes the mobile-adapter availability note:
+`alhambra_data_sqflite` is now present on main, but its native evidence remains
+a separate acceptance gate. M20 intentionally adds no database schema, fake
+repository, generic unit-of-work layer, or second stock ledger.
