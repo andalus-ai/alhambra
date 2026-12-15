@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
+import '../localization/passenger_localizations.dart';
 import '../models/trip_record_model.dart';
 import '../providers/history_provider.dart';
 import '../widgets/common/empty_state.dart';
@@ -28,16 +29,17 @@ class _RideHistoryScreenState extends ConsumerState<RideHistoryScreen> with Sing
 
   @override
   Widget build(BuildContext context) {
+    final strings = PassengerLocalizations.of(context);
     final trips = ref.watch(filteredHistoryProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Ride history'),
+        title: Text(strings.historyTitle),
         actions: [
           IconButton(
             onPressed: () => ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text('Expense report exported'))),
+                .showSnackBar(const SnackBar(content: Text(strings.historyExportSuccess))),
             icon: const Icon(Icons.ios_share_rounded),
           ),
         ],
@@ -47,7 +49,7 @@ class _RideHistoryScreenState extends ConsumerState<RideHistoryScreen> with Sing
           unselectedLabelColor: AppColors.textSecondary,
           indicatorColor: AppColors.primary,
           labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          tabs: const [Tab(text: 'All'), Tab(text: 'Upcoming'), Tab(text: 'Cancelled')],
+          tabs: const [Tab(text: strings.historyAll), Tab(text: strings.historyUpcoming), Tab(text: strings.historyCancelled)],
         ),
       ),
       body: Column(
@@ -55,7 +57,7 @@ class _RideHistoryScreenState extends ConsumerState<RideHistoryScreen> with Sing
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: LocationSearchField(
-              hint: 'Search by place or ride type',
+              hint: strings.historySearchHint,
               onChanged: (v) => ref.read(searchQueryHistoryProvider.notifier).state = v,
             ),
           ),
@@ -84,8 +86,8 @@ class _TripList extends StatelessWidget {
     if (trips.isEmpty) {
       return const EmptyState(
         icon: Icons.receipt_long_rounded,
-        title: 'No trips found',
-        subtitle: 'Trips you take will show up here',
+        title: PassengerLocalizations.of(context).historyEmptyTitle,
+        subtitle: PassengerLocalizations.of(context).historyEmptySubtitle,
       );
     }
     return ListView.builder(
@@ -103,7 +105,7 @@ class _TripList extends StatelessWidget {
                       child: OutlinedButton.icon(
                         onPressed: () {},
                         icon: const Icon(Icons.replay_rounded, size: 14),
-                        label: const Text('Repeat', style: TextStyle(fontSize: 12)),
+                        label: Text(PassengerLocalizations.of(context).historyRepeat, style: const TextStyle(fontSize: 12)),
                         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
                       ),
                     ),
@@ -117,7 +119,7 @@ class _TripList extends StatelessWidget {
                           color: AppColors.warning,
                         ),
                         label: Text(
-                          trip.passengerRating?.toStringAsFixed(1) ?? 'Rate',
+                          trip.passengerRating?.toStringAsFixed(1) ?? PassengerLocalizations.of(context).historyRate,
                           style: const TextStyle(fontSize: 12),
                         ),
                         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
