@@ -39,7 +39,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
 - [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
-- [SQLite connection transaction safety M15](SQLITE_CONNECTION_TRANSACTION_SAFETY_M15.md) — serializes shared-connection operations, scopes transaction handles to callbacks, and adds focused Dart VM validation.
+- [SQLite connection transaction safety M15](SQLITE_CONNECTION_TRANSACTION_SAFETY_M15.md) — serializes shared-connection operations, scopes transaction handles to callbacks, and adds focused Dart VM validation.\n- [Mobile SQLite adapter readiness M16](MOBILE_SQLITE_ADAPTER_READINESS_M16.md) — defines a separate optional Flutter SQLite adapter boundary, shared Database contract requirements, and Android/iOS evidence gates.
 - [Dashboard persistent preferences M14](DASHBOARD_PERSISTENT_PREFERENCES_M14.md) — audits existing storage adapters, records the verified platform gaps, and defines the backend conformance gates before cross-platform rollout.
 
 ## Examples
@@ -49,9 +49,12 @@ README. Documentation is grouped by capability and ownership.
 - [Examples index](../examples/README.md) — all maintained examples.
 
 - [Dart package boundary scanner correctness M24](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M24.md) — avoids treating directive-like text inside comments and strings as Dart imports/exports, while preserving actual boundary checks.
+- [Dart package boundary scanner nested-comment correctness M25](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M25.md) — handles Dart's nested block comments so fake directives inside outer comments remain ignored.
 - [Plugin host Web scaffold and focused CI formatting M23](architecture/PLUGIN_HOST_WEB_PLATFORM_M23.md) — adds the Flutter Web bootstrap entry point and scopes formatting CI to changed Dart files without hiding package architecture debt.
 
 ## Architecture and ownership
+
+- [Commerce POS secure-store key adapter M23](COMMERCE_POS_SECURE_STORE_KEY_ADAPTER_M23.md) — connects the shared SecureStore contract to the POS key resolver with fail-closed missing-key behavior; does not perform key migration or database encryption.
 
 - [Commerce POS outbox persistence lifecycle M22](COMMERCE_POS_OUTBOX_PERSISTENCE_LIFECYCLE_M22.md) — serializes asynchronous snapshot writes, preserves local mutations during hydration, and makes persistence failures observable without claiming concrete storage durability.
 
@@ -201,3 +204,6 @@ navigation layer; do not add another long inventory to this file.
 - [KY Gantt legacy task-store extraction M22](GANTT_LEGACY_STATE_DECOMPOSITION_M22.md) — isolates the in-memory compatibility task store behind a forwarding facade without treating local undo/activity as durable host schedule state.
 
 - [KY Gantt host-owned schedule activity contract M23](GANTT_HOST_ACTIVITY_CONTRACT_M23.md) — separates authoritative host activity reads from local in-memory recent-edit state and defines explicit unavailable/scope/immutability behavior.
+
+- [Project host composition M2.19](PROJECT_HOST_COMPOSITION_M2_19.md) — adds an opt-in domain-plugin pack factory for authenticated Project portfolio context, preserving host-owned session lifecycle and optional selection.
+- [KY Gantt host-owned schedule activity UI M24](GANTT_ACTIVITY_UI_MIGRATION_M24.md) — adds a project-scoped public activity panel with explicit loading/unavailable/error/empty states and stable host event identity; does not use local edit history as audit data.

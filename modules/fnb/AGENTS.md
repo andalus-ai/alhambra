@@ -321,3 +321,21 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Resolve trusted service-session and order references in the host; DTO identifiers are not authorization. Host owns persistence, authorization, transactions, outbox/saga, routing and lifecycle.
 - Test optional references, guest-context mapping, invalid identifiers, duplicate dispatch, amendment conflicts, session closure and outbox recovery at the host boundary.
 - Keep this integration independently selectable; do not add it as a mandatory dependency of generic Kitchen or Restaurant UI packages.
+## Race-free realtime board synchronization (M11)
+
+- Establish the realtime subscription before taking the durable board snapshot.
+  Buffer events until the snapshot is applied, then replay them through the
+  same scope, event-ID and per-ticket state-version checks as live events.
+- Bound the pre-snapshot event buffer. If it overflows, discard the incomplete
+  buffer and recover from a fresh durable snapshot; never silently apply a
+  partial event sequence.
+- A snapshot completing after a newer event must not roll the board backward:
+  retain an already-observed ticket when its stateVersion is greater than the
+  snapshot row's version.
+- Subscribe at trusted scope and filter station visibility in the coordinator;
+  do not make correctness depend on a transport applying a station filter.
+- Treat stream completion as a disconnected/reconnecting state. The host owns
+  reconnect scheduling and must call reconnect/start; do not add hidden timers.
+- Preserve host ownership of authentication, authorization, durable cursors,
+  transport lifecycle and retry/backoff. Event payload scope is a partition
+  selector, never proof of authorization.

@@ -7,3 +7,5 @@ library ky_gantt_ui;
 
 export 'gantt/screens/gantt_dashboard_screen.dart' show GanttDashboardScreen;
 export 'gantt/screens/gantt_screen.dart' show GanttChartScreen;
+export 'gantt/widgets/gantt_schedule_activity_panel.dart'
+    show GanttScheduleActivityPanel;

@@ -85,6 +85,21 @@ void main() {
         )
         self.assertEqual([], validate_source_boundaries(self.root, self.packages))
 
+    def test_nested_block_comments_are_skipped_until_outer_close(self):
+        self.write_source("""/*
+/* nested comment */
+import 'package:not_a_dependency/not_a_dependency.dart';
+*/
+import 'package:alhambra_core/core.dart';
+""")
+        self.assertEqual([], validate_source_boundaries(self.root, self.packages))
+
+    def test_nested_comment_inside_directive_does_not_expose_fake_uri(self):
+        self.write_source("""import /* outer /* nested */ still outer */
+'package:alhambra_core/core.dart';
+""")
+        self.assertEqual([], validate_source_boundaries(self.root, self.packages))
+
 
 if __name__ == "__main__":
     unittest.main()
