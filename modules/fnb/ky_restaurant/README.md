@@ -152,3 +152,15 @@ Focused tests are authored but have not been run locally; rely on actual CI resu
 The exported `RestaurantSpatialValidator` produces stable, immutable findings for floor/area containment, object containment and overlap, duplicate table codes, seat-label warnings, table-size policy, configured door approach and pairwise aisle-gap screening. `RestaurantValidationReport.canPublish` is advisory: the host must revalidate the exact revision and enforce authorization and reservation checks when publishing.
 
 Physical standards are host-configured in millimetres; no jurisdictional accessibility standard is assumed. Rotated-object AABB checks and door/aisle checks are screening heuristics, not compliance certification. Focused tests are authored but not yet executed locally.
+
+
+### Accessible editing and arrangement (M13e)
+
+Restaurant reuses the shared editor's multi-selection, group resize, alignment,
+distribution, snapping, keyboard commands and canvas semantic description.
+All arrange operations remain in millimetres and update editor placements only;
+the host must adapt, validate and persist the resulting Restaurant draft.
+The visible labeled toolbar is the primary touch path, while keyboard commands
+are additive. Canvas-level semantics are not a claim of complete screen-reader
+object navigation. See
+[Restaurant accessible editing and arrangement M13e](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md).
