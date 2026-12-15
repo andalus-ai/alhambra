@@ -1,7 +1,6 @@
 # Restaurant layout builder roadmap (M0)
 
-**Status:** proposed delivery roadmap. Milestones below are planned work, not
-claims of implementation or test completion.
+**Status:** proposed delivery roadmap with M1 repository-audit findings recorded. Milestones distinguish verified shared-foundation work from planned Restaurant implementation.
 
 ## Product objective
 
@@ -13,6 +12,14 @@ allow customers/staff to interact with stable table/seat identities.
 The first release prioritizes 2D authoring, custom assets, portability,
 validation, publishing and customer/staff interaction. 3D and camera/AI are
 later optional tracks.
+
+## Current repository alignment (2026-12-15)
+
+The shared layout foundation has already advanced on main through its own M0-M5 architecture/implementation documents. modules/tools/layout_core now exists with pure-Dart point/size/rectangle primitives and a legacy JSON preservation codec. The two legacy editor source trees are documented as 111/111 identical, while consumer/persistence retirement gates remain open.
+
+The Restaurant-specific audit is recorded in [RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md](../../capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md). It confirms that ky_restaurant currently has floor-zone operational summary models and demo data, not an editable geometric venue/floor/area/table/seat model. It also corrects the earlier assumption that ky_layout_builder is a verified Dashboard package: its public barrel remains template scaffolding.
+
+Accordingly, M1 is a targeted Restaurant integration audit, not a reason to repeat shared Layout Builder M0-M5. The next Restaurant work is a contract-only spatial-domain spike over alhambra_layout_core; do not create a third editor or migrate either duplicate editor source tree in this milestone.
 
 ## Delivery principles
 
@@ -253,7 +260,4 @@ separate opt-in capabilities.
 
 ## Initial implementation handoff
 
-The next engineering milestone is **M1, not immediate editor rewrites**.
-Deliver the repository-wide builder audit, reuse matrix, consumer/persistence
-trace, ownership map and ADR. Only then create a scoped implementation PR for
-the shared foundation contract.
+The shared Layout Builder M0-M5 work is already present on main. The next Restaurant milestone is **Restaurant Spatial Domain M0 / contract-only spike** per the M1 audit. In parallel, the shared editor track must still complete its full local consumer/persistence graph and compatibility fixtures before any legacy source retirement. Do not repeat shared-core work or start an editor rewrite from this Restaurant roadmap.

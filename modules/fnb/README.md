@@ -140,3 +140,12 @@ For a package change, run its own formatter, analyzer and tests in the actual
 Flutter workspace. Also run relevant cross-package tests and host composition
 tests. A package-level test does not prove standalone app, plugin lifecycle,
 database durability or native-platform readiness.
+
+
+## Restaurant spatial layout
+
+- [Restaurant layout builder architecture](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md)
+- [Restaurant layout builder roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md)
+- [Restaurant layout builder repository audit M1](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md)
+
+The audit identifies alhambra_layout_core as the existing shared-core candidate and confirms that current Restaurant floor-zone models are operational summaries, not editable geometric floor plans. Do not create a third editor or infer physical table/seat geometry from aggregated demo data.
