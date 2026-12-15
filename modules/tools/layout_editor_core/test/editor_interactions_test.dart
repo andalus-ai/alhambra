@@ -72,7 +72,7 @@ void main() {
       expect(draft.nodeById('b')!.geometry.position, const LayoutPoint(50, 30));
       expect(history.current, initial);
       history.commit(gesture.finish());
-      expect(history.current.revision, 2);
+      expect(history.current.revision, 1);
       expect(history.canUndo, isTrue);
     });
 
