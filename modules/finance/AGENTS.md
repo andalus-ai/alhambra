@@ -267,3 +267,14 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Review unresolved Finance edges individually. Do not suppress them or add guessed dependencies just to make the scanner green.
 - The audit is lexical evidence. Conditional imports, dynamic registration, generated code, reflection, string routes, persisted keys, backups and external consumers still require manual/checkout-backed review.
 - CI publishes the Finance ownership/optionality report and full source graph as artifacts. A report with candidates is not a passing architecture decision; every candidate needs an explicit disposition before package/path migration.
+
+## Billing host/plugin integration guardrails (M2-D)
+
+- Integrate Billing through Alhambra's existing `AlhambraPlugin`, `PluginContext.ui.views` and `PluginContext.ui.navigation` APIs. Never create a parallel Billing feature/plugin manager.
+- Treat host navigation contributions and deep-link/router execution as separate contracts. Do not claim route restoration or authorization based only on a navigation item or query parameter.
+- Keep the legacy `ky_core` / `kaysir` route imports behind an explicit compatibility migration; do not invent package versions or duplicate the host route API.
+- Keep the exact totals package Flutter-independent. Host plugin adapters, UI, Riverpod and GoRouter integration belong outside the domain package.
+- Verify owner-scoped view/navigation cleanup, trusted tenant/legal-entity context injection and authorization before enabling Billing host composition.
+- Do not broaden the Billing root barrel until stable public contracts and every direct dependency/consumer have been reviewed.
+
+See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
