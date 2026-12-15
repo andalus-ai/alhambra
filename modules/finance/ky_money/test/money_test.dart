@@ -27,11 +27,8 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => Money.fromJson({
-          'currency': 'IDR',
-          'coefficient': 100,
-          'scale': 2,
-        }),
+        () =>
+            Money.fromJson({'currency': 'IDR', 'coefficient': 100, 'scale': 2}),
         throwsFormatException,
       );
     });
@@ -98,17 +95,15 @@ void main() {
         '-1.2 IDR',
       );
       expect(
-        Money.parse(currency: idr, value: '1.35').roundToScale(
-          targetScale: 1,
-          mode: MoneyRoundingMode.halfEven,
-        ).toString(),
+        Money.parse(currency: idr, value: '1.35')
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '1.4 IDR',
       );
       expect(
-        Money.parse(currency: idr, value: '-1.35').roundToScale(
-          targetScale: 1,
-          mode: MoneyRoundingMode.halfEven,
-        ).toString(),
+        Money.parse(currency: idr, value: '-1.35')
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '-1.4 IDR',
       );
       expect(
@@ -140,12 +135,14 @@ void main() {
     test('multiplies exact rational ratios with explicit rounding', () {
       final value = Money.parse(currency: idr, value: '10.00');
       expect(
-        value.multiplyRatio(
-          numerator: BigInt.from(1),
-          denominator: BigInt.from(3),
-          targetScale: 2,
-          mode: MoneyRoundingMode.halfUp,
-        ).toString(),
+        value
+            .multiplyRatio(
+              numerator: BigInt.from(1),
+              denominator: BigInt.from(3),
+              targetScale: 2,
+              mode: MoneyRoundingMode.halfUp,
+            )
+            .toString(),
         '3.33 IDR',
       );
     });
