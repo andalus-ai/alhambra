@@ -329,11 +329,9 @@ where they describe a second editor shell or repeat work already delivered.
 
 Next implementation milestones:
 
-- **Restaurant Palette M12:** extension-owned component catalog/palette,
-  placement tools and safe creation of semantic table references.
-- **Restaurant Inspector & Commands M13:** typed property editing, geometry
-  commands, resize/rotation handles, snapping, grouping, alignment and
-  undo/redo integration.
+- **Restaurant Palette M12 — merged (PR #514):** extension-owned component catalog/palette, placement tools and safe creation of semantic table references.
+- **Restaurant Inspector & Commands M13a — contract documented:** typed property/patch/command ownership, table identity safeguards, layered validation and undo boundaries are defined in [RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md](../../capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md).
+- **M13b-e — planned:** responsive inspector UI, semantic command handlers, Restaurant validation findings and accessible alignment/distribution commands.
 - **Assets & Backgrounds M14:** custom shapes, reusable furniture assets,
   image/background references, calibration and provenance.
 - **Portability M15:** versioned JSON/ZIP import/export, validation,
