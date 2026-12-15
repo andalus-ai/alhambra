@@ -195,3 +195,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Project plugin adapter M2.18](PROJECT_PLUGIN_ADAPTER_M2_18.md) — introduces a compiled read-only Project portfolio plugin using the existing plugin lifecycle and contribution registrars.
 - [KY Gantt legacy task-store extraction M22](GANTT_LEGACY_STATE_DECOMPOSITION_M22.md) — isolates the in-memory compatibility task store behind a forwarding facade without treating local undo/activity as durable host schedule state.
+
+- [KY Gantt host-owned schedule activity contract M23](GANTT_HOST_ACTIVITY_CONTRACT_M23.md) — separates authoritative host activity reads from local in-memory recent-edit state and defines explicit unavailable/scope/immutability behavior.
