@@ -1,0 +1,259 @@
+# Restaurant layout builder roadmap (M0)
+
+**Status:** proposed delivery roadmap. Milestones below are planned work, not
+claims of implementation or test completion.
+
+## Product objective
+
+Deliver a reusable 2D restaurant spatial-layout authoring and runtime
+capability. A venue operator can configure multiple floors and multiple areas
+per floor, customize furniture and backgrounds, publish a safe layout, and
+allow customers/staff to interact with stable table/seat identities.
+
+The first release prioritizes 2D authoring, custom assets, portability,
+validation, publishing and customer/staff interaction. 3D and camera/AI are
+later optional tracks.
+
+## Delivery principles
+
+1. Audit and reuse existing code before adding or moving packages.
+2. Consolidate generic editing primitives, not unrelated domain semantics.
+3. Preserve existing POS catalog and dashboard behavior during migration.
+4. Keep restaurant spatial ownership in Restaurant; generic canvas/editor
+   mechanics remain in the reusable foundation.
+5. Make stable spatial IDs and versioned documents foundational so future
+   3D/camera mapping does not require a domain rewrite.
+6. Keep 3D and AI optional; neither blocks 2D.
+7. Mobile first, then tablet, desktop and web; validate actual platform
+   capabilities rather than assuming parity.
+
+## Workstreams and milestones
+
+### M0 — Documentation and architecture baseline
+
+- Publish the architecture and this roadmap.
+- Add agent rules for reuse, ownership, safe migration and scope boundaries.
+- Record that the reported existing builder paths must be verified.
+- No source-code movement or runtime behavior changes.
+
+**Exit:** architecture, ownership, roadmap and audit gates are documented.
+
+### M1 — Existing builder audit and reuse decision
+
+- Locate `layout_builder`, `ky_layout_builder` and all related canvas,
+  floor-plan, diagram and layout code by repository-wide search.
+- Inspect manifests, public barrels, source, tests, examples and consumers.
+- Trace routes, providers, persisted preferences/documents, generated code
+  and import/export formats.
+- Compare geometry, viewport, selection, transforms, layers, history,
+  constraints, assets and responsive behavior.
+- Produce a Keep / Canonicalize / Adapt / Migrate / Forward / Retire matrix.
+- Write an ADR choosing shared primitives and separate domain contributions.
+
+**Exit:** no implementation starts until owners, consumers and migration
+compatibility are understood.
+
+### M2 — Shared editor foundation contract
+
+- Define document/session, viewport and coordinate-space contracts.
+- Define geometry primitives, transforms, hit testing and spatial indexing.
+- Define selection, manipulation, snapping, layers, grouping and history.
+- Define asset-provider, renderer, property-editor and codec/import/export
+  extension contracts.
+- Keep persistence and host services injected; no restaurant domain imports.
+
+**Exit:** contracts have focused unit tests and do not break existing editors.
+
+### M3 — 2D geometry and interaction engine
+
+- Implement or adapt canonical real-world units and world/canvas/screen
+  transforms.
+- Add core shape types and manipulation operations.
+- Add selection, multi-selection, snapping, grouping, alignment and undo/redo.
+- Add viewport culling, cached paths and scalable hit testing.
+- Add touch-first interaction and desktop pointer/keyboard affordances.
+
+**Exit:** geometry and interaction tests cover transformations, edge cases,
+precision and large-document behavior.
+
+### M4 — Asset library and custom assets
+
+- Define versioned asset metadata and asset-instance references.
+- Add primitive shape and restaurant furniture catalogs.
+- Add custom shape drawing and composite/group assets.
+- Add PNG/JPEG/WebP and safe SVG import paths.
+- Add thumbnails, previews, variants, dimensions, provenance and licensing.
+- Add workspace/personal/system library boundaries.
+
+**Exit:** assets can be created, reused, edited and resolved without embedding
+unbounded binary data in the spatial document.
+
+### M5 — Backgrounds and reference plans
+
+- Add solid, gradient, pattern and texture backgrounds.
+- Add uploaded/imported image references and opacity/crop/scale/rotation.
+- Add image calibration from a known measurement.
+- Add lock/hide and export inclusion controls.
+
+**Exit:** background editing is independent of semantic floor/table objects.
+
+### M6 — Versioned import/export
+
+- Add native JSON schema and golden fixtures.
+- Add ZIP project packaging with manifest, assets, provenance and previews.
+- Add validation, checksums, migration, size limits and safe path handling.
+- Add SVG and PNG/WebP export; add PDF behavior where justified.
+- Explicitly exclude customer, reservation, payment and camera data by default.
+
+**Exit:** round-trip import/export preserves geometry, IDs, assets and unknown
+optional fields; malformed or unsafe packages are rejected.
+
+### M7 — Restaurant venue/floor/area model
+
+- Define venue, floor, area, connections and spatial-object identity.
+- Support multiple floors and multiple areas on each floor.
+- Add per-floor/area dimensions, background, layers and object collections.
+- Add templates and duplicate/copy flows.
+- Define area membership and cross-floor connections.
+
+**Exit:** domain model is independent of canvas widgets and has versioned
+serialization tests.
+
+### M8 — Restaurant component catalog and property editing
+
+- Add tables, seats, booths, counters, service stations, walls, doors,
+  windows, stairs, elevators and facilities.
+- Separate visual geometry from semantic type and operational identity.
+- Add capacity, accessibility, dimensions, rotation and custom properties.
+- Support reusable asset templates and placed instances.
+
+**Exit:** all placed operational objects have stable IDs and validated
+semantic properties.
+
+### M9 — Validation, draft and publishing
+
+- Add bounds, overlap, dimensions, capacity, access and asset-reference
+  validation.
+- Make policy-sensitive rules configurable and explain validation findings.
+- Add draft/published immutable revisions and audit metadata.
+- Add safe reconciliation for table/seat move, split, merge and retirement.
+- Protect active/future reservation references.
+
+**Exit:** publish cannot silently invalidate operational references.
+
+### M10 — Customer-facing table/seat selection
+
+- Provide floor/area browsing and accessible selection.
+- Filter by date, time, party size, capacity and service preferences.
+- Support whole-table, individual-seat and compatible combined-table modes.
+- Add expiring holds, atomic allocation, idempotent confirmation and release.
+- Handle concurrency, stale availability and reservation conflicts.
+
+**Exit:** host/server remains authoritative; concurrent selection tests prove
+that capacity cannot be double-booked.
+
+### M11 — Staff floor monitor and realtime projection
+
+- Add floor/area overview with reservation and occupancy overlays.
+- Add order/kitchen, cleaning, waitlist and service-attention overlays.
+- Define realtime event identity, sequence/revision and resynchronization.
+- Distinguish confirmed, stale, unknown and estimated information.
+- Keep reservation, occupancy, order, payment and cleaning lifecycles separate.
+
+**Exit:** projection recovers from reconnect, duplicate and out-of-order events
+without becoming an alternative write-side authority.
+
+### M12 — Operational analytics and digital twin foundations
+
+- Add occupancy/utilization history and heatmap projections.
+- Add configurable service and wait-time indicators.
+- Add event correlation and explainable data provenance.
+- Add read-only spatial APIs for other host-selected consumers.
+
+**Exit:** analytics are derived, tenant-scoped and do not mutate source domains.
+
+### M13 — Optional spatial vision and AI spike
+
+- Evaluate camera source adapters and edge/cloud inference deployment.
+- Define camera registry, calibration and camera-to-world mapping.
+- Prototype approximate occupancy/queue/congestion observations.
+- Add confidence, expiry, model version and operator review.
+- Define privacy, retention, access, audit and disable controls before pilot.
+
+**Exit:** no facial recognition, biometric identification, emotion inference
+or persistent person tracking in the initial scope; AI observations remain
+non-authoritative.
+
+### M14 — Optional 3D representation and viewer
+
+- Define 3D transform/elevation/material contracts.
+- Evaluate Flutter rendering options with mobile/web/desktop performance tests.
+- Add 2D-to-3D extrusion and optional furniture model support.
+- Add walkthrough and perspective/orthographic viewer.
+- Reuse the same venue/floor/area/table/seat IDs and live projections.
+
+**Exit:** 3D is a renderer over the canonical spatial domain, not a fork.
+
+## Dependency map
+
+```text
+M0 Documentation
+  -> M1 Existing-code audit
+    -> M2 Shared editor contracts
+      -> M3 2D geometry
+        -> M4 Assets
+        -> M5 Backgrounds
+        -> M6 Import/export
+          -> M7 Venue/floor/area
+            -> M8 Restaurant catalog
+              -> M9 Validation/publishing
+                -> M10 Customer selection
+                -> M11 Staff realtime floor
+                  -> M12 Digital twin/analytics
+
+M7-M12 stable spatial IDs and coordinates
+  -> M13 Optional vision/AI
+  -> M14 Optional 3D
+```
+
+M4-M6 can progress alongside M3 once M2 contracts are agreed. M7 domain
+modeling may be designed in parallel with M3, but must not couple the
+restaurant domain to editor internals.
+
+## Release slicing
+
+### First usable 2D authoring release
+
+M0-M9, with scope adjusted by M1 audit findings. Includes multi-floor/area
+authoring, tables/seats/furniture, custom assets, backgrounds, import/export,
+validation and publishing.
+
+### Interactive restaurant release
+
+M10-M11. Adds customer selection, allocation/holds and staff floor monitoring.
+
+### Advanced spatial platform
+
+M12 plus optional M13 and M14. Analytics, AI observations and 3D viewer are
+separate opt-in capabilities.
+
+## Cross-cutting acceptance gates
+
+- Mobile-first UX; tablet and desktop/web are validated independently.
+- Tenant/workspace scope and host authorization are enforced at integration
+  boundaries.
+- Geometry and serialization have deterministic unit/golden tests.
+- Import pipeline rejects unsafe or oversized content.
+- No data migration or old-editor retirement without consumer and fixture
+  evidence.
+- Realtime projections handle duplicate, stale and out-of-order events.
+- AI is non-authoritative and privacy-reviewed.
+- Performance targets are measured on representative low/mid-tier devices.
+- Documentation distinguishes planned, implemented and verified behavior.
+
+## Initial implementation handoff
+
+The next engineering milestone is **M1, not immediate editor rewrites**.
+Deliver the repository-wide builder audit, reuse matrix, consumer/persistence
+trace, ownership map and ADR. Only then create a scoped implementation PR for
+the shared foundation contract.
