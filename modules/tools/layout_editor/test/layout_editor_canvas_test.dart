@@ -44,4 +44,47 @@ void main() {
     expect(find.byType(CustomPaint), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Layout editor canvas')), findsOneWidget);
   });
+
+  testWidgets('commits a completed node drag as one document update', (tester) async {
+    final document = LayoutDocument(
+      id: 'floor-plan',
+      nodes: [
+        LayoutNode(
+          id: 'table-1',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(
+            left: 10,
+            top: 10,
+            width: 100,
+            height: 60,
+          ),
+        ),
+      ],
+    );
+    LayoutDocument? committed;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: LayoutEditorCanvas(
+              document: document,
+              onDocumentChanged: (next) => committed = next,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tapAt(const Offset(50, 40));
+    await tester.pump();
+    await tester.dragFrom(const Offset(50, 40), const Offset(20, 15));
+    await tester.pumpAndSettle();
+
+    expect(committed, isNotNull);
+    expect(committed!.nodeById('table-1')!.geometry.position,
+        const LayoutPoint(30, 25));
+    expect(committed!.revision, 1);
+  });
 }
