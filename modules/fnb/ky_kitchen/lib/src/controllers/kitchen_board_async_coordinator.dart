@@ -46,6 +46,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   KitchenTicketTransitionResult? _lastTransitionResult;
   bool _actionInProgress = false;
   bool _historyLoading = false;
+  Object? _historyError;
   List<KitchenTicketActionAuditRecord> _actionAuditHistory = const [];
   int _historyRequestGeneration = 0;
   String? _lastActionBlockReason;
@@ -58,6 +59,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       _lastTransitionResult;
   bool get actionInProgress => _actionInProgress;
   bool get historyLoading => _historyLoading;
+  Object? get historyError => _historyError;
   List<KitchenTicketActionAuditRecord> get actionAuditHistory =>
       List<KitchenTicketActionAuditRecord>.unmodifiable(_actionAuditHistory);
   String? get lastActionBlockReason => _lastActionBlockReason;
@@ -173,6 +175,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     if (_disposed) return false;
     final generation = ++_historyRequestGeneration;
     _historyLoading = true;
+    _historyError = null;
     notifyListeners();
     try {
       final records = await _transitionPort.listTicketActionHistory(
@@ -188,6 +191,11 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
         records,
       );
       return true;
+    } catch (error) {
+      if (!_disposed && generation == _historyRequestGeneration) {
+        _historyError = error;
+      }
+      return false;
     } finally {
       if (!_disposed && generation == _historyRequestGeneration) {
         _historyLoading = false;
@@ -200,6 +208,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   void clearActionHistory() {
     _historyRequestGeneration++;
     _historyLoading = false;
+    _historyError = null;
     _actionAuditHistory = const [];
     if (!_disposed) notifyListeners();
   }
