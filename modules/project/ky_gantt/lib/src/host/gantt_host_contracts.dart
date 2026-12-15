@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/gantt_task.dart';
 import '../models/gantt_schedule_activity.dart';
+import '../models/gantt_schedule_activity_page.dart';
 
 /// Raised when a Gantt host has not configured schedule reading.
 class GanttScheduleUnavailableException implements Exception {
