@@ -1,6 +1,6 @@
 import 'dart:async';
-import '../../accounting_core/ports/finance_snapshot_storage.dart';
 
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/bank_reconciliation.dart';
 import 'bank_statement_repository.dart';
