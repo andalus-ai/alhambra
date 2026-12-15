@@ -60,3 +60,17 @@ flutter analyze
 ## Authorization decorator (M2.20)
 
 Use `AuthorizedProjectPortfolioReadPort` around a host-owned read port and bind it to a `ProjectPortfolioAuthorizationContext` constructed from the verified principal and trusted scope. Every query is authorized before the delegate runs. The delegate must still enforce tenant/workspace predicates against the data source; this package does not provide a database adapter. See [the M2.20 contract](../../Docs/PROJECT_AUTHORIZED_READ_ADAPTER_M2_20.md).
+
+## Tenant-safe read projection (M2.21)
+
+The portable `ProjectPortfolioRecord` accepts optional `tenantId` and `workspaceId` fields for compatibility. When using `AuthorizedProjectPortfolioReadPort`, every returned record must include authoritative, non-empty values matching the trusted query scope. The host must populate them from persisted row identity and enforce tenant/workspace predicates in its actual query; never copy request scope onto a response as a substitute for row identity. See [the M2.21 contract](../../Docs/PROJECT_TENANT_SAFE_READ_CONTRACT_M2_21.md).
+
+ 
+## Host read-adapter conformance (M2.22)
+
+Add `alhambra_project_test` to the host package's `dev_dependencies` and
+run `ProjectPortfolioReadConformanceSuite` against a disposable tenant and
+workspace with deterministic existing/absent project fixtures. The suite
+probes cross-tenant and cross-workspace scope rejection. Keep separate tests
+for authorization-before-query ordering and policy-service failure. See
+[the M2.22 contract](../../Docs/PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md).

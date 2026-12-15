@@ -20,3 +20,11 @@ These rules supplement the repository root `AGENTS.md`.
   lifecycle or multi-process guarantees from them.
 - Run Flutter formatting, analysis and the full package test suite. Add
   device/emulator evidence before claiming platform support.
+
+## Native integration verification
+
+- Keep native plugin tests under `.github/integration_tests/alhambra_data_sqflite/`; generate temporary host boilerplate on CI rather than committing generated application scaffolding into this reusable package.
+- Run the same integration scenario independently on Android and iOS simulators. A passing FFI test is not native plugin evidence.
+- The native smoke test must cover plugin registration, bound writes, transaction rollback, close/reopen using a new adapter instance, and cleanup.
+- Report simulator evidence separately from physical-device, process-restart, multi-process, backup, encryption and production durability claims.
+- Do not update supported-platform claims unless the corresponding native workflow lane has actually passed.

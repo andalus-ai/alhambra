@@ -2,7 +2,12 @@ import '../models/inventory_quantity.dart';
 
 /// Allocation strategy requested by the trusted Inventory application.
 enum InventoryLotAllocationPolicy {
-  firstExpiryFirstOut,
+  firstExpiryFirstOut('fefo');
+
+  const InventoryLotAllocationPolicy(this.code);
+
+  /// Stable fingerprint identifier for this allocation policy.
+  final String code;
 }
 
 /// Idempotent request to reserve a quantity across eligible lots.

@@ -28,6 +28,8 @@ final class _Delegate implements ProjectPortfolioReadPort {
   int projectCalls = 0;
   ProjectStorageScope? lastScope;
   String? lastProjectId;
+  List<ProjectPortfolioRecord> records = const [];
+  ProjectPortfolioRecord? project;
 
   @override
   Future<List<ProjectPortfolioRecord>> readPortfolio({
@@ -35,7 +37,7 @@ final class _Delegate implements ProjectPortfolioReadPort {
   }) async {
     portfolioCalls++;
     lastScope = scope;
-    return const [];
+    return records;
   }
 
   @override
@@ -46,7 +48,7 @@ final class _Delegate implements ProjectPortfolioReadPort {
     projectCalls++;
     lastScope = scope;
     lastProjectId = projectId;
-    return null;
+    return project;
   }
 }
 
@@ -54,12 +56,30 @@ ProjectStorageScope _scope({
   String tenant = 'tenant-a',
   String workspace = 'workspace-a',
   String principal = 'user-a',
-}) =>
-    ProjectStorageScope(
-      tenantId: tenant,
-      workspaceId: workspace,
-      principalId: principal,
-    );
+}) => ProjectStorageScope(
+  tenantId: tenant,
+  workspaceId: workspace,
+  principalId: principal,
+);
+
+ProjectPortfolioRecord _record({
+  String id = 'project-42',
+  String? tenant = 'tenant-a',
+  String? workspace = 'workspace-a',
+}) => ProjectPortfolioRecord(
+  id: id,
+  tenantId: tenant,
+  workspaceId: workspace,
+  name: 'Project',
+  owner: 'Owner',
+  client: 'Client',
+  startDate: DateTime.utc(2026),
+  endDate: DateTime.utc(2026, 12, 31),
+  progress: 0,
+  budgetUsed: 0,
+  health: ProjectHealth.onTrack,
+  milestones: const [],
+);
 
 void main() {
   group('ProjectPortfolioAuthorizationContext', () {
@@ -104,10 +124,12 @@ void main() {
     });
 
     test('authorizes portfolio before invoking the delegate', () async {
-      await port.readPortfolio(scope: scope);
+      delegate.records = [_record()];
+      final records = await port.readPortfolio(scope: scope);
 
       expect(authorization.calls, 1);
       expect(delegate.portfolioCalls, 1);
+      expect(records.single.tenantId, 'tenant-a');
       expect(authorization.lastRequest?.principal,
           const UserPrincipal(userId: UserId('user-a')));
       expect(authorization.lastRequest?.permission.key, 'project:read');
@@ -115,16 +137,67 @@ void main() {
       expect(authorization.lastRequest?.organizationId,
           const OrganizationId('tenant-a'));
       expect(delegate.lastScope, same(scope));
+      expect(() => records.add(_record()), throwsUnsupportedError);
+    });
+
+    test('rejects portfolio rows from another tenant', () async {
+      delegate.records = [_record(tenant: 'tenant-b')];
+
+      await expectLater(
+        port.readPortfolio(scope: scope),
+        throwsA(isA<ProjectPortfolioAccessDenied>()),
+      );
+    });
+
+    test('rejects portfolio rows from another workspace', () async {
+      delegate.records = [_record(workspace: 'workspace-b')];
+
+      await expectLater(
+        port.readPortfolio(scope: scope),
+        throwsA(isA<ProjectPortfolioAccessDenied>()),
+      );
+    });
+
+    test('rejects legacy rows without explicit scope identity', () async {
+      delegate.records = [_record(tenant: null, workspace: null)];
+
+      await expectLater(
+        port.readPortfolio(scope: scope),
+        throwsA(isA<ProjectPortfolioAccessDenied>()),
+      );
     });
 
     test('authorizes every individual project read before delegate', () async {
-      await port.readProject(scope: scope, projectId: ' project-42 ');
+      delegate.project = _record();
+      final result = await port.readProject(
+        scope: scope,
+        projectId: ' project-42 ',
+      );
 
       expect(authorization.calls, 1);
       expect(delegate.projectCalls, 1);
       expect(authorization.lastRequest?.resource.id.value, 'project-42');
       expect(authorization.lastRequest?.resource.type, 'project');
       expect(delegate.lastProjectId, 'project-42');
+      expect(result?.workspaceId, 'workspace-a');
+    });
+
+    test('rejects an individually returned project from another scope', () async {
+      delegate.project = _record(tenant: 'tenant-b');
+
+      await expectLater(
+        port.readProject(scope: scope, projectId: 'project-42'),
+        throwsA(isA<ProjectPortfolioAccessDenied>()),
+      );
+    });
+
+    test('rejects a different project resource returned by the query', () async {
+      delegate.project = _record(id: 'project-99');
+
+      await expectLater(
+        port.readProject(scope: scope, projectId: 'project-42'),
+        throwsA(isA<StateError>()),
+      );
     });
 
     test('denial prevents all delegate access', () async {
@@ -150,7 +223,7 @@ void main() {
     test('rejects a caller-supplied cross-scope query', () async {
       await expectLater(
         port.readPortfolio(scope: _scope(tenant: 'tenant-b')),
-        throwsA(isA<ProjectPortfolioAccessDenied>()),
+        throwsA(isA<ProjectPortfolioScopeRejected>()),
       );
       expect(authorization.calls, 0);
       expect(delegate.portfolioCalls, 0);

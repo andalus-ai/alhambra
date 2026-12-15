@@ -214,9 +214,36 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout palette M12](capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md) — extension-owned component catalog, touch-friendly palette and semantic table/seat identity-safe placement drafts.
 - [Restaurant layout inspector and commands M13a](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — defines typed inspector fields, semantic command boundaries, table identity safeguards, validation layers and undo/redo ownership.
 - [Restaurant layout inspector UI M13b](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — responsive inspector content, validated millimetre geometry fields, typed host patch and read-only table semantics.
+
+- [Native SQLite integration verification M18](MOBILE_SQLITE_NATIVE_INTEGRATION_M18.md) — adds generated-host Android/iOS simulator integration coverage for sqflite plugin registration, transaction rollback and adapter close/reopen; explicitly limits what simulator evidence proves.
 \n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
 - [Commerce POS durable snapshot backend readiness M24](COMMERCE_POS_STORAGE_BACKEND_READINESS_M24.md) — evaluates existing Sembast, SQLite, ObjectBox and Hive evidence; selects no production backend until POS durability, encryption and mobile-device gates are proven.
 - [Project authorized read adapter M2.20](PROJECT_AUTHORIZED_READ_ADAPTER_M2_20.md) — decorates host Project queries with per-request Alhambra Identity authorization and fail-closed behavior.
 
 - [KY Gantt host activity contract validation M25](GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md) — validates host activity page size, event identity, summary presence, and newest-first ordering without silently repairing host data.
+- [KY Gantt host activity pagination M26](GANTT_HOST_ACTIVITY_PAGINATION_M26.md) — adds optional opaque-cursor paging, per-page and cross-page validation, and an append/retry/refresh activity UI while preserving legacy single-page readers.
+- [KY Gantt activity pagination consistency and host conformance M27](GANTT_ACTIVITY_PAGINATION_CONFORMANCE_M27.md) — formalizes snapshot-consistent versus best-effort feeds, cursor expiry and authorization-change behavior, plus reusable host adapter conformance checks.
 \n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
+
+- [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
+
+
+- [Project tenant-safe read contract M2.21](PROJECT_TENANT_SAFE_READ_CONTRACT_M2_21.md) — adds tenant/workspace identity to portfolio projections and rejects missing or cross-scope rows in the authorized adapter; host query filtering remains mandatory.
+- [Commerce POS outbox encryption design M26](COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md) — confirms that current Sembast and SecureStore pieces do not encrypt snapshots, defines the authenticated-envelope boundary, failure behavior and production activation gates.
+- [Dashboard preference sqflite conformance M19](DASHBOARD_PREFERENCE_SQFLITE_CONFORMANCE_M19.md) — runs the existing transactional dashboard preference store against the optional sqflite adapter, covering file reopen, compare-and-set conflicts, scope isolation and codec migration without duplicating storage logic.
+
+
+- [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.
+
+- [Commerce POS cryptography dependency evaluation M27](COMMERCE_POS_CRYPTO_DEPENDENCY_EVALUATION_M27.md) — compares Dart/Flutter candidates, records unresolved security blockers and keeps encrypted persistence gated until exact-version and platform evidence is available.
+
+- [Restaurant layout asset metadata M14a](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md) — shared, pure-Dart versioned asset identity and metadata, with host-owned binary storage and authorization boundaries.
+
+- [Restaurant shape and furniture catalog M14b](capabilities/fnb/RESTAURANT_LAYOUT_SHAPES_FURNITURE_M14B.md) — normalized vector shape contracts and Restaurant furniture presets.
+
+- [Restaurant layout image/vector import policy M14c](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_VECTOR_IMPORT_M14C.md) — trusted inspection policy, bounded image/SVG imports and immutable preview rendition contracts.
+
+- [Restaurant layout asset preview integration M14d](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_PREVIEW_M14D.md) — host-injected immutable asset preview resolution, bounded cache lifecycle and Flutter loading/error presentation.
+- [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
+
+- [Restaurant layout image and background contracts M14e](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_BACKGROUND_M14E.md) — immutable image placement, crop/fit/opacity/transforms and solid/gradient/pattern/image backgrounds, with synchronous-rendering boundaries.

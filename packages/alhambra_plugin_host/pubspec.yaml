@@ -22,3 +22,6 @@ dev_dependencies:
     sdk: flutter
   alhambra_data_sqlite:
     path: ../alhambra_data_sqlite
+  alhambra_data_sqflite:
+    path: ../alhambra_data_sqflite
+  sqflite_common_ffi: ^2.3.5

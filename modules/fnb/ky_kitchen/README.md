@@ -196,3 +196,55 @@ M12 defines the domain contract and invariants only. It does not yet provide a
 SQLite event journal, transport adapter, cursor retention policy or host replay
 orchestration. Those are the next implementation boundary; see
 [Durable sync cursors M12](../../../Docs/FNB_KITCHEN_DURABLE_SYNC_CURSORS_M12.md).
+
+
+## Durable sync checkpoint recovery (M14)
+
+`KitchenTicketSyncRecoveryRunner` replays the M13 journal from a host-owned
+checkpoint. It applies events sequentially and advances the checkpoint only
+after each successful application through compare-and-set. A crash between
+application and checkpoint persistence can redeliver an event, so handlers
+must be idempotent. Replay is bounded by page size (1–500) and page budget.
+
+The runner reports completion, page-budget exhaustion, cursor expiry and
+checkpoint conflict. Expired cursors never auto-reset: the host must apply a
+fresh authorized snapshot, then replace the checkpoint with the cursor
+consistent with that snapshot. The host owns durable checkpoint storage,
+authorization, live subscription and buffering, snapshot consistency and
+transport. Cursors are not authorization tokens.
+
+
+## Host lifecycle integration (M17)
+
+Kitchen sync is composed by the application host, not by the board widget.
+The host authorizes the active tenant/workspace, derives a trusted scope,
+injects scope-bound transport/replay/snapshot/checkpoint adapters, and starts
+one `KitchenTicketSyncSession` for that scope. Reuse Alhambra's plugin and
+runtime-scope lifecycle contracts for activation and disposal; runtime IDs
+are not authorization credentials. The host must serialize snapshot
+checkpoint replacement per scope, own reconnect scheduling, and stop/await
+sessions on deactivation or authorization revocation.
+
+The integration audit, startup/shutdown sequence, security invariants and
+acceptance test matrix are documented in
+[M17 host integration](../../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).
+
+
+## SSE wake-up adapter (M18)
+
+The optional `ky_kitchen_network` package adapts Alhambra's generic
+`SseClient` into `KitchenTicketSyncWakeupPort`. SSE frames are intentionally
+treated only as wake-up signals: payloads are not trusted as ticket state and
+do not advance a cursor. The session always reconciles from the scoped durable
+journal.
+
+The adapter is bound at construction to a host-authorized HTTPS endpoint,
+trusted scope and host-supplied headers. It rejects scope mismatch and
+credential-bearing URLs. Cancellation of the returned stream cancels the
+underlying SSE subscription.
+
+The current `alhambra_network` SSE API is an interface, not a concrete
+HTTP/SSE implementation. The host must inject its configured implementation,
+provide fresh authorization headers, and own reconnect/backoff and
+connectivity lifecycle. Do not interpret this adapter as a complete production
+SSE client. See [M18](../../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).

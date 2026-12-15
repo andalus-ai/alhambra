@@ -335,3 +335,27 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Do not advertise XLSX until an actual XLSX encoder, direct dependency, and tests exist. CSV and PDF are the supported M1-S formats.
 - Explicitly disclose that current ledger values are legacy doubles without authoritative currency/scale metadata. These exports are not exact-Money, signed, statutory or audited report packages.
 - See `Docs/capabilities/finance/M1S_GL_AND_TRIAL_BALANCE_EXPORTS.md`.
+
+
+## M1-U host-injected snapshot storage
+
+- Do not import `package:kaysir/services/local_database/local_storage_service.dart` from `ky_accounting`. Host storage implementations belong outside the Accounting capability package.
+- Non-ledger application snapshots use `FinanceSnapshotStorage`; the host must return stores bound to trusted authenticated tenant and legal-entity context. Preserve the established snapshot keys and JSON payload shapes while migrating storage.
+- Never derive tenant/company scope from snapshot contents, UI selection, locale or an untrusted request. A global preference key is not a tenant boundary.
+- The generic `FinanceSnapshotStore` is only a snapshot port; it does not provide atomic ledger posting, durable commit receipts, authorization, encryption or transaction guarantees.
+- Posted-ledger persistence remains a separate `PostedLedgerSnapshotStore` host port. Do not back authoritative ledger history with generic preferences or `LocalStore`; use an approved transactional adapter and keep posted history append-only.
+- Providers intentionally fail closed until the host overrides the storage providers. Do not add an in-memory or unscoped fallback that makes missing persistence look like an empty successful ledger.
+- Legacy Kaysir key/payload migration must be implemented by a host integration that can still access the old store. Read and verify legacy data before writing scoped replacements; preserve backups and raw payload evidence. Do not delete historical data or dual-write indefinitely.
+- Propagate hydration and storage errors; never convert a failed read into an empty successful repository.
+- See `Docs/capabilities/finance/M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md`.
+
+
+## Billing host adapter implementation gate (M2-D2)
+
+- The optional Billing host adapter must implement the existing `AlhambraPlugin` API and register views/navigation only through `PluginContext.ui.views` and `PluginContext.ui.navigation`. Never create a Billing-specific plugin manager, route manager or contribution registry.
+- Use `PluginManager` and the runtime's owner-scoped cleanup. `registerGroup` through `PluginContext.ui.navigation` assigns the current plugin as group owner; do not access runtime registries directly.
+- Navigation context filters are visibility hints only. They do not authorize invoice access. Inject trusted tenant/legal-entity scope and authorization-aware Billing application services from the host; fail closed when missing.
+- Keep GoRouter/deep-link compatibility separate from view/navigation contributions. Do not claim navigation entries provide route restoration or authorization.
+- Do not make the adapter depend on the mixed legacy `ky_billing` package until a minimal presentation/application surface has a reviewed public barrel and accurate direct dependencies. Keep `ky_billing_domain` Flutter- and plugin-runtime-independent.
+- Test activation, duplicate registration, cross-owner ID rejection, partial-activation rollback, deactivation cleanup (including thrown deactivation), and invoice scope/authorization at the application boundary.
+- See `Docs/capabilities/finance/BILLING_HOST_ADAPTER_CONTRACT_M2D2.md`.
