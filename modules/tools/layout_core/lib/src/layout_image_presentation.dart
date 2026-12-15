@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Framework-neutral image placement and canvas background contracts.
 ///
 /// These values are presentation metadata only. They contain immutable asset
