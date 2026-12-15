@@ -213,3 +213,4 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout inspector and commands M13a](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — defines typed inspector fields, semantic command boundaries, table identity safeguards, validation layers and undo/redo ownership.
 - [Restaurant layout inspector UI M13b](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — responsive inspector content, validated millimetre geometry fields, typed host patch and read-only table semantics.
 \n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
+- [Project authorized read adapter M2.20](PROJECT_AUTHORIZED_READ_ADAPTER_M2_20.md) — decorates host Project queries with per-request Alhambra Identity authorization and fail-closed behavior.
