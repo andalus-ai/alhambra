@@ -605,3 +605,6 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Subscribe before initial checkpoint/snapshot recovery. On missing/expired checkpoints, apply a fresh authorized atomic snapshot before replacing the checkpoint.
 - After replay, compare the durable high-water cursor and repeat until caught up. Bound notifications and recovery rounds; overflow forces a fresh snapshot.
 - Apply snapshot/event callbacks idempotently. Host owns callback transactionality, authorization, durable checkpoint storage, transport lifecycle and retry scheduling.
+
+
+- Serialize snapshot checkpoint replacement against active recovery workers for the same trusted scope. The M14 replacement port is not a compare-and-set operation; do not run concurrent snapshot resets for one scope.

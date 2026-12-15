@@ -32,7 +32,9 @@ class KitchenTicketSyncSessionResult {
 ///
 /// Live payloads are wake-up signals; the durable journal is the source of
 /// truth. This avoids advancing a checkpoint from an unordered or incomplete
-/// transport stream. Apply callbacks must be idempotent.
+/// transport stream. Apply callbacks must be idempotent. The host must
+/// serialize snapshot checkpoint replacement against other recovery workers
+/// for the same scope.
 class KitchenTicketSyncSession {
   KitchenTicketSyncSession({
     required this.trustedScopeId,

@@ -40,3 +40,7 @@ domain package; it does not own a network client or a database implementation.
 Authored tests cover initial snapshot plus replay, expired cursor recovery and
 notification-triggered catch-up. Run Flutter formatting, analysis and tests in
 CI; no local Flutter execution is claimed.
+
+- The M14 snapshot checkpoint replacement method is not itself compare-and-set.
+  Host adapters must serialize snapshot replacement against active recovery
+  workers for the same trusted scope (for example with a scope lease/lock).
