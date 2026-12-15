@@ -73,11 +73,14 @@ final class Sqlite3Database implements contracts.Database {
         // Acquire the SQLite write reservation before running an async
         // callback. The per-connection queue also prevents interleaving.
         _db!.execute('BEGIN IMMEDIATE');
+        final transaction = _SqliteTransaction(this);
         try {
-          final result = await action(_SqliteTransaction(this));
+          final result = await action(transaction);
           _db!.execute('COMMIT');
+          transaction._close();
           return result;
         } catch (error, stackTrace) {
+          transaction._close();
           try {
             _db!.execute('ROLLBACK');
           } catch (_) {
@@ -158,21 +161,34 @@ final class Sqlite3Database implements contracts.Database {
 }
 
 final class _SqliteTransaction implements contracts.DatabaseTransaction {
-  const _SqliteTransaction(this._database);
+  _SqliteTransaction(this._database);
 
   final Sqlite3Database _database;
+  bool _active = true;
+
+  void _close() => _active = false;
+
+  void _assertActive() {
+    if (!_active) {
+      throw StateError('The SQLite transaction is no longer active.');
+    }
+  }
 
   @override
   Future<List<Map<String, Object?>>> query(
     String query, {
     Map<String, Object?> parameters = const {},
-  }) async =>
-      _database._queryNow(query, parameters);
+  }) async {
+    _assertActive();
+    return _database._queryNow(query, parameters);
+  }
 
   @override
   Future<void> execute(
     String query, {
     Map<String, Object?> parameters = const {},
-  }) async =>
-      _database._executeNow(query, parameters);
+  }) async {
+    _assertActive();
+    _database._executeNow(query, parameters);
+  }
 }
