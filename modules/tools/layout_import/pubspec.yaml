@@ -5,8 +5,6 @@ publish_to: none
 environment:
   sdk: ^3.12.2
 dependencies:
-  alhambra_layout_core:
-    path: ../layout_core
   alhambra_layout_archive:
     path: ../layout_archive
 dev_dependencies:
