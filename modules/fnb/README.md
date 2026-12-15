@@ -77,6 +77,10 @@ an explicit host command and outcome.
   transaction/outbox ports. It is not a mandatory dependency of
   `ky_kitchen`; hosts may instead provide another database adapter.
 
+## Supply Chain Inventory domain package
+
+The canonical pure-Dart Inventory lot read contracts and exact quantity type are in [`alhambra_supply_chain_inventory_domain`](../../packages/alhambra_supply_chain_inventory_domain/README.md). F&B production consumes these through a host adapter; the F&B packages do not own lot persistence, stock balances or reservations. See [M17 domain foundation](../../Docs/SUPPLY_CHAIN_INVENTORY_DOMAIN_M17.md).
+
 ## Product composition profiles
 
 - **Restaurant POS:** Commerce POS + Product/Catalog + Order/Checkout +
@@ -188,3 +192,14 @@ The audit identifies alhambra_layout_core as the existing shared-core candidate 
 
 
 - `ky_fnb_production/` adds optional recipe planning, unit conversion and lot-traceability contracts; Commerce Inventory remains authoritative for stock and lots.
+
+- [Kitchen SQLite durable event journal M13](../../Docs/FNB_KITCHEN_SQLITE_EVENT_JOURNAL_M13.md)
+
+
+## Kitchen sync recovery session (M16)
+
+The optional `ky_kitchen` session contract composes live notifications,
+durable journal replay, compare-and-set checkpoints and atomic snapshots.
+See [Kitchen sync session M16](../../Docs/FNB_KITCHEN_SYNC_SESSION_M16.md).
+
+M24 typed receipt source identity: finished production output uses the stable production batch ID and output-line ID; ingredient demand remains a reservation/consumption workflow. See [Supply Chain Inventory M24](../../Docs/SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md).

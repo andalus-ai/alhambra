@@ -35,11 +35,17 @@ are not generic arrange constraints.
 ## UI adapter responsibilities
 
 A Flutter/editor adapter owns pointer and touch events, hit testing, rendering,
-accessibility semantics, keyboard shortcuts, selection handles, command
-surfaces, alignment-guide presentation and frame scheduling. It should update
-a gesture draft during pointer movement and commit once at gesture completion,
-never commit per frame.
+accessibility semantics, keyboard shortcuts, selection handles, arrange command surfaces, alignment-guide presentation
+and frame scheduling. It should update a gesture draft during
+pointer movement and commit once at gesture completion, never commit per frame.
 
 This package deliberately does not define restaurant floors/tables/seats,
 POS catalog widgets, dashboard widgets, persistence, collaboration, realtime
-operational state, or 3D rendering.
+operational state, or 3D rendering. Smart alignment is editor feedback only;
+physical clearance and placement constraints remain vertical-domain concerns.
+
+## Arrange semantics
+
+Alignment preserves node dimensions. Equal distribution preserves node sizes and fixes the outermost nodes in spatial order; free space between their outer edges is split into equal gaps and at least three nodes are required. Group resize maps the selected bounds to a target rectangle and applies the same X/Y scale to every node. It rejects non-positive target bounds and results below configured per-node minimum dimensions. Each successful command creates one document revision.
+
+These operations alter editor-node geometry only. Domain entity IDs and extension properties are preserved; hosts remain responsible for domain validation and persistence. Restaurant capacity, clearance, circulation and accessibility are not generic arrange constraints.

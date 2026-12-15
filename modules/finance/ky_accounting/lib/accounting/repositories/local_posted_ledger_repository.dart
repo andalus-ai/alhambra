@@ -1,10 +1,18 @@
 import 'dart:async';
 
 import '../accounting_core/models/ledger_posting.dart';
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 import 'posted_ledger_repository.dart';
 
-/// Storage port for the legacy local posted-ledger snapshot.
+/// Host-injected persistence port for the legacy local posted-ledger snapshot.
+///
+/// Implementations must be bound to trusted tenant and legal-entity scope.
+/// Do not back this authoritative ledger surface with a global preference key
+/// or a generic non-transactional LocalStore. The legacy Kaysir reader belongs
+/// in a host integration package and must preserve its historical key/payload.
 abstract class PostedLedgerSnapshotStore {
+  FinanceSnapshotScope get scope;
+
   Future<Map<String, dynamic>?> read();
 
   Future<void> write(Map<String, dynamic> snapshot);

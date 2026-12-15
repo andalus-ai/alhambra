@@ -1,59 +1,12 @@
 import 'dart:async';
 
-import 'package:kaysir/services/local_database/local_storage_service.dart';
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/journal_approval.dart';
 import 'journal_approval_repository.dart';
 
 /// Snapshot store used by local journal approval persistence.
-abstract class JournalApprovalSnapshotStore {
-  Future<Map<String, dynamic>?> read();
-
-  Future<void> write(Map<String, dynamic> snapshot);
-}
-
-/// Local database-backed snapshot store for journal approval queue state.
-class LocalDbJournalApprovalSnapshotStore
-    implements JournalApprovalSnapshotStore {
-  static const defaultStorageKey = 'accounting.journal_approval.snapshot.v1';
-
-  LocalDbJournalApprovalSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'your-secure-password',
-  });
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  @override
-  Future<Map<String, dynamic>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    if (stored == null) {
-      return null;
-    }
-    if (stored is Map<String, dynamic>) {
-      return stored;
-    }
-    if (stored is Map) {
-      return Map<String, dynamic>.from(stored);
-    }
-    return null;
-  }
-
-  @override
-  Future<void> write(Map<String, dynamic> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
-}
+typedef JournalApprovalSnapshotStore = FinanceSnapshotStore;
 
 /// Local journal approval repository with async hydration and snapshot writes.
 class LocalJournalApprovalRepository extends InMemoryJournalApprovalRepository
@@ -87,7 +40,7 @@ class LocalJournalApprovalRepository extends InMemoryJournalApprovalRepository
     try {
       data = await store.read();
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (data == null) {
@@ -98,7 +51,7 @@ class LocalJournalApprovalRepository extends InMemoryJournalApprovalRepository
     try {
       snapshot = JournalApprovalRepositorySnapshot.fromJson(data);
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (_dirtyDuringHydrate) {

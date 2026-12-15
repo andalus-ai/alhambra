@@ -256,3 +256,11 @@ export 'src/spatial/restaurant_layout_component_registry.dart';
 export 'src/spatial/restaurant_layout_component_catalog.dart';
 export 'src/spatial/restaurant_layout_palette.dart';
 export 'src/spatial/restaurant_layout_editor_canvas.dart';
+
+export 'src/spatial/restaurant_layout_inspector.dart';
+
+export 'src/spatial/restaurant_spatial_command_service.dart';
+
+export 'src/spatial/restaurant_spatial_validator.dart';
+
+export 'src/spatial/restaurant_furniture_catalog.dart';

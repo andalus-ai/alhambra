@@ -54,6 +54,8 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M1-M financial statement and period-close hydration boundary](M1M_REPORT_AND_PERIOD_CLOSE_HYDRATION.md)
 - [M1-P secondary report hydration boundary](M1P_SECONDARY_REPORT_HYDRATION.md)
 - [M1-Q report export hydration boundary](M1Q_REPORT_EXPORT_HYDRATION.md)
+- [M1-R authoritative consumer and export inventory](M1R_AUTHORITATIVE_CONSUMER_AND_EXPORT_INVENTORY.md)
+- [M1-S General Ledger and Trial Balance exports](M1S_GL_AND_TRIAL_BALANCE_EXPORTS.md)
 - [M0 consolidation baseline](../../FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [M1 source and consumer audit](M1_SOURCE_AND_CONSUMER_AUDIT.md)
 - [M1-N family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
@@ -68,6 +70,9 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M3-F exact posting application coordinator](M3F_EXACT_POSTING_COORDINATOR.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
+- [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)
+
+- [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
 
 ## Readiness
 

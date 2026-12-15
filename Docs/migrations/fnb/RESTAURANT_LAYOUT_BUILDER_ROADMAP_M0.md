@@ -331,7 +331,9 @@ Next implementation milestones:
 
 - **Restaurant Palette M12 — merged (PR #514):** extension-owned component catalog/palette, placement tools and safe creation of semantic table references.
 - **Restaurant Inspector & Commands M13a — contract documented:** typed property/patch/command ownership, table identity safeguards, layered validation and undo boundaries are defined in [RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md](../../capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md).
-- **M13b-e — planned:** responsive inspector UI, semantic command handlers, Restaurant validation findings and accessible alignment/distribution commands.
+- **Restaurant Inspector M13b — implemented in draft PR:** geometry inspector UI with finite/positive validation, typed geometry patches and read-only canonical table details. Tests are authored, not yet run.
+- **Restaurant Semantic Commands M13c — implemented in PR:** immutable revision-checked table/seat commands, guarded seat reconciliation/deletion, semantic duplication with fresh identities, safe placement detachment and instance-local idempotent replay. Host persistence, authorization and durable reservation checks remain outstanding.
+- **Restaurant Spatial Validation M13d — implemented in draft PR:** stable findings, severity and publish-advisory report; containment, overlap, table/seat consistency and opt-in physical-policy screening. Host/server publish revalidation and CI remain outstanding.\n- **M13e — implemented in draft PR:** Restaurant composition reuses the shared editor's alignment, distribution, multi-selection, group resize, snapping, keyboard shortcuts and canvas semantics. Restaurant integration tests cover semantic exposure and millimetre-preserving arrange behavior. Full object-level screen-reader navigation and assistive-technology audits remain open.
 - **Assets & Backgrounds M14:** custom shapes, reusable furniture assets,
   image/background references, calibration and provenance.
 - **Portability M15:** versioned JSON/ZIP import/export, validation,
@@ -343,3 +345,93 @@ Next implementation milestones:
 
 Do not treat M11 as a complete authoring product: palette, inspector, commands,
 asset lifecycle, persistence and publishing remain separate acceptance gates.
+\n\n## Restaurant Spatial Validation M13d\n\nThe Restaurant validator is a pure-Dart, non-mutating report generator. It checks area/floor and object/area containment, rotated AABB overlap, duplicate table codes, seat labels, optional table-size policy, door approach obstruction and pairwise aisle-gap screening. Host policy supplies physical dimensions in millimetres. Rotated AABB and aisle/door checks are approximations, not regulatory accessibility certification. Publish must revalidate the exact revision server-side.\n
+
+## Restaurant accessible editing and arrangement M13e
+
+The shared editor already owns arrangement and interaction mechanics; the
+Restaurant wrapper contributes no duplicate engine. The Restaurant integration
+test verifies the canvas semantic description and a shared alignment command
+while preserving millimetre geometry. See
+[RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md](../../capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md).
+
+
+### M14 — Shared asset library
+
+- **M14a — implemented in draft PR:** adds a pure-Dart versioned asset
+  reference/metadata contract and strict JSON codec to `alhambra_layout_core`.
+  Covers ownership scope, MIME type, byte length, SHA-256, dimensions,
+  variants, license and provenance. No binary storage or Flutter upload UI.
+- **M14b — next:** define shape/furniture catalog definitions and reusable
+  component templates on top of this contract.
+- **M14c — planned:** safe image/vector ingestion and preview pipeline.
+- **M14d — planned:** independent floor background and calibration model.
+- **M14e — planned:** host asset repository lifecycle, import/export packaging,
+  missing-reference and retention behavior.
+
+M14a deliberately does not migrate existing Restaurant `assetId` fields or
+legacy POS/Dashboard serializers. That compatibility work needs consumer and
+persisted-document evidence first.
+
+
+### M14b — Shape and furniture catalog
+
+- **Implemented in draft PR:** adds normalized, platform-neutral vector path
+  contracts and composite shape parts to `alhambra_layout_core`.
+- Adds a Restaurant-owned starter furniture catalog with stable versioned
+  template IDs and dimensions in millimetres: chair, armchair, sofa, booth,
+  counter, bar, service station, storage cabinet, room divider and planter.
+- Adds validation tests for normalized path commands, composite bounds,
+  stable references and positive preset dimensions.
+- No canvas renderer, user-authored shape editor, binary asset storage or
+  persistence integration is claimed. Catalog presets remain visual-only and
+  do not create operational table/seat records.
+
+## M14 asset foundation progress
+
+- **M14a:** versioned, platform-neutral asset identity and metadata contract
+  (asset reference, ownership scope, provenance, license and variants).
+- **M14b:** normalized vector path/composite-shape contracts and Restaurant
+  furniture presets. Presets remain visual-only.
+- **M14c:** trusted image/vector inspection policy for PNG/JPEG/WebP and
+  sanitized SVG, bounded raster/SVG resource limits, and standard preview
+  rendition specs. Actual decoding, SVG sanitization, scanning, storage and
+  authorization remain host responsibilities. Async image rendering in the
+  canvas is intentionally deferred.
+
+M14a → M14b → M14c are stacked dependencies. Merge in order and retarget each
+successor to main only after its predecessor lands. The current M14c contract
+does not change Restaurant spatial schema v1 or legacy POS/Dashboard formats.
+
+### M14d — Host-resolved preview presentation
+
+- Add Flutter preview widget for asset palettes and inspector surfaces.
+- Resolve exact immutable asset versions and rendition IDs through a
+  host-injected, authorization-aware resolver.
+- Add bounded provider-future LRU cache with version/variant keys, explicit
+  invalidation and session/workspace clearing.
+- Provide loading, unavailable/error and image states with responsive sizing.
+- Keep CustomPainter synchronous; canvas image/background nodes remain a
+  follow-up requiring pre-resolved snapshots, hit-testing and lifecycle design.
+
+**Exit:** widget/cache tests cover version isolation, deduplication, failure,
+invalidation and bounded eviction. Actual canvas image nodes and background
+layers are not part of M14d.
+
+
+### M14e — Image placement and canvas background contracts
+
+- **Implemented in this branch:** pure-Dart immutable asset ID/version references,
+  normalized crop, fit, opacity, rotation, horizontal/vertical flips and export
+  inclusion for placed images.
+- Adds solid, linear-gradient, grid/dot/diagonal-pattern and image background
+  variants with strict validation and JSON round-trip codec.
+- Keeps image placement in extension-owned node properties and backgrounds in
+  a host-owned document/floor extension envelope; canonical document schema v1
+  and legacy POS/Dashboard formats are unchanged.
+- Canvas painting remains synchronous. Actual canvas image/background renderers,
+  crop handles, image decoding, calibration and host storage are deferred.
+
+**Exit:** focused pure-Dart tests cover round trips and invalid values. CI must
+run formatting, analysis and tests before merge; no local SDK execution is
+claimed.

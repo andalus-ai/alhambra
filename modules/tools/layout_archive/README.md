@@ -1,0 +1,61 @@
+# Alhambra Layout Archive
+
+Optional ZIP container adapter for portable layout packages.
+
+## Dependency direction
+
+- Depends on pure-Dart `alhambra_layout_core` and `archive`.
+- Does not add ZIP dependencies or filesystem APIs to `layout_core`.
+- Uses M20 `LayoutPortablePackage` as the package contract.
+- Hosts own file pickers, file handles, storage, authorization, tenant policy,
+  quarantine, malware scanning and transactional activation.
+
+## ZIP layout
+
+The archive contains:
+
+- `layout/package.json`: M20 package index (canonical document, asset
+  manifest and explicit asset usage index).
+- `layout/assets/<base64url-utf8-asset-id>.bin`: one binary entry per
+  manifest asset.
+
+Asset IDs are encoded as a single base64url path segment. Original filenames
+are display metadata only and are never used as archive paths. No directories,
+symlinks, absolute paths or arbitrary extra entries are accepted.
+
+The encoder fixes the ZIP timestamp for repeatable output. It verifies the
+package's declared byte lengths and SHA-256 digests before writing. The decoder
+verifies ZIP checksums, package structure, exact entry membership, byte lengths
+and SHA-256 digests before returning an import preview.
+
+## Resource limits
+
+`LayoutArchiveLimits` bounds compressed archive bytes, index bytes, per-asset
+bytes, total expanded bytes, asset count and entry count. Limits are checked
+before returning a preview; the compressed input limit is checked before ZIP
+decoding.
+
+The current archive library decodes an in-memory ZIP into an in-memory archive.
+Expanded-size checks are applied to decoded entries; they are not a substitute
+for a streaming/quarantined import worker against hostile files. Do not decode
+untrusted archives on a latency-sensitive UI isolate. Hosts should apply their
+own upload limits and run hostile-file inspection in a worker/isolate or
+server-side quarantine boundary. A later streaming adapter can strengthen
+pre-allocation limits without changing the package contract.
+
+## API
+
+- `LayoutZipArchiveCodec.encode(package, sha256: ...)` creates ZIP bytes.
+- `LayoutZipArchiveCodec.decode(bytes, sha256: ...)` returns a
+  `LayoutArchiveImportPreview` only after validation.
+- `LayoutArchiveImportPreview` is a staging/preview value, not an activation
+  command or filesystem extraction result.
+
+The host supplies SHA-256. This package does not select a crypto implementation
+or trust the archive's own CRC as a substitute for package-level SHA-256.
+
+## Non-goals
+
+No filesystem extraction, file picker, network/storage provider, tenant
+authorization, malware scanner, MIME sniffer, 3D scene state, webcam/AI
+monitoring, automatic legacy migration or database activation.

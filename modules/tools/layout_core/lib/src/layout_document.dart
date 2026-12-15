@@ -14,6 +14,10 @@ final class LayoutNode {
     required this.geometry,
     this.kindVersion,
     this.domainEntityId,
+    this.name,
+    this.groupId,
+    this.isVisible = true,
+    this.isLocked = false,
     Map<String, Object?> properties = const {},
   }) : _properties = _copyJsonMap(properties) {
     _requireNonBlank(id, 'id');
@@ -25,12 +29,22 @@ final class LayoutNode {
     if (domainEntityId != null) {
       _requireNonBlank(domainEntityId!, 'domainEntityId');
     }
+    if (name != null) _requireNonBlank(name!, 'name');
+    if (groupId != null) _requireNonBlank(groupId!, 'groupId');
   }
 
   final String id;
   final String kind;
   final int? kindVersion;
   final String? domainEntityId;
+  /// Optional editor-facing label; never a business entity name source.
+  final String? name;
+  /// Optional flat visual group identifier; not a domain relationship.
+  final String? groupId;
+  /// Whether the node is rendered by the shared editor.
+  final bool isVisible;
+  /// Whether direct selection and geometry editing are disabled.
+  final bool isLocked;
   final LayoutRect geometry;
   final Map<String, Object?> _properties;
 
@@ -41,6 +55,11 @@ final class LayoutNode {
     String? kind,
     int? kindVersion,
     String? domainEntityId,
+    String? name,
+    String? groupId,
+    bool clearGroupId = false,
+    bool? isVisible,
+    bool? isLocked,
     LayoutRect? geometry,
     Map<String, Object?>? properties,
   }) =>
@@ -49,6 +68,10 @@ final class LayoutNode {
         kind: kind ?? this.kind,
         kindVersion: kindVersion ?? this.kindVersion,
         domainEntityId: domainEntityId ?? this.domainEntityId,
+        name: name ?? this.name,
+        groupId: clearGroupId ? null : groupId ?? this.groupId,
+        isVisible: isVisible ?? this.isVisible,
+        isLocked: isLocked ?? this.isLocked,
         geometry: geometry ?? this.geometry,
         properties: properties ?? _properties,
       );
@@ -63,8 +86,11 @@ final class LayoutNode {
         id: newId,
         kind: kind,
         kindVersion: kindVersion,
+        name: name,
         // A duplicated visual node must not silently duplicate a business
         // entity reference. The host may explicitly bind a new entity later.
+        isVisible: true,
+        isLocked: false,
         geometry: LayoutRect(
           left: geometry.left + offsetX,
           top: geometry.top + offsetY,
@@ -81,6 +107,10 @@ final class LayoutNode {
       other.kind == kind &&
       other.kindVersion == kindVersion &&
       other.domainEntityId == domainEntityId &&
+      other.name == name &&
+      other.groupId == groupId &&
+      other.isVisible == isVisible &&
+      other.isLocked == isLocked &&
       other.geometry == geometry &&
       jsonEncode(other._properties) == jsonEncode(_properties);
 
@@ -90,6 +120,10 @@ final class LayoutNode {
         kind,
         kindVersion,
         domainEntityId,
+        name,
+        groupId,
+        isVisible,
+        isLocked,
         geometry,
         jsonEncode(_properties),
       );
@@ -141,6 +175,77 @@ final class LayoutDocument {
     return _next(next);
   }
 
+  LayoutDocument renameNode(String nodeId, String name) {
+    if (name.trim().isEmpty) throw ArgumentError.value(name, 'name');
+    final node = nodeById(nodeId);
+    if (node == null) throw StateError('Unknown layout node: $nodeId');
+    if (node.name == name) return this;
+    return updateNode(node.copyWith(name: name));
+  }
+
+  /// Assigns selected nodes to one flat editor-only group atomically.
+  LayoutDocument groupNodes(Iterable<String> nodeIds, {required String groupId}) {
+    _requireNonBlank(groupId, 'groupId');
+    final ids = nodeIds.toSet();
+    if (ids.length < 2) throw ArgumentError('A group requires at least two nodes.');
+    if (!nodes.map((node) => node.id).toSet().containsAll(ids)) {
+      throw ArgumentError('All grouped node IDs must belong to this document.');
+    }
+    final existingMembers = nodes.where((node) => node.groupId == groupId).map((node) => node.id).toSet();
+    if (existingMembers.isNotEmpty && !existingMembers.containsAll(ids)) {
+      throw ArgumentError.value(groupId, 'groupId', 'Group ID is already in use.');
+    }
+    if (nodes.where((node) => ids.contains(node.id)).every((node) => node.groupId == groupId)) return this;
+    return _next(nodes.map((node) => ids.contains(node.id)
+        ? node.copyWith(groupId: groupId) : node).toList());
+  }
+
+  /// Removes a flat editor-only group from all of its member nodes.
+  LayoutDocument ungroupNodes(String groupId) => ungroupGroups([groupId]);
+
+  /// Ungroups several flat editor groups in one atomic revision.
+  LayoutDocument ungroupGroups(Iterable<String> groupIds) {
+    final ids = groupIds.toSet();
+    if (ids.isEmpty || !nodes.any((node) => ids.contains(node.groupId))) {
+      return this;
+    }
+    return _next(nodes.map((node) => ids.contains(node.groupId)
+        ? node.copyWith(clearGroupId: true) : node).toList());
+  }
+
+  /// Removes a set of nodes in one immutable revision.
+  LayoutDocument removeNodes(Iterable<String> nodeIds) {
+    final ids = nodeIds.toSet();
+    if (ids.isEmpty) return this;
+    if (!nodes.map((node) => node.id).toSet().containsAll(ids)) {
+      throw ArgumentError('All removed node IDs must belong to this document.');
+    }
+    return _next(nodes.where((node) => !ids.contains(node.id)).toList());
+  }
+
+  /// Duplicates a set of nodes in one revision, preserving input order.
+  /// New IDs must be unique and must not collide with existing node IDs.
+  LayoutDocument duplicateNodes(
+    Map<String, String> newIds, {
+    double offsetX = 16,
+    double offsetY = 16,
+  }) {
+    if (newIds.isEmpty) return this;
+    final sourceIds = newIds.keys.toSet();
+    if (!nodes.map((node) => node.id).toSet().containsAll(sourceIds)) {
+      throw ArgumentError('All duplicated node IDs must belong to this document.');
+    }
+    final targetIds = newIds.values.toSet();
+    if (targetIds.length != newIds.length ||
+        targetIds.any((id) => id.trim().isEmpty || nodeById(id) != null)) {
+      throw ArgumentError('New node IDs must be nonblank, unique and unused.');
+    }
+    final copies = nodes
+        .where((node) => sourceIds.contains(node.id))
+        .map((node) => node.duplicateAs(newIds[node.id]!, offsetX: offsetX, offsetY: offsetY));
+    return _next([...nodes, ...copies]);
+  }
+
   LayoutDocument removeNode(String nodeId) {
     final index = nodes.indexWhere((item) => item.id == nodeId);
     if (index < 0) throw StateError('Unknown layout node: $nodeId');
@@ -162,6 +267,23 @@ final class LayoutDocument {
       original.duplicateAs(newNodeId, offsetX: offsetX, offsetY: offsetY),
       atIndex: atIndex,
     );
+  }
+
+  /// Reorders every node in one atomic operation.
+  ///
+  /// [orderedNodeIds] must contain each current node ID exactly once.
+  LayoutDocument reorderNodes(List<String> orderedNodeIds) {
+    if (orderedNodeIds.length != nodes.length ||
+        orderedNodeIds.toSet().length != nodes.length ||
+        !orderedNodeIds.toSet().containsAll(nodes.map((node) => node.id))) {
+      throw ArgumentError.value(orderedNodeIds, 'orderedNodeIds',
+          'Must be an exact permutation of the document node IDs.');
+    }
+    final next = orderedNodeIds.map((id) => nodeById(id)!).toList();
+    for (var index = 0; index < next.length; index++) {
+      if (next[index].id != nodes[index].id) return _next(next);
+    }
+    return this;
   }
 
   LayoutDocument reorderNode(String nodeId, int toIndex) {

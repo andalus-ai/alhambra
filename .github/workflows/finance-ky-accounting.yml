@@ -1,0 +1,58 @@
+name: Finance Accounting Package
+
+on:
+  pull_request:
+    paths:
+      - "modules/finance/ky_accounting/**"
+      - "modules/finance/ky_money/**"
+      - ".github/workflows/finance-ky-accounting.yml"
+  push:
+    branches: [main]
+    paths:
+      - "modules/finance/ky_accounting/**"
+      - "modules/finance/ky_money/**"
+      - ".github/workflows/finance-ky-accounting.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finance-ky-accounting-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Flutter 3.50.1 package validation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/finance/ky_accounting
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Reject host storage SDK imports in Accounting
+        run: |
+          if grep -R --line-number --include='*.dart' 'package:kaysir/' lib; then
+            echo 'Kaysir storage SDK imports must remain in host integration packages.'
+            exit 1
+          fi
+
+      - name: Resolve package dependencies
+        run: flutter pub get
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze package
+        run: flutter analyze --fatal-infos
+
+      - name: Run package tests
+        run: flutter test --reporter expanded
