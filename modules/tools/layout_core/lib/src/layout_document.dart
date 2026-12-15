@@ -201,10 +201,15 @@ final class LayoutDocument {
   }
 
   /// Removes a flat editor-only group from all of its member nodes.
-  LayoutDocument ungroupNodes(String groupId) {
-    final members = nodes.where((node) => node.groupId == groupId).toList();
-    if (members.isEmpty) return this;
-    return _next(nodes.map((node) => node.groupId == groupId
+  LayoutDocument ungroupNodes(String groupId) => ungroupGroups([groupId]);
+
+  /// Ungroups several flat editor groups in one atomic revision.
+  LayoutDocument ungroupGroups(Iterable<String> groupIds) {
+    final ids = groupIds.toSet();
+    if (ids.isEmpty || !nodes.any((node) => ids.contains(node.groupId))) {
+      return this;
+    }
+    return _next(nodes.map((node) => ids.contains(node.groupId)
         ? node.copyWith(clearGroupId: true) : node).toList());
   }
 
