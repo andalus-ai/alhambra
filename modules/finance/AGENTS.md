@@ -268,6 +268,23 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - The audit is lexical evidence. Conditional imports, dynamic registration, generated code, reflection, string routes, persisted keys, backups and external consumers still require manual/checkout-backed review.
 - CI publishes the Finance ownership/optionality report and full source graph as artifacts. A report with candidates is not a passing architecture decision; every candidate needs an explicit disposition before package/path migration.
 
+
+## M1-P secondary report hydration boundary
+
+- Financial Notes and Management Measures are report-pack-derived consumers; keep their ledger-derived summaries, reconciliation results and review controls behind `PostedLedgerHydrationGate`.
+- Reuse `postedLedgerHydrationStatusProvider` and the shared gate. Do not introduce screen-specific loading/error flags or substitute an empty report pack when hydration fails.
+- Navigation and non-financial metadata maintenance may remain available where safe, but never expose derived financial amounts, release readiness or report evidence as complete until the posted ledger is hydrated.
+- Continue tracing statutory filing, tax outputs, report exports, dashboards and any alternate route/provider entry points. M1-P closes only the two identified secondary screens; it is not proof that every Finance consumer is gated.
+- Hydration success remains a read-availability signal only; it does not prove durable commit, trusted tenant/legal-entity scope, exact Money or statutory correctness.
+## M1-P dependency edge disposition and targeted repairs
+
+- Review the generated M1-O JSON/Markdown artifact before changing Finance package boundaries; record source path, line, URI, owner pair and explicit disposition.
+- Distinguish active Dart directives from commented examples. The current lexical scanner may count commented import snippets; do not create files or dependencies to satisfy a comment false positive. Add comment-aware scanner fixtures before using such findings as defects.
+- Keep `ky_accounting_sqlite` dependent on Accounting-owned public contracts through `package:ky_accounting/ky_accounting.dart`; never reverse the dependency or import sibling private implementation paths.
+- Treat unresolved Accounting UI imports as a host/UI contract migration. Do not blindly rewrite relative paths, duplicate shared widgets or depend on the full Alhambra app to make imports resolve.
+- A zero Project/Commerce-to-Finance candidate count is limited to literal source/manifest edges; still review host registrations, generated code, routes, runtime composition and external consumers.
+- Keep Billing, Accounting, `ky_financial_core`, Currency and other legacy areas under separate domain ownership until record semantics and consumers are traced. No mass moves/deletions based on edge counts alone.
+- Record CI results by exact commit. A successful Finance graph workflow does not imply the separate repository-wide Package Architecture Guardrails workflow is green.
 ## Billing host/plugin integration guardrails (M2-D)
 
 - Integrate Billing through Alhambra's existing `AlhambraPlugin`, `PluginContext.ui.views` and `PluginContext.ui.navigation` APIs. Never create a parallel Billing feature/plugin manager.

@@ -575,6 +575,66 @@ void main() {
 
     expect(result.revision, 'revision-9');
   });
+
+  test('activity reader is absent by default and fails explicitly', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(container.read(ganttScheduleActivityReaderProvider), isNull);
+    await expectLater(
+      container.read(ganttHostScheduleActivityProvider('project-activity').future),
+      throwsA(isA<GanttScheduleActivityUnavailableException>()),
+    );
+  });
+
+  test('host activity snapshot is scoped and immutable', () async {
+    final expected = <GanttScheduleActivity>[
+      GanttScheduleActivity(
+        eventId: 'evt-42',
+        kind: GanttScheduleActivityKind.scheduleChanged,
+        summary: 'Schedule updated',
+        occurredAt: DateTime.utc(2026, 12, 15, 8),
+        taskId: 'task-9',
+        taskTitle: 'Foundation',
+        actorLabel: 'Project manager',
+      ),
+    ];
+    final reader = _FakeScheduleActivityReader(expected);
+    final container = ProviderContainer(
+      overrides: [ganttScheduleActivityReaderProvider.overrideWithValue(reader)],
+    );
+    addTearDown(container.dispose);
+
+    final snapshot = await container.read(
+      ganttHostScheduleActivityProvider('project-activity').future,
+    );
+
+    expect(reader.requestedProjectId, 'project-activity');
+    expect(reader.requestedLimit, 20);
+    expect(snapshot.single.eventId, 'evt-42');
+    expect(snapshot.single.actorLabel, 'Project manager');
+    expect(() => snapshot.add(expected.single), throwsUnsupportedError);
+  });
+}
+
+
+class _FakeScheduleActivityReader implements GanttScheduleActivityReader {
+  _FakeScheduleActivityReader(this.activities);
+
+  final List<GanttScheduleActivity> activities;
+  String? requestedProjectId;
+  int? requestedLimit;
+
+  @override
+  Future<List<GanttScheduleActivity>> readActivities({
+    String? projectId,
+    String? taskId,
+    int limit = 20,
+  }) async {
+    requestedProjectId = projectId;
+    requestedLimit = limit;
+    return activities;
+  }
 }
 
 class _FakeScheduleReader implements GanttScheduleReader {

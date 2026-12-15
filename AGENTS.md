@@ -164,6 +164,12 @@ Alhambra is a foundation for many independently composed products. A product hos
 - For each module migration, record owner, public API, required/optional capabilities, host ports, package dependencies, plugin readiness, tests, migration risks and retirement criteria.
 - Product composition and plugin visibility are not authorization. Hosts/backends establish trusted tenant/principal scope and authorize privileged operations.
 
+## Package architecture scanner
+
+- The package boundary checker must identify actual top-level Dart import/export directives, not directive-looking text in comments or string literals.
+- Keep regression fixtures for block comments, line comments, escaped/triple-quoted strings and conditional import/export URIs when changing its lexer.
+- Do not silence package-boundary failures with blanket dependency additions or by excluding legacy package trees without an explicit, reviewed ownership/readiness policy.
+
 ## Source dependency graph audits
 
 - For module consolidation work, run `python3 scripts/architecture/source_dependency_graph.py` and retain JSON/Markdown output when a review artifact is needed.

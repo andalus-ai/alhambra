@@ -203,3 +203,13 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - The legacy adapter imports the explicit legacy store directly. Do not route new feature code through either legacy library.
 - Host schedule snapshots and typed host commands remain the only supported chart/dashboard schedule read/write path. Local undo must never be represented as undoing a committed host command.
 - Keep legacy store symbols confined to the legacy store and adapter/facade allowlist enforced by the package consumer audit. Remove compatibility exports only after repository and downstream migration evidence plus an approved breaking-change window.
+
+
+## Host-owned schedule activity M23
+
+- Treat `GanttScheduleActivity` as a host-authored, read-only activity/audit projection. It is not derived from local edit callbacks and is not a command result.
+- Obtain activity only through `ganttHostScheduleActivityProvider` and `GanttScheduleActivityReader`; a missing reader is an explicit unavailable state, never an empty-history fallback.
+- The host enforces tenant, workspace, principal, project, and event visibility. Never infer actor identity or disclose restricted actor/task metadata in Gantt.
+- Hosts return newest-first, bounded results with stable event IDs and absolute timestamps (prefer UTC). The summary is presentation-safe and host-localized.
+- Do not adapt `GanttTaskEditActivity` into host activity or merge local recent edits into the host feed. Keep local activity compatibility isolated until consumers migrate.
+- This contract does not implement persistence, audit retention, pagination, subscriptions, or a production reader. Those remain host responsibilities and require separate acceptance tests.
