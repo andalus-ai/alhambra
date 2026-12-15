@@ -62,6 +62,7 @@ See [M1-N Finance family source and package map](M1N_FAMILY_SOURCE_PACKAGE_MAP.m
 - [M1-L ledger consumer hydration boundary](M1L_LEDGER_CONSUMER_HYDRATION.md)
 - [M3-A atomic posting ports](M3A_ATOMIC_POSTING_PORTS.md)
 - [M3-B SQLite posting adapter](M3B_SQLITE_POSTING_ADAPTER.md)
+- [M3-C exact Money journal contract](M3C_EXACT_MONEY_JOURNAL_CONTRACT.md)
 - [Billing capability consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 
