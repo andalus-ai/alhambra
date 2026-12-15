@@ -209,3 +209,4 @@ navigation layer; do not add another long inventory to this file.
 - [KY Gantt host-owned schedule activity UI M24](GANTT_ACTIVITY_UI_MIGRATION_M24.md) — adds a project-scoped public activity panel with explicit loading/unavailable/error/empty states and stable host event identity; does not use local edit history as audit data.
 
 - [Restaurant layout editor extension M11](capabilities/fnb/RESTAURANT_LAYOUT_EDITOR_EXTENSION_M11.md) — Restaurant-owned renderers and a millimetre-aware wrapper over the shared 2D editor canvas.
+- [Restaurant layout palette M12](capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md) — extension-owned component catalog, touch-friendly palette and semantic table/seat identity-safe placement drafts.

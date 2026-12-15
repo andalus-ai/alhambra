@@ -322,7 +322,7 @@ where they describe a second editor shell or repeat work already delivered.
   interactions.
 - **Shared Extension Registry M10 — merged (PR #495):** immutable,
   editor-instance-scoped renderer registry with generic fallback rendering.
-- **Restaurant Editor Extension M11 — proposed (PR #507):** Restaurant-owned
+- **Restaurant Editor Extension M11 — merged (PR #507):** Restaurant-owned
   renderers for current spatial kinds, table/seat visualization and a
   millimetre-aware wrapper over the shared canvas. It is awaiting CI/review;
   tests are authored but not yet locally executed.
