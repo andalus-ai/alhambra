@@ -1,0 +1,249 @@
+import 'dart:convert';
+
+import 'geometry/layout_rect.dart';
+
+/// Immutable, domain-neutral node in a layout document.
+///
+/// [id] identifies the editor node only. [domainEntityId] is an optional
+/// reference to a domain-owned entity and is never generated or changed by
+/// duplicate/move/resize operations.
+final class LayoutNode {
+  LayoutNode({
+    required this.id,
+    required this.kind,
+    required this.geometry,
+    this.kindVersion,
+    this.domainEntityId,
+    Map<String, Object?> properties = const {},
+  }) : _properties = _copyJsonMap(properties) {
+    _requireNonBlank(id, 'id');
+    _requireNonBlank(kind, 'kind');
+    if (kindVersion != null && kindVersion! < 1) {
+      throw ArgumentError.value(kindVersion, 'kindVersion');
+    }
+    geometry.validated();
+    if (domainEntityId != null) _requireNonBlank(domainEntityId!, 'domainEntityId');
+  }
+
+  final String id;
+  final String kind;
+  final int? kindVersion;
+  final String? domainEntityId;
+  final LayoutRect geometry;
+  final Map<String, Object?> _properties;
+
+  /// Opaque extension-owned properties, returned as a defensive copy.
+  Map<String, Object?> get properties => _copyJsonMap(_properties);
+
+  LayoutNode copyWith({
+    String? kind,
+    int? kindVersion,
+    String? domainEntityId,
+    LayoutRect? geometry,
+    Map<String, Object?>? properties,
+  }) =>
+      LayoutNode(
+        id: id,
+        kind: kind ?? this.kind,
+        kindVersion: kindVersion ?? this.kindVersion,
+        domainEntityId: domainEntityId ?? this.domainEntityId,
+        geometry: geometry ?? this.geometry,
+        properties: properties ?? _properties,
+      );
+
+  LayoutNode duplicateAs(String newId, {double offsetX = 0, double offsetY = 0}) =>
+      LayoutNode(
+        id: newId,
+        kind: kind,
+        kindVersion: kindVersion,
+        // A duplicated visual node must not silently duplicate a business
+        // entity reference. The host may explicitly bind a new entity later.
+        geometry: geometry.translate(offsetX, offsetY),
+        properties: _properties,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is LayoutNode &&
+      other.id == id &&
+      other.kind == kind &&
+      other.kindVersion == kindVersion &&
+      other.domainEntityId == domainEntityId &&
+      other.geometry == geometry &&
+      jsonEncode(other._properties) == jsonEncode(_properties);
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        kind,
+        kindVersion,
+        domainEntityId,
+        geometry,
+        jsonEncode(_properties),
+      );
+}
+
+/// Immutable layout document with stable node identity and monotonic revision.
+///
+/// This is an in-memory editing contract, not a persistence schema. Hosts own
+/// serialization, authorization, concurrency and durable revision checks.
+final class LayoutDocument {
+  LayoutDocument({
+    required this.id,
+    required Iterable<LayoutNode> nodes,
+    this.revision = 0,
+  }) : nodes = List.unmodifiable(nodes) {
+    _requireNonBlank(id, 'id');
+    if (revision < 0) throw ArgumentError.value(revision, 'revision');
+    _validateUniqueIds(this.nodes);
+  }
+
+  final String id;
+  final int revision;
+  final List<LayoutNode> nodes;
+
+  LayoutNode? nodeById(String nodeId) {
+    for (final node in nodes) {
+      if (node.id == nodeId) return node;
+    }
+    return null;
+  }
+
+  LayoutDocument addNode(LayoutNode node, {int? atIndex}) {
+    if (nodeById(node.id) != null) {
+      throw ArgumentError.value(node.id, 'node.id', 'Node ID already exists.');
+    }
+    final next = [...nodes];
+    final index = atIndex ?? next.length;
+    if (index < 0 || index > next.length) {
+      throw RangeError.range(index, 0, next.length, 'atIndex');
+    }
+    next.insert(index, node);
+    return _next(next);
+  }
+
+  LayoutDocument updateNode(LayoutNode node) {
+    final index = nodes.indexWhere((item) => item.id == node.id);
+    if (index < 0) throw StateError('Unknown layout node: ${node.id}');
+    final next = [...nodes]..[index] = node;
+    return _next(next);
+  }
+
+  LayoutDocument removeNode(String nodeId) {
+    final index = nodes.indexWhere((item) => item.id == nodeId);
+    if (index < 0) throw StateError('Unknown layout node: $nodeId');
+    final next = [...nodes]..removeAt(index);
+    return _next(next);
+  }
+
+  /// Duplicates visual configuration with a new editor ID and no entity link.
+  LayoutDocument duplicateNode(
+    String nodeId, {
+    required String newNodeId,
+    double offsetX = 0,
+    double offsetY = 0,
+    int? atIndex,
+  }) {
+    final original = nodeById(nodeId);
+    if (original == null) throw StateError('Unknown layout node: $nodeId');
+    return addNode(
+      original.duplicateAs(newNodeId, offsetX: offsetX, offsetY: offsetY),
+      atIndex: atIndex,
+    );
+  }
+
+  LayoutDocument reorderNode(String nodeId, int toIndex) {
+    final fromIndex = nodes.indexWhere((item) => item.id == nodeId);
+    if (fromIndex < 0) throw StateError('Unknown layout node: $nodeId');
+    if (toIndex < 0 || toIndex >= nodes.length) {
+      throw RangeError.range(toIndex, 0, nodes.length - 1, 'toIndex');
+    }
+    if (fromIndex == toIndex) return this;
+    final next = [...nodes];
+    final moved = next.removeAt(fromIndex);
+    next.insert(toIndex, moved);
+    return _next(next);
+  }
+
+  LayoutDocument _next(List<LayoutNode> nextNodes) => LayoutDocument._(
+        id: id,
+        revision: revision + 1,
+        nodes: nextNodes,
+      );
+
+  LayoutDocument _restoredAt(int nextRevision) => LayoutDocument._(
+        id: id,
+        revision: nextRevision,
+        nodes: nodes,
+      );
+
+  LayoutDocument._({
+    required this.id,
+    required this.revision,
+    required this.nodes,
+  }) {
+    _validateUniqueIds(nodes);
+  }
+}
+
+/// Snapshot-based local undo/redo boundary for one editor session.
+///
+/// Revisions always increase, including undo and redo. This is not a durable
+/// audit log, cross-device history, or collaborative conflict-resolution
+/// protocol.
+final class LayoutDocumentHistory {
+  LayoutDocumentHistory(LayoutDocument initial) : _current = initial;
+
+  LayoutDocument _current;
+  final List<LayoutDocument> _undo = [];
+  final List<LayoutDocument> _redo = [];
+
+  LayoutDocument get current => _current;
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
+  /// Commits one atomic document operation as a single undo step.
+  LayoutDocument commit(LayoutDocument next) {
+    if (next.id != _current.id) {
+      throw ArgumentError('Cannot commit a different layout document.');
+    }
+    if (next.revision <= _current.revision) {
+      throw ArgumentError('Committed document revision must increase.');
+    }
+    if (identical(next, _current)) return _current;
+    _undo.add(_current);
+    _redo.clear();
+    _current = next;
+    return _current;
+  }
+
+  LayoutDocument undo() {
+    if (!canUndo) return _current;
+    _redo.add(_current);
+    _current = _undo.removeLast()._restoredAt(_current.revision + 1);
+    return _current;
+  }
+
+  LayoutDocument redo() {
+    if (!canRedo) return _current;
+    _undo.add(_current);
+    _current = _redo.removeLast()._restoredAt(_current.revision + 1);
+    return _current;
+  }
+}
+
+void _validateUniqueIds(List<LayoutNode> nodes) {
+  final ids = <String>{};
+  for (final node in nodes) {
+    if (!ids.add(node.id)) {
+      throw ArgumentError.value(node.id, 'nodes', 'Node IDs must be unique.');
+    }
+  }
+}
+
+void _requireNonBlank(String value, String name) {
+  if (value.trim().isEmpty) throw ArgumentError.value(value, name);
+}
+
+Map<String, Object?> _copyJsonMap(Map<String, Object?> source) =>
+    (jsonDecode(jsonEncode(source)) as Map).cast<String, Object?>();
