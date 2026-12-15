@@ -11,9 +11,9 @@ import 'kitchen_board_controller.dart';
 /// Connection state for the optional kitchen realtime integration.
 enum KitchenBoardSyncStatus { stopped, connecting, connected, reconnecting, error }
 
-/// Applies committed ticket snapshots to a board with bounded deduplication
-/// and per-ticket monotonic revision checks. The host owns transport,
-/// authentication, durable cursors and retry/backoff policy.
+/// Applies committed ticket snapshots with race-free snapshot/subscription
+/// handoff, bounded event deduplication and per-ticket monotonic versions.
+/// The host owns transport, authentication, durable cursors and retry policy.
 class KitchenBoardSyncCoordinator extends ChangeNotifier {
   KitchenBoardSyncCoordinator({
     required this.controller,
@@ -21,10 +21,14 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
     required KitchenTicketSyncPort syncPort,
     required this.trustedScopeId,
     this.eventIdCacheLimit = 2048,
+    this.maxBufferedEvents = 4096,
   }) : _queryPort = queryPort,
        _syncPort = syncPort {
     if (eventIdCacheLimit < 1) {
       throw ArgumentError.value(eventIdCacheLimit, 'eventIdCacheLimit');
+    }
+    if (maxBufferedEvents < 1) {
+      throw ArgumentError.value(maxBufferedEvents, 'maxBufferedEvents');
     }
   }
 
@@ -33,54 +37,75 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
   final KitchenTicketSyncPort _syncPort;
   final String trustedScopeId;
   final int eventIdCacheLimit;
+  final int maxBufferedEvents;
   final Map<String, int> _seenEventIds = {};
+  final List<KitchenTicketSyncEvent> _bufferedEvents = [];
   StreamSubscription<KitchenTicketSyncEvent>? _subscription;
   KitchenBoardSyncStatus _status = KitchenBoardSyncStatus.stopped;
   Object? _error;
   bool _disposed = false;
+  bool _snapshotReady = false;
+  bool _bufferOverflowed = false;
   int _generation = 0;
 
   KitchenBoardSyncStatus get status => _status;
   Object? get error => _error;
 
-  /// Performs a durable snapshot before listening, preventing a cold board
-  /// from depending on event history that may have expired.
+  /// Subscribes first, buffers notifications during the durable snapshot,
+  /// then applies the snapshot and replays buffered events. This closes the
+  /// otherwise-lost-event window between snapshot completion and subscription.
   Future<bool> start() async {
     if (_disposed) return false;
     final generation = ++_generation;
     await _cancelSubscription();
+    if (_disposed || generation != _generation) return false;
+    _snapshotReady = false;
+    _bufferOverflowed = false;
+    _bufferedEvents.clear();
     _setStatus(KitchenBoardSyncStatus.connecting);
     try {
-      final tickets = await _queryPort.listTickets(
-        trustedScopeId: trustedScopeId,
-        stationId: controller.selectedStationId,
-      );
-      if (_disposed || generation != _generation) return false;
-      controller.updateData(
-        queue: KitchenTicketQueue(tickets: tickets, now: controller.queue.now),
-      );
+      final stationId = controller.selectedStationId;
       _subscription = _syncPort.watchTickets(
         trustedScopeId: trustedScopeId,
-        stationId: controller.selectedStationId,
       ).listen(
-        _onEvent,
+        (event) => _receiveEvent(event, generation),
         onError: (Object error, StackTrace stack) {
           if (_disposed || generation != _generation) return;
           _error = error;
           _setStatus(KitchenBoardSyncStatus.reconnecting);
-          // A stream error may have hidden events; repair from durable state.
           unawaited(_recover(generation));
         },
         onDone: () {
           if (_disposed || generation != _generation) return;
+          _error = StateError('Kitchen ticket subscription ended.');
           _setStatus(KitchenBoardSyncStatus.reconnecting);
         },
       );
+
+      final tickets = await _queryPort.listTickets(
+        trustedScopeId: trustedScopeId,
+        stationId: stationId,
+      );
+      if (_disposed || generation != _generation) return false;
+      _applySnapshot(tickets);
+      _snapshotReady = true;
+      final pending = List<KitchenTicketSyncEvent>.of(_bufferedEvents);
+      _bufferedEvents.clear();
+      for (final event in pending) {
+        _applyEvent(event);
+      }
+      if (_bufferOverflowed) {
+        _bufferOverflowed = false;
+        await _refreshAfterGap(generation);
+        if (_disposed || generation != _generation) return false;
+      }
       _error = null;
       _setStatus(KitchenBoardSyncStatus.connected);
       return true;
     } catch (error) {
       if (!_disposed && generation == _generation) {
+        _snapshotReady = true;
+        _bufferedEvents.clear();
         _error = error;
         _setStatus(KitchenBoardSyncStatus.error);
       }
@@ -89,29 +114,66 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
   }
 
   /// Call after a transport reconnect or host network-state transition.
-  /// Re-snapshots before resubscribing so missed events are not lost.
   Future<bool> reconnect() async {
     if (_disposed) return false;
     _setStatus(KitchenBoardSyncStatus.reconnecting);
     return start();
   }
 
+  void _receiveEvent(KitchenTicketSyncEvent event, int generation) {
+    if (_disposed || generation != _generation) return;
+    if (!_snapshotReady) {
+      if (_bufferedEvents.length >= maxBufferedEvents) {
+        _bufferOverflowed = true;
+        _bufferedEvents.clear();
+      } else if (!_bufferOverflowed) {
+        _bufferedEvents.add(event);
+      }
+      return;
+    }
+    _applyEvent(event);
+  }
+
   Future<void> _recover(int generation) async {
+    await _refreshAfterGap(generation);
+  }
+
+  Future<void> _refreshAfterGap(int generation) async {
     try {
+      final stationId = controller.selectedStationId;
       final tickets = await _queryPort.listTickets(
         trustedScopeId: trustedScopeId,
-        stationId: controller.selectedStationId,
+        stationId: stationId,
       );
       if (_disposed || generation != _generation) return;
-      controller.updateData(
-        queue: KitchenTicketQueue(tickets: tickets, now: controller.queue.now),
-      );
+      _applySnapshot(tickets);
+      _error = null;
+      if (_subscription != null) _setStatus(KitchenBoardSyncStatus.connected);
     } catch (error) {
-      if (!_disposed && generation == _generation) _error = error;
+      if (_disposed || generation != _generation) return;
+      _error = error;
+      _setStatus(KitchenBoardSyncStatus.error);
     }
   }
 
-  void _onEvent(KitchenTicketSyncEvent event) {
+  /// Snapshot rows are authoritative unless the board already has a newer
+  /// committed version received while the read was in flight.
+  void _applySnapshot(List<KitchenTicket> snapshot) {
+    final currentById = {
+      for (final ticket in controller.queue.tickets) ticket.id: ticket,
+    };
+    final merged = snapshot.map((ticket) {
+      final current = currentById[ticket.id];
+      return current != null && current.stateVersion > ticket.stateVersion
+          ? current
+          : ticket;
+    }).toList(growable: false);
+    controller.updateData(
+      queue: KitchenTicketQueue(tickets: merged, now: controller.queue.now),
+    );
+  }
+
+  void _applyEvent(KitchenTicketSyncEvent event) {
     if (_disposed || event.trustedScopeId != trustedScopeId) return;
     if (event.eventId.trim().isEmpty ||
         event.eventId != event.eventId.trim() ||
@@ -128,10 +190,8 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
     if (index >= 0) {
       final current = tickets[index];
       if (event.ticket.stateVersion <= current.stateVersion) return;
-      // A missing revision means an event was lost or reordered. Do not
-      // overwrite the board with a partial history; ask durable storage.
       if (event.ticket.stateVersion > current.stateVersion + 1) {
-        unawaited(_refreshAfterGap());
+        unawaited(_refreshAfterGap(_generation));
         return;
       }
       final updated = tickets.toList(growable: true)..[index] = event.ticket;
@@ -141,10 +201,8 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
       return;
     }
 
-    // A newly observed ticket starts at version zero. A later version means
-    // the subscription began mid-stream; fetch the authoritative snapshot.
     if (event.ticket.stateVersion != 0) {
-      unawaited(_refreshAfterGap());
+      unawaited(_refreshAfterGap(_generation));
       return;
     }
     controller.updateData(
@@ -153,23 +211,6 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
         now: controller.queue.now,
       ),
     );
-  }
-
-  Future<void> _refreshAfterGap() async {
-    try {
-      final tickets = await _queryPort.listTickets(
-        trustedScopeId: trustedScopeId,
-        stationId: controller.selectedStationId,
-      );
-      if (_disposed) return;
-      controller.updateData(
-        queue: KitchenTicketQueue(tickets: tickets, now: controller.queue.now),
-      );
-    } catch (error) {
-      if (_disposed) return;
-      _error = error;
-      _setStatus(KitchenBoardSyncStatus.error);
-    }
   }
 
   void _rememberEvent(String eventId) {
@@ -182,6 +223,8 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
   Future<void> stop() async {
     if (_disposed) return;
     ++_generation;
+    _snapshotReady = false;
+    _bufferedEvents.clear();
     await _cancelSubscription();
     _setStatus(KitchenBoardSyncStatus.stopped);
   }
@@ -202,6 +245,8 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     ++_generation;
+    _snapshotReady = false;
+    _bufferedEvents.clear();
     final subscription = _subscription;
     _subscription = null;
     if (subscription != null) unawaited(subscription.cancel());

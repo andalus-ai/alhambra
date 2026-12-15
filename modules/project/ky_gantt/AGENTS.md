@@ -213,3 +213,13 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Hosts return newest-first, bounded results with stable event IDs and absolute timestamps (prefer UTC). The summary is presentation-safe and host-localized.
 - Do not adapt `GanttTaskEditActivity` into host activity or merge local recent edits into the host feed. Keep local activity compatibility isolated until consumers migrate.
 - This contract does not implement persistence, audit retention, pagination, subscriptions, or a production reader. Those remain host responsibilities and require separate acceptance tests.
+
+
+## Host activity UI M24
+
+- Render authoritative activity only through `GanttScheduleActivityPanel` or another consumer of `ganttHostScheduleActivityProvider`; never read `recentTaskEditsProvider` for an activity/audit surface.
+- Activity panels must be bound to an explicit project ID. Do not use the portfolio-wide null project scope as a shortcut for a project activity panel.
+- Preserve host event IDs as stable widget keys. Task navigation/selection is available only when the host disclosed a task ID and the embedding screen supplies an explicit callback.
+- Keep missing-reader, transport/error, loading, and valid-empty states distinct. A missing reader is not an empty activity feed.
+- Do not infer actor identity, event meaning, or task metadata. Render only host-authored summary and disclosed fields.
+- The legacy `GanttTaskActivityStrip` is compatibility-only; do not extend it or silently adapt local edit records into the host feed.
