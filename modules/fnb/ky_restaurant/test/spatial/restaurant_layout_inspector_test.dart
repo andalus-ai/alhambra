@@ -1,6 +1,6 @@
+import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:ky_restaurant/ky_restaurant.dart';
 
 void main() {
@@ -28,9 +28,9 @@ void main() {
         ),
       );
 
-      await tester.enterText(find.widgetWithText(TextFormField, 'X'), '1250');
+      await tester.enterText(find.byKey(const ValueKey('restaurant-layout-inspector-X')), '1250');
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Width'),
+        find.byKey(const ValueKey('restaurant-layout-inspector-Width')),
         '1100',
       );
       await tester.tap(find.text('Apply geometry'));
@@ -65,7 +65,7 @@ void main() {
       );
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Height'),
+        find.byKey(const ValueKey('restaurant-layout-inspector-Height')),
         '0',
       );
       await tester.tap(find.text('Apply geometry'));
@@ -105,7 +105,10 @@ void main() {
       expect(find.text('T-01'), findsOneWidget);
       expect(find.text('Capacity'), findsOneWidget);
       expect(find.text('Seats'), findsOneWidget);
-      expect(find.text('Table details are managed through Restaurant commands.'), findsOneWidget);
+      expect(
+        find.text('Table details are managed through Restaurant commands.'),
+        findsOneWidget,
+      );
     });
   });
 }
