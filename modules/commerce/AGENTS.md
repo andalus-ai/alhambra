@@ -14,6 +14,7 @@ Before changing a capability, read:
 - [Commerce module inventory](README.md)
 - [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
 - [Plugin developer guide](../../Docs/PLUGIN_DEVELOPER_GUIDE.md)
+- [Supply Chain Inventory backend readiness M19](../../Docs/SUPPLY_CHAIN_INVENTORY_BACKEND_READINESS_M19.md)
 
 ## Ownership rules
 
@@ -29,6 +30,26 @@ Before changing a capability, read:
   ownership; plan its extraction to the Supply Chain extension.
 - The nested `ky_cashier/` package is a legacy standalone application, not an
   Alhambra plugin.
+
+## Inventory migration guardrails
+
+- The current `modules/commerce/inventory/states/` Riverpod providers are
+  in-memory/demo state, not durable persistence.
+- `InventoryStockMutationApplication.apply` invokes independent callbacks;
+  it is not a transaction and must not be used for lot reservations, recall,
+  or any operation requiring atomic stock + movement + audit + outbox writes.
+- Do not add lot, expiry, quarantine, recall or genealogy fields to legacy
+  `InventoryItem` or `InventoryMovement` as a substitute for canonical
+  Supply Chain Inventory ownership.
+- Do not dual-write legacy providers and the canonical Inventory backend.
+- Use `alhambra_supply_chain_inventory_domain` public contracts and inject
+  trusted host-owned ports/services. Never treat DTO identifiers as tenant or
+  warehouse authorization.
+- Select a concrete persistence adapter only after verifying its transaction,
+  concurrency, offline and multi-writer semantics. An available local adapter
+  is not automatically suitable for server-authoritative reservations.
+- Keep legacy UI projections as compatibility consumers until all references,
+  authorization, host composition and persistence migration tests pass.
 
 ## Hardware ownership
 
@@ -65,7 +86,6 @@ Before changing a capability, read:
 - Avoid bulk moves. Extract one vertical slice at a time and keep each slice
   independently analyzable/testable.
 - Do not change product behavior while only changing ownership boundaries.
-
 - When a pure-Dart capability package owns a domain contract, production
   Commerce consumers should import its public package barrel directly. Keep
   legacy forwarding exports only for documented compatibility and tests; do
