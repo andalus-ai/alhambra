@@ -3,7 +3,6 @@ import 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart
 
 export 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
 
-
 /// Resolves the password used by a host-owned encrypted persistence adapter.
 ///
 /// The POS module never initializes a database or chooses a storage engine.
