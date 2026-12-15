@@ -23,6 +23,8 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Resize handles need generous screen-space hit targets; arrange commands must remain reachable through visible buttons as well as keyboard shortcuts. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
 - Grid and smart alignment snapping are editor-only geometry aids. Alignment targets exclude selected nodes and use a configurable world-unit threshold; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
 - Keep persistence, authorization, tenant scope, server concurrency, routing and realtime transport in host/domain adapters.
+- Layer visibility and locking are generic editor-node metadata; hidden nodes are not painted or hit-tested, and locked nodes are painted but excluded from direct selection/geometry gestures. Layer reordering changes document draw order in one revision. Do not interpret these flags as domain authorization or operational state.
+- Keep layer labels generic until a deliberate node-name schema is added. Background images/assets, opacity, folders/groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
 
 ## Document and history invariants
 
