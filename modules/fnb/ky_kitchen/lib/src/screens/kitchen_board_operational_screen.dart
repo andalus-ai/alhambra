@@ -23,7 +23,7 @@ class KitchenBoardOperationalScreen extends StatefulWidget {
     this.maxContentWidth = 1280,
     this.showDurableHistory = true,
     this.onRefreshError,
-  }) : assert(coordinatorControllerMatches == true);
+  });
 
   final KitchenBoardController controller;
   final KitchenBoardAsyncCoordinator coordinator;
@@ -50,7 +50,8 @@ class _KitchenBoardOperationalScreenState
     _observedTicketId = widget.controller.selectedTicketId;
     widget.controller.addListener(_onControllerChanged);
     widget.coordinator.addListener(_onCoordinatorChanged);
-    unawaited(widget.coordinator.refresh());
+    assert(identical(widget.coordinator.controller, widget.controller));
+    unawaited(_loadBoard());
     _refreshSelectedHistory();
   }
 
@@ -66,7 +67,7 @@ class _KitchenBoardOperationalScreenState
     if (oldWidget.coordinator != widget.coordinator) {
       oldWidget.coordinator.removeListener(_onCoordinatorChanged);
       widget.coordinator.addListener(_onCoordinatorChanged);
-      unawaited(widget.coordinator.refresh());
+      unawaited(_loadBoard());
       _refreshSelectedHistory();
     }
   }
@@ -83,7 +84,7 @@ class _KitchenBoardOperationalScreenState
       if (ticketId == null) {
         widget.coordinator.clearActionHistory();
       } else {
-        unawaited(widget.coordinator.refreshActionHistory(ticketId: ticketId));
+        unawaited(_loadHistory(ticketId));
       }
     }
   }
@@ -95,8 +96,16 @@ class _KitchenBoardOperationalScreenState
   void _refreshSelectedHistory() {
     final ticketId = widget.controller.selectedTicketId;
     if (ticketId != null) {
-      unawaited(widget.coordinator.refreshActionHistory(ticketId: ticketId));
+      unawaited(_loadHistory(ticketId));
     }
+  }
+
+  Future<void> _loadBoard() async {
+    await widget.coordinator.refresh();
+  }
+
+  Future<void> _loadHistory(String ticketId) async {
+    await widget.coordinator.refreshActionHistory(ticketId: ticketId);
   }
 
   Future<void> _applyAction(KitchenTicketAction action) async {
@@ -118,9 +127,8 @@ class _KitchenBoardOperationalScreenState
   Future<void> _refresh() async {
     final loaded = await widget.coordinator.refresh();
     if (!mounted) return;
-    if (!loaded && widget.coordinator.error case final error?) {
-      widget.onRefreshError?.call(error);
-    }
+    final error = widget.coordinator.error;
+    if (!loaded && error != null) widget.onRefreshError?.call(error);
     _refreshSelectedHistory();
   }
 
