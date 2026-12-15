@@ -2,7 +2,6 @@ import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:flutter/material.dart';
 
 import 'restaurant_layout_component_catalog.dart';
-import 'restaurant_spatial_models.dart';
 
 /// Touch-friendly Restaurant palette that emits domain-safe placement drafts.
 ///
