@@ -16,7 +16,10 @@ void main() {
       addTearDown(notifier.dispose);
 
       notifier.enqueue(_envelope(), queuedAt: DateTime.utc(2026, 12, 15));
-      await expectLater(notifier.flushPersistence(), throwsA(isA<StateError>()));
+      await expectLater(
+        notifier.flushPersistence(),
+        throwsA(isA<StateError>()),
+      );
       expect(notifier.persistenceError, isA<StateError>());
 
       notifier.markSending(

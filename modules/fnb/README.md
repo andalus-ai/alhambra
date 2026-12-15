@@ -132,6 +132,7 @@ inspected and the canonical owners reused.
 - [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
 - [Kitchen SQLite persistence M6](../../Docs/FNB_KITCHEN_SQLITE_PERSISTENCE_M6.md)
 - [Durable Kitchen ticket actions M7](../../Docs/FNB_KITCHEN_DURABLE_TICKET_ACTIONS_M7.md)
+- [Operational Kitchen Board M8](../../Docs/FNB_KITCHEN_OPERATIONAL_BOARD_M8.md)
 - [Optional Kitchen SQLite adapter](ky_kitchen_sqlite/README.md)
 
 ## Validation
@@ -149,3 +150,12 @@ database durability or native-platform readiness.
 - [Restaurant layout builder repository audit M1](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md)
 
 The audit identifies alhambra_layout_core as the existing shared-core candidate and confirms that current Restaurant floor-zone models are operational summaries, not editable geometric floor plans. Do not create a third editor or infer physical table/seat geometry from aggregated demo data.
+
+
+### Restaurant spatial layout
+
+- Spatial domain contracts and schema-v1 codec live in `ky_restaurant/lib/src/spatial/` and use `alhambra_layout_core` for geometry primitives.
+- Coordinates are millimetres in persisted Restaurant documents; convert canvas/screen pixels only in the editor adapter.
+- Table/seat IDs are semantic Restaurant identities and must never be derived from editor node IDs.
+- Existing service-zone summaries remain unchanged; link them explicitly from an area when needed.
+- See [Restaurant layout builder architecture](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md), [repository audit](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md) and [roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md).

@@ -31,7 +31,7 @@ final class GanttPlugin implements AlhambraPlugin {
         description: 'Project schedule visualization and planning.',
       );
 
-  List<Override> get _hostOverrides => [
+  get _hostOverrides => [
         ganttScheduleReaderProvider.overrideWithValue(scheduleReader),
         ganttProjectSummariesProvider.overrideWithValue(
           List<GanttProjectSummary>.unmodifiable(projects),

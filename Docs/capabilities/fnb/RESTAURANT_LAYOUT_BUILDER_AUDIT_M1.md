@@ -1,6 +1,6 @@
 # Restaurant layout builder repository audit M1
 
-**Status:** targeted repository audit; source extraction and runtime changes are not authorized.
+**Status:** targeted repository audit completed; Restaurant Spatial Domain M0 contract-only implementation is now proposed in the companion PR changes.
 **Snapshot:** main, 2026-12-15.
 **Related shared work:** Layout Builder foundation audit M0 through implementation M5.
 
@@ -140,3 +140,37 @@ Proceed with Restaurant Spatial Domain M0 / contract-only spike, not a full edit
 7. Keep rendering, asset authoring, customer selection and live monitoring out of this contract-only milestone.
 
 **Exit gate:** domain contracts and fixtures are reviewed; no current Restaurant behavior changes; no editor source is moved; no POS/Dashboard consumer is broken.
+
+
+## 10. Restaurant Spatial Domain M0 implementation snapshot
+
+The contract-only spike adds the first additive spatial document boundary in
+`modules/fnb/ky_restaurant/lib/src/spatial/`:
+
+- `RestaurantSpatialDocument` with a schema version and immutable collection
+  snapshots.
+- Venue, floor and area records; floors are venue-scoped and areas are
+  floor-scoped.
+- Restaurant table and optional seat identities, separate from visual node IDs.
+- Typed spatial-object kinds and placed bounds; table placements must reference
+  a Restaurant table identity.
+- Immutable layout revision metadata, including UTC creation time and optional
+  predecessor revision.
+- A strict JSON codec and validation for duplicate IDs, missing references,
+  non-positive physical dimensions, invalid geometry and unsupported schema
+  versions.
+
+The package now depends on the existing pure-Dart `alhambra_layout_core`
+geometry package. Restaurant interprets its spatial document coordinates as
+millimetres; the editor adapter must convert canvas/screen pixels at the
+boundary. No Flutter geometry or editor session state is persisted.
+
+Existing `RestaurantServiceZone` records are not changed. An area may carry an
+explicit `serviceZoneId`; the contract does not synthesize table locations,
+seat identities or availability from zone aggregates.
+
+This is a first contract slice, not a complete floor-plan domain. In
+particular, floor-bound containment, collision rules, polygonal walls, asset
+catalogues, import-package security, persistence, publishing workflows,
+reservation holds and operational overlays remain later milestones. CI and
+local package validation must pass before the contracts are treated as stable.
