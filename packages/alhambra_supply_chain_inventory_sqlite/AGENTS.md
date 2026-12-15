@@ -4,14 +4,17 @@
   parallel database or unit-of-work abstraction.
 - The host owns the connection and trusted scope. Never derive tenant,
   workspace or principal authority from command DTO fields.
-- Keep all receipt, lot, idempotency, audit and outbox writes inside one
-  `Database.transaction` callback.
+- Keep receipt, lot, reservation, idempotency, audit and outbox writes inside
+  one `Database.transaction` callback.
 - Use parameterized SQL and exact integer coefficient/scale quantities.
-- Do not mark received stock as released or reserve it in this package.
-- Do not claim exactly-once outbox delivery; this adapter only persists the
-  outbox event.
+- Reservation eligibility requires released status, matching product,
+  warehouse, unit and scale, and a non-expired lot. Revalidate inside the
+  transaction; allocate FEFO and never return partial success.
+- Update lot reservation balances with revision predicates. Release only the
+  reservation's still-active allocated balance and increment lot revisions.
 - Keep migrations versioned and reject newer unsupported schema versions.
-- Add file-backed restart, rollback injection, idempotency replay/conflict,
-  duplicate source, and independent-connection tests.
+- Outbox delivery is at-least-once; this adapter only persists events.
+- Add file-backed migration, restart, rollback injection, idempotency replay
+  and conflict, and independent-connection over-reservation tests.
 - Do not add Flutter or sqflite dependencies here. The host selects FFI or
   mobile database adapters.

@@ -637,6 +637,10 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - A replay of the same source line is accepted only through the same Inventory idempotency key and identical canonical payload; a second independent receipt for that source line is a conflict requiring reconciliation.
 
 
+## Inventory reservation boundary (M25)
+- Production and kitchen workflows request ingredient availability/reservations through the host-composed Supply Chain Inventory application service; do not update lot reservation balances directly.
+- Finished production output receipts use the M24 productionBatchOutput source identity. Ingredient consumption and waste remain disposition/consumption workflows and are not receipt events.
+- The SQLite adapter only reserves lots already released by the owning quality/lifecycle workflow. Do not bypass that release policy or create a second F&B stock ledger.
 ## Kitchen network transport integration (M18)
 
 - Reuse `alhambra_network`'s public `SseClient` contract through the optional `ky_kitchen_network` adapter; do not add an HTTP stack or duplicate SSE parser.
