@@ -219,7 +219,9 @@ class _GanttScheduleActivityPanelState
                   label: const Text('Retry loading older activity'),
                 ),
             ],
-            if (cursor != null)
+            if (cursor != null &&
+                _loadMoreError is! GanttScheduleActivityCursorExpiredException &&
+                _loadMoreError is! GanttScheduleActivityAccessDeniedException)
               Align(
                 alignment: Alignment.center,
                 child: TextButton(
