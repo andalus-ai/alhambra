@@ -74,19 +74,27 @@ void main() {
       final negative = Money.parse(currency: idr, value: '-1.25');
 
       expect(
-        positive.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp).toString(),
+        positive
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp)
+            .toString(),
         '1.3 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfUp)
+            .toString(),
         '-1.3 IDR',
       );
       expect(
-        positive.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven).toString(),
+        positive
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '1.2 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.halfEven)
+            .toString(),
         '-1.2 IDR',
       );
       expect(
@@ -104,24 +112,32 @@ void main() {
         '-1.4 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.towardZero).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.towardZero)
+            .toString(),
         '-1.2 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.floor).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.floor)
+            .toString(),
         '-1.3 IDR',
       );
       expect(
-        positive.roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling).toString(),
+        positive
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling)
+            .toString(),
         '1.3 IDR',
       );
       expect(
-        negative.roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling).toString(),
+        negative
+            .roundToScale(targetScale: 1, mode: MoneyRoundingMode.ceiling)
+            .toString(),
         '-1.2 IDR',
       );
     });
 
-    test('multiplies by exact rational ratios with one explicit rounding step', () {
+    test('multiplies exact rational ratios with explicit rounding', () {
       final value = Money.parse(currency: idr, value: '10.00');
       expect(
         value.multiplyRatio(
