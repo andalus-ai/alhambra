@@ -269,5 +269,9 @@ class _FakeTransitionPort implements KitchenTicketTransitionPort {
   Future<List<KitchenTicketActionAuditRecord>> listTicketActionHistory({
     required String trustedScopeId,
     required String ticketId,
-  }) async => onHistory?.call(trustedScopeId, ticketId) ?? const [];
+  }) async {
+    final handler = onHistory;
+    if (handler == null) return const [];
+    return handler(trustedScopeId, ticketId);
+  }
 }
