@@ -143,6 +143,7 @@ class _RestaurantLayoutInspectorState extends State<RestaurantLayoutInspector> {
     bool positive = false,
   }) {
     return TextFormField(
+      key: ValueKey('restaurant-layout-inspector-$label'),
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
@@ -191,7 +192,7 @@ class _RestaurantLayoutInspectorState extends State<RestaurantLayoutInspector> {
                     physics: const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: columns == 2 ? 2.9 : 4.2,
+                    childAspectRatio: columns == 2 ? 2.4 : 4.2,
                     children: [
                       _numberField(
                         label: 'X',
