@@ -231,3 +231,6 @@ navigation layer; do not add another long inventory to this file.
 - [Project tenant-safe read contract M2.21](PROJECT_TENANT_SAFE_READ_CONTRACT_M2_21.md) — adds tenant/workspace identity to portfolio projections and rejects missing or cross-scope rows in the authorized adapter; host query filtering remains mandatory.
 - [Commerce POS outbox encryption design M26](COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md) — confirms that current Sembast and SecureStore pieces do not encrypt snapshots, defines the authenticated-envelope boundary, failure behavior and production activation gates.
 - [Dashboard preference sqflite conformance M19](DASHBOARD_PREFERENCE_SQFLITE_CONFORMANCE_M19.md) — runs the existing transactional dashboard preference store against the optional sqflite adapter, covering file reopen, compare-and-set conflicts, scope isolation and codec migration without duplicating storage logic.
+
+
+- [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.

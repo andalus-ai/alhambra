@@ -596,3 +596,13 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Subscribe before replay, buffer sequenced live events, then drain only positions newer than the recovered checkpoint.
 - Expired cursors require a fresh authorized snapshot and snapshot-consistent cursor before checkpoint replacement.
 - A cursor is not an authorization credential. Surface page-budget and checkpoint-conflict outcomes.
+
+
+## Restaurant accessible editing and arrangement (M13e)
+
+- Reuse the shared `alhambra_layout_editor` alignment, distribution, multi-selection, group resize, snapping, keyboard and semantic-canvas behavior; do not add a Restaurant gesture or arrangement engine.
+- Keep persisted Restaurant geometry in millimetres. Shared arrange commands update editor geometry only; pass the result through the Restaurant adapter, domain validator and host revision-checked persistence boundary.
+- Treat table/seat IDs and reservation references as canonical domain data. Visual arrangement must not clone, rewrite or detach those identities.
+- Keep labeled toolbar controls as the primary touch path and keyboard shortcuts additive. Preserve numeric inspector alternatives for users who cannot drag.
+- Canvas-level semantics do not prove full screen-reader navigation. Do not claim complete accessibility until individual object semantics, accessible multi-selection/layer navigation, focus order and platform assistive-technology audits are covered.
+- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md`.
