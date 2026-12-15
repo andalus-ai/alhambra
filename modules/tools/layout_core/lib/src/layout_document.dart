@@ -86,6 +86,7 @@ final class LayoutNode {
         id: newId,
         kind: kind,
         kindVersion: kindVersion,
+        name: name,
         // A duplicated visual node must not silently duplicate a business
         // entity reference. The host may explicitly bind a new entity later.
         isVisible: true,
