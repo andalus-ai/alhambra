@@ -8,7 +8,8 @@ framework-neutral interaction contracts.
 - Renders generic layout-node rectangles and their namespaced kind labels.
 - Supports tap selection, single-pointer drag to move selected nodes, drag on
   empty space to pan, and two-pointer pinch zoom.
-- Supports optional grid display and grid-snapped movement.
+- Supports optional grid display, grid-snapped movement and corner resizing with a fixed opposite anchor.
+- Enforces minimum node dimensions during resize and commits a completed resize as one history entry.
 - Commits a completed move as one history entry and emits the committed
   immutable document to the host.
 - Exposes a canvas-level semantic description for assistive technology.
