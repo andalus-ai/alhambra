@@ -30,8 +30,17 @@ The index has this conceptual shape:
 {
   "schema": "alhambra.layout.package",
   "schemaVersion": 1,
-  "document": {},
-  "assetManifest": {},
+  "document": {
+    "schema": "alhambra.layout.document",
+    "schemaVersion": 1,
+    "document": { "id": "floor-main", "nodes": [] }
+  },
+  "assetManifest": {
+    "schema": "alhambra.layout.assets",
+    "schemaVersion": 1,
+    "layoutId": "floor-main",
+    "assets": []
+  },
   "assetUsages": [
     { "assetId": "asset-background", "nodeId": "background-node", "role": "background" }
   ]
@@ -74,7 +83,7 @@ idempotency, transactional activation, audit records and cleanup on failure.
 - No malware scanner, MIME sniffer, authorization or tenant policy.
 - No automatic discovery of asset IDs in generic node properties.
 - No automatic legacy POS/Dashboard/Restaurant migration.
-- No 3D scene/camera state or runtime monitoring data.
+- No 3D scene/camera state or webcam/AI monitoring data.
 
 ## Validation
 
