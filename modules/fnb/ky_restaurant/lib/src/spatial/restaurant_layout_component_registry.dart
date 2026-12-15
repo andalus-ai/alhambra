@@ -185,7 +185,7 @@ void _drawCenteredText(
       text: value,
       style: TextStyle(
         color: color,
-        fontSize: 120 / math.max(scale, 0.01),
+        fontSize: 12 / math.max(scale, 0.01),
         fontWeight: FontWeight.w600,
       ),
     ),
