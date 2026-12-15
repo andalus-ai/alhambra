@@ -186,10 +186,10 @@ class SourceDependencyGraphTest(unittest.TestCase):
             source = root / "modules" / "finance" / "legacy.dart"
             source.parent.mkdir(parents=True)
             source.write_text(
-                "// import 'missing_line_comment.dart';\\n"
-                "/* import 'missing_block_comment.dart'; */\\n"
-                "/* nested /* export 'missing_nested.dart'; */ comment */\\n"
-                "import 'real_dependency.dart';\\n",
+                "// import 'missing_line_comment.dart';\n"
+                "/* import 'missing_block_comment.dart'; */\n"
+                "/* nested /* export 'missing_nested.dart'; */ comment */\n"
+                "import 'real_dependency.dart';\n",
                 encoding="utf-8",
             )
 
@@ -205,13 +205,13 @@ class SourceDependencyGraphTest(unittest.TestCase):
             source = root / "lib" / "main.dart"
             source.parent.mkdir(parents=True)
             source.write_text(
-                "import 'package:example/path.dart'; // import 'fake.dart';\\n"
-                "export 'assets/a//b.dart'; /* part 'fake_part.dart'; */\\n",
+                "import 'package:example/path.dart'; // import 'fake.dart';\n"
+                "export 'assets/a//b.dart'; /* part 'fake_part.dart'; */\n",
                 encoding="utf-8",
             )
             (root / "lib" / "assets").mkdir()
             (root / "lib" / "assets" / "a").mkdir()
-            (root / "lib" / "assets" / "a" / "b.dart").write_text("class B {}\\n", encoding="utf-8")
+            (root / "lib" / "assets" / "a" / "b.dart").write_text("class B {}\n", encoding="utf-8")
 
             graph = scan(root)
             self.assertEqual(
@@ -225,11 +225,11 @@ class SourceDependencyGraphTest(unittest.TestCase):
             root = Path(temporary)
             source = root / "sample.dart"
             source.write_text(
-                "/*\\n"
-                "import 'not_real.dart';\\n"
-                "export 'also_not_real.dart';\\n"
-                "*/\\n"
-                "// part 'not_a_part.dart';\\n",
+                "/*\n"
+                "import 'not_real.dart';\n"
+                "export 'also_not_real.dart';\n"
+                "*/\n"
+                "// part 'not_a_part.dart';\n",
                 encoding="utf-8",
             )
             graph = scan(root)
