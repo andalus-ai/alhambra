@@ -223,3 +223,6 @@ navigation layer; do not add another long inventory to this file.
 - [KY Gantt host activity contract validation M25](GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md) — validates host activity page size, event identity, summary presence, and newest-first ordering without silently repairing host data.
 - [KY Gantt host activity pagination M26](GANTT_HOST_ACTIVITY_PAGINATION_M26.md) — adds optional opaque-cursor paging, per-page and cross-page validation, and an append/retry/refresh activity UI while preserving legacy single-page readers.
 \n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
+
+- [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
+

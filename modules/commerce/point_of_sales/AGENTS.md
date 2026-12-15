@@ -85,6 +85,24 @@ repository-level `AGENTS.md`.
 - The secure-store adapter protects key material only; it does not encrypt SQLite files or snapshots by itself.
 - See [POS secure-store key adapter M23](../../../Docs/COMMERCE_POS_SECURE_STORE_KEY_ADAPTER_M23.md).
 
+## POS storage adapter package boundaries (M25)
+
+- Keep the snapshot-store contract in `alhambra_commerce_pos_storage`, an
+  engine-neutral package with no Flutter or database dependency. Re-export it
+  from the existing host repository while downstream imports migrate.
+- Keep optional concrete implementations in separate adapter packages such as
+  `alhambra_commerce_pos_sembast`; never import a database engine from the POS
+  domain package.
+- The Sembast adapter accepts a host-owned database handle. The host owns path,
+  open/close lifecycle, platform integration, encryption, backup/restore and
+  migration.
+- The Sembast spike uses one record replacement in a transaction and validates
+  JSON compatibility before opening the transaction. Do not claim that this
+  proves cross-process locking, encrypted storage, mobile crash durability or
+  backup consistency.
+- Do not add the Sembast adapter to the standalone host's default runtime
+  dependencies until encryption and Android/iOS device integration gates pass.
+- See [POS Sembast snapshot adapter M25](../../../Docs/COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md).
 
 ## POS durable backend selection (M24)
 
