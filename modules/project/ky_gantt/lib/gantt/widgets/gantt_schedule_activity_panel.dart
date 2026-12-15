@@ -33,6 +33,7 @@ class _GanttScheduleActivityPanelState
   bool _hasLoadedPage = false;
   bool _loadingMore = false;
   Object? _loadMoreError;
+  int _generation = 0;
 
   @override
   void didUpdateWidget(covariant GanttScheduleActivityPanel oldWidget) {
@@ -41,6 +42,7 @@ class _GanttScheduleActivityPanelState
   }
 
   void _resetPages() {
+    _generation++;
     _olderItems.clear();
     _usedCursors.clear();
     _nextCursor = null;
@@ -58,6 +60,7 @@ class _GanttScheduleActivityPanelState
 
   Future<void> _loadMore(String cursor) async {
     if (_loadingMore || _usedCursors.contains(cursor)) return;
+    final generation = _generation;
     setState(() {
       _loadingMore = true;
       _loadMoreError = null;
@@ -90,7 +93,7 @@ class _GanttScheduleActivityPanelState
           'activity pages must preserve newest-first ordering across page boundaries',
         );
       }
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       if (page.nextCursor != null &&
           (_usedCursors.contains(page.nextCursor) || page.nextCursor == cursor)) {
         throw const GanttScheduleActivityContractException(
@@ -104,9 +107,13 @@ class _GanttScheduleActivityPanelState
         _hasLoadedPage = true;
       });
     } catch (error) {
-      if (mounted) setState(() => _loadMoreError = error);
+      if (mounted && generation == _generation) {
+        setState(() => _loadMoreError = error);
+      }
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && generation == _generation) {
+        setState(() => _loadingMore = false);
+      }
     }
   }
 
