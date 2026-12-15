@@ -12,6 +12,10 @@ framework-neutral interaction contracts.
 - Commits a completed move as one history entry and emits the committed
   immutable document to the host.
 - Exposes a canvas-level semantic description for assistive technology.
+- Accepts host-provided initial scale, minimum scale and translation so domains
+  with physical units (for example Restaurant millimetres) can fit their world
+  geometry into the available viewport. Viewport-only resize updates do not
+  reset the current document history.
 
 ## Extension boundary
 
