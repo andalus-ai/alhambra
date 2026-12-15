@@ -1,214 +1,732 @@
-# ky_kitchen
+import 'dart:io';
 
-Reusable kitchen management models for Kaysir FnB operations. The package
-focuses on ticket queues, station load, shared FnB pressure states, and
-dashboard-ready station board data that can be consumed by kitchen and
-restaurant modules.
+import 'package:ky_fnb_core/ky_fnb_core.dart';
+import 'package:ky_kitchen/ky_kitchen.dart';
+import 'package:ky_kitchen_sqlite/ky_kitchen_sqlite.dart';
+import 'package:sqlite3/sqlite3.dart' as sq;
+import 'package:test/test.dart';
 
-## Public API
+void main() {
+  group('SqliteKitchenDispatchStore', () {
+    late SqliteKitchenDispatchStore store;
 
-- `KitchenBoardController` coordinates board state, station filters, station
-  selection, ticket selection, and visible ticket lists.
-- `KitchenBoardScreen` composes the controller with reusable station and ticket
-  widgets into a responsive operator surface.
-- `KitchenTicket` and `KitchenTicketQueue` model ticket timing, stages, and
-  priority ordering.
-- `KitchenTicketActionPlan` centralizes legal ticket workflow transitions for
-  screens, services, and tests.
-- `KitchenTicketActionResult` describes applied, missing, and unavailable action
-  outcomes for feedback surfaces and integration logs.
-- `KitchenTicketActionFeedbackBanner` renders action outcome feedback with
-  optional local undo and dismiss affordances.
-- `KitchenTicketActionHistory` and `KitchenTicketActionHistoryList` provide a
-  bounded, newest-first operator activity trail.
-- `FnbAttentionSignal` and `FnbAttentionSignalQueue` are re-exported for
-  kitchen boards that need to contribute to cross-FnB attention feeds.
-- `KitchenOperatorContext` identifies the current staff/operator for auditable
-  handoff verification records.
-- `KitchenHandoffAuditEntry` and `KitchenHandoffAuditList` retain recently
-  served handoff verification summaries after active checklist state is pruned.
-- `KitchenStationLoad` derives per-station pressure from open tickets.
-- `KitchenStationBoard` turns station metadata plus a queue into summaries,
-  filters, priority queues, and dashboard-ready totals.
-- `KitchenServiceAlertSummary` adapts active tickets into the shared
-  `FnbServiceAlertSummary` rollup for consistent alert triage across FnB
-  surfaces, including shared lifecycle counts for actionable, snoozed, and
-  resolved alerts.
-- `KitchenStationPressureCallout` presents the shared top-station pressure
-  signal as a focused operator shortcut.
-- `KitchenTicketCard` and `KitchenTicketQueueList` provide reusable production
-  queue surfaces for station dashboards and operator screens.
-- Shared station, pressure, menu, and recipe models are re-exported from
-  `ky_fnb_core`.
-- `KitchenRecipeProductionEntry` is a kitchen-facing alias for the shared
-  `FnbRecipeProductionEntry` core model.
-- `KitchenRecipeProductionSummary` is a kitchen-facing alias for the shared
-  `FnbRecipeProductionSummary` core model.
-- `KitchenRecipeProductionSummary`, `KitchenRecipeProductionPanel`, and
-  `KitchenRecipeProductionTile` turn shared menu and recipe data into a compact
-  kitchen production review surface.
-- `KitchenBoardController` and `KitchenBoardScreen` can consume shared recipe
-  and menu catalogs to show station-scoped production review inside the kitchen
-  board.
+    setUp(() {
+      store = SqliteKitchenDispatchStore.memory();
+    });
 
-## Commerce order dispatch
+    tearDown(() => store.close());
 
-`KitchenOrderDispatchBatch.fromAcceptedOrder` maps a host-adapted accepted Commerce order snapshot into one preparation ticket per routed station. The contract preserves the source order ID/revision, source line ID, product ID, menu item ID, quantity, modifiers, dietary/allergen tags and kitchen notes. The host supplies station routing and trusted tenant/workspace scope; those are not inferred or accepted from plugin UI.
+    test('atomically commits tickets, claim and outbox; exact replay is duplicate', () async {
+      final first = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a/workspace-1',
+        payloadFingerprint: 'sha256:v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final replay = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a/workspace-1',
+        payloadFingerprint: 'sha256:v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
 
-`KitchenOrderDispatchPort` is a host-owned persistence boundary. Implementations must atomically deduplicate retries by the batch idempotency key, return the original ticket IDs for duplicate deliveries, and reject reuse of a key with a different payload. This package defines the contract and deterministic mapping only; it does not claim a concrete Commerce backend adapter or durable outbox is installed.
+      expect(first.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(first.ticketIds, ['kitchen:order-1:hot']);
+      expect(first.outboxEventId, isNotEmpty);
+      expect(replay.outcome, KitchenDispatchCommitOutcome.duplicate);
+      expect(replay.ticketIds, first.ticketIds);
+      expect(replay.outboxEventId, first.outboxEventId);
+      expect(store.inspect()['ticketCount'], 1);
+      expect(store.inspect()['outboxPendingCount'], 1);
+      final tickets = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        orderId: 'order-1',
+      );
+      expect(tickets.single.items.single.sourceOrderLineId, 'line-1');
+      expect(tickets.single.items.single.dietaryTags, [
+        FnbDietaryTag.halalFriendly,
+        FnbDietaryTag.containsNuts,
+      ]);
+      expect(tickets.single.serviceContext?.alerts.single.critical, isTrue);
+      expect(await store.listTickets(trustedScopeId: 'tenant-b'), isEmpty);
+    });
 
-## Host-owned transactional dispatch and outbox
+    test('rolls back ticket and claim writes when outbox append fails', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-rollback-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final durable = SqliteKitchenDispatchStore(path);
+      addTearDown(durable.close);
+      final admin = sq.sqlite3.open(path);
+      addTearDown(admin.dispose);
+      admin.execute('''
+        CREATE TRIGGER reject_kitchen_outbox
+        BEFORE INSERT ON kitchen_dispatch_outbox
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated outbox write failure');
+        END
+      ''');
 
-`KitchenOrderDispatchTransactionPort` defines the atomic host write boundary:
-a trusted scope + idempotency claim, all station tickets, and one outbox event
-must commit in the same database transaction. The host computes a canonical
-payload fingerprint; a reused scope/key with a different fingerprint is a
-conflict, while an exact replay returns the original ticket and event IDs.
+      await expectLater(
+        durable.commitAcceptedBatch(
+          trustedScopeId: 'tenant-a',
+          payloadFingerprint: 'atomic-v1',
+          batch: _batch(revision: 1),
+          occurredAt: DateTime.utc(2026, 12, 14),
+        ),
+        throwsA(isA<sq.SqliteException>()),
+      );
+      expect(durable.inspect()['ticketCount'], 0);
+      expect(durable.inspect()['outboxPendingCount'], 0);
 
-`KitchenOrderDispatchOutboxPort` defines atomic worker claims, lease-token
-conditional acknowledgement and retry scheduling. `KitchenOrderDispatchOutboxDispatcher`
-provides at-least-once delivery with bounded attempts and backoff. Publishers
-must deduplicate by event ID.
+      admin.execute('DROP TRIGGER reject_kitchen_outbox');
+      final committed = await durable.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'atomic-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(committed.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(durable.inspect()['ticketCount'], 1);
+    });
 
-`KitchenOrderDispatchAcceptanceService` is the host composition coordinator
-for an already-accepted Commerce order. The host supplies authenticated scope,
-a canonical fingerprint over every dispatch-relevant field, and the accepted
-order snapshot. The service maps the snapshot and delegates the atomic commit;
-it does not authorize the caller, calculate the fingerprint, persist data,
-schedule workers or publish messages.
+    test('rejects same scoped idempotency key with changed fingerprint', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'fingerprint-a',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final conflict = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'fingerprint-b',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(conflict.outcome, KitchenDispatchCommitOutcome.idempotencyConflict);
+    });
 
-These are contracts and a transport-neutral coordinator/dispatcher, not a
-production database adapter. The host must supply durable transactional
-storage, trusted authentication scope, worker scheduling and a publisher.
-An in-memory or single-isolate fake is suitable only for tests.
-## Order revision reconciliation
+    test('scopes idempotency claims and tickets by trusted tenant scope', () async {
+      final a = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'same',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final b = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-b',
+        payloadFingerprint: 'same',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(a.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(b.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(a.outboxEventId, isNot(b.outboxEventId));
+      expect(store.inspect()['ticketCount'], 2);
+    });
 
-KitchenOrderRevisionPlan.create compares an incoming dispatch batch with persisted tickets for the same Commerce order. It classifies each station ticket as create, same-revision replay candidate, queued replacement, stale revision rejection, or operator-review-required (in-progress, closed or legacy ticket). It never mutates storage.
+    test('new revision replaces queued ticket but never infers removed station cancellation', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final next = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-2',
+        batch: _batch(revision: 2),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      expect(next.outcome, KitchenDispatchCommitOutcome.committed);
+      expect(store.inspect()['ticketCount'], 1);
+    });
 
-Only queued tickets with a known older source revision are eligible for automatic replacement. Firing, plating and ready tickets require explicit operator review; served/cancelled tickets are never implicitly reopened. Tickets for stations absent from the incoming batch are returned as untouched, not cancelled. Equal revisions are replay candidates only: the host must still compare canonical payloads and reject same-key/different-payload reuse.
+    test('outbox claims are leased and stale lease tokens cannot acknowledge', () async {
+      final commit = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final now = DateTime.utc(2026, 12, 14, 2);
+      final first = await store.claim(
+        workerId: 'worker-a',
+        now: now,
+        leaseDuration: const Duration(seconds: 5),
+        limit: 10,
+        maxAttempts: 3,
+      );
+      expect(first, hasLength(1));
+      expect(first.single.event.eventId, commit.outboxEventId);
 
-The host applies a fully validated plan transactionally under trusted tenant and workspace scope. This planner is a safety policy, not a durable repository, outbox, authorization implementation or substitute for explicit amendment and cancellation commands.
+      final reclaimed = await store.claim(
+        workerId: 'worker-b',
+        now: now.add(const Duration(seconds: 6)),
+        leaseDuration: const Duration(seconds: 5),
+        limit: 10,
+        maxAttempts: 3,
+      );
+      expect(reclaimed, hasLength(1));
+      expect(reclaimed.single.leaseToken, isNot(first.single.leaseToken));
+      expect(
+        await store.markDelivered(
+          eventId: first.single.event.eventId,
+          leaseToken: first.single.leaseToken,
+          deliveredAt: now.add(const Duration(seconds: 7)),
+        ),
+        isFalse,
+      );
+      expect(
+        await store.markDelivered(
+          eventId: reclaimed.single.event.eventId,
+          leaseToken: reclaimed.single.leaseToken,
+          deliveredAt: now.add(const Duration(seconds: 7)),
+        ),
+        isTrue,
+      );
+      expect(store.inspect()['outboxPendingCount'], 0);
+    });
 
-## Optional durable adapter
+    test('bounded retries transition to dead letter', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final now = DateTime.utc(2026, 12, 14, 3);
+      final first = (await store.claim(
+        workerId: 'worker',
+        now: now,
+        leaseDuration: const Duration(seconds: 1),
+        limit: 1,
+        maxAttempts: 1,
+      )).single;
+      expect(
+        await store.reschedule(
+          eventId: first.event.eventId,
+          leaseToken: first.leaseToken,
+          nextAttemptAt: now,
+          errorCode: 'NetworkException',
+          maxAttempts: 1,
+        ),
+        isTrue,
+      );
+      expect(store.inspect()['outboxDeadLetterCount'], 1);
+      expect(await store.requeueDeadLetter(first.event.eventId, at: now), isTrue);
+      expect(store.inspect()['outboxPendingCount'], 1);
+    });
 
-The separate `ky_kitchen_sqlite` package implements the dispatch transaction
-and outbox contracts with SQLite. It is not a dependency of this package.
-Hosts choose the storage engine and inject its implementation; see
-[`ky_kitchen_sqlite`](../ky_kitchen_sqlite/README.md) and
-[`F&B Kitchen SQLite persistence M6`](../../../Docs/FNB_KITCHEN_SQLITE_PERSISTENCE_M6.md).
+    test('dead-letters a crashed worker after its final allowed lease', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'rev-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final now = DateTime.utc(2026, 12, 14, 4);
+      final lease = (await store.claim(
+        workerId: 'worker-crash',
+        now: now,
+        leaseDuration: const Duration(seconds: 2),
+        limit: 1,
+        maxAttempts: 1,
+      )).single;
+      expect(lease.attempt, 1);
 
-## Legacy order compatibility
+      final reclaimed = await store.claim(
+        workerId: 'worker-recovery',
+        now: now.add(const Duration(seconds: 3)),
+        leaseDuration: const Duration(seconds: 2),
+        limit: 1,
+        maxAttempts: 1,
+      );
+      expect(reclaimed, isEmpty);
+      expect(store.inspect()['outboxDeadLetterCount'], 1);
+    });
 
-`models/order.dart` is retained as a legacy, sale-shaped compatibility API. It exposes customer and monetary fields and must not become the source of truth for sales or payments. New kitchen preparation workflows should use `KitchenTicket` and its explicit action model, correlated to an accepted Commerce order through a host-owned adapter. Do not remove or change the old model/export until consumers and persisted formats have been traced and a compatibility migration is tested.
+    test('persists tickets across close and reopen', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-sqlite-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final fileStore = SqliteKitchenDispatchStore(path);
+      await fileStore.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'persisted',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      fileStore.close();
 
-## Migration note
+      final reopened = SqliteKitchenDispatchStore(path);
+      addTearDown(reopened.close);
+      expect(reopened.inspect()['ticketCount'], 1);
+      expect(reopened.inspect()['outboxPendingCount'], 1);
+    });
 
-Older prototype screens remain in `lib/` while the package is being migrated to
-the modular API. They are intentionally excluded from analysis until they are
-rebuilt as small screens, widgets, controllers, and providers on top of the
-clean model layer.
+    test('ticket transitions persist state and operator audit atomically', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'transition-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final command = KitchenTicketTransitionCommand(
+        commandId: 'operator-intent-1',
+        ticketId: 'kitchen:order-1:hot',
+        action: KitchenTicketAction.startFiring,
+        expectedStage: KitchenTicketStage.queued,
+        expectedStateVersion: 0,
+        operator: const KitchenOperatorContext(
+          id: 'staff-17',
+          displayName: 'Ayu',
+          roleLabel: 'Grill',
+          stationId: 'hot',
+        ),
+        occurredAt: DateTime.utc(2026, 12, 14, 5),
+      );
+      final applied = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command,
+      );
+      expect(applied.outcome, KitchenTicketTransitionOutcome.applied);
+      expect(applied.ticket?.stage, KitchenTicketStage.firing);
+      expect(applied.ticket?.stateVersion, 1);
 
-## Example
+      final duplicate = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command,
+      );
+      expect(duplicate.outcome, KitchenTicketTransitionOutcome.duplicate);
+      expect(duplicate.ticket?.stage, KitchenTicketStage.firing);
 
-```dart
-final board = KitchenStationBoard.fromQueue(
-  stations: stations,
-  queue: KitchenTicketQueue(tickets: tickets, now: DateTime.now()),
-);
+      final history = await store.listTicketActionHistory(
+        trustedScopeId: 'tenant-a',
+        ticketId: command.ticketId,
+      );
+      expect(history, hasLength(1));
+      expect(history.single.operator.id, 'staff-17');
+      expect(history.single.fromStage, KitchenTicketStage.queued);
+      expect(history.single.toStage, KitchenTicketStage.firing);
+      expect(history.single.stateVersion, 1);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-b',
+          ticketId: command.ticketId,
+        ),
+        isEmpty,
+      );
+      expect(
+        (await store.listTickets(trustedScopeId: 'tenant-a')).single.stage,
+        KitchenTicketStage.firing,
+      );
+    });
 
-final topStation = board.priorityQueue.topStation;
-final pressureLoads = board.filteredLoads(FnbKitchenStationFilter.pressure);
+    test('same command ID with a different payload returns conflict', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'command-conflict-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      KitchenTicketTransitionCommand command(KitchenTicketAction action) =>
+          KitchenTicketTransitionCommand(
+            commandId: 'reused-intent-id',
+            ticketId: 'kitchen:order-1:hot',
+            action: action,
+            expectedStage: KitchenTicketStage.queued,
+            expectedStateVersion: 0,
+            operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+            occurredAt: DateTime.utc(2026, 12, 14, 5),
+          );
+      final first = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command(KitchenTicketAction.startFiring),
+      );
+      final conflict = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command(KitchenTicketAction.cancel),
+      );
+      expect(first.outcome, KitchenTicketTransitionOutcome.applied);
+      expect(conflict.outcome, KitchenTicketTransitionOutcome.idempotencyConflict);
+      expect(conflict.ticket?.stage, KitchenTicketStage.firing);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        hasLength(1),
+      );
+    });
 
-const operator = KitchenOperatorContext(
-  id: 'expo-lead',
-  displayName: 'Dimas',
-  roleLabel: 'Expo lead',
-);
+    test('rejects stale concurrent operator commands without overwriting', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'concurrency-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      KitchenTicketTransitionCommand command(String id, KitchenTicketAction action) =>
+          KitchenTicketTransitionCommand(
+            commandId: id,
+            ticketId: 'kitchen:order-1:hot',
+            action: action,
+            expectedStage: KitchenTicketStage.queued,
+            expectedStateVersion: 0,
+            operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+            occurredAt: DateTime.utc(2026, 12, 14, 6),
+          );
 
-final controller = KitchenBoardController(stations: stations, queue: queue);
-controller.selectFilter(FnbKitchenStationFilter.pressure);
-final result = controller.applySelectedTicketActionResult(
-  KitchenTicketAction.startFiring,
-);
-controller.undoLastTicketAction();
-final recentActivity = controller.actionHistory.results;
-final production = controller.scopedRecipeProductionSummary;
+      final first = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command('intent-a', KitchenTicketAction.startFiring),
+      );
+      final second = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: command('intent-b', KitchenTicketAction.cancel),
+      );
+      expect(first.outcome, KitchenTicketTransitionOutcome.applied);
+      expect(second.outcome, KitchenTicketTransitionOutcome.staleState);
+      expect(second.ticket?.stage, KitchenTicketStage.firing);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        hasLength(1),
+      );
+    });
 
-KitchenBoardScreen(controller: controller, operatorContext: operator);
-KitchenTicketAction.startFiring.applyTo(ticket);
-KitchenTicketQueueList(queue: queue, onTicketSelected: openTicket);
-```
+    test('queued order revision replacement invalidates stale operator commands', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'queued-revision-1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'queued-revision-2',
+        batch: _batch(revision: 2),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      final stale = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: KitchenTicketTransitionCommand(
+          commandId: 'old-order-revision-intent',
+          ticketId: 'kitchen:order-1:hot',
+          action: KitchenTicketAction.startFiring,
+          expectedStage: KitchenTicketStage.queued,
+          expectedStateVersion: 0,
+          operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+          occurredAt: DateTime.utc(2026, 12, 14, 2),
+        ),
+      );
+      expect(stale.outcome, KitchenTicketTransitionOutcome.staleState);
+      expect(stale.ticket?.sourceOrderRevision, 2);
+      expect(stale.ticket?.stage, KitchenTicketStage.queued);
+      expect(stale.ticket?.stateVersion, 1);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        isEmpty,
+      );
+    });
 
-## Scoped ticket queries (M8)
+    test('rejects illegal stage transitions and unknown ticket scope', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'illegal-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final unavailable = await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: KitchenTicketTransitionCommand(
+          commandId: 'illegal-intent',
+          ticketId: 'kitchen:order-1:hot',
+          action: KitchenTicketAction.serve,
+          expectedStage: KitchenTicketStage.queued,
+          expectedStateVersion: 0,
+          operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+          occurredAt: DateTime.utc(2026, 12, 14, 7),
+        ),
+      );
+      final missing = await store.transitionTicket(
+        trustedScopeId: 'tenant-b',
+        command: KitchenTicketTransitionCommand(
+          commandId: 'missing-intent',
+          ticketId: 'kitchen:order-1:hot',
+          action: KitchenTicketAction.startFiring,
+          expectedStage: KitchenTicketStage.queued,
+          expectedStateVersion: 0,
+          operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+          occurredAt: DateTime.utc(2026, 12, 14, 7),
+        ),
+      );
+      expect(unavailable.outcome, KitchenTicketTransitionOutcome.unavailable);
+      expect(missing.outcome, KitchenTicketTransitionOutcome.ticketNotFound);
+      expect(
+        await store.listTicketActionHistory(
+          trustedScopeId: 'tenant-a',
+          ticketId: 'kitchen:order-1:hot',
+        ),
+        isEmpty,
+      );
+    });
+    test('queries tickets by trusted scope, order and station', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a/workspace-1',
+        payloadFingerprint: 'query-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
 
-`KitchenTicketQueryPort` is the storage-agnostic read boundary for durable kitchen boards. It supports optional order and station filters while always requiring a trusted host-resolved scope. `SqliteKitchenDispatchStore` implements this port and applies all supplied filters in one parameterized query. Existing `listTickets(trustedScopeId, orderId)` callers remain source-compatible; station filtering is additive.
+      final all = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+      );
+      final byOrder = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        orderId: 'order-1',
+      );
+      final byStation = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        stationId: 'hot',
+      );
+      final wrongStation = await store.listTickets(
+        trustedScopeId: 'tenant-a/workspace-1',
+        stationId: 'cold',
+      );
+      final wrongScope = await store.listTickets(
+        trustedScopeId: 'tenant-b/workspace-1',
+      );
 
-The port is a persistence query, not an authorization system or live subscription. Hosts must authorize the scope, refresh or subscribe using their own lifecycle, and provide the resulting tickets to `KitchenBoardController.updateData`. Do not make the core package depend on SQLite, Riverpod, a router or a realtime transport.
+      expect(all, hasLength(1));
+      expect(byOrder.single.id, all.single.id);
+      expect(byStation.single.stationId, 'hot');
+      expect(wrongStation, isEmpty);
+      expect(wrongScope, isEmpty);
+    });
+    test('journals dispatch and transition snapshots in ordered scope cursors', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final firstCursor = await store.currentCursor(trustedScopeId: 'tenant-a');
+      expect(firstCursor.position, 1);
+      final firstPage = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 0),
+        limit: 1,
+      );
+      expect(firstPage.events, hasLength(1));
+      expect(firstPage.events.single.ticket.id, 'kitchen:order-1:hot');
+      expect(firstPage.events.single.cursorPosition, 1);
+      expect(firstPage.hasMore, isFalse);
 
-## Async durable board integration (M9)
+      final command = KitchenTicketTransitionCommand(
+        commandId: 'journal-transition',
+        ticketId: 'kitchen:order-1:hot',
+        action: KitchenTicketAction.startFiring,
+        expectedStage: KitchenTicketStage.queued,
+        expectedStateVersion: 0,
+        operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      await store.transitionTicket(trustedScopeId: 'tenant-a', command: command);
+      final afterTransition = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: firstCursor,
+        limit: 1,
+      );
+      expect(afterTransition.events, hasLength(1));
+      expect(afterTransition.events.single.ticket.stage, KitchenTicketStage.firing);
+      expect(afterTransition.events.single.ticket.stateVersion, 1);
+      expect(afterTransition.events.single.cursorPosition, 2);
+      expect(afterTransition.hasMore, isFalse);
+    });
 
-`KitchenBoardAsyncCoordinator` composes the existing synchronous `KitchenBoardController` with host-provided `KitchenTicketQueryPort` and `KitchenTicketTransitionPort` implementations. It exposes load/action lifecycle state, performs station-scoped refreshes, discards obsolete responses and refreshes persisted tickets after durable action outcomes. The host supplies trusted scope, a fresh idempotency key and authenticated operator context through the command factory. The coordinator preserves the existing local handoff-verification action guard before dispatch. The coordinator does not own authorization, persistence, polling, realtime subscriptions or durable history presentation. Existing in-memory controller consumers remain unchanged.
+    test('rolls back ticket and cursor writes when sync journal append fails', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-journal-rollback-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final durable = SqliteKitchenDispatchStore(path);
+      addTearDown(durable.close);
+      final admin = sq.sqlite3.open(path);
+      addTearDown(admin.dispose);
+      admin.execute('''
+        CREATE TRIGGER reject_kitchen_sync_event
+        BEFORE INSERT ON kitchen_ticket_sync_event
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated sync journal failure');
+        END
+      ''');
+      await expectLater(
+        durable.commitAcceptedBatch(
+          trustedScopeId: 'tenant-a',
+          payloadFingerprint: 'journal-atomic-v1',
+          batch: _batch(revision: 1),
+          occurredAt: DateTime.utc(2026, 12, 14),
+        ),
+        throwsA(isA<sq.SqliteException>()),
+      );
+      expect(durable.inspect()['ticketCount'], 0);
+      expect(durable.inspect()['outboxPendingCount'], 0);
+      expect(durable.inspect()['syncEventCount'], 0);
+      expect((await durable.currentCursor(trustedScopeId: 'tenant-a')).position, 0);
+      admin.execute('DROP TRIGGER reject_kitchen_sync_event');
+      final committed = await durable.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-atomic-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(committed.outcome, KitchenDispatchCommitOutcome.committed);
+      expect((await durable.currentCursor(trustedScopeId: 'tenant-a')).position, 1);
+    });
 
+    test('exact dispatch replay does not append another sync event', () async {
+      final batch = _batch(revision: 1);
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-replay-v1',
+        batch: batch,
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final duplicate = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-replay-v1',
+        batch: batch,
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      expect(duplicate.outcome, KitchenDispatchCommitOutcome.duplicate);
+      expect((await store.currentCursor(trustedScopeId: 'tenant-a')).position, 1);
+    });
 
-## Optional realtime board synchronization (M10)
+    test('replay is scope isolated and expired cursors require a fresh snapshot', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-retention-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect((await store.currentCursor(trustedScopeId: 'tenant-b')).position, 0);
+      expect(
+        (await store.replayAfter(
+          trustedScopeId: 'tenant-b',
+          cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-b', position: 0),
+          limit: 10,
+        )).events,
+        isEmpty,
+      );
+      await store.pruneSyncEventsBefore(
+        trustedScopeId: 'tenant-a',
+        firstRetainedPosition: 2,
+      );
+      final expired = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 0),
+        limit: 10,
+      );
+      expect(expired.cursorExpired, isTrue);
+      expect(expired.events, isEmpty);
+      expect(expired.nextCursor.position, 0);
+      final current = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 1),
+        limit: 10,
+      );
+      expect(current.cursorExpired, isFalse);
+      expect(current.events, isEmpty);
+    });
 
-`KitchenTicketSyncPort` is the host-injected subscription contract; it has no WebSocket, SSE, broker or polling dependency. `KitchenBoardSyncCoordinator` loads a durable snapshot before subscribing, rejects foreign-scope and duplicate events, applies only monotonic per-ticket state versions, and refreshes durable state when it detects a version gap or stream interruption. The host owns authentication, authorization, transport, durable cursors, reconnect/backoff and adapter lifecycle. Hosts without realtime can continue using `KitchenBoardAsyncCoordinator.refresh()` or their own polling lifecycle. See [M10 architecture](../../../Docs/FNB_KITCHEN_REALTIME_SYNC_M10.md).
+    test('durable sync journal survives closing and reopening the database', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-sync-journal-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final first = SqliteKitchenDispatchStore(path);
+      await first.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-restart-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      first.close();
 
+      final reopened = SqliteKitchenDispatchStore(path);
+      addTearDown(reopened.close);
+      final page = await reopened.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 0),
+        limit: 10,
+      );
+      expect(page.events, hasLength(1));
+      expect(page.nextCursor.position, 1);
+    });
+    test('snapshot tickets and cursor share one committed SQLite view', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a', payloadFingerprint: 'snapshot-cursor-v1',
+        batch: _batch(revision: 1), occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final before = await store.loadSnapshot(trustedScopeId: 'tenant-a');
+      expect(before.cursor.position, 1);
+      expect(before.tickets.single.stateVersion, 0);
+      await store.transitionTicket(
+        trustedScopeId: 'tenant-a',
+        command: KitchenTicketTransitionCommand(
+          commandId: 'snapshot-transition', ticketId: 'kitchen:order-1:hot',
+          action: KitchenTicketAction.startFiring, expectedStage: KitchenTicketStage.queued,
+          expectedStateVersion: 0,
+          operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+          occurredAt: DateTime.utc(2026, 12, 14, 1),
+        ),
+      );
+      final after = await store.loadSnapshot(trustedScopeId: 'tenant-a');
+      expect(after.cursor.position, 2);
+      expect(after.tickets.single.stage, KitchenTicketStage.firing);
+      expect(after.tickets.single.stateVersion, 1);
+    });
 
-## Durable operational board (M8)
+  });
+}
 
-`KitchenBoardOperationalScreen` composes the existing responsive `KitchenBoardScreen` with `KitchenBoardAsyncCoordinator`. It loads scope-filtered persisted tickets on entry and station changes, routes ticket actions through `KitchenTicketTransitionPort`, exposes loading/refresh/error feedback, and presents persisted operator audit records for the selected ticket. The coordinator discards stale ticket/history reads when a newer request or selection supersedes them.
-
-The host must provide authenticated trusted scope, authorization-aware query/transition adapters and a command factory that binds command IDs and operator context to the authenticated principal. The widget is an optional integration surface; the original `KitchenBoardScreen` and in-memory controller remain available for previews, demos and tests. The operational widget does not make UI visibility an authorization boundary.
-
-
-## Race-free realtime handoff (M11)
-
-`KitchenBoardSyncCoordinator` now subscribes before reading the durable
-snapshot, buffers events during that read, and replays them after applying the
-snapshot. This closes the lost-event window between snapshot completion and
-subscription. The pre-snapshot buffer is bounded; overflow triggers a fresh
-durable read rather than partial replay. Snapshot reconciliation also preserves
-a locally observed ticket version newer than a slow snapshot response.
-
-The coordinator subscribes at trusted scope and applies station visibility
-locally. Stream completion is surfaced as reconnecting; the host remains
-responsible for reconnect scheduling, durable cursors, transport, auth and
-authorization. See [M11](../../../Docs/FNB_KITCHEN_REALTIME_HANDOFF_M11.md).
-
-
-## Durable realtime replay contract (M12)
-
-`KitchenTicketSyncReplayPort` defines a host-injected durable replay seam
-alongside the existing live `KitchenTicketSyncPort`. Cursors are bound to a
-trusted scope and monotonically increasing position. Replay pages carry
-strictly ordered, explicitly sequenced committed ticket snapshots. The page
-model rejects cross-scope, unsequenced, non-monotonic and partial-expiry
-responses.
-
-The optional `cursorPosition` on `KitchenTicketSyncEvent` distinguishes
-durable journal events from ephemeral notifications. A transport without a
-durable sequence may still feed the live board, but cannot advertise
-gap-free resume. An expired cursor must trigger an authorized fresh snapshot;
-adapters must never silently jump to the latest event.
-
-M12 defines the domain contract and invariants only. It does not yet provide a
-SQLite event journal, transport adapter, cursor retention policy or host replay
-orchestration. Those are the next implementation boundary; see
-[Durable sync cursors M12](../../../Docs/FNB_KITCHEN_DURABLE_SYNC_CURSORS_M12.md).
-
-
-## Durable sync checkpoint recovery (M14)
-
-`KitchenTicketSyncRecoveryRunner` replays the M13 journal from a host-owned
-checkpoint. It applies events sequentially and advances the checkpoint only
-after each successful application through compare-and-set. A crash between
-application and checkpoint persistence can redeliver an event, so handlers
-must be idempotent. Replay is bounded by page size (1–500) and page budget.
-
-The runner reports completion, page-budget exhaustion, cursor expiry and
-checkpoint conflict. Expired cursors never auto-reset: the host must apply a
-fresh authorized snapshot, then replace the checkpoint with the cursor
-consistent with that snapshot. The host owns durable checkpoint storage,
-authorization, live subscription and buffering, snapshot consistency and
-transport. Cursors are not authorization tokens.
+KitchenOrderDispatchBatch _batch({required int revision}) {
+  final order = AcceptedCommerceOrderSnapshot(
+    orderId: 'order-1',
+    revision: revision,
+    customerLabel: 'Guest',
+    dueAt: DateTime.utc(2026, 12, 14, 12),
+    serviceContext: const FnbServiceContext(
+      guestName: 'Guest A',
+      partySize: 2,
+      vip: true,
+      alerts: [
+        FnbServiceAlert(
+          type: FnbServiceAlertType.allergy,
+          label: 'Peanuts',
+          critical: true,
+        ),
+      ],
+    ),
+    lines: [
+      KitchenOrderLineSnapshot(
+        id: 'line-1',
+        productId: 'product-1',
+        menuItemId: 'menu-1',
+        name: 'Nasi goreng',
+        quantity: 1,
+        stationId: 'hot',
+        stationName: 'Hot kitchen',
+        modifiers: const ['no chili'],
+        dietaryTags: const [FnbDietaryTag.halalFriendly, FnbDietaryTag.containsNuts],
+        notes: 'Check allergy with guest',
+      ),
+    ],
+  );
+  return KitchenOrderDispatchBatch.fromAcceptedOrder(order);
+}

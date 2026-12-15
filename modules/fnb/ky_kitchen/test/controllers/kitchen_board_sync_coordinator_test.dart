@@ -4,6 +4,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
 
 void main() {
+  test('atomic snapshot cursor filters buffered events already in snapshot', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final initial = _ticket();
+    final controller = _controller(initial);
+    final snapshot = _TestSnapshotPort(KitchenTicketSyncSnapshot(
+      tickets: [initial],
+      cursor: const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 4),
+      capturedAt: DateTime.utc(2026, 12, 15),
+    ));
+    final sync = KitchenBoardSyncCoordinator(
+      controller: controller, queryPort: _QueryPort(() async => [initial]),
+      syncPort: _SyncPort(stream.stream), trustedScopeId: 'scope-a', snapshotPort: snapshot,
+    );
+    final starting = sync.start();
+    await snapshot.started.future;
+    stream.add(_event('covered', initial.copyWith(stage: KitchenTicketStage.firing, stateVersion: 1), cursorPosition: 4));
+    stream.add(_event('newer', initial.copyWith(stage: KitchenTicketStage.plating, stateVersion: 1), cursorPosition: 5));
+    expect(await starting, isTrue);
+    expect(controller.queue.tickets.single.stage, KitchenTicketStage.plating);
+    await sync.stop();
+    await stream.close();
+    sync.dispose();
+    controller.dispose();
+  });
+
   test('applies the next version and ignores duplicate or stale events', () async {
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
     final initial = _ticket();
@@ -134,11 +159,13 @@ KitchenTicketSyncEvent _event(
   String id,
   KitchenTicket ticket, {
   String scope = 'scope-a',
+  int? cursorPosition,
 }) => KitchenTicketSyncEvent(
   eventId: id,
   trustedScopeId: scope,
   ticket: ticket,
   occurredAt: DateTime.utc(2026, 12, 15),
+  cursorPosition: cursorPosition,
 );
 
 class _QueryPort implements KitchenTicketQueryPort {
@@ -162,4 +189,15 @@ class _SyncPort implements KitchenTicketSyncPort {
     required String trustedScopeId,
     String? stationId,
   }) => events;
+}
+
+class _TestSnapshotPort implements KitchenTicketSyncSnapshotPort {
+  _TestSnapshotPort(this.snapshot);
+  final KitchenTicketSyncSnapshot snapshot;
+  final Completer<void> started = Completer<void>();
+  @override
+  Future<KitchenTicketSyncSnapshot> loadSnapshot({required String trustedScopeId, String? stationId}) async {
+    started.complete();
+    return snapshot;
+  }
 }
