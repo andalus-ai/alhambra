@@ -1,92 +1,26 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'extension_manifest.dart';
 import 'plugin_dependency_resolver.dart';
+import 'plugin_loader_platform_stub.dart'
+    if (dart.library.io) 'plugin_loader_platform_io.dart' as platform;
 
-/// A discovered plugin.
+import 'discovered_plugin.dart';
+
+export 'discovered_plugin.dart';
+
+/// Discovers plugin manifests through the current platform adapter.
 ///
-/// It contains the manifest and the directory of the plugin.
-class DiscoveredPlugin {
-  /// The manifest of the plugin.
-  final ExtensionManifest manifest;
-
-  /// The directory of the plugin.
-  final Directory directory;
-
-  const DiscoveredPlugin({required this.manifest, required this.directory});
-}
-
-/// The plugin loader is responsible for discovering plugin manifests.
-///
-/// Discovery does not execute plugin code. Hosts remain responsible for
-/// validating trust and constructing the compiled plugin instances they ship.
+/// Compiled-plugin startup does not require discovery: applications may build
+/// [DiscoveredPlugin] values from trusted manifests directly. On platforms
+/// without filesystem discovery, [scanPlugins] returns an empty result.
 class PluginLoader {
-  /// Returns the plugin directories.
-  ///
-  /// It is called by the plugin loader to get the current context.
-  static List<String> get pluginDirectories {
-    final home =
-        Platform.environment['HOME'] ??
-        Platform.environment['USERPROFILE'] ??
-        '';
+  static List<String> get pluginDirectories => platform.pluginDirectories;
 
-    return [
-      '${Directory.current.path}/.alhambra/plugins',
-      '${Directory.current.path}/plugins',
-      '$home/.alhambra/extensions',
-      '$home/.andalus/extensions',
-    ];
-  }
+  static Future<List<DiscoveredPlugin>> scanPlugins() =>
+      platform.scanPlugins();
 
-  /// Discovers manifests without imposing dependency ordering.
-  ///
-  /// This preserves the historical behavior for callers that need the raw
-  /// discovery result. Use [scanPluginsInDependencyOrder] for startup.
-  static Future<List<DiscoveredPlugin>> scanPlugins() async {
-    final discovered = <DiscoveredPlugin>[];
+  static Future<List<DiscoveredPlugin>> scanPluginsInDependencyOrder() async =>
+      resolveDependencyOrder(await scanPlugins());
 
-    for (final path in pluginDirectories) {
-      final dir = Directory(path);
-      if (!dir.existsSync()) continue;
-
-      try {
-        final entities = await dir.list().toList();
-        for (final entity in entities) {
-          if (entity is Directory) {
-            final manifestFile = File('${entity.path}/plugin.json');
-            if (manifestFile.existsSync()) {
-              try {
-                final content = await manifestFile.readAsString();
-                final json = jsonDecode(content) as Map<String, dynamic>;
-                final manifest = ExtensionManifest.fromJson(json);
-                discovered.add(
-                  DiscoveredPlugin(manifest: manifest, directory: entity),
-                );
-              } catch (_) {}
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    return discovered;
-  }
-
-  /// Discovers plugins and returns them in dependency-first startup order.
-  ///
-  /// Required dependencies are validated before a caller can begin
-  /// activation. Missing dependencies, duplicate IDs, and cycles are
-  /// reported by [PluginDependencyResolver] and are never silently skipped.
-  static Future<List<DiscoveredPlugin>>
-      scanPluginsInDependencyOrder() async {
-    return resolveDependencyOrder(await scanPlugins());
-  }
-
-  /// Resolves an already-discovered collection into startup order.
-  ///
-  /// The original [DiscoveredPlugin] objects and their directories are
-  /// retained. The returned list is immutable.
   static List<DiscoveredPlugin> resolveDependencyOrder(
     Iterable<DiscoveredPlugin> discovered, {
     PluginDependencyResolver resolver = const PluginDependencyResolver(),

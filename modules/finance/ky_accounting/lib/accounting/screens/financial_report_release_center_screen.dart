@@ -21,6 +21,7 @@ import '../states/fin_statement/financial_report_standard_transition_provider.da
 import '../states/fin_statement/financial_report_subsequent_event_review_provider.dart';
 import '../widgets/financial_report_focus_highlight.dart';
 import '../widgets/financial_report_release_signoff_components.dart';
+import '../widgets/posted_ledger_hydration_gate.dart';
 
 enum FinancialReportReleaseCenterFocus {
   overview,
@@ -183,8 +184,9 @@ class _FinancialReportReleaseCenterScreenState
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
+      body: PostedLedgerHydrationGate(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
         children: [
           FinancialReportReleaseSignOffHeader(
             periodLabel: period.label,
@@ -359,6 +361,7 @@ class _FinancialReportReleaseCenterScreenState
             ),
           ],
         ],
+        ),
       ),
     );
   }

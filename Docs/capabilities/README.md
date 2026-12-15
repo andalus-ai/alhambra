@@ -22,6 +22,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [F&B capability family guide](../../modules/fnb/README.md)
 - [F&B module consolidation baseline M0](../FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
+- [F&B Kitchen scoped ticket query M8](../FNB_KITCHEN_SCOPED_TICKET_QUERY_M8.md)
 
 ## Finance and Accounting
 
@@ -137,3 +138,5 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [M5 Passenger federated catalog migration](../architecture/ALHAMBRA_LOCALIZATION_M5_PASSENGER_FEDERATED_CATALOG.md)
 
 - [M6 Passenger context-scoped localization migration](../architecture/ALHAMBRA_LOCALIZATION_M6_PASSENGER_CONTEXT_MIGRATION.md)
+
+- [M7 Passenger locale ownership and compatibility retirement](../architecture/ALHAMBRA_LOCALIZATION_M7_PASSENGER_LOCALE_OWNERSHIP.md)

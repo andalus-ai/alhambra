@@ -18,9 +18,20 @@ The deprecated `parseBillingInvoiceStatus` retains the historical unknown-to-`pe
 
 See [Billing M1 source and consumer audit](../../../Docs/capabilities/finance/BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md), [Billing M0 target contract](../../../Docs/capabilities/finance/BILLING_CAPABILITY_CONSOLIDATION_M0.md), [Finance module family](../README.md) and [Finance capability](../../../Docs/capabilities/finance/README.md).
 
+## Exact-money migration boundary
 
-## Status decoding safety
+New Billing domain code should use the Flutter-independent `ky_billing_domain`
+package and shared `ky_money` value type. Its versioned
+`BillingInvoiceMoneyTotals` contract is additive and validates currency
+consistency and total reconciliation.
 
-Use `parseBillingInvoiceStatusStrict` at persistence and integration boundaries. It throws a `FormatException` for unknown values. Use `tryParseBillingInvoiceStatus` when an explicit nullable result is preferable. The deprecated legacy parser preserves the historical unknown-to-`pending` fallback only for compatibility; do not use it for new persistence readers or authoritative decisions.
+Do not convert the legacy `double` fields or numeric issue payloads in place.
+The exact-money contract is not yet connected to the legacy UI, issue command,
+outbox or persistence. A migration still requires explicit source decimal data,
+currency assignment, rounding policy, versioned import/export and
+backup/restore fixtures.
 
-These guards do not replace exact monetary arithmetic. Legacy `double` field and serialization shapes remain unchanged pending a separately reviewed, versioned migration to the shared `ky_money` package.
+The package's manifest and public root API also remain unready: source imports
+include runtime packages absent from its manifest, and legacy route integration
+references `ky_core` and `kaysir` without corresponding package manifests in
+the repository-wide scan. See [Billing M2-C dependency and persistence audit](../../../Docs/capabilities/finance/BILLING_DEPENDENCY_AND_PERSISTENCE_AUDIT_M2C.md).

@@ -34,6 +34,10 @@ plugin lifecycle system is introduced.
   pending; a boolean foreground check alone is insufficient.
 - Permission denial and device errors are mapped to actionable, sanitized UI
   messages; native error strings and barcode payloads are not displayed.
+- A scan-stream error ends the current session. The host stops the captured
+  scanner before showing recovery; a fresh Start action is required. If stop
+  fails, the host asks the operator to close and reopen the scanner rather than
+  claiming it is idle.
 - Removing the host view cancels the scan subscription and disposes the camera
   composition.
 - If the host replaces its hardware composition while camera startup is pending, callbacks from the old composition are fenced. The old scanner is stopped/disposed; it cannot mark the new composition as scanning or stop the new scanner.

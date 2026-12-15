@@ -72,3 +72,7 @@ export 'src/models/kitchen_order_revision_plan.dart';
 export 'src/models/kitchen_order_dispatch_transaction.dart';
 export 'src/models/kitchen_order_revision_plan.dart';
 export 'src/models/kitchen_order_dispatch_acceptance.dart';
+
+export 'src/models/kitchen_ticket_transition.dart';
+
+export 'src/models/kitchen_ticket_query.dart';
