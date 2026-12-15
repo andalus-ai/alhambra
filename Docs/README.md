@@ -28,6 +28,7 @@ README. Documentation is grouped by capability and ownership.
 - [Plugin navigation versioned persistence contract M18](PLUGIN_NAVIGATION_VERSIONED_PERSISTENCE_M18.md) — host-supplied storage backend, versioned values, legacy migration and forward-compatible recovery.
 - [Plugin navigation SharedPreferences host adapter M19](PLUGIN_NAVIGATION_SHARED_PREFERENCES_HOST_ADAPTER_M19.md) — bridges the shared KeyValueStore abstraction to the existing cross-platform preferences adapter without adding storage coupling to plugin API/runtime/UI.
 - [Plugin navigation cross-platform verification M21](PLUGIN_NAVIGATION_CROSS_PLATFORM_VERIFICATION_M21.md) — adds Dart VM and Chrome execution lanes for the SharedPreferences adapter and documents the limits of platform durability claims.
+- [Platform-neutral compiled plugin discovery M22](PLUGIN_HOST_PLATFORM_NEUTRAL_DISCOVERY_M22.md) — separates compiled plugin startup metadata from filesystem discovery and adds a web build acceptance gate for the starter host.
 - [Plugin navigation host lifecycle persistence M20](PLUGIN_NAVIGATION_HOST_LIFECYCLE_PERSISTENCE_M20.md) — wires versioned navigation preference restore/persist into host startup, shell changes and application lifecycle.
 - [Repository overview](../README.md)
 - [Plugin navigation state lifecycle M13](PLUGIN_NAVIGATION_STATE_LIFECYCLE_M13.md) — trusted workspace switching, workspace-partitioned preference storage and safe restoration.
