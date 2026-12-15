@@ -91,7 +91,9 @@ void _paintRestaurantNode({
       } else {
         final shape = ui.RRect.fromRectAndRadius(
           bounds,
-          ui.Radius.circular(math.min(bounds.width, bounds.height) * 0.18),
+          ui.Radius.circular(
+            (math.min(bounds.width, bounds.height) * 0.18).toDouble(),
+          ),
         );
         canvas.drawRRect(shape, paint);
         canvas.drawRRect(shape, outline);
@@ -158,7 +160,8 @@ void _paintRestaurantNode({
 
 void _drawSeats(ui.Canvas canvas, ui.Rect bounds, int count, double scale) {
   if (count <= 0) return;
-  final radius = math.max(24.0, math.min(bounds.width, bounds.height) * 0.08);
+  final radius =
+      math.max(24.0, math.min(bounds.width, bounds.height) * 0.08).toDouble();
   final orbitX = bounds.width / 2 + radius * 1.7;
   final orbitY = bounds.height / 2 + radius * 1.7;
   final center = bounds.center;
