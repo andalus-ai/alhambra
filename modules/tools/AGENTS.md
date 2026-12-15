@@ -6,6 +6,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 - `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
+- `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it owns pointer/touch routing, hit testing, accessibility, rendering and the editor-instance-scoped `LayoutComponentRegistry`. It may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
 - Do not add POS product/cart, Dashboard KPI/query, or Restaurant floor/table/seat semantics to shared core or editor UI.
 

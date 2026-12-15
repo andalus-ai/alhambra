@@ -104,6 +104,9 @@ from general F&B consolidation:
 - [Restaurant layout builder architecture](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md)
 - [Restaurant layout builder roadmap M0](../../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md)
 
-The architecture is a proposed baseline. The next engineering step is to
-locate and audit the existing `layout_builder` and `ky_layout_builder`
-implementations and their consumers before consolidating editor primitives.
+The spatial domain and area adapter are implemented. Restaurant now contributes
+its own renderers to the shared `alhambra_layout_editor` canvas through
+`RestaurantLayoutComponentRegistry` and `RestaurantLayoutEditorCanvas`. The
+wrapper fits millimetre-based area geometry to the available viewport; the
+shared editor continues to own gestures, selection and local history. See the
+[M11 Restaurant editor extension](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_EDITOR_EXTENSION_M11.md).

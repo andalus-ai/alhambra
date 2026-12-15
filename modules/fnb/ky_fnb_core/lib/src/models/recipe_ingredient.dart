@@ -4,6 +4,7 @@ import 'money_format.dart';
 class FnbRecipeIngredient {
   const FnbRecipeIngredient({
     required this.inventoryItemId,
+    this.productId,
     required this.name,
     required this.quantity,
     required this.unit,
@@ -12,7 +13,11 @@ class FnbRecipeIngredient {
   }) : assert(quantity > 0, 'quantity must be greater than zero.'),
        assert(costCents >= 0, 'costCents must not be negative.');
 
+  /// Legacy/location-specific InventoryItem ID, retained for compatibility.
   final String inventoryItemId;
+
+  /// Canonical Commerce Product ID used to resolve stock across warehouses.
+  final String? productId;
   final String name;
   final double quantity;
   final String unit;

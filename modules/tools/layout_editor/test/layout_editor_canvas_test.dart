@@ -174,6 +174,24 @@ void main() {
       ],
     );
     LayoutDocument? committed;
+  testWidgets('uses host-provided initial viewport for hit testing',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'viewport-test',
+      nodes: [
+        LayoutNode(
+          id: 'node-1',
+          kind: 'generic.box',
+          geometry: const LayoutRect(
+            left: 10,
+            top: 10,
+            width: 100,
+            height: 60,
+          ),
+        ),
+      ],
+    );
+    List<String>? selected;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

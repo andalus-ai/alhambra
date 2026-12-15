@@ -303,3 +303,45 @@ POS editor:
 The adapter's reverse conversion returns area placements only. It does not
 save or publish; the host remains responsible for persistence, concurrency,
 authorization and durable revision assignment.
+
+
+## Verified implementation status and revised sequence (2026-12-15)
+
+The original M0-M14 workstream numbering above is the product-level roadmap.
+The following implementation sequence records the concrete shared-editor
+integration milestones and supersedes the older M2-M8 integration bullets above
+where they describe a second editor shell or repeat work already delivered.
+
+- **Restaurant Spatial Domain M0 — implemented:** venue/floor/area, table/seat,
+  spatial-object and revision contracts; strict schema-v1 codec and validation.
+- **Restaurant Adapter M1 — implemented:** area-scoped projection to/from
+  `LayoutDocument`; canonical table identity is carried separately from
+  editor node identity.
+- **Shared Layout Editor M9 — implemented on the shared tooling track:**
+  optional Flutter canvas with viewport, selection and basic editing
+  interactions.
+- **Shared Extension Registry M10 — merged (PR #495):** immutable,
+  editor-instance-scoped renderer registry with generic fallback rendering.
+- **Restaurant Editor Extension M11 — proposed (PR #507):** Restaurant-owned
+  renderers for current spatial kinds, table/seat visualization and a
+  millimetre-aware wrapper over the shared canvas. It is awaiting CI/review;
+  tests are authored but not yet locally executed.
+
+Next implementation milestones:
+
+- **Restaurant Palette M12:** extension-owned component catalog/palette,
+  placement tools and safe creation of semantic table references.
+- **Restaurant Inspector & Commands M13:** typed property editing, geometry
+  commands, resize/rotation handles, snapping, grouping, alignment and
+  undo/redo integration.
+- **Assets & Backgrounds M14:** custom shapes, reusable furniture assets,
+  image/background references, calibration and provenance.
+- **Portability M15:** versioned JSON/ZIP import/export, validation,
+  migrations, checksums and safe raster/vector export.
+- **Draft & Publish M16:** host-backed persistence, immutable revisions,
+  audit and explicit table/seat identity reconciliation.
+- **Runtime M17+:** customer table/seat allocation, operational overlays,
+  realtime staff monitoring, then optional 3D and camera/AI observations.
+
+Do not treat M11 as a complete authoring product: palette, inspector, commands,
+asset lifecycle, persistence and publishing remain separate acceptance gates.
