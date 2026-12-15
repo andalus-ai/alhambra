@@ -13,8 +13,7 @@ M23 introduces two package boundaries:
 The adapter's transaction persists receipt, lot, idempotency outcome, audit
 and outbox event atomically. It returns the existing lot for an identical
 replay and rejects a reused key with a changed fingerprint. It also rejects
-duplicate receipt IDs and duplicate supplier/reference pairs within the
-trusted tenant/workspace partition.
+duplicate receipt IDs within the trusted tenant/workspace partition.
 
 ## Security boundary
 
@@ -34,8 +33,8 @@ adapter. The outbox is persisted but not dispatched in this milestone.
 
 ## Deliberate limits
 
-- Existing command source identity is supplier + supplier reference only;
-  typed source kind and source-line identity are not represented yet.
+- Supplier ID/reference remain descriptive metadata; source uniqueness is
+  deferred until typed source kind and source-line identity are represented.
 - No reservation, lifecycle transition, stock movement or consumption API.
 - No outbox worker, lease/retry loop or exactly-once guarantee.
 - No claim of server-grade multi-device consistency or physical-device test

@@ -68,7 +68,7 @@ final class InventoryIdempotencyConflict implements Exception {
 }
 
 /// Thrown when a receipt source identity has already been accepted.
-final class InventoryReceiptSourceConflict implements Exception {
+final class InventoryReceiptConflict implements Exception {
   const InventoryReceiptSourceConflict();
 
   @override

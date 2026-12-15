@@ -61,16 +61,6 @@ final class SqliteInventoryReceivingStore
         )
       ''');
       await tx.execute('''
-        CREATE UNIQUE INDEX IF NOT EXISTS inventory_receipt_source_unique
-        ON inventory_receipt(scope_id, source_supplier_id, source_reference)
-        WHERE source_supplier_id IS NOT NULL AND source_reference IS NOT NULL
-      ''');
-      await tx.execute('''
-        CREATE UNIQUE INDEX IF NOT EXISTS inventory_receipt_source_unique
-        ON inventory_receipt(scope_id, source_supplier_id, source_reference)
-        WHERE source_supplier_id IS NOT NULL AND source_reference IS NOT NULL
-      ''');
-      await tx.execute('''
         CREATE TABLE IF NOT EXISTS inventory_idempotency (
           scope_id TEXT NOT NULL,
           operation TEXT NOT NULL,
@@ -155,24 +145,8 @@ final class SqliteInventoryReceivingStore
           WHERE scope_id = :scope AND receipt_id = :receipt
         ''', parameters: {'scope': scopeId, 'receipt': command.receiptId});
         if (existingReceipt.isNotEmpty) {
-          throw const InventoryReceiptSourceConflict();
+          throw const InventoryReceiptConflict();
         }
-        if (command.supplierId != null &&
-            command.supplierReference != null) {
-          final duplicateSource = await tx.query('''
-            SELECT receipt_id FROM inventory_receipt
-            WHERE scope_id = :scope AND source_supplier_id = :supplier
-              AND source_reference = :reference
-          ''', parameters: {
-            'scope': scopeId,
-            'supplier': command.supplierId,
-            'reference': command.supplierReference,
-          });
-          if (duplicateSource.isNotEmpty) {
-            throw const InventoryReceiptSourceConflict();
-          }
-        }
-
         final receivedAt = command.receivedAt.toUtc().toIso8601String();
         final recorded = recordedAt.toUtc().toIso8601String();
         final expiry = command.expiryAt?.toUtc().toIso8601String();

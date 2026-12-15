@@ -108,13 +108,16 @@ void main() {
       expect((await db.query('SELECT COUNT(*) AS n FROM inventory_lot')).single['n'], 1);
     });
 
-    test('duplicate supplier source is rejected independently of request key', () async {
+    test('supplier reference metadata may repeat until typed source-line identity exists', () async {
       await receive();
-      await expectLater(
-        receive(command: _command(key: 'request-2', receipt: 'receipt-2')),
-        throwsA(isA<InventoryReceiptSourceConflict>()),
+      await receive(
+        command: _command(key: 'request-2', receipt: 'receipt-2'),
+        fingerprint: 'sha256:v1:request-2',
+        lot: 'lot-2',
+        audit: 'audit-2',
+        event: 'event-2',
       );
-      expect((await db.query('SELECT COUNT(*) AS n FROM inventory_receipt')).single['n'], 1);
+      expect((await db.query('SELECT COUNT(*) AS n FROM inventory_receipt')).single['n'], 2);
     });
 
     test('scope partitions identical receipt and idempotency keys', () async {

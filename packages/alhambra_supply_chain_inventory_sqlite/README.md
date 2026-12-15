@@ -13,7 +13,7 @@ opens and owns the concrete database connection, then supplies it here.
 - This adapter atomically writes receipt, lot, scoped idempotency outcome,
   audit record and outbox event in one database transaction.
 - Identical idempotent replay returns the original lot snapshot. A changed
-  fingerprint or duplicate receipt/source reference fails without writes.
+  fingerprint or duplicate receipt ID fails without writes.
 - Outbox rows are durable pending events only. Delivery, lease management,
   retries and dead-letter handling are intentionally delegated to the
   established Alhambra outbox dispatcher pattern; delivery is at-least-once.
@@ -22,10 +22,10 @@ opens and owns the concrete database connection, then supplies it here.
 
 The existing receipt command only models `supplierId` and
 `supplierReference`; it does not distinguish source type and source line.
-The adapter therefore enforces uniqueness only for that available pair. A
-future typed source-reference contract must be additive before purchase-order,
-transfer, production-batch and delivery-note sources can safely share this
-adapter.
+Supplier fields are descriptive metadata only in this slice. They are not
+used as a uniqueness key: a delivery note may contain multiple source lines,
+and the current command has no source type or line identity. Add a typed
+source-reference contract before enforcing external-source uniqueness.
 
 ## Limitations
 
