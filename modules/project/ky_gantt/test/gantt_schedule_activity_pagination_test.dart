@@ -32,6 +32,23 @@ void main() {
     expect(second.items.single.eventId, 'old');
   });
 
+  test('rejects an empty page that advertises another cursor', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(items: [], nextCursor: 'cursor-2'),
+    });
+    final container = ProviderContainer(overrides: [
+      ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+    ]);
+    addTearDown(container.dispose);
+
+    await expectLater(
+      container.read(
+        ganttHostScheduleActivityPageProvider(('project-1', null)).future,
+      ),
+      throwsA(isA<GanttScheduleActivityContractException>()),
+    );
+  });
+
   test('legacy reader remains a valid single page and cannot be paged', () async {
     final reader = _LegacyReader();
     final container = ProviderContainer(overrides: [
@@ -103,6 +120,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Activity new'), findsOneWidget);
+    expect(find.text('Could not load older activity'), findsOneWidget);
+  });
+
+  testWidgets('rejects a page that breaks newest-first ordering across pages',
+      (tester) async {
+    final reader = _PagedReader({
+      null: _page(['middle'], next: 'cursor-2'),
+      'cursor-2': _page(['new']),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load older activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity middle'), findsOneWidget);
+    expect(find.text('Activity new'), findsNothing);
     expect(find.text('Could not load older activity'), findsOneWidget);
   });
 
