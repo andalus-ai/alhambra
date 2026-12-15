@@ -24,7 +24,10 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Grid and smart alignment snapping are editor-only geometry aids. Alignment targets exclude selected nodes and use a configurable world-unit threshold; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
 - Keep persistence, authorization, tenant scope, server concurrency, routing and realtime transport in host/domain adapters.
 - Layer visibility and locking are generic editor-node metadata; hidden nodes are not painted or hit-tested, and locked nodes are painted but excluded from direct selection/geometry gestures. Layer reordering changes document draw order in one revision. Do not interpret these flags as domain authorization or operational state.
-- Keep layer labels generic until a deliberate node-name schema is added. Background images/assets, opacity, folders/groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
+- Object names are optional editor labels; component kind remains the extension dispatch key. Flat group IDs are editor-only visual metadata, not nested domain aggregates. Group/ungroup, multi-duplicate and multi-delete must be atomic document operations.
+- Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
+- Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
+- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Background/image assets, opacity, folders/hierarchical groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
 
 ## Document and history invariants
 
@@ -51,7 +54,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Do not move/delete legacy builder trees until imports, routes, providers, persistence formats and downstream consumers are traced and characterization tests pass.
 - Require real saved-layout exports and serializer comparisons before consumer migration; characterization fixtures are not production evidence.
 - Run formatter, analyzer and tests in the owning package/workspace. Report checks not executed explicitly.
-- M4-M16 tests are authored but must not be described as runtime-verified until run in the actual checkout.
+- M4-M17 tests are authored but must not be described as runtime-verified until run in the actual checkout.
 - Validate layout_editor with Flutter tooling as well as both pure-Dart dependencies; report unavailable runtime checks explicitly.
 - Validate both layout_core and layout_editor_core packages in the owning checkout, including path dependency resolution, formatting, analysis and tests.
 
@@ -63,5 +66,5 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
 - Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas supports tap and Shift+tap multi-selection, atomic group movement, empty-space pan, pinch zoom, grid and smart alignment snapping, extension renderer dispatch, single-node corner resize, multi-selection group corner resize, six alignment commands, horizontal/vertical distribution, and a layer panel for visibility, locking and z-order. Arrange commands are available through a visible toolbar and Ctrl/Cmd+Shift keyboard shortcuts. Layer visibility/locking are editor metadata, not domain authorization; group transforms and arrange operations remain editor geometry only. Restaurant physical constraints remain domain-owned.
+- The current canvas supports tap and Shift+tap multi-selection, atomic group movement, empty-space pan, pinch zoom, grid and smart alignment snapping, extension renderer dispatch, single-node corner resize, multi-selection group corner resize, six alignment commands, horizontal/vertical distribution, and a layer panel for visibility, locking and z-order, plus object rename, duplicate, delete, flat grouping and undo/redo. Arrange commands are available through a visible toolbar and Ctrl/Cmd+Shift keyboard shortcuts. Layer visibility/locking are editor metadata, not domain authorization; group transforms and arrange operations remain editor geometry only. Restaurant physical constraints remain domain-owned.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.

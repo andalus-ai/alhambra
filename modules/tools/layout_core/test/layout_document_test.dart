@@ -61,6 +61,41 @@ void main() {
       expect(initial.nodeById('editor-1')!.domainEntityId, 'table-123');
     });
 
+    test('duplicates and deletes multiple objects in one revision', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
+      final duplicated = initial.duplicateNodes({'a': 'a-copy', 'b': 'b-copy'});
+      expect(duplicated.revision, 1);
+      expect(duplicated.nodes.map((node) => node.id), ['a', 'b', 'c', 'a-copy', 'b-copy']);
+      expect(duplicated.nodeById('a-copy')!.domainEntityId, isNull);
+      expect(duplicated.nodeById('a-copy')!.geometry.left, 16);
+      final deleted = duplicated.removeNodes(['a-copy', 'b-copy']);
+      expect(deleted.revision, 2);
+      expect(deleted.nodes.map((node) => node.id), ['a', 'b', 'c']);
+      expect(() => initial.duplicateNodes({'a': 'b'}), throwsArgumentError);
+    });
+
+    test('renames, groups and ungroups nodes in atomic immutable updates', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
+      final renamed = initial.renameNode('a', 'Window table');
+      expect(renamed.nodeById('a')!.name, 'Window table');
+      expect(initial.nodeById('a')!.name, isNull);
+      expect(() => initial.renameNode('a', '  '), throwsArgumentError);
+      final grouped = renamed.groupNodes(['a', 'b'], groupId: 'group-1');
+      expect(grouped.revision, 2);
+      expect(grouped.nodeById('a')!.groupId, 'group-1');
+      expect(grouped.nodeById('b')!.groupId, 'group-1');
+      expect(grouped.nodeById('c')!.groupId, isNull);
+      expect(() => grouped.groupNodes(['a'], groupId: 'bad'), throwsArgumentError);
+      final ungrouped = grouped.ungroupNodes('group-1');
+      expect(ungrouped.revision, 3);
+      expect(ungrouped.nodes.every((node) => node.groupId == null), isTrue);
+      expect(ungrouped.ungroupNodes('missing'), same(ungrouped));
+      final twoGroups = grouped.groupNodes(['c', 'a'], groupId: 'group-2');
+      final allUngrouped = twoGroups.ungroupGroups(['group-1', 'group-2']);
+      expect(allUngrouped.revision, twoGroups.revision + 1);
+      expect(allUngrouped.nodes.every((node) => node.groupId == null), isTrue);
+    });
+
     test('rejects duplicate IDs and unknown node operations', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
       expect(() => initial.addNode(node('a')), throwsArgumentError);

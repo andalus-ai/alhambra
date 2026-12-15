@@ -46,6 +46,14 @@ The shared editor includes a layer panel listing nodes in draw order. Reorder la
 
 The layer panel uses generic node kind and ID labels. Human-friendly naming, folders/groups, background/image assets, opacity, bulk layer operations and persistent asset references are intentionally deferred until their schema and asset lifecycle are defined.
 
+## Object management and history
+
+The shared editor exposes object rename, multi-object duplicate/delete, flat grouping/ungrouping, and local undo/redo. Object names are optional editor labels; component kind remains the extension dispatch key. Group IDs are editor-only flat visual grouping metadata, not nested domain relationships or operational aggregates. Group, ungroup, duplicate and delete commands commit atomically as one document revision. Duplicates receive new editor IDs, retain visual properties and display labels, reset visibility/locking to visible/unlocked, and deliberately clear domain entity bindings and group membership.
+
+Toolbar actions are touch-accessible. Keyboard shortcuts: Ctrl/Cmd+D duplicates; Ctrl/Cmd+G groups; Ctrl/Cmd+Shift+G ungroups; Delete/Backspace deletes; Ctrl/Cmd+Z undoes; Ctrl/Cmd+Y redoes. Rename is available through the toolbar dialog. Hosts may supply `createEditorId(prefix)` for their own ID strategy; the local fallback generates session IDs and is not a durable business identifier.
+
+Undo/redo is local snapshot history only. The host receives every resulting document through `onDocumentChanged`; it remains responsible for durable persistence and conflict handling. The object name and group metadata are currently in-memory editing fields and are not encoded by the legacy passthrough codec. Do not promise export/import round-trip until a versioned canonical schema is approved.
+
 ## Extension boundary
 
 This is a generic fallback renderer, not a universal component renderer. POS, Dashboard and Restaurant extensions can register their own visual renderers through an immutable, editor-instance-scoped LayoutComponentRegistry. Inspectors, palettes, tools and domain validation remain extension/host responsibilities. The host owns persistence, IDs, authorization, tenant scope and server concurrency.
