@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/kitchen_board_controller.dart';
+import 'kitchen_board_controller.dart';
 import '../models/kitchen_ticket.dart';
 import '../models/kitchen_ticket_action.dart';
 import '../models/kitchen_ticket_query.dart';
