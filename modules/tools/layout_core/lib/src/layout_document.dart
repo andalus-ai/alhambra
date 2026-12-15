@@ -191,6 +191,10 @@ final class LayoutDocument {
     if (!nodes.map((node) => node.id).toSet().containsAll(ids)) {
       throw ArgumentError('All grouped node IDs must belong to this document.');
     }
+    final existingMembers = nodes.where((node) => node.groupId == groupId).map((node) => node.id).toSet();
+    if (existingMembers.isNotEmpty && !existingMembers.containsAll(ids)) {
+      throw ArgumentError.value(groupId, 'groupId', 'Group ID is already in use.');
+    }
     if (nodes.where((node) => ids.contains(node.id)).every((node) => node.groupId == groupId)) return this;
     return _next(nodes.map((node) => ids.contains(node.id)
         ? node.copyWith(groupId: groupId) : node).toList());
