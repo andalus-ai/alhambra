@@ -1,5 +1,4 @@
 import 'package:alhambra_layout_archive/layout_archive.dart';
-import 'package:alhambra_layout_core/layout_core.dart';
 
 enum LayoutImportState { inspected, staged, resolved, validated, committed, cancelled, failed }
 enum LayoutImportConflictPolicy { keepExisting, replaceExisting, keepBoth }
@@ -141,7 +140,7 @@ final class LayoutImportSession {
       _state = result.isValid ? LayoutImportState.validated : LayoutImportState.resolved;
       return result;
     } catch (_) {
-      _state = LayoutImportState.failed;
+      // Preserve the staged state so callers can retry validation or cancel.
       rethrow;
     }
   }
