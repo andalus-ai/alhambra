@@ -98,6 +98,17 @@ void main() {
       );
     });
 
+    test('rejects binary values outside the byte range', () {
+      expect(
+        () => createPackage(bytes: [1, 256]),
+        throwsArgumentError,
+      );
+      expect(
+        () => createPackage(bytes: [-1, 2]),
+        throwsArgumentError,
+      );
+    });
+
     test('validates byte length and supplied SHA-256 digest', () {
       expect(
         () => createPackage(bytes: [1, 2]).validateIntegrity(sha256: (_) => digest),
