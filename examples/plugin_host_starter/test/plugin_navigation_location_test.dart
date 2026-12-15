@@ -237,7 +237,7 @@ void main() {
       );
       expect(configuration.context, NavigationContext.home);
       expect(
-        parser.restoreRouteInformation(configuration)?.uri.toString(),
+        parser.restoreRouteInformation(configuration).uri.toString(),
         '/home/plugins/plugin.example/plugin.example.orders?tab=open',
       );
     });
