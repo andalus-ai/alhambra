@@ -1,0 +1,38 @@
+name: Alhambra Flutter SQLite Adapter
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_data_sqflite/**"
+      - ".github/workflows/alhambra-data-sqflite-mobile.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_data_sqflite/**"
+      - ".github/workflows/alhambra-data-sqflite-mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-tests:
+    name: Flutter SQLite adapter contract tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_data_sqflite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Run contract tests with SQLite FFI
+        run: flutter test --reporter expanded
