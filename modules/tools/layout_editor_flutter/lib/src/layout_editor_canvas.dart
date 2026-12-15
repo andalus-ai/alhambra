@@ -42,6 +42,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   late LayoutDocumentHistory _history;
   EditorSelection _selection = EditorSelection.empty();
   LayoutGesture? _activeGesture;
+  double _dragDeltaX = 0;
+  double _dragDeltaY = 0;
 
   @override
   void initState() {
@@ -78,6 +80,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (!_selection.contains(nodeId)) {
       _selection = _selection.selectOnly(nodeId);
     }
+    _dragDeltaX = 0;
+    _dragDeltaY = 0;
     _activeGesture = LayoutGesture.move(
       document: _document,
       selection: _selection,
@@ -89,19 +93,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   void _updateMove(DragUpdateDetails details) {
     final gesture = _activeGesture;
     if (gesture == null) return;
-    final current = gesture.draft;
-    final base = gesture.base;
-    final selected = gesture.nodeIds.toSet();
-    final primary = base.nodes.firstWhere(
-      (node) => selected.contains(node.id),
-    );
-    final currentPrimary = current.nodeById(primary.id)!;
-    final dx = details.delta.dx;
-    final dy = details.delta.dy;
-    final moved = gesture.updateMove(
-      currentPrimary.geometry.left + dx - primary.geometry.left,
-      currentPrimary.geometry.top + dy - primary.geometry.top,
-    );
+    _dragDeltaX += details.delta.dx;
+    _dragDeltaY += details.delta.dy;
+    final moved = gesture.updateMove(_dragDeltaX, _dragDeltaY);
     setState(() => _document = moved);
   }
 
