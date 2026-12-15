@@ -8,12 +8,14 @@ export 'journal_approval_repository.dart';
 
 /// Host-composed repository; storage must be bound to trusted tenant and
 /// legal-entity context.
-final journalApprovalRepositoryProvider = Provider<JournalApprovalRepository>((ref) {
-  final store = ref
-      .watch(financeSnapshotStorageProvider)
-      .forKey('accounting.journal_approval.snapshot.v1');
-  return LocalJournalApprovalRepository(
-    store: store,
-    requests: seedJournalApprovals(),
-  );
-});
+final journalApprovalRepositoryProvider = Provider<JournalApprovalRepository>(
+  (ref) {
+    final store = ref
+        .watch(financeSnapshotStorageProvider)
+        .forKey('accounting.journal_approval.snapshot.v1');
+    return LocalJournalApprovalRepository(
+      store: store,
+      requests: seedJournalApprovals(),
+    );
+  },
+);
