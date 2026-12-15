@@ -144,3 +144,8 @@ as host audit history. No storage adapter or audit-retention policy is included.
 ## Host-owned schedule activity UI M24
 
 The public `GanttScheduleActivityPanel` consumes the project-scoped host activity provider. It has distinct loading, missing-reader, error/retry, and valid-empty states; uses host event IDs for stable row identity; and exposes task selection only when the host disclosed a task ID and the host screen supplies a callback. It never falls back to local recent edits. See [M24 activity UI migration](../../../Docs/GANTT_ACTIVITY_UI_MIGRATION_M24.md).
+
+
+## Host activity contract validation M25
+
+The host activity provider now rejects over-limit responses, blank or duplicate event IDs, blank summaries, and events that are not newest-first. It preserves equal-timestamp host order and returns an immutable snapshot. Invalid data raises `GanttScheduleActivityContractException`; Gantt does not silently repair audit ordering or identity. Authorization remains the host reader's responsibility. See [M25 activity contract validation](../../../Docs/GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md).
