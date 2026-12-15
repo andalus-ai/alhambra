@@ -1,0 +1,16 @@
+name: alhambra_commerce_pos_sembast
+description: Optional Sembast snapshot-store adapter for the Alhambra POS outbox.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  alhambra_commerce_pos_domain:
+    path: ../alhambra_commerce_pos_domain
+  sembast: ^3.7.4
+
+dev_dependencies:
+  test: ^1.24.0
+  lints: ^3.0.0
