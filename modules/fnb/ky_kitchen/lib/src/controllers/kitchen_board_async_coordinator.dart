@@ -45,6 +45,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   Object? _error;
   KitchenTicketTransitionResult? _lastTransitionResult;
   bool _actionInProgress = false;
+  String? _lastActionBlockReason;
   bool _disposed = false;
   int _requestGeneration = 0;
 
@@ -53,6 +54,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   KitchenTicketTransitionResult? get lastTransitionResult =>
       _lastTransitionResult;
   bool get actionInProgress => _actionInProgress;
+  String? get lastActionBlockReason => _lastActionBlockReason;
   bool get hasData => _status == KitchenBoardLoadStatus.loaded ||
       controller.queue.tickets.isNotEmpty;
 
@@ -112,6 +114,16 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     final ticket = _findTicket(ticketId);
     if (ticket == null) return null;
 
+    final blockReason = controller.ticketActionBlockReason(
+      ticket: ticket,
+      action: action,
+    );
+    if (blockReason != null) {
+      _lastActionBlockReason = blockReason;
+      notifyListeners();
+      return null;
+    }
+
     final command = _commandFactory(ticket, action);
     if (command.ticketId != ticket.id ||
         command.expectedStage != ticket.stage ||
@@ -122,6 +134,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     }
 
     _actionInProgress = true;
+    _lastActionBlockReason = null;
     _lastTransitionResult = null;
     _setState(status: _status, error: null);
     try {
