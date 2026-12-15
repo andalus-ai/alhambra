@@ -43,7 +43,7 @@ void main() {
 
     expect(artifact.format, FinancialReportExportFormat.csv);
     expect(artifact.fileName, 'general_ledger.csv');
-    expect(artifact.bytes.take(3), [0xEF, 0xBB, 0xBF]);
+    expect(artifact.bytes.take(3).toList(), [0xEF, 0xBB, 0xBF]);
 
     final csv = utf8.decode(artifact.bytes.sublist(3));
     expect(csv, contains('Journal ID'));
@@ -88,7 +88,7 @@ void main() {
 
     expect(ledger.format, FinancialReportExportFormat.pdf);
     expect(trialBalance.format, FinancialReportExportFormat.pdf);
-    expect(ledger.bytes.take(4), [0x25, 0x50, 0x44, 0x46]);
-    expect(trialBalance.bytes.take(4), [0x25, 0x50, 0x44, 0x46]);
+    expect(ledger.bytes.take(4).toList(), [0x25, 0x50, 0x44, 0x46]);
+    expect(trialBalance.bytes.take(4).toList(), [0x25, 0x50, 0x44, 0x46]);
   });
 }
