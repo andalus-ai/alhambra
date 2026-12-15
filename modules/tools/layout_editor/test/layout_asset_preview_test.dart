@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_editor/layout_editor.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +10,6 @@ class _FakeResolver implements LayoutAssetPreviewResolver {
 
   final ImageProvider<Object>? provider;
   int calls = 0;
-  final Completer<ImageProvider<Object>?>? completer = null;
 
   @override
   Future<ImageProvider<Object>?> resolve(
@@ -27,9 +28,9 @@ void main() {
     tester,
   ) async {
     final resolver = _FakeResolver(
-      MemoryImage(Uint8List.fromList([
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-      ])),
+      MemoryImage(base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII=',
+      )),
     );
     await tester.pumpWidget(MaterialApp(
       home: SizedBox(
