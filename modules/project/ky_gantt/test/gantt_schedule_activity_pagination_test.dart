@@ -149,6 +149,7 @@ void main() {
     expect(find.text('Access to this activity feed has changed.'), findsOneWidget);
     expect(find.text('Refresh activity feed'), findsOneWidget);
     expect(find.text('Retry loading older activity'), findsNothing);
+    expect(find.text('Load older activity'), findsNothing);
   });
 
   testWidgets('expired cursor prompts refresh instead of retrying same cursor',
@@ -175,6 +176,7 @@ void main() {
     expect(find.text('This activity page has expired.'), findsOneWidget);
     expect(find.text('Refresh activity feed'), findsOneWidget);
     expect(find.text('Retry loading older activity'), findsNothing);
+    expect(find.text('Load older activity'), findsNothing);
   });
 
   test('page reader receives the opaque cursor and project scope unchanged', () async {
