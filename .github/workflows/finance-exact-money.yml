@@ -72,14 +72,8 @@ jobs:
         run: dart --version
       - name: Resolve dependencies
         run: dart pub get
-      - name: Apply Dart formatter for recovery evidence
-        run: dart format lib test
-      - name: Upload formatted Billing domain sources
-        uses: actions/upload-artifact@v4
-        with:
-          name: billing-domain-formatted-${{ matrix.sdk }}
-          path: modules/finance/ky_billing_domain/test/billing_invoice_money_totals_test.dart
-          if-no-files-found: error
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
         run: dart analyze
       - name: Run tests
