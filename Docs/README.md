@@ -186,3 +186,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Restaurant layout builder architecture](capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md) — shared editor foundation, restaurant spatial ownership, assets, backgrounds, import/export, 2D runtime and optional 3D/vision boundaries.
 - [Restaurant layout builder roadmap M0](migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md) — documentation baseline and gated delivery plan from existing-code audit through 2D authoring, customer selection, digital twin, optional AI and 3D.
+
+- [Restaurant layout builder repository audit M1](capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md) — actual shared-core/editor/Restaurant source findings, Dashboard-builder correction, and gates for the first Restaurant spatial-domain contract.
