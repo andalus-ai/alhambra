@@ -404,3 +404,23 @@ The architecture is ready to move into implementation only when:
 5. Coordinate units/transforms and document versioning are specified.
 6. Migration and persisted-data compatibility gates are documented.
 7. The first 2D milestone can be delivered without 3D or AI dependencies.
+
+
+## 10. Shared layout asset metadata
+
+The reusable asset contract belongs in `alhambra_layout_core`, not in
+Restaurant or POS/Dashboard vertical packages. It defines a versioned
+`LayoutAssetReference` and immutable `LayoutAssetMetadata` with asset kind,
+MIME type, declared byte length and SHA-256, optional intrinsic dimensions,
+system/workspace/personal owner scope, license, provenance and derived
+variants.
+
+Binary data, storage URLs, signed URLs and temporary paths are not embedded in
+layout documents. Hosts resolve references through an authorized asset
+repository and must independently inspect uploaded bytes, signatures, quotas,
+decompression limits and active content. Metadata is not an authorization
+credential or a security scan result. Imported ownership fields must never
+override trusted host scope.
+
+The Restaurant-specific integration and follow-on gates are recorded in
+[RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md](RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md).
