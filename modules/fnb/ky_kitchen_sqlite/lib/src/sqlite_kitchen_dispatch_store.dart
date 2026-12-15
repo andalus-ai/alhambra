@@ -32,7 +32,8 @@ final class SqliteKitchenDispatchStore
         KitchenOrderDispatchTransactionPort,
         KitchenOrderDispatchOutboxPort,
         KitchenTicketTransitionPort,
-        KitchenTicketQueryPort {
+        KitchenTicketQueryPort,
+        KitchenTicketSyncReplayPort {
   SqliteKitchenDispatchStore(String path)
       : _database = sq.sqlite3.open(path) {
     _configure(path);
@@ -61,9 +62,9 @@ final class SqliteKitchenDispatchStore
     _assertOpen();
     final version =
         _database.select('PRAGMA user_version').first['user_version'] as int;
-    if (version > 2) {
+    if (version > 3) {
       throw UnsupportedError(
-        'Kitchen dispatch schema version $version is newer than supported 2.',
+        'Kitchen dispatch schema version $version is newer than supported 3.',
       );
     }
     if (version == 0) _transaction(() {
@@ -147,6 +148,34 @@ final class SqliteKitchenDispatchStore
         _database.execute('PRAGMA user_version = 2');
       });
     }
+    if (version < 3) {
+      _transaction(() {
+        _database.execute('''
+          CREATE TABLE kitchen_sync_scope_cursor (
+            scope_id TEXT PRIMARY KEY,
+            next_position INTEGER NOT NULL CHECK (next_position >= 1),
+            first_retained_position INTEGER NOT NULL DEFAULT 1
+              CHECK (first_retained_position >= 1)
+          )
+        ''');
+        _database.execute('''
+          CREATE TABLE kitchen_ticket_sync_event (
+            scope_id TEXT NOT NULL,
+            cursor_position INTEGER NOT NULL CHECK (cursor_position >= 1),
+            event_id TEXT NOT NULL UNIQUE,
+            ticket_id TEXT NOT NULL,
+            occurred_at TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            PRIMARY KEY (scope_id, cursor_position)
+          )
+        ''');
+        _database.execute('''
+          CREATE INDEX kitchen_ticket_sync_event_ticket
+          ON kitchen_ticket_sync_event(scope_id, ticket_id, cursor_position)
+        ''');
+        _database.execute('PRAGMA user_version = 3');
+      });
+    }
   }
 
   /// Diagnostics useful for host readiness and backup tooling.
@@ -165,6 +194,7 @@ final class SqliteKitchenDispatchStore
       'outboxPendingCount': _countState('pending'),
       'outboxLeasedCount': _countState('leased'),
       'outboxDeadLetterCount': _countState('deadLetter'),
+      'syncEventCount': _count('kitchen_ticket_sync_event'),
     };
   }
 
@@ -337,6 +367,11 @@ final class SqliteKitchenDispatchStore
           command.occurredAt.toUtc().toIso8601String(),
         ],
       );
+      _appendSyncEvent(
+        trustedScopeId,
+        updated,
+        command.occurredAt,
+      );
       return KitchenTicketTransitionResult(
         outcome: KitchenTicketTransitionOutcome.applied,
         commandId: command.commandId,
@@ -474,6 +509,17 @@ final class SqliteKitchenDispatchStore
             // Guarded above; keep exhaustive if the planner grows.
             throw KitchenDispatchRevisionReviewRequired(plan);
         }
+      }
+
+      for (final incoming in batch.tickets) {
+        final rows = _database.select(
+          'SELECT payload_json, state_version FROM kitchen_ticket WHERE scope_id = ? AND ticket_id = ?',
+          [trustedScopeId, incoming.id],
+        );
+        final row = rows.single;
+        final committedTicket = _decodeTicket(row['payload_json'] as String)
+            .copyWith(stateVersion: row['state_version'] as int);
+        _appendSyncEvent(trustedScopeId, committedTicket, occurredAt);
       }
 
       final ticketIds =
@@ -685,6 +731,179 @@ final class SqliteKitchenDispatchStore
       );
       return _database.updatedRows == 1;
     });
+  }
+
+  @override
+  Future<KitchenTicketSyncCursor> currentCursor({
+    required String trustedScopeId,
+  }) async {
+    _requireStable(trustedScopeId, 'trustedScopeId');
+    _assertOpen();
+    final rows = _database.select(
+      'SELECT next_position FROM kitchen_sync_scope_cursor WHERE scope_id = ?',
+      [trustedScopeId],
+    );
+    final position = rows.isEmpty ? 0 : (rows.single['next_position'] as int) - 1;
+    return KitchenTicketSyncCursor(
+      trustedScopeId: trustedScopeId,
+      position: position,
+    );
+  }
+
+  @override
+  Future<KitchenTicketSyncReplayPage> replayAfter({
+    required String trustedScopeId,
+    required KitchenTicketSyncCursor cursor,
+    required int limit,
+  }) async {
+    _requireStable(trustedScopeId, 'trustedScopeId');
+    if (cursor.trustedScopeId != trustedScopeId) {
+      throw ArgumentError('Replay cursor belongs to a different trusted scope.');
+    }
+    if (cursor.position < 0 || limit < 1 || limit > 500) {
+      throw ArgumentError('Replay cursor or page limit is invalid (1..500).');
+    }
+    _assertOpen();
+    final scopeRows = _database.select(
+      'SELECT next_position, first_retained_position FROM kitchen_sync_scope_cursor WHERE scope_id = ?',
+      [trustedScopeId],
+    );
+    if (scopeRows.isEmpty) {
+      if (cursor.position != 0) {
+        throw ArgumentError('Replay cursor is ahead of the scope high-water mark.');
+      }
+      return KitchenTicketSyncReplayPage(
+        events: const [],
+        nextCursor: cursor,
+        hasMore: false,
+        cursorExpired: false,
+      );
+    }
+    final scope = scopeRows.single;
+    final highWater = (scope['next_position'] as int) - 1;
+    final firstRetained = scope['first_retained_position'] as int;
+    if (cursor.position > highWater) {
+      throw ArgumentError('Replay cursor is ahead of the scope high-water mark.');
+    }
+    if (cursor.position < firstRetained - 1) {
+      return KitchenTicketSyncReplayPage(
+        events: const [],
+        nextCursor: cursor,
+        hasMore: false,
+        cursorExpired: true,
+      );
+    }
+    final rows = _database.select(
+      '''
+      SELECT event_id, scope_id, cursor_position, occurred_at, payload_json
+      FROM kitchen_ticket_sync_event
+      WHERE scope_id = ? AND cursor_position > ?
+      ORDER BY cursor_position ASC
+      LIMIT ?
+      ''',
+      [trustedScopeId, cursor.position, limit],
+    );
+    final events = rows.map((row) => KitchenTicketSyncEvent(
+      eventId: row['event_id'] as String,
+      trustedScopeId: row['scope_id'] as String,
+      ticket: _decodeTicket(row['payload_json'] as String),
+      occurredAt: DateTime.parse(row['occurred_at'] as String).toUtc(),
+      cursorPosition: row['cursor_position'] as int,
+    )).toList(growable: false);
+    final next = events.isEmpty
+        ? cursor
+        : KitchenTicketSyncCursor(
+            trustedScopeId: trustedScopeId,
+            position: events.last.cursorPosition!,
+          );
+    return KitchenTicketSyncReplayPage(
+      events: events,
+      nextCursor: next,
+      hasMore: next.position < highWater,
+      cursorExpired: false,
+    );
+  }
+
+  /// Retains events from [firstRetainedPosition] onward. Cursors below the
+  /// preceding position become explicitly expired and require a fresh snapshot.
+  /// The host owns the retention window and must advertise it to clients.
+  Future<int> pruneSyncEventsBefore({
+    required String trustedScopeId,
+    required int firstRetainedPosition,
+  }) async {
+    _requireStable(trustedScopeId, 'trustedScopeId');
+    if (firstRetainedPosition < 1) {
+      throw ArgumentError.value(firstRetainedPosition, 'firstRetainedPosition');
+    }
+    _assertOpen();
+    return _transaction(() {
+      final rows = _database.select(
+        'SELECT next_position, first_retained_position FROM kitchen_sync_scope_cursor WHERE scope_id = ?',
+        [trustedScopeId],
+      );
+      if (rows.isEmpty) {
+        if (firstRetainedPosition != 1) {
+          throw ArgumentError('Cannot advance retention beyond an empty stream.');
+        }
+        return 0;
+      }
+      final highWater = (rows.single['next_position'] as int) - 1;
+      final previousFloor = rows.single['first_retained_position'] as int;
+      if (firstRetainedPosition < previousFloor ||
+          firstRetainedPosition > highWater + 1) {
+        throw ArgumentError('Retention floor must advance within the committed stream.');
+      }
+      _database.execute(
+        'DELETE FROM kitchen_ticket_sync_event WHERE scope_id = ? AND cursor_position < ?',
+        [trustedScopeId, firstRetainedPosition],
+      );
+      final deleted = _database.updatedRows;
+      _database.execute(
+        'UPDATE kitchen_sync_scope_cursor SET first_retained_position = ? WHERE scope_id = ?',
+        [firstRetainedPosition, trustedScopeId],
+      );
+      return deleted;
+    });
+  }
+
+  void _appendSyncEvent(
+    String trustedScopeId,
+    KitchenTicket ticket,
+    DateTime occurredAt,
+  ) {
+    _database.execute(
+      '''
+      INSERT INTO kitchen_sync_scope_cursor
+        (scope_id, next_position, first_retained_position)
+      VALUES (?, 1, 1)
+      ON CONFLICT(scope_id) DO NOTHING
+      ''',
+      [trustedScopeId],
+    );
+    final rows = _database.select(
+      'SELECT next_position FROM kitchen_sync_scope_cursor WHERE scope_id = ?',
+      [trustedScopeId],
+    );
+    final position = rows.single['next_position'] as int;
+    _database.execute(
+      'UPDATE kitchen_sync_scope_cursor SET next_position = ? WHERE scope_id = ?',
+      [position + 1, trustedScopeId],
+    );
+    _database.execute(
+      '''
+      INSERT INTO kitchen_ticket_sync_event
+        (scope_id, cursor_position, event_id, ticket_id, occurred_at, payload_json)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ''',
+      [
+        trustedScopeId,
+        position,
+        _newToken(),
+        ticket.id,
+        occurredAt.toUtc().toIso8601String(),
+        _encodeTicket(ticket),
+      ],
+    );
   }
 
   void close() {
