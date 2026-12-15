@@ -372,3 +372,22 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   malformed/unknown kinds, extension versions and preservation of other
   areas. Run `dart format`, `flutter analyze` and `flutter test` in the
   owning package before merge.
+
+
+## Menu, Recipe and Inventory identity (M12)
+
+- `FnbMenuItem.id` is the stable F&B menu presentation identity;
+  `FnbMenuItem.productId` optionally references the canonical Commerce Product.
+  Do not replace menu IDs with Product IDs or duplicate Product master data.
+- `FnbRecipeIngredient.productId` is the canonical ingredient Product ID.
+  Prefer it for warehouse-independent ingredient identity.
+- Preserve `inventoryItemId` for compatibility with existing data; treat it as
+  a legacy/location-specific InventoryItem reference, not a global product ID.
+- Resolve warehouse stock through Inventory using trusted host venue/warehouse
+  context. Never infer a stock row from a product name, SKU string or list index.
+- Ingredient demand is not a stock reservation or movement. Only explicit,
+  idempotent Inventory outcomes may confirm reservation, consumption, waste or
+  reversal. Recipe/menu cost remains an operational projection, not Finance truth.
+- Preserve product references in historical recipe/order/kitchen snapshots when
+  a product is retired. Missing/ambiguous links must remain visibly unresolved.
+- See [M12 integration contract](../../Docs/FNB_MENU_RECIPE_INVENTORY_INTEGRATION_M12.md).
