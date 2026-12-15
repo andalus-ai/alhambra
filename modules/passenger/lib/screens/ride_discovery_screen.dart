@@ -36,7 +36,7 @@ class RideDiscoveryScreen extends ConsumerWidget {
               child: MapViewWidget(
                 compact: true,
                 showRoute: true,
-                markers: const [
+                markers: [
                   MapMarkerData(label: strings.ridePickupLabel, position: Alignment(-0.6, -0.4), type: MapMarkerType.pickup),
                   MapMarkerData(label: strings.rideDropoffLabel, position: Alignment(0.65, 0.5), type: MapMarkerType.destination),
                 ],
