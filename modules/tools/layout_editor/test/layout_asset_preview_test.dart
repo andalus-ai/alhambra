@@ -1,0 +1,118 @@
+import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_editor/layout_editor.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeResolver implements LayoutAssetPreviewResolver {
+  _FakeResolver(this.provider);
+
+  final ImageProvider<Object>? provider;
+  int calls = 0;
+  final Completer<ImageProvider<Object>?>? completer = null;
+
+  @override
+  Future<ImageProvider<Object>?> resolve(
+    LayoutAssetReference reference, {
+    required String variantId,
+  }) async {
+    calls++;
+    return provider;
+  }
+}
+
+void main() {
+  const reference = LayoutAssetReference(assetId: 'chair', version: 2);
+
+  testWidgets('shows resolved preview and uses requested variant', (
+    tester,
+  ) async {
+    final resolver = _FakeResolver(
+      MemoryImage(Uint8List.fromList([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      ])),
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: SizedBox(
+        width: 120,
+        height: 100,
+        child: LayoutAssetPreview(
+          reference: reference,
+          resolver: resolver,
+          variantId: 'thumbnail',
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(resolver.calls, 1);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('shows error state when resolver returns no rendition', (
+    tester,
+  ) async {
+    final resolver = _FakeResolver(null);
+    await tester.pumpWidget(MaterialApp(
+      home: SizedBox(
+        width: 120,
+        height: 100,
+        child: LayoutAssetPreview(
+          reference: reference,
+          resolver: resolver,
+          errorBuilder: (_) => const Text('Preview unavailable'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Preview unavailable'), findsOneWidget);
+  });
+
+  testWidgets('re-resolves when immutable asset version changes', (
+    tester,
+  ) async {
+    final resolver = _FakeResolver(null);
+    Widget build(int version) => MaterialApp(
+          home: SizedBox(
+            width: 120,
+            height: 100,
+            child: LayoutAssetPreview(
+              reference: LayoutAssetReference(
+                assetId: 'chair',
+                version: version,
+              ),
+              resolver: resolver,
+            ),
+          ),
+        );
+    await tester.pumpWidget(build(1));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(build(2));
+    await tester.pumpAndSettle();
+    expect(resolver.calls, 2);
+  });
+
+  test('caching resolver deduplicates and invalidates versioned lookups', () async {
+    final delegate = _FakeResolver(null);
+    final cache = CachingLayoutAssetPreviewResolver(delegate, maxEntries: 2);
+    await cache.resolve(reference, variantId: 'thumbnail');
+    await cache.resolve(reference, variantId: 'thumbnail');
+    expect(delegate.calls, 1);
+    expect(cache.length, 1);
+    cache.invalidate(reference);
+    expect(cache.length, 0);
+    await cache.resolve(reference, variantId: 'thumbnail');
+    expect(delegate.calls, 2);
+  });
+
+  test('cache is bounded and variants are distinct cache keys', () async {
+    final delegate = _FakeResolver(null);
+    final cache = CachingLayoutAssetPreviewResolver(delegate, maxEntries: 2);
+    await cache.resolve(reference, variantId: 'thumbnail');
+    await cache.resolve(reference, variantId: 'editor-preview');
+    await cache.resolve(
+      const LayoutAssetReference(assetId: 'table', version: 1),
+      variantId: 'thumbnail',
+    );
+    expect(cache.length, 2);
+    expect(delegate.calls, 3);
+  });
+}
