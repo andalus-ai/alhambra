@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_restaurant/ky_restaurant.dart';
 
@@ -157,4 +158,31 @@ void main() {
     );
     recorder.endRecording().dispose();
   });
+
+  testWidgets('Restaurant wrapper fits millimetre area into available space',
+      (tester) async {
+    final editor = RestaurantLayoutDocumentAdapter.toLayoutDocument(
+      source: spatial,
+      areaId: 'area-1',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: RestaurantLayoutEditorCanvas(
+              document: editor,
+              spatialDocument: spatial,
+              onDocumentChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(RestaurantLayoutEditorCanvas), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
