@@ -201,3 +201,12 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Do not derive principals from route parameters, UI state or the `ProjectStorageScope` alone. Do not add fallback identities or demo data.
 - Recreate the authorization context, plugin and authenticated ProviderScope when principal, tenant or workspace changes.
 - See `Docs/PROJECT_AUTHORIZED_READ_ADAPTER_M2_20.md`.
+
+## Tenant-safe Project read projections (M2.21)
+
+- The portable `ProjectPortfolioRecord.tenantId` and `workspaceId` fields are nullable only for source compatibility; authorized host reads require both to be present, non-empty and equal to the bound trusted scope.
+- Populate these fields from authoritative persisted row identity. Never copy request scope into returned records to make validation pass.
+- The authorized adapter rejects missing, blank, cross-tenant and cross-workspace records for both portfolio and individual-project reads.
+- Host query implementations must still enforce tenant/workspace predicates in the actual query and should use database row-level controls where supported. Returned-row validation is defense in depth, not a substitute for query filtering or database security.
+- Legacy unscoped records may remain usable in non-authorized compatibility paths, but must not be exposed through the authorized adapter until their provenance and scope are verified.
+- See `Docs/PROJECT_TENANT_SAFE_READ_CONTRACT_M2_21.md`.
