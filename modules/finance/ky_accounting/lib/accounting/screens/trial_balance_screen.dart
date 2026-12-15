@@ -3,10 +3,14 @@ import 'package:flutter/widget_previews.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../accounting_path.dart';
 import '../models/ledger_trx.dart';
 import '../models/trial_balance.dart';
+import '../models/financial_report_export.dart';
+import '../services/ledger_report_export_service.dart';
 import '../services/trial_balance_ledger_review_service.dart';
 import '../states/accounting_core_provider.dart';
 import '../states/gl/filter_provider.dart';
@@ -60,7 +64,7 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
           IconButton(
             tooltip: 'Export trial balance',
             icon: const Icon(Icons.download_rounded),
-            onPressed: ledgerReady ? () => _showExportSnackBar(context) : null,
+            onPressed: ledgerReady ? _showExportDialog : null,
           ),
         ],
       ),
@@ -569,10 +573,120 @@ class _TrialBalanceScreenState extends ConsumerState<TrialBalanceScreen> {
     );
   }
 
-  void _showExportSnackBar(BuildContext context) {
+  void _showExportDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Export Trial Balance'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.table_chart_rounded),
+              title: const Text('CSV file'),
+              subtitle: const Text('Spreadsheet-compatible data'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _exportTrialBalance(FinancialReportExportFormat.csv);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_rounded),
+              title: const Text('PDF document'),
+              subtitle: const Text('Printable trial balance report'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _exportTrialBalance(FinancialReportExportFormat.pdf);
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportTrialBalance(FinancialReportExportFormat format) async {
+    if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+      _showExportMessage('Posted ledger is not ready. Retry hydration first.');
+      return;
+    }
+
+    final transactions = ref.read(postedLedgerTransactionsProvider);
+    final report = ref.read(trialBalanceServiceProvider).buildReport(
+      transactions: transactions,
+      startDate: _startDate,
+      endDate: _endDate,
+      query: _query,
+    );
+    final periodLabel = _periodDescription;
+    final generatedAt = DateTime.now();
+    final service = const LedgerReportExportService();
+
+    try {
+      final artifact = switch (format) {
+        FinancialReportExportFormat.csv => service.buildTrialBalanceCsv(
+          report: report,
+          periodLabel: periodLabel,
+          generatedAt: generatedAt,
+        ),
+        FinancialReportExportFormat.pdf => await service.buildTrialBalancePdf(
+          report: report,
+          periodLabel: periodLabel,
+          generatedAt: generatedAt,
+        ),
+      };
+
+      if (!mounted) return;
+      if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+        _showExportMessage(
+          'Posted ledger readiness changed. Export was cancelled.',
+        );
+        return;
+      }
+
+      switch (artifact.format) {
+        case FinancialReportExportFormat.pdf:
+          await Printing.sharePdf(
+            bytes: artifact.bytes,
+            filename: artifact.fileName,
+          );
+          break;
+        case FinancialReportExportFormat.csv:
+          await SharePlus.instance.share(
+            ShareParams(
+              files: [
+                XFile.fromData(
+                  artifact.bytes,
+                  name: artifact.fileName,
+                  mimeType: artifact.mimeType,
+                ),
+              ],
+              fileNameOverrides: [artifact.fileName],
+              subject: artifact.fileName,
+            ),
+          );
+          break;
+      }
+      if (mounted) {
+        _showExportMessage('${artifact.fileName} is ready to share.');
+      }
+    } catch (error) {
+      if (mounted) {
+        _showExportMessage('Trial balance export failed: $error');
+      }
+    }
+  }
+
+  void _showExportMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Trial balance export is queued.'),
+      SnackBar(
+        content: Text(message),
         behavior: SnackBarBehavior.floating,
       ),
     );
