@@ -7,9 +7,11 @@ export 'financial_report_release_distribution_repository.dart';
 
 /// Host-composed repository; storage must be bound to trusted tenant and
 /// legal-entity context.
-final financialReportReleaseDistributionRepositoryProvider = Provider<FinancialReportReleaseDistributionRepository>((ref) {
-  final store = ref
-      .watch(financeSnapshotStorageProvider)
-      .forKey('accounting.financial_report_release_distribution.snapshot.v1');
-  return LocalFinancialReportReleaseDistributionRepository(store: store);
-});
+final financialReportReleaseDistributionRepositoryProvider = Provider<FinancialReportReleaseDistributionRepository>(
+  (ref) {
+    final store = ref
+        .watch(financeSnapshotStorageProvider)
+        .forKey('accounting.financial_report_release_distribution.snapshot.v1');
+    return LocalFinancialReportReleaseDistributionRepository(store: store);
+  },
+);
