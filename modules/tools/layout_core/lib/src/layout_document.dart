@@ -14,6 +14,8 @@ final class LayoutNode {
     required this.geometry,
     this.kindVersion,
     this.domainEntityId,
+    this.isVisible = true,
+    this.isLocked = false,
     Map<String, Object?> properties = const {},
   }) : _properties = _copyJsonMap(properties) {
     _requireNonBlank(id, 'id');
@@ -31,6 +33,10 @@ final class LayoutNode {
   final String kind;
   final int? kindVersion;
   final String? domainEntityId;
+  /// Whether the node is rendered by the shared editor.
+  final bool isVisible;
+  /// Whether direct selection and geometry editing are disabled.
+  final bool isLocked;
   final LayoutRect geometry;
   final Map<String, Object?> _properties;
 
@@ -41,6 +47,8 @@ final class LayoutNode {
     String? kind,
     int? kindVersion,
     String? domainEntityId,
+    bool? isVisible,
+    bool? isLocked,
     LayoutRect? geometry,
     Map<String, Object?>? properties,
   }) =>
@@ -49,6 +57,8 @@ final class LayoutNode {
         kind: kind ?? this.kind,
         kindVersion: kindVersion ?? this.kindVersion,
         domainEntityId: domainEntityId ?? this.domainEntityId,
+        isVisible: isVisible ?? this.isVisible,
+        isLocked: isLocked ?? this.isLocked,
         geometry: geometry ?? this.geometry,
         properties: properties ?? _properties,
       );
@@ -65,6 +75,8 @@ final class LayoutNode {
         kindVersion: kindVersion,
         // A duplicated visual node must not silently duplicate a business
         // entity reference. The host may explicitly bind a new entity later.
+        isVisible: true,
+        isLocked: false,
         geometry: LayoutRect(
           left: geometry.left + offsetX,
           top: geometry.top + offsetY,
@@ -81,6 +93,8 @@ final class LayoutNode {
       other.kind == kind &&
       other.kindVersion == kindVersion &&
       other.domainEntityId == domainEntityId &&
+      other.isVisible == isVisible &&
+      other.isLocked == isLocked &&
       other.geometry == geometry &&
       jsonEncode(other._properties) == jsonEncode(_properties);
 
@@ -90,6 +104,8 @@ final class LayoutNode {
         kind,
         kindVersion,
         domainEntityId,
+        isVisible,
+        isLocked,
         geometry,
         jsonEncode(_properties),
       );
