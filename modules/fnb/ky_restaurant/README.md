@@ -94,3 +94,16 @@ bounded `RestaurantOperationActivity` entry for the visible action timeline.
 - `lib/src/data`: demo data for previews and tests.
 - `lib/src/widgets`: reusable workspace widgets.
 - `legacy`: archived prototypes excluded from analysis.
+
+
+## Restaurant spatial layout
+
+The restaurant floor-plan/layout-builder direction is documented separately
+from general F&B consolidation:
+
+- [Restaurant layout builder architecture](../../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md)
+- [Restaurant layout builder roadmap M0](../../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md)
+
+The architecture is a proposed baseline. The next engineering step is to
+locate and audit the existing `layout_builder` and `ky_layout_builder`
+implementations and their consumers before consolidating editor primitives.
