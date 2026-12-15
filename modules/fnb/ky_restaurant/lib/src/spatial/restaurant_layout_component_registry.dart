@@ -114,7 +114,7 @@ void _paintRestaurantNode({
       canvas.drawRect(bounds, paint);
       canvas.drawRect(bounds, outline);
       final hinge = ui.Offset(bounds.left, bounds.bottom);
-      final radius = math.min(bounds.width, bounds.height) * 1.8;
+      final radius = (math.min(bounds.width, bounds.height) * 1.8).toDouble();
       canvas.drawArc(
         ui.Rect.fromCircle(center: hinge, radius: radius),
         -math.pi / 2,
