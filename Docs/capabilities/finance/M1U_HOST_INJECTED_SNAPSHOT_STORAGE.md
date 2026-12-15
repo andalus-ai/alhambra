@@ -23,7 +23,7 @@
 
 ## Security and persistence boundaries
 
-The host implementation of `FinanceSnapshotStorage` must bind each store to trusted authenticated tenant and legal-entity scope. It must not infer scope from snapshot payloads, route parameters, UI selection or locale.
+The host implementation of `FinanceSnapshotStorage` must expose a non-empty `FinanceSnapshotScope` (tenant ID plus legal-entity ID) derived from trusted authenticated context and bind each returned store to that scope. It must not infer scope from snapshot payloads, route parameters, UI selection or locale.
 
 The legacy key names are retained as logical migration identifiers. A host adapter must decide how to map them to tenant/company-scoped physical storage and must explicitly read/verify legacy Kaysir payloads before migration. This package does not have the Kaysir implementation or its backing store and therefore does not claim to have migrated existing user data.
 
