@@ -188,3 +188,5 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout builder roadmap M0](migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md) — documentation baseline and gated delivery plan from existing-code audit through 2D authoring, customer selection, digital twin, optional AI and 3D.
 
 - [Restaurant layout builder repository audit M1](capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md) — actual shared-core/editor/Restaurant source findings, Dashboard-builder correction, and gates for the first Restaurant spatial-domain contract.
+
+- [KY Gantt legacy task-store extraction M22](GANTT_LEGACY_STATE_DECOMPOSITION_M22.md) — isolates the in-memory compatibility task store behind a forwarding facade without treating local undo/activity as durable host schedule state.
