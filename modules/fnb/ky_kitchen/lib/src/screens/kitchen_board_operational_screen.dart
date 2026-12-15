@@ -191,6 +191,7 @@ class _KitchenBoardOperationalScreenState
                   ticketId: selectedTicketId,
                   records: coordinator.actionAuditHistory,
                   loading: coordinator.historyLoading,
+                  error: coordinator.historyError,
                   onRefresh: () => _refreshSelectedHistory(),
                 ),
               ),
