@@ -226,3 +226,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
 
+
+- [Commerce POS outbox encryption design M26](COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md) — confirms that current Sembast and SecureStore pieces do not encrypt snapshots, defines the authenticated-envelope boundary, failure behavior and production activation gates.
