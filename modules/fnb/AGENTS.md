@@ -307,3 +307,17 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Keep trusted scope, authenticated operator identity, authorization, command ID generation and permission checks in the host. Widget callbacks and role labels are not security controls.
 - Durable audit history is append-only; do not expose a clear/delete action on persisted audit records. Local in-memory action history is a separate preview convenience.
 - Surface loading, refresh, action-in-progress and read-error states without hiding previously loaded ticket data during a refresh.
+
+
+## Restaurant-to-Kitchen integration (M11)
+
+- Keep the optional `ky_restaurant_kitchen` package as a composition boundary; do not make `ky_restaurant` and `ky_kitchen` depend on each other.
+- Restaurant owns tables, reservations, guests and service sessions. Commerce owns accepted orders, order lines and revisions. Kitchen owns preparation tickets, stations, stages and handoff history.
+- Integration DTOs may carry opaque IDs and map only vertical-neutral guest context into `ky_fnb_core`. Do not add restaurant-only identifiers to Kitchen's domain models.
+- Table, reservation and course references are optional. Walk-in, counter-service, takeaway, bakery and cloud-kitchen flows must not require them.
+- Create ticket links only from accepted Commerce order revisions. Preserve source order and line identity, and use idempotent host persistence/outbox handling.
+- An order amendment must be reconciled against the source revision and current Kitchen stage. Never silently replace a ticket already in preparation; require explicit review/command policy and preserve audit history.
+- Course metadata is context, not a command. Course release/firing is a host policy decision.
+- Resolve trusted service-session and order references in the host; DTO identifiers are not authorization. Host owns persistence, authorization, transactions, outbox/saga, routing and lifecycle.
+- Test optional references, guest-context mapping, invalid identifiers, duplicate dispatch, amendment conflicts, session closure and outbox recovery at the host boundary.
+- Keep this integration independently selectable; do not add it as a mandatory dependency of generic Kitchen or Restaurant UI packages.
