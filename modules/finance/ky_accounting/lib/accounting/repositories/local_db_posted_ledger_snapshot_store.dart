@@ -1,50 +1,18 @@
-import 'package:kaysir/services/local_database/local_storage_service.dart';
-
 import 'local_posted_ledger_repository.dart';
 
-/// Legacy preference-backed store.
-///
-/// This adapter is kept separate from the repository so snapshot parsing and
-/// repository behavior can be tested without importing the host LocalDB SDK.
+/// Compatibility delegate for hosts migrating from the old Kaysir preference
+/// adapter. The actual legacy reader must live in the host integration package
+/// that owns Kaysir; this package no longer imports that implementation.
+@Deprecated('Inject a host-owned PostedLedgerSnapshotStore instead.')
 class LocalDbPostedLedgerSnapshotStore implements PostedLedgerSnapshotStore {
+  LocalDbPostedLedgerSnapshotStore({required this.delegate});
+
   static const defaultStorageKey = 'accounting.posted_ledger.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbPostedLedgerSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'your-secure-password',
-  });
+  final PostedLedgerSnapshotStore delegate;
 
   @override
-  Future<Map<String, dynamic>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    if (stored == null) {
-      return null;
-    }
-    if (stored is Map<String, dynamic>) {
-      return stored;
-    }
-    if (stored is Map) {
-      return Map<String, dynamic>.from(stored);
-    }
-    throw FormatException(
-      'Posted-ledger preference $storageKey is not a JSON object.',
-    );
-  }
+  Future<Map<String, dynamic>?> read() => delegate.read();
 
   @override
-  Future<void> write(Map<String, dynamic> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
+  Future<void> write(Map<String, dynamic> snapshot) => delegate.write(snapshot);
 }
