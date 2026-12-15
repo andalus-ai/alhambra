@@ -28,6 +28,7 @@ class GLScreen extends ConsumerStatefulWidget {
 }
 
 class _GLScreenState extends ConsumerState<GLScreen> {
+  bool _isExporting = false;
   @override
   Widget build(BuildContext context) {
     final ledgerReady =
@@ -51,7 +52,9 @@ class _GLScreenState extends ConsumerState<GLScreen> {
           IconButton(
             icon: const Icon(Icons.download_rounded),
             tooltip: 'Export Data',
-            onPressed: ledgerReady ? () => _showExportDialog(context) : null,
+            onPressed: ledgerReady && !_isExporting
+                ? () => _showExportDialog(context)
+                : null,
           ),
         ],
       ),
@@ -859,6 +862,9 @@ class _GLScreenState extends ConsumerState<GLScreen> {
       return;
     }
 
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+
     final currentFilter = ref.read(ledgerFilterProvider);
     final transactions = ref.read(filteredLedgerProvider(currentFilter));
     final generatedAt = DateTime.now();
@@ -913,6 +919,10 @@ class _GLScreenState extends ConsumerState<GLScreen> {
     } catch (error) {
       if (mounted) {
         _showExportMessage('Ledger export failed: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
       }
     }
   }
