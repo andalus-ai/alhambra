@@ -32,7 +32,9 @@ await database.open();
 ```
 
 The host owns the path, schema, migration policy, tenant/user partitioning,
-encryption and backup policy. The adapter does not infer or create product
+encryption and backup policy. The optional `onConfigure` callback exposes the
+sqflite connection for adapter-specific setup such as `PRAGMA busy_timeout`;
+create and upgrade callbacks use the shared `DatabaseTransaction` contract. The adapter does not infer or create product
 schemas. For app-managed directories, resolve a safe platform path in the
 application composition root and pass it into the adapter.
 
