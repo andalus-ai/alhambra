@@ -76,3 +76,5 @@ export 'src/models/kitchen_order_dispatch_acceptance.dart';
 export 'src/models/kitchen_ticket_transition.dart';
 
 export 'src/models/kitchen_ticket_query.dart';
+
+export 'src/controllers/kitchen_board_async_coordinator.dart';
