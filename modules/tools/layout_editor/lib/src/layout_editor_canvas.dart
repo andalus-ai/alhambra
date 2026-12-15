@@ -2,6 +2,8 @@ import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_editor_core/layout_editor_core.dart';
 import 'package:flutter/material.dart';
 
+import 'layout_component_registry.dart';
+
 /// A domain-neutral, touch-friendly 2D layout canvas.
 class LayoutEditorCanvas extends StatefulWidget {
   const LayoutEditorCanvas({
@@ -14,6 +16,7 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.backgroundColor = const Color(0xFFF7F8FA),
     this.nodeColor = const Color(0xFFE2E8F0),
     this.selectionColor = const Color(0xFF2563EB),
+    this.registry,
     super.key,
   });
 
@@ -26,6 +29,7 @@ class LayoutEditorCanvas extends StatefulWidget {
   final Color backgroundColor;
   final Color nodeColor;
   final Color selectionColor;
+  final LayoutComponentRegistry? registry;
 
   @override
   State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
@@ -171,6 +175,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
             nodeColor: widget.nodeColor,
             selectionColor: widget.selectionColor,
             gridSize: widget.showGrid ? widget.gridSize : null,
+            registry: widget.registry,
           ),
           child: const SizedBox.expand(),
         ),
@@ -188,6 +193,7 @@ class _LayoutCanvasPainter extends CustomPainter {
     required this.nodeColor,
     required this.selectionColor,
     required this.gridSize,
+    required this.registry,
   });
 
   final LayoutDocument document;
@@ -197,6 +203,7 @@ class _LayoutCanvasPainter extends CustomPainter {
   final Color nodeColor;
   final Color selectionColor;
   final double? gridSize;
+  final LayoutComponentRegistry? registry;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -213,32 +220,46 @@ class _LayoutCanvasPainter extends CustomPainter {
         node.geometry.height,
       );
       final selected = selectedNodeIds.contains(node.id);
-      canvas.drawRect(rect, Paint()..color = nodeColor);
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..color = selected ? selectionColor : const Color(0xFF94A3B8)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = (selected ? 2 : 1) / viewport.scale,
-      );
-      final label = TextPainter(
-        text: TextSpan(
-          text: node.kind,
-          style: TextStyle(
-            color: const Color(0xFF1E293B),
-            fontSize: 11 / viewport.scale,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: rect.width);
-      label.paint(
-        canvas,
-        Offset(rect.left + 4 / viewport.scale, rect.top + 4 / viewport.scale),
-      );
+      final renderer = registry?.rendererFor(node.kind);
+      if (renderer != null) {
+        renderer.paint(canvas, rect, node, selected, viewport.scale);
+      } else {
+        _paintFallbackNode(canvas, rect, node, selected);
+      }
     }
     canvas.restore();
+  }
+
+  void _paintFallbackNode(
+    Canvas canvas,
+    Rect rect,
+    LayoutNode node,
+    bool selected,
+  ) {
+    canvas.drawRect(rect, Paint()..color = nodeColor);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..color = selected ? selectionColor : const Color(0xFF94A3B8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (selected ? 2 : 1) / viewport.scale,
+    );
+    final label = TextPainter(
+      text: TextSpan(
+        text: node.kind,
+        style: TextStyle(
+          color: const Color(0xFF1E293B),
+          fontSize: 11 / viewport.scale,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: rect.width);
+    label.paint(
+      canvas,
+      Offset(rect.left + 4 / viewport.scale, rect.top + 4 / viewport.scale),
+    );
   }
 
   void _paintGrid(Canvas canvas, Size size) {
@@ -265,5 +286,6 @@ class _LayoutCanvasPainter extends CustomPainter {
       oldDelegate.backgroundColor != backgroundColor ||
       oldDelegate.nodeColor != nodeColor ||
       oldDelegate.selectionColor != selectionColor ||
-      oldDelegate.gridSize != gridSize;
+      oldDelegate.gridSize != gridSize ||
+      oldDelegate.registry != registry;
 }
