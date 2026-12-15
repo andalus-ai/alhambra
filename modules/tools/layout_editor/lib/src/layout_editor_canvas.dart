@@ -87,9 +87,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _startGesture(ScaleStartDetails details) {
-    _gestureOrigin = details.focalPoint;
+    _gestureOrigin = details.localFocalPoint;
     _viewportAtGestureStart = _viewport;
-    final hit = _nodeAt(details.focalPoint);
+    final hit = _nodeAt(details.localFocalPoint);
     if (hit == null) {
       _gesture = null;
       return;
@@ -114,14 +114,14 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       setState(() {
         _viewport = startViewport.zoomAt(
           startViewport.scale * details.scale,
-          LayoutPoint(details.focalPoint.dx, details.focalPoint.dy),
+          LayoutPoint(details.localFocalPoint.dx, details.localFocalPoint.dy),
         );
       });
       return;
     }
 
-    final dx = details.focalPoint.dx - origin.dx;
-    final dy = details.focalPoint.dy - origin.dy;
+    final dx = details.localFocalPoint.dx - origin.dx;
+    final dy = details.localFocalPoint.dy - origin.dy;
     final gesture = _gesture;
     if (gesture != null) {
       final draft = gesture.updateMove(
