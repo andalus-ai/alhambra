@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 
 import '../../../modules/commerce/point_of_sales/order/repositories/order_save_outbox_repository.dart';
 import '../../../modules/commerce/point_of_sales/order/states/order_save_outbox_provider.dart';

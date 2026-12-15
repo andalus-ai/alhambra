@@ -66,7 +66,9 @@ class POSOrderSaveOutboxNotifier extends StateNotifier<POSOrderSaveOutbox>
   }
 
   /// Most recent persistence failure, if the latest queued write failed.
-  /// A later successful write clears this value.
+  ///
+  /// A later successful write clears this value. Call [flushPersistence] when
+  /// the caller needs to await and observe the current write result.
   Object? get persistenceError => _persistenceError;
 
   Future<void> flushPersistence() {
@@ -139,8 +141,9 @@ class POSOrderSaveOutboxNotifier extends StateNotifier<POSOrderSaveOutbox>
     state = nextState;
     _hasLocalMutations = true;
     final pending = _queuePersist();
-    // Mutations remain synchronous for UI callers. Attach an error observer
-    // while preserving explicit failure propagation through flushPersistence.
+    // Mutations are synchronous for UI callers, so attach an error handler to
+    // avoid an unhandled asynchronous error. Explicit flush still propagates
+    // the write failure to lifecycle/checkout callers.
     unawaited(
       pending.then<void>(
         (_) {},
