@@ -332,7 +332,8 @@ Next implementation milestones:
 - **Restaurant Palette M12 — merged (PR #514):** extension-owned component catalog/palette, placement tools and safe creation of semantic table references.
 - **Restaurant Inspector & Commands M13a — contract documented:** typed property/patch/command ownership, table identity safeguards, layered validation and undo boundaries are defined in [RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md](../../capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md).
 - **Restaurant Inspector M13b — implemented in draft PR:** geometry inspector UI with finite/positive validation, typed geometry patches and read-only canonical table details. Tests are authored, not yet run.
-- **M13c-e — planned:** revision-safe semantic command handlers, Restaurant validation findings and accessible alignment/distribution commands.
+- **Restaurant Semantic Commands M13c — implemented in PR:** immutable revision-checked table/seat commands, guarded seat reconciliation/deletion, semantic duplication with fresh identities, safe placement detachment and instance-local idempotent replay. Host persistence, authorization and durable reservation checks remain outstanding.
+- **M13d-e — planned:** Restaurant validation findings, configurable physical-policy checks and accessible alignment/distribution commands.
 - **Assets & Backgrounds M14:** custom shapes, reusable furniture assets,
   image/background references, calibration and provenance.
 - **Portability M15:** versioned JSON/ZIP import/export, validation,
