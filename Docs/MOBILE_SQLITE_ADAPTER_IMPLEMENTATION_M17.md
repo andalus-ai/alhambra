@@ -13,8 +13,8 @@ native plugin dependencies are not added to the shared contract package.
 
 - Host-supplied database path, optional schema version, create and upgrade
   callbacks.
-- Host callbacks receive the shared transaction contract, not a raw
-  sqflite connection.
+- Schema create/upgrade callbacks receive the shared transaction contract.
+  The optional connection-configuration callback is explicitly sqflite-specific.
 - FIFO serialization of open, query, execute, transaction and close operations
   made through one adapter instance.
 - Transaction callbacks receive a scoped handle; use after callback completion
