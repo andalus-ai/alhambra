@@ -754,7 +754,17 @@ abstract interface class GanttScheduleActivityReader {
   });
 }
 
-/// Host-owned paginated activity reader. It is optional for compatibility;
+/// Optional extension for hosts that support opaque-cursor activity pages.
+abstract interface class GanttScheduleActivityPageReader
+    implements GanttScheduleActivityReader {
+  Future<GanttScheduleActivityPage> readActivityPage({
+    required String projectId,
+    String? cursor,
+    int limit = 20,
+  });
+}
+
+ It is optional for compatibility;
 /// legacy readers expose a single page and cannot load older events.
 final ganttScheduleActivityPageReaderProvider =
     Provider<GanttScheduleActivityPageReader?>((ref) {
@@ -792,9 +802,9 @@ final ganttHostScheduleActivityPageProvider = FutureProvider.family<
   _validateGanttScheduleActivities(page.items);
   final nextCursor = page.nextCursor;
   if (nextCursor != null &&
-      (nextCursor.trim().isEmpty || nextCursor == cursor)) {
+      (nextCursor.trim().isEmpty || nextCursor == cursor || page.items.isEmpty)) {
     throw const GanttScheduleActivityContractException(
-      'next cursor must be non-blank and advance the current cursor',
+      'next cursor requires a non-empty page and must be non-blank and advance the current cursor',
     );
   }
   return page;
