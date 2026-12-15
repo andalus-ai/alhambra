@@ -152,9 +152,16 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
   }
 
   Future<void> _refreshAfterGap(int generation) async {
+    if (_disposed || generation != _generation) return;
+    // Treat every refresh as a new snapshot/subscription handoff. Events
+    // arriving while the read is in flight must not race the snapshot merge.
+    _snapshotReady = false;
+    _bufferedEvents.clear();
+    _bufferOverflowed = false;
     try {
       final stationId = controller.selectedStationId;
-      final snapshot = snapshotPort == null ? null : await snapshotPort!.loadSnapshot(
+      final snapshotAdapter = snapshotPort;
+      final snapshot = snapshotAdapter == null ? null : await snapshotAdapter.loadSnapshot(
         trustedScopeId: trustedScopeId, stationId: stationId,
       );
       final tickets = snapshot == null
@@ -162,14 +169,30 @@ class KitchenBoardSyncCoordinator extends ChangeNotifier {
           : snapshot.tickets;
       if (_disposed || generation != _generation) return;
       if (snapshot != null) {
-        if (snapshot.cursor.trustedScopeId != trustedScopeId) throw StateError('Kitchen snapshot cursor belongs to another scope.');
+        if (snapshot.cursor.trustedScopeId != trustedScopeId) {
+          throw StateError('Kitchen snapshot cursor belongs to another scope.');
+        }
         _snapshotCursor = snapshot.cursor;
       }
       _applySnapshot(tickets);
+      _snapshotReady = true;
+      final pending = List<KitchenTicketSyncEvent>.of(_bufferedEvents);
+      _bufferedEvents.clear();
+      if (_bufferOverflowed) {
+        _bufferOverflowed = false;
+        _error = StateError('Kitchen sync buffer overflowed during snapshot refresh.');
+        _setStatus(KitchenBoardSyncStatus.reconnecting);
+        return;
+      }
+      for (final event in pending) {
+        if (_isAfterSnapshotCursor(event)) _applyEvent(event);
+      }
       _error = null;
       if (_subscription != null) _setStatus(KitchenBoardSyncStatus.connected);
     } catch (error) {
       if (_disposed || generation != _generation) return;
+      _snapshotReady = true;
+      _bufferedEvents.clear();
       _error = error;
       _setStatus(KitchenBoardSyncStatus.error);
     }

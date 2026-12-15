@@ -99,6 +99,37 @@ void main() {
     controller.dispose();
   });
 
+  test('buffers live events while refreshing a snapshot after a version gap', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final initial = _ticket();
+    final refreshStarted = Completer<void>();
+    final releaseRefresh = Completer<List<KitchenTicket>>();
+    var reads = 0;
+    final query = _QueryPort(() {
+      reads++;
+      if (reads == 1) return Future.value([initial]);
+      refreshStarted.complete();
+      return releaseRefresh.future;
+    });
+    final controller = _controller(initial);
+    final sync = KitchenBoardSyncCoordinator(
+      controller: controller, queryPort: query, syncPort: _SyncPort(stream.stream),
+      trustedScopeId: 'scope-a',
+    );
+    expect(await sync.start(), isTrue);
+    stream.add(_event('gap', initial.copyWith(stage: KitchenTicketStage.plating, stateVersion: 2)));
+    await refreshStarted.future;
+    stream.add(_event('during-refresh', initial.copyWith(stage: KitchenTicketStage.firing, stateVersion: 3)));
+    releaseRefresh.complete([initial.copyWith(stage: KitchenTicketStage.plating, stateVersion: 2)]);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(controller.queue.tickets.single.stage, KitchenTicketStage.firing);
+    expect(controller.queue.tickets.single.stateVersion, 3);
+    await sync.stop();
+    await stream.close();
+    sync.dispose();
+    controller.dispose();
+  });
+
   test('refreshes durable state on a version gap and rejects foreign scope', () async {
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
     final initial = _ticket();
