@@ -1,0 +1,168 @@
+import 'dart:io';
+
+import 'package:alhambra_data/alhambra_data.dart';
+import 'package:alhambra_data_sqflite/alhambra_data_sqflite.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  late Directory temporaryDirectory;
+
+  setUpAll(() {
+    sqfliteFfiInit();
+  });
+
+  setUp(() async {
+    temporaryDirectory = await Directory.systemTemp.createTemp(
+      'alhambra_sqflite_test_',
+    );
+  });
+
+  tearDown(() async {
+    await temporaryDirectory.delete(recursive: true);
+  });
+
+  SqfliteDatabase createDatabase(String name) => SqfliteDatabase(
+        path: '${temporaryDirectory.path}/$name.sqlite',
+        factory: databaseFactoryFfi,
+      );
+
+  test('implements shared database contract and persists after reopen',
+      () async {
+    final database = createDatabase('persist');
+    await database.open();
+    await database.execute(
+      'CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)',
+    );
+    await database.execute(
+      'INSERT INTO notes (title) VALUES (:title)',
+      parameters: {'title': "owner's note"},
+    );
+    await database.close();
+
+    await database.open();
+    final rows = await database.query('SELECT title FROM notes');
+    expect(rows, [
+      {'title': "owner's note"},
+    ]);
+    await database.close();
+  });
+
+  test('named parameter parser ignores strings and SQL comments', () async {
+    final database = createDatabase('parameters');
+    await database.open();
+    await database.execute(
+      'CREATE TABLE values_table (value TEXT NOT NULL)',
+    );
+    await database.execute(
+      "INSERT INTO values_table VALUES (:value) -- :ignored\n"
+      "/* :also_ignored */",
+      parameters: {'value': ':literal'},
+    );
+    final rows = await database.query(
+      "SELECT value, ':not_a_parameter' AS literal FROM values_table "
+      'WHERE value = :value',
+      parameters: {'value': ':literal'},
+    );
+    expect(rows.single['value'], ':literal');
+    expect(rows.single['literal'], ':not_a_parameter');
+    await database.close();
+  });
+
+  test('missing named parameter fails before reaching SQLite', () async {
+    final database = createDatabase('missing');
+    await database.open();
+    await expectLater(
+      database.query('SELECT :required'),
+      throwsArgumentError,
+    );
+    await database.close();
+  });
+
+  test('transaction commits and rolls back as one unit', () async {
+    final database = createDatabase('transactions');
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+    );
+
+    await database.transaction((transaction) async {
+      await transaction.execute(
+        'INSERT INTO records (value) VALUES (:value)',
+        parameters: {'value': 'committed'},
+      );
+    });
+
+    await expectLater(
+      database.transaction((transaction) async {
+        await transaction.execute(
+          'INSERT INTO records (value) VALUES (:value)',
+          parameters: {'value': 'rolled back'},
+        );
+        throw StateError('abort transaction');
+      }),
+      throwsStateError,
+    );
+
+    final rows = await database.query('SELECT value FROM records');
+    expect(rows.map((row) => row['value']), ['committed']);
+    await database.close();
+  });
+
+  test('transaction handle cannot be used after callback completion',
+      () async {
+    final database = createDatabase('escaped');
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT)',
+    );
+    late DatabaseTransaction escaped;
+
+    await database.transaction((transaction) async {
+      escaped = transaction;
+      await transaction.execute(
+        'INSERT INTO records (value) VALUES (:value)',
+        parameters: {'value': 'inside'},
+      );
+    });
+
+    await expectLater(
+      escaped.query('SELECT * FROM records'),
+      throwsStateError,
+    );
+    await database.close();
+  });
+
+  test('serializes concurrent calls and close follows queued writes', () async {
+    final database = createDatabase('queue');
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (id INTEGER PRIMARY KEY, value INTEGER NOT NULL)',
+    );
+
+    await Future.wait([
+      for (var value = 0; value < 30; value++)
+        database.execute(
+          'INSERT INTO records (value) VALUES (:value)',
+          parameters: {'value': value},
+        ),
+    ]);
+    await database.close();
+
+    await database.open();
+    final rows = await database.query('SELECT COUNT(*) AS count FROM records');
+    expect(rows.single['count'], 30);
+    await database.close();
+  });
+
+  test('operations after close fail with a predictable state error',
+      () async {
+    final database = createDatabase('closed');
+    await database.open();
+    await database.close();
+    await expectLater(
+      database.query('SELECT 1'),
+      throwsStateError,
+    );
+  });
+}
