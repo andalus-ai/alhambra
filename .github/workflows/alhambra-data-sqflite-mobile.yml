@@ -6,6 +6,7 @@ on:
       - "packages/alhambra_data/**"
       - "packages/alhambra_data_sqflite/**"
       - ".github/workflows/alhambra-data-sqflite-mobile.yml"
+      - ".github/integration_tests/alhambra_data_sqflite/**"
   pull_request:
     paths:
       - "packages/alhambra_data/**"
@@ -36,3 +37,46 @@ jobs:
         run: flutter analyze --fatal-infos
       - name: Run contract tests with SQLite FFI
         run: flutter test --reporter expanded
+
+  android-native:
+    name: Android emulator native SQLite
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+      - name: Run native plugin integration test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash .github/integration_tests/alhambra_data_sqflite/run_native_integration.sh emulator-5554
+
+  ios-native:
+    name: iOS simulator native SQLite
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+      - name: Select and boot an iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[d for group in data["devices"].values() for d in group if d["isAvailable"] and d["name"].startswith("iPhone")]; print(devices[0]["udid"] if devices else "")')"
+          if [[ -z "$DEVICE_ID" ]]; then
+            echo "No available iPhone simulator was found." >&2
+            exit 1
+          fi
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+      - name: Run native plugin integration test
+        run: bash .github/integration_tests/alhambra_data_sqflite/run_native_integration.sh "${{ steps.simulator.outputs.device_id }}"
