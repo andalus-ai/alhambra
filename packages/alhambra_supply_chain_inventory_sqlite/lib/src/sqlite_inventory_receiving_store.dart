@@ -17,6 +17,8 @@ final class SqliteInventoryReceivingStore
   static const schemaVersion = 1;
 
   Future<void> initialize() async {
+    // Configure lock waiting on this connection; host still owns its lifecycle.
+    await database.execute('PRAGMA busy_timeout = 5000');
     final rows = await database.query('PRAGMA user_version');
     final version = rows.isEmpty ? 0 : rows.first.values.first as int;
     if (version > schemaVersion) {

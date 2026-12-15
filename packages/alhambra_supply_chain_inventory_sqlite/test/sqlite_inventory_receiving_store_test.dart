@@ -154,6 +154,41 @@ void main() {
       }
     });
 
+
+    test('competing independent connections commit one idempotent receipt', () async {
+      final secondDb = Sqlite3Database('${directory.path}/inventory.db');
+      await secondDb.open();
+      addTearDown(secondDb.close);
+      final secondStore = SqliteInventoryReceivingStore(secondDb);
+      await secondStore.initialize();
+
+      final command = _command(key: 'concurrent-request');
+      final firstFuture = store.receive(
+        scope: _scope('tenant-a'),
+        actorId: 'operator-1',
+        command: command,
+        payloadFingerprint: 'sha256:v1:concurrent',
+        lotId: 'lot-first',
+        auditId: 'audit-first',
+        eventId: 'event-first',
+        recordedAt: DateTime.utc(2026, 12, 15, 9, 2),
+      );
+      final secondFuture = secondStore.receive(
+        scope: _scope('tenant-a'),
+        actorId: 'operator-1',
+        command: command,
+        payloadFingerprint: 'sha256:v1:concurrent',
+        lotId: 'lot-second',
+        auditId: 'audit-second',
+        eventId: 'event-second',
+        recordedAt: DateTime.utc(2026, 12, 15, 9, 2),
+      );
+      final results = await Future.wait([firstFuture, secondFuture]);
+      expect(results[0].id, results[1].id);
+      expect((await db.query('SELECT COUNT(*) AS n FROM inventory_lot')).single['n'], 1);
+      expect((await db.query('SELECT COUNT(*) AS n FROM inventory_outbox')).single['n'], 1);
+    });
+
     test('reopened database preserves the committed lot and replay result', () async {
       final first = await receive();
       await db.close();
