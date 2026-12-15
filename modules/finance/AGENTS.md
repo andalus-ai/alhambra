@@ -295,3 +295,13 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Do not broaden the Billing root barrel until stable public contracts and every direct dependency/consumer have been reviewed.
 
 See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
+
+
+## M1-Q report export hydration boundary
+
+- Treat PDF/CSV report-pack generation and sharing as financial read/export operations. The export dialog must use `PostedLedgerHydrationGate` and `_export` must re-read `postedLedgerHydrationStatusProvider` immediately before capturing report providers or generating bytes.
+- Never rely only on the Financial Statements AppBar button being disabled; the dialog can be opened through another caller or later route. Keep the handler-level fail-closed check.
+- Do not generate, share, cache or mark a report artifact ready while hydration is loading or failed. Show a retryable unavailable state instead of an empty/zero report.
+- Keep report-pack provider and export-service pure transformation contracts distinct from authorization and durable posting guarantees. A hydrated local snapshot is not proof of trusted tenant/legal-entity scope, exact Money, source completeness, tax correctness or statutory compliance.
+- Tax/VAT settlement summaries and statutory filing checklists are currently report-pack calculations/operational readiness aids, not tax returns, legal determinations or proof of submission. Do not label them as filing, tax advice or compliance confirmation without jurisdiction-specific validated policy and authoritative source evidence.
+- Keep direct service builders usable for deterministic tests, but production export entry points must enforce the hydration boundary before calling them.
