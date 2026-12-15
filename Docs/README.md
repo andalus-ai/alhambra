@@ -234,3 +234,5 @@ navigation layer; do not add another long inventory to this file.
 
 
 - [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.
+
+- [Commerce POS cryptography dependency evaluation M27](COMMERCE_POS_CRYPTO_DEPENDENCY_EVALUATION_M27.md) — compares Dart/Flutter candidates, records unresolved security blockers and keeps encrypted persistence gated until exact-version and platform evidence is available.
