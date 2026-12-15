@@ -6,7 +6,7 @@ Pure-Dart primitives shared by layout-capable modules.
 
 The package provides framework-neutral geometry, immutable in-memory layout
 editing contracts, local undo/redo snapshots and a preservation-oriented
-legacy JSON compatibility boundary. It has no Flutter, Riverpod, POS,
+legacy JSON compatibility boundary and the versioned canonical document codec. It has no Flutter, Riverpod, POS,
 Dashboard, F&B or Restaurant dependency.
 
 ## Geometry
@@ -45,3 +45,9 @@ compatibility still requires real saved-layout exports and round-trip
 comparisons against the legacy serializers. Persistence, authorization,
 tenant scope, server revisions, domain placement validation, presentation
 rendering and realtime collaboration belong to host/domain/editor layers.
+
+## Canonical persistence
+
+`CanonicalLayoutCodec` reads and writes the new `alhambra.layout.document` schema v1. It round-trips ordered nodes, editor labels/groups, visibility/locking, geometry, optional domain references and opaque extension properties. Missing visibility/locking fields default to visible/unlocked. The codec rejects unknown schema identifiers, unsupported versions, malformed geometry and duplicate node IDs. It deliberately omits local revision counters, selection, viewport, gesture drafts and undo/redo history.
+
+Canonical v1 is a new format; it does not automatically migrate legacy POS payloads. `LegacyLayoutCodec` remains the lossless compatibility path. Hosts must obtain real consumer exports and add migration/round-trip characterization before switching production persistence.
