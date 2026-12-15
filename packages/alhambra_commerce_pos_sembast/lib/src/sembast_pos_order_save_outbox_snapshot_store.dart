@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
+import 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
 import 'package:sembast/sembast.dart';
 
 /// Stores one complete POS outbox snapshot in a single Sembast record.
