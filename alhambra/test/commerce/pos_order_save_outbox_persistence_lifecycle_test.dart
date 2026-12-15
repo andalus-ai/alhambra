@@ -89,6 +89,7 @@ class _TestSnapshotStore implements POSOrderSaveOutboxSnapshotStore {
   bool blockFirstWrite = false;
   bool blockRead = false;
   int writeStarted = 0;
+  final writes = <Map<String, Object?>>[];
   Map<String, Object?>? snapshot;
   final releaseFirstWrite = Completer<void>();
   final releaseRead = Completer<Map<String, Object?>?>();
@@ -110,10 +111,6 @@ class _TestSnapshotStore implements POSOrderSaveOutboxSnapshotStore {
       await releaseFirstWrite.future;
     }
     snapshot = Map<String, Object?>.unmodifiable(value);
-  }
-
-  @override
-  Future<void> clear() async {
-    snapshot = null;
+    writes.add(snapshot!);
   }
 }
