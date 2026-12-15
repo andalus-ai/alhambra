@@ -627,3 +627,39 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Keep labeled toolbar controls as the primary touch path and keyboard shortcuts additive. Preserve numeric inspector alternatives for users who cannot drag.
 - Canvas-level semantics do not prove full screen-reader navigation. Do not claim complete accessibility until individual object semantics, accessible multi-selection/layer navigation, focus order and platform assistive-technology audits are covered.
 - See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md`.
+
+
+## Shared layout asset contract (M14a)
+
+- Use `alhambra_layout_core`'s `LayoutAssetReference` and
+  `LayoutAssetMetadata` for reusable layout asset identity/metadata. Do not
+  create a Restaurant-only asset catalog or another asset ID/version scheme.
+- Asset references are immutable and versioned. Never persist binary bytes,
+  temporary file paths, signed URLs, public URLs or storage-provider keys in
+  spatial documents.
+- Keep system/workspace/personal ownership explicit. The host derives trusted
+  scope and authorizes every lookup; imported owner metadata is descriptive,
+  not proof of ownership.
+- Preserve SHA-256 and declared byte length as integrity metadata, but do not
+  trust declarations alone: host ingestion must inspect bytes, file signatures,
+  quotas, decompression limits and active content before accepting assets.
+- Preserve license and provenance metadata through copy/export. Do not assume
+  uploaded assets are redistributable or silently strip attribution.
+- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md`.
+
+
+## Layout shapes and furniture presets (M14b)
+
+- Reuse `alhambra_layout_core`'s platform-neutral `LayoutShapeDefinition`
+  and `LayoutCompositeShapeDefinition`; do not add Flutter `Path` or SVG
+  parsing to the domain model.
+- Restaurant furniture templates belong to the Restaurant capability, while
+  generic vector shape primitives belong to layout core.
+- Presets are visual templates only. Placing a chair, booth, counter or
+  service station must not create a table, seat, order, inventory or workforce
+  record. Tables and seats continue through their canonical domain factories.
+- Keep physical preset dimensions in millimetres; keep vector path coordinates
+  normalized to 0..1. The renderer converts normalized paths to placement
+  geometry.
+- Custom/imported assets require host registration, versioning, validation and
+  authorization. Built-in catalog IDs are stable and versioned.

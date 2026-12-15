@@ -262,3 +262,5 @@ export 'src/spatial/restaurant_layout_inspector.dart';
 export 'src/spatial/restaurant_spatial_command_service.dart';
 
 export 'src/spatial/restaurant_spatial_validator.dart';
+
+export 'src/spatial/restaurant_furniture_catalog.dart';

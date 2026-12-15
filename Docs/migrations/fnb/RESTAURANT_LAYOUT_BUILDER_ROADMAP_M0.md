@@ -354,3 +354,35 @@ Restaurant wrapper contributes no duplicate engine. The Restaurant integration
 test verifies the canvas semantic description and a shared alignment command
 while preserving millimetre geometry. See
 [RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md](../../capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md).
+
+
+### M14 — Shared asset library
+
+- **M14a — implemented in draft PR:** adds a pure-Dart versioned asset
+  reference/metadata contract and strict JSON codec to `alhambra_layout_core`.
+  Covers ownership scope, MIME type, byte length, SHA-256, dimensions,
+  variants, license and provenance. No binary storage or Flutter upload UI.
+- **M14b — next:** define shape/furniture catalog definitions and reusable
+  component templates on top of this contract.
+- **M14c — planned:** safe image/vector ingestion and preview pipeline.
+- **M14d — planned:** independent floor background and calibration model.
+- **M14e — planned:** host asset repository lifecycle, import/export packaging,
+  missing-reference and retention behavior.
+
+M14a deliberately does not migrate existing Restaurant `assetId` fields or
+legacy POS/Dashboard serializers. That compatibility work needs consumer and
+persisted-document evidence first.
+
+
+### M14b — Shape and furniture catalog
+
+- **Implemented in draft PR:** adds normalized, platform-neutral vector path
+  contracts and composite shape parts to `alhambra_layout_core`.
+- Adds a Restaurant-owned starter furniture catalog with stable versioned
+  template IDs and dimensions in millimetres: chair, armchair, sofa, booth,
+  counter, bar, service station, storage cabinet, room divider and planter.
+- Adds validation tests for normalized path commands, composite bounds,
+  stable references and positive preset dimensions.
+- No canvas renderer, user-authored shape editor, binary asset storage or
+  persistence integration is claimed. Catalog presets remain visual-only and
+  do not create operational table/seat records.
