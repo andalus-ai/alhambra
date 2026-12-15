@@ -17,6 +17,9 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.nodeColor = const Color(0xFFE2E8F0),
     this.selectionColor = const Color(0xFF2563EB),
     this.registry,
+    this.initialScale = 1,
+    this.minScale = 0.1,
+    this.initialTranslation = Offset.zero,
     super.key,
   });
 
@@ -30,6 +33,9 @@ class LayoutEditorCanvas extends StatefulWidget {
   final Color nodeColor;
   final Color selectionColor;
   final LayoutComponentRegistry? registry;
+  final double initialScale;
+  final double minScale;
+  final Offset initialTranslation;
 
   @override
   State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
@@ -39,7 +45,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   late LayoutDocument _document;
   late LayoutDocumentHistory _history;
   late EditorSelection _selection;
-  LayoutViewport _viewport = LayoutViewport();
+  late LayoutViewport _viewport;
   LayoutGesture? _gesture;
   Offset? _gestureOrigin;
   LayoutViewport? _viewportAtGestureStart;
@@ -55,7 +61,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.document != widget.document ||
         oldWidget.document.revision != widget.document.revision ||
-        oldWidget.document.id != widget.document.id) {
+        oldWidget.document.id != widget.document.id ||
+        oldWidget.initialScale != widget.initialScale ||
+        oldWidget.minScale != widget.minScale ||
+        oldWidget.initialTranslation != widget.initialTranslation) {
       _resetFromWidget();
     }
     if (oldWidget.selectedNodeIds != widget.selectedNodeIds) {
@@ -67,6 +76,14 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _document = widget.document;
     _history = LayoutDocumentHistory(_document);
     _selection = EditorSelection(widget.selectedNodeIds);
+    _viewport = LayoutViewport(
+      translation: LayoutPoint(
+        widget.initialTranslation.dx,
+        widget.initialTranslation.dy,
+      ),
+      scale: widget.initialScale,
+      minScale: widget.minScale,
+    );
     _gesture = null;
   }
 
