@@ -5,7 +5,7 @@ import 'package:ky_kitchen/ky_kitchen.dart';
 
 void main() {
   test('initializes from atomic snapshot then replays later journal events', () async {
-    final checkpoint = _Checkpoint();
+    final checkpoint = _Checkpoint(null);
     final replay = _Replay([_page([_event(6)], 6)]);
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
     final snapshots = _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 5));
@@ -19,7 +19,7 @@ void main() {
     final result = await session.start();
     expect(snapshots.calls, 1);
     expect(applied, [6]);
-    expect(checkpoint.cursor.position, 6);
+    expect(checkpoint.cursor!.position, 6);
     expect(result.status, KitchenTicketSyncSessionStatus.live);
     await session.dispose();
     await stream.close();
@@ -29,7 +29,7 @@ void main() {
     final checkpoint = _Checkpoint(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 1));
     final replay = _Replay([
       KitchenTicketSyncReplayPage(
-        events: const [], nextCursor: checkpoint.cursor, hasMore: false, cursorExpired: true,
+        events: const [], nextCursor: checkpoint.cursor!, hasMore: false, cursorExpired: true,
       ),
       _page([_event(9)], 9),
     ]);
@@ -125,7 +125,7 @@ class _Replay implements KitchenTicketSyncReplayPort {
 
 class _Checkpoint implements KitchenTicketSyncCheckpointPort {
   _Checkpoint([this.cursor = const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)]);
-  KitchenTicketSyncCursor cursor;
+  KitchenTicketSyncCursor? cursor;
   @override
   Future<KitchenTicketSyncCursor?> loadCheckpoint({required String trustedScopeId}) async => cursor;
   @override
