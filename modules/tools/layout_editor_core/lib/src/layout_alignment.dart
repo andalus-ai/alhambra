@@ -31,8 +31,8 @@ final class LayoutAlignmentResult {
   final List<LayoutAlignmentGuide> guides;
 }
 
-/// Aligns the moving selection's left/center/right and top/center/bottom
-/// features to unselected nodes, within a world-space threshold.
+/// Aligns the moving selection's edges and centers to unselected node edges
+/// and centers, within a world-space threshold.
 final class LayoutAlignmentSnapper {
   const LayoutAlignmentSnapper();
 
@@ -57,42 +57,48 @@ final class LayoutAlignmentSnapper {
         .toList(growable: false);
 
     final x = _bestAxisMatch(
-      moving: [selectedBounds.left, selectedBounds.centerX, selectedBounds.right],
-      targets: targets
-          .expand((rect) => [rect.left, rect.centerX, rect.right])
-          .toList(growable: false),
+      moving: [
+        selectedBounds.left + proposedDelta.x,
+        selectedBounds.left + selectedBounds.width / 2 + proposedDelta.x,
+        selectedBounds.right + proposedDelta.x,
+      ],
+      targets: targets,
+      horizontalAxis: true,
       threshold: threshold,
     );
     final y = _bestAxisMatch(
-      moving: [selectedBounds.top, selectedBounds.centerY, selectedBounds.bottom],
-      targets: targets
-          .expand((rect) => [rect.top, rect.centerY, rect.bottom])
-          .toList(growable: false),
+      moving: [
+        selectedBounds.top + proposedDelta.y,
+        selectedBounds.top + selectedBounds.height / 2 + proposedDelta.y,
+        selectedBounds.bottom + proposedDelta.y,
+      ],
+      targets: targets,
+      horizontalAxis: false,
       threshold: threshold,
     );
 
     final guides = <LayoutAlignmentGuide>[];
     if (x != null) {
-      final top = targets.isEmpty
-          ? selectedBounds.top
-          : targets.map((value) => value).isEmpty
-              ? selectedBounds.top
-              : selectedBounds.top + proposedDelta.y;
+      final movingTop = selectedBounds.top + proposedDelta.y + (y?.correction ?? 0);
+      final movingBottom = selectedBounds.bottom + proposedDelta.y + (y?.correction ?? 0);
       guides.add(LayoutAlignmentGuide(
         axis: LayoutAlignmentAxis.vertical,
         position: x.target,
-        start: top,
-        end: selectedBounds.bottom + proposedDelta.y,
+        start: movingTop < x.targetRect.top ? movingTop : x.targetRect.top,
+        end: movingBottom > x.targetRect.bottom ? movingBottom : x.targetRect.bottom,
       ));
     }
     if (y != null) {
+      final movingLeft = selectedBounds.left + proposedDelta.x + (x?.correction ?? 0);
+      final movingRight = selectedBounds.right + proposedDelta.x + (x?.correction ?? 0);
       guides.add(LayoutAlignmentGuide(
         axis: LayoutAlignmentAxis.horizontal,
         position: y.target,
-        start: selectedBounds.left + proposedDelta.x,
-        end: selectedBounds.right + proposedDelta.x,
+        start: movingLeft < y.targetRect.left ? movingLeft : y.targetRect.left,
+        end: movingRight > y.targetRect.right ? movingRight : y.targetRect.right,
       ));
     }
+
     return LayoutAlignmentResult(
       delta: LayoutPoint(
         proposedDelta.x + (x?.correction ?? 0),
@@ -103,26 +109,38 @@ final class LayoutAlignmentSnapper {
   }
 }
 
-({double correction, double target})? _bestAxisMatch({
+({double correction, double target, LayoutRect targetRect})? _bestAxisMatch({
   required List<double> moving,
-  required List<double> targets,
+  required List<LayoutRect> targets,
+  required bool horizontalAxis,
   required double threshold,
 }) {
-  ({double correction, double target, double distance})? best;
-  for (final movingValue in moving) {
-    for (final targetValue in targets) {
-      final correction = targetValue - movingValue;
-      final distance = correction.abs();
-      if (distance <= threshold &&
-          (best == null || distance < best.distance)) {
-        best = (
-          correction: correction,
-          target: targetValue,
-          distance: distance,
-        );
+  ({double correction, double target, LayoutRect targetRect, double distance})?
+      best;
+  for (final rect in targets) {
+    final targetFeatures = horizontalAxis
+        ? [rect.left, rect.left + rect.width / 2, rect.right]
+        : [rect.top, rect.top + rect.height / 2, rect.bottom];
+    for (final movingValue in moving) {
+      for (final targetValue in targetFeatures) {
+        final correction = targetValue - movingValue;
+        final distance = correction.abs();
+        if (distance <= threshold &&
+            (best == null || distance < best.distance)) {
+          best = (
+            correction: correction,
+            target: targetValue,
+            targetRect: rect,
+            distance: distance,
+          );
+        }
       }
     }
   }
   if (best == null) return null;
-  return (correction: best.correction, target: best.target);
+  return (
+    correction: best.correction,
+    target: best.target,
+    targetRect: best.targetRect,
+  );
 }
