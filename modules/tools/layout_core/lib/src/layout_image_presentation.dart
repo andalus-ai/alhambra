@@ -195,6 +195,7 @@ final class LayoutCanvasBackground {
     switch (kind) {
       case LayoutBackgroundKind.solid:
         if (colorArgb == null) throw ArgumentError('Solid background requires colorArgb.');
+        break;
       case LayoutBackgroundKind.linearGradient:
         if (gradientStops.length < 2 ||
             gradientStops.any((stop) => stop.position < 0 || stop.position > 1) ||
@@ -204,10 +205,12 @@ final class LayoutCanvasBackground {
         for (final stop in gradientStops) {
           stop.validated();
         }
+        break;
       case LayoutBackgroundKind.pattern:
         if (!patternSpacing.isFinite || patternSpacing <= 0) {
           throw ArgumentError('Pattern spacing must be finite and positive.');
         }
+        break;
       case LayoutBackgroundKind.image:
         if (imageAsset == null) throw ArgumentError('Image background requires an asset reference.');
         imageAsset!.validated();
@@ -215,6 +218,7 @@ final class LayoutCanvasBackground {
         if (!imageOpacity.isFinite || imageOpacity < 0 || imageOpacity > 1) {
           throw ArgumentError('Image background opacity must be between 0 and 1.');
         }
+        break;
     }
     return this;
   }
