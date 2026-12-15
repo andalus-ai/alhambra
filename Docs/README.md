@@ -214,3 +214,5 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout palette M12](capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md) — extension-owned component catalog, touch-friendly palette and semantic table/seat identity-safe placement drafts.
 - [Restaurant layout inspector and commands M13a](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — defines typed inspector fields, semantic command boundaries, table identity safeguards, validation layers and undo/redo ownership.
 - [Restaurant layout inspector UI M13b](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — responsive inspector content, validated millimetre geometry fields, typed host patch and read-only table semantics.
+
+- [Native SQLite integration verification M18](MOBILE_SQLITE_NATIVE_INTEGRATION_M18.md) — adds generated-host Android/iOS simulator integration coverage for sqflite plugin registration, transaction rollback and adapter close/reopen; explicitly limits what simulator evidence proves.
