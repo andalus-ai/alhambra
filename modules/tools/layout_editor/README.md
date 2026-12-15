@@ -42,7 +42,7 @@ The editor applies grid snapping first, then alignment snapping to the translate
 
 ## Layer panel
 
-The shared editor includes a layer panel listing nodes in draw order. Reorder layers to change z-order; toggle visibility to hide/show a node; toggle locking to prevent direct selection and geometry editing. Layer metadata is part of the immutable in-memory document, so changes are undoable through the editor history when committed. These new flags are not yet added to a canonical persisted layout schema; the legacy codec remains a lossless legacy-payload passthrough. Hosts must not assume visibility/lock state round-trips through legacy export/import until a versioned schema and migration are implemented. Hidden and locked nodes remain in the document and retain their IDs and domain bindings. Duplicating a node creates a visible, unlocked visual copy with a new editor ID and no domain entity binding.
+The shared editor includes a layer panel listing nodes in draw order. Reorder layers to change z-order; toggle visibility to hide/show a node; toggle locking to prevent direct selection and geometry editing. Layer metadata is part of the immutable in-memory document, so changes are undoable through the editor history when committed. The canonical `alhambra.layout.document` v1 codec round-trips these flags. The legacy codec remains a lossless legacy-payload passthrough and does not add these fields to legacy payloads. Hidden and locked nodes remain in the document and retain their IDs and domain bindings. Duplicating a node creates a visible, unlocked visual copy with a new editor ID and no domain entity binding.
 
 The layer panel uses generic node kind and ID labels. Human-friendly naming, folders/groups, background/image assets, opacity, bulk layer operations and persistent asset references are intentionally deferred until their schema and asset lifecycle are defined.
 
@@ -52,7 +52,7 @@ The shared editor exposes object rename, multi-object duplicate/delete, flat gro
 
 Toolbar actions are touch-accessible. Keyboard shortcuts: Ctrl/Cmd+D duplicates; Ctrl/Cmd+G groups; Ctrl/Cmd+Shift+G ungroups; Delete/Backspace deletes; Ctrl/Cmd+Z undoes; Ctrl/Cmd+Y redoes. Rename is available through the toolbar dialog. Hosts may supply `createEditorId(prefix)` for their own ID strategy; the local fallback generates session IDs and is not a durable business identifier.
 
-Undo/redo is local snapshot history only. The host receives every resulting document through `onDocumentChanged`; it remains responsible for durable persistence and conflict handling. The object name and group metadata are currently in-memory editing fields and are not encoded by the legacy passthrough codec. Do not promise export/import round-trip until a versioned canonical schema is approved.
+Undo/redo is local snapshot history only. The host receives every resulting document through `onDocumentChanged`; it remains responsible for durable persistence and conflict handling. The canonical v1 codec round-trips object names and flat group metadata. The legacy passthrough codec remains unchanged and does not encode these fields.
 
 ## Extension boundary
 

@@ -4,10 +4,10 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Ownership
 
-- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
+- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views, the in-memory editing contract, the versioned canonical layout codec, provider-neutral asset metadata and portable package/index validation.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping, arrange commands, group resize and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
 - `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it owns pointer/touch routing, hit testing, accessibility, rendering and the editor-instance-scoped `LayoutComponentRegistry`. It may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
-- POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
+- `modules/tools/layout_archive` is an optional pure-Dart ZIP container adapter. It depends on `layout_core` and the `archive` package; it owns ZIP entry naming, encoding/decoding, archive structure checks, size limits and import-preview creation. It must not add archive dependencies to `layout_core`.\n- POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
 - Do not add POS product/cart, Dashboard KPI/query, or Restaurant floor/table/seat semantics to shared core or editor UI.
 
 ## Reuse and dependency direction
@@ -28,6 +28,16 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
 - Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
 - Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Asset palette/inspector previews use the M14d host-resolved resolver contract; canvas image/background nodes, opacity, folders/hierarchical groups and durable asset lifecycle still require explicit later contracts. Do not store ad hoc URLs in node properties as a substitute.
+- Canonical persistence uses `CanonicalLayoutCodec` with schema `alhambra.layout.document` version 1. It round-trips ordered nodes, editor names/groups, visibility/locking, geometry, optional domain references and opaque JSON extension properties. It excludes local revisions, selection, viewport and history.
+- Keep `LegacyLayoutCodec` as the lossless legacy compatibility path; never silently rewrite legacy consumer payloads through the canonical mapper. Production migration requires real saved-layout exports and serializer characterization from every consumer.
+- Asset metadata uses `LayoutAssetReference` and `LayoutAssetManifest` (schema `alhambra.layout.assets` v1). References use stable IDs, not URLs or paths; the manifest is unique by asset ID and separate from node draw order. Hosts validate node asset references against the manifest.
+- Asset upload/download, MIME sniffing, malware scanning, hashing/verification, tenant authorization, storage, signed URLs, offline caching, retention and garbage collection belong to host adapters. Never put bytes, credentials, signed URLs or absolute paths in layout core.
+- Portable package/index uses `LayoutPortablePackage`, schema `alhambra.layout.package` v1. The JSON index contains the canonical document, asset manifest and explicit node-to-asset usage index; binary payloads are separate and keyed by asset ID.
+- Do not infer asset usage by parsing generic node properties. Extension/host adapters must supply the explicit usage index and validate extension-specific references.
+- Package validation requires document/manifest identity match, exact manifest/binary membership, known node and asset IDs, unique usages and no unreferenced packaged assets. Validate byte lengths and declared SHA-256 digests before import activation.
+- The host supplies the SHA-256 digest function. Core must not introduce platform APIs, storage/network access, credentials, URLs or absolute paths.
+- `LayoutPortablePackage` is not a ZIP/archive implementation. Container I/O, streaming, malware scanning, MIME sniffing, authorization, tenant scope, offline caching, retention, garbage collection and atomic activation remain host responsibilities.
+- Opacity, folders/hierarchical groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
 
 ## Document and history invariants
 
@@ -46,7 +56,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Renderer/inspector contributions belong to optional Flutter extensions, not pure-Dart core.
 - Registration is host/editor-instance scoped; reject duplicate extension IDs and kinds deterministically. `LayoutComponentRegistry` is immutable and must never become a global mutable singleton.
 - Renderer callbacks are synchronous paint-only functions. They receive a node, world-space bounds, selected state and scale; they must not perform I/O, mutate documents or retain the canvas.
-- Dashboard charts reuse existing Tenun integration.
+- `layout_archive` is an optional ZIP adapter. It uses `layout/package.json` plus base64url-encoded stable asset-ID entries under `layout/assets/`; never use display filenames or raw asset IDs as paths.\n- Archive import must reject unexpected/duplicate entries, directories, unsupported package versions and integrity mismatches. Apply compressed, index, per-asset, expanded-size, asset-count and entry-count limits before presenting an import preview.\n- Archive metadata is decoded in-memory today. Check declared uncompressed entry sizes and cumulative expanded-size budget before reading/decompressing each entry. This bounds declared output but is not a complete hostile-file defense; hosts must quarantine/inspect hostile files away from latency-sensitive UI isolates and enforce upload limits. Do not claim streaming-safe import.\n- Import preview is not activation. Hosts own file pickers, storage, tenant/user authorization, MIME sniffing, malware scanning, durable staging, conflict handling, transactional activation and cleanup.\n- Dashboard charts reuse existing Tenun integration.
 - Restaurant capacity, clearance, walls, doors and access routes belong to Restaurant spatial services, not generic geometry.
 
 ## Migration and validation
@@ -54,7 +64,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Do not move/delete legacy builder trees until imports, routes, providers, persistence formats and downstream consumers are traced and characterization tests pass.
 - Require real saved-layout exports and serializer comparisons before consumer migration; characterization fixtures are not production evidence.
 - Run formatter, analyzer and tests in the owning package/workspace. Report checks not executed explicitly.
-- M4-M17 tests are authored but must not be described as runtime-verified until run in the actual checkout.
+- M4-M21 tests are authored but must not be described as runtime-verified until run in the actual checkout.
 - Validate layout_editor with Flutter tooling as well as both pure-Dart dependencies; report unavailable runtime checks explicitly.
 - Validate both layout_core and layout_editor_core packages in the owning checkout, including path dependency resolution, formatting, analysis and tests.
 

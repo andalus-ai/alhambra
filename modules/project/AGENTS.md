@@ -210,3 +210,12 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Host query implementations must still enforce tenant/workspace predicates in the actual query and should use database row-level controls where supported. Returned-row validation is defense in depth, not a substitute for query filtering or database security.
 - Legacy unscoped records may remain usable in non-authorized compatibility paths, but must not be exposed through the authorized adapter until their provenance and scope are verified.
 - See `Docs/PROJECT_TENANT_SAFE_READ_CONTRACT_M2_21.md`.
+
+ 
+## Project read-adapter conformance (M2.22)
+
+- Host implementations should run `alhambra_project_test` from dev_dependencies against isolated tenant/workspace fixtures.
+- Provide deterministic existing and absent project IDs. The suite intentionally probes mismatched tenant and workspace scopes; never run it against production data.
+- Treat the suite as black-box contract evidence only. It cannot prove actual SQL/API tenant predicates, database row-level security, or that scope fields were honestly mapped from persisted rows.
+- Keep dedicated host adapter tests for authorization-before-query ordering, denial, policy-service failures and backend query errors.
+- Never add test-support packages as runtime dependencies.

@@ -22,6 +22,10 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Backend readiness and migration seam M19](../SUPPLY_CHAIN_INVENTORY_BACKEND_READINESS_M19.md)
 - [Persistence and transaction decision M20](../SUPPLY_CHAIN_INVENTORY_PERSISTENCE_DECISION_M20.md)
 - [Mobile storage readiness M21](../SUPPLY_CHAIN_INVENTORY_MOBILE_STORAGE_READINESS_M21.md)
+- [Application contracts M22](../SUPPLY_CHAIN_INVENTORY_APPLICATION_CONTRACTS_M22.md)
+- [Transactional receiving implementation M23](../SUPPLY_CHAIN_INVENTORY_RECEIVING_M23.md)
+- [Typed receipt source identity M24](../SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md)
+- [Reservation and concurrency M25](../SUPPLY_CHAIN_INVENTORY_RESERVATIONS_M25.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)
@@ -36,6 +40,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 ## Passenger localization
 
 - [Passenger localization M10 — ride discovery and history catalog expansion](../architecture/ALHAMBRA_LOCALIZATION_M10_RIDE_DISCOVERY_HISTORY.md)
+- [Passenger localization M11 — ride discovery and history UI migration](../architecture/ALHAMBRA_LOCALIZATION_M11_RIDE_DISCOVERY_HISTORY_UI.md)
 
 ## Finance and Accounting
 

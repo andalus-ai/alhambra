@@ -235,6 +235,7 @@ navigation layer; do not add another long inventory to this file.
 
 - [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.
 
+- [Commerce POS cryptography dependency evaluation M27](COMMERCE_POS_CRYPTO_DEPENDENCY_EVALUATION_M27.md) — compares Dart/Flutter candidates, records unresolved security blockers and keeps encrypted persistence gated until exact-version and platform evidence is available.
 
 - [Restaurant layout asset metadata M14a](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md) — shared, pure-Dart versioned asset identity and metadata, with host-owned binary storage and authorization boundaries.
 
@@ -243,3 +244,4 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout image/vector import policy M14c](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_VECTOR_IMPORT_M14C.md) — trusted inspection policy, bounded image/SVG imports and immutable preview rendition contracts.
 
 - [Restaurant layout asset preview integration M14d](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_PREVIEW_M14D.md) — host-injected immutable asset preview resolution, bounded cache lifecycle and Flutter loading/error presentation.
+- [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
