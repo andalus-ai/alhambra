@@ -77,6 +77,10 @@ an explicit host command and outcome.
   transaction/outbox ports. It is not a mandatory dependency of
   `ky_kitchen`; hosts may instead provide another database adapter.
 
+## Supply Chain Inventory domain package
+
+The canonical pure-Dart Inventory lot read contracts and exact quantity type are in [`alhambra_supply_chain_inventory_domain`](../../packages/alhambra_supply_chain_inventory_domain/README.md). F&B production consumes these through a host adapter; the F&B packages do not own lot persistence, stock balances or reservations. See [M17 domain foundation](../../Docs/SUPPLY_CHAIN_INVENTORY_DOMAIN_M17.md).
+
 ## Product composition profiles
 
 - **Restaurant POS:** Commerce POS + Product/Catalog + Order/Checkout +
