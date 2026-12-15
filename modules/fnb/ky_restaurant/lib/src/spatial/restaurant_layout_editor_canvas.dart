@@ -43,9 +43,13 @@ class RestaurantLayoutEditorCanvas extends StatelessWidget {
           }
         }
 
+        if (area == null) {
+          return const Center(child: Text('Restaurant area not found'));
+        }
+
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        final canFit = area != null &&
+        final canFit =
             width.isFinite &&
             height.isFinite &&
             width > 0 &&

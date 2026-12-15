@@ -374,6 +374,25 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   owning package before merge.
 
 
+## Restaurant shared editor extension (M11)
+
+- Use `RestaurantLayoutComponentRegistry.fromDocument` to contribute Restaurant
+  renderers to the shared `alhambra_layout_editor` canvas.
+- Use `RestaurantLayoutEditorCanvas` for Restaurant composition. Do not build a
+  Restaurant-specific canvas, viewport, gesture engine or local history.
+- Persisted Restaurant geometry remains in millimetres. Fit the area into the
+  viewport through the shared editor's initial viewport contract; never rewrite
+  stored geometry into pixels to make it render.
+- Keep table node IDs distinct from `RestaurantTable.id`. Resolve table labels
+  and seat presentation through `LayoutNode.domainEntityId` and the Restaurant
+  spatial document; unresolved links must remain visibly diagnostic.
+- Renderer definitions are immutable, editor-instance scoped, and paint-only.
+  They must not mutate domain state, persist changes or perform I/O.
+- This milestone renders existing spatial object kinds only. Do not claim a
+  palette, property inspector, asset picker, background editor or import/export
+  UI until those features have their own contracts and tests.
+- The host still owns floor/area selection, draft merging, validation,
+  authorization, persistence, revisioning and publish.
 ## Menu, Recipe and Inventory identity (M12)
 
 - `FnbMenuItem.id` is the stable F&B menu presentation identity;
