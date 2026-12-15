@@ -6,6 +6,108 @@ import 'package:ky_gantt/ky_gantt.dart';
 import 'package:ky_gantt/gantt/widgets/gantt_schedule_activity_panel.dart';
 
 void main() {
+  test('requires a snapshot ID for snapshot-consistent pages', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('event-1')],
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        nextCursor: 'cursor-2',
+      ),
+    });
+    final container = ProviderContainer(overrides: [
+      ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+    ]);
+    addTearDown(container.dispose);
+
+    await expectLater(
+      container.read(
+        ganttHostScheduleActivityPageProvider(('project-1', null)).future,
+      ),
+      throwsA(isA<GanttScheduleActivityContractException>()),
+    );
+  });
+
+  test('accepts snapshot-consistent page with an opaque snapshot ID', () async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('event-1')],
+        nextCursor: 'cursor-2',
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot:opaque-17',
+      ),
+    });
+    final container = ProviderContainer(overrides: [
+      ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+    ]);
+    addTearDown(container.dispose);
+
+    final page = await container.read(
+      ganttHostScheduleActivityPageProvider(('project-1', null)).future,
+    );
+    expect(page.snapshotId, 'snapshot:opaque-17');
+    expect(page.consistency, GanttScheduleActivityConsistency.snapshotConsistent);
+  });
+
+  testWidgets('rejects a page from a different snapshot', (tester) async {
+    final reader = _PagedReader({
+      null: GanttScheduleActivityPage(
+        items: [_activity('new')],
+        nextCursor: 'cursor-2',
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot-A',
+      ),
+      'cursor-2': GanttScheduleActivityPage(
+        items: [_activity('old', minute: 1)],
+        consistency: GanttScheduleActivityConsistency.snapshotConsistent,
+        snapshotId: 'snapshot-B',
+      ),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load older activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity new'), findsOneWidget);
+    expect(find.text('Activity old'), findsNothing);
+    expect(find.text('Could not load older activity'), findsOneWidget);
+  });
+
+  testWidgets('expired cursor prompts refresh instead of retrying same cursor',
+      (tester) async {
+    final reader = _PagedReader({
+      null: _page(['new'], next: 'cursor-2'),
+      'cursor-2': const GanttScheduleActivityCursorExpiredException(),
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        ganttScheduleActivityReaderProvider.overrideWithValue(reader),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: GanttScheduleActivityPanel(projectId: 'project-1'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load older activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This activity page has expired.'), findsOneWidget);
+    expect(find.text('Refresh activity feed'), findsOneWidget);
+    expect(find.text('Retry loading older activity'), findsNothing);
+  });
+
   test('page reader receives the opaque cursor and project scope unchanged', () async {
     final reader = _PagedReader({
       null: _page(['new', 'middle'], next: 'opaque/cursor-2'),
@@ -181,7 +283,7 @@ void main() {
   });
 }
 
-GanttScheduleActivityPage _page(List<String> ids, {String? next}) =>
+GanttScheduleActivity _activity(String id, {int minute = 0}) =>\n    GanttScheduleActivity(\n      eventId: id,\n      kind: GanttScheduleActivityKind.taskUpdated,\n      summary: 'Activity $id',\n      occurredAt: DateTime.utc(2026, 12, 15, 12).subtract(\n        Duration(minutes: minute),\n      ),\n    );\n\nGanttScheduleActivityPage _page(List<String> ids, {String? next}) =>
     GanttScheduleActivityPage(
       items: [
         for (var i = 0; i < ids.length; i++)
