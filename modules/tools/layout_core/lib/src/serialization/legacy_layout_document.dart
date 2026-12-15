@@ -118,7 +118,13 @@ Map<String, Object?> _copyMap(Map<String, Object?> source) =>
     _stringKeyedMap(source, 'JSON');
 
 Object? _copyJsonValue(Object? value) {
-  if (value == null || value is String || value is bool || value is num) {
+  if (value == null || value is String || value is bool) {
+    return value;
+  }
+  if (value is num) {
+    if (!value.isFinite) {
+      throw const FormatException('JSON numbers must be finite.');
+    }
     return value;
   }
   if (value is List) {
