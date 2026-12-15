@@ -142,6 +142,7 @@ def audit(graph: dict[str, Any]) -> dict[str, Any]:
             "Derived from a lexical URI scanner, not a Dart AST, compiler graph or runtime call graph.",
             "Conditional/dynamic imports, reflection, generated registrations and string-based routes need manual review.",
             "A source reference is not proof of runtime reachability; optionality candidates require human disposition.",
+            "No detected edge is not proof of no dynamic integration or external consumer.",
             "Package cycles include resolved path pubspec dependencies only; external package and runtime cycles are outside this graph.",
             "Persisted keys, database schemas, backups, downstream consumers and semantic domain ownership require separate review.",
         ],
