@@ -75,7 +75,7 @@ abstract final class LegacyLayoutCodec {
     }
 
     final version = root['schemaVersion'];
-    if (version is! num || version.toInt() != legacyLayoutExportSchemaVersion) {
+    if (version is! num || version != legacyLayoutExportSchemaVersion) {
       throw UnsupportedError(
         'Unsupported $legacyLayoutExportSchema schema version: $version',
       );
