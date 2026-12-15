@@ -434,8 +434,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   Widget _buildLayersPanel() {
+    final compact = MediaQuery.sizeOf(context).width < 600;
     return SizedBox(
-      width: 224,
+      width: compact ? 168 : 224,
       child: Material(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         child: Column(
