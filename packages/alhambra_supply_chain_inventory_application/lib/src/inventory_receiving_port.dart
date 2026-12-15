@@ -67,10 +67,10 @@ final class InventoryIdempotencyConflict implements Exception {
   String toString() => 'Inventory idempotency key conflicts with prior request.';
 }
 
-/// Thrown when a receipt source identity has already been accepted.
+/// Thrown when a receipt identifier has already been accepted.
 final class InventoryReceiptConflict implements Exception {
-  const InventoryReceiptSourceConflict();
+  const InventoryReceiptConflict();
 
   @override
-  String toString() => 'Inventory receipt source identity already exists.';
+  String toString() => 'Inventory receipt identifier already exists.';
 }
