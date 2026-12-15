@@ -5,7 +5,6 @@ import 'package:passenger_app/models/driver_model.dart';
 import 'package:passenger_app/providers/booking_provider.dart';
 import 'package:passenger_app/providers/ride_options_provider.dart';
 import 'package:passenger_app/providers/wallet_provider.dart';
-import 'package:passenger_app/localization/app_strings.dart';
 import 'package:passenger_app/repositories/payment_gateway_repository.dart';
 
 void main() {
@@ -118,17 +117,6 @@ void main() {
       final updated = container.read(walletProvider);
       expect(updated.balance, initialBalance + 100000);
       expect(updated.transactions.first.amount, 100000);
-    });
-  });
-
-  group('Localization', () {
-    test('translate falls back to English for missing keys', () {
-      expect(translate(AppLocale.id, 'nonexistent.key'), 'nonexistent.key');
-    });
-
-    test('translate returns the correct language for a known key', () {
-      expect(translate(AppLocale.en, 'common.continue'), 'Continue');
-      expect(translate(AppLocale.id, 'common.continue'), 'Lanjutkan');
     });
   });
 

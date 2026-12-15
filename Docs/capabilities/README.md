@@ -138,3 +138,5 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [M5 Passenger federated catalog migration](../architecture/ALHAMBRA_LOCALIZATION_M5_PASSENGER_FEDERATED_CATALOG.md)
 
 - [M6 Passenger context-scoped localization migration](../architecture/ALHAMBRA_LOCALIZATION_M6_PASSENGER_CONTEXT_MIGRATION.md)
+
+- [M7 Passenger locale ownership and compatibility retirement](../architecture/ALHAMBRA_LOCALIZATION_M7_PASSENGER_LOCALE_OWNERSHIP.md)

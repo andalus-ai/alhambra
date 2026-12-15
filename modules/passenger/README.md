@@ -1,6 +1,6 @@
 # Passenger App — Full Spec: Modules 2.1 → 2.22
 
-Flutter + **flutter_riverpod** (hand-written providers, **no build_runner / no code generation**).
+Flutter + **flutter_riverpod** (hand-written providers; static UI localization uses Flutter `gen_l10n` with module-owned ARB catalogs).
 
 ## Screens included
 
@@ -82,8 +82,7 @@ lib/
 ├── localization/
 │   ├── arb/                         # Module-owned English and Indonesian ARB catalogs
 │   ├── passenger_localizations.dart # Generated Flutter localization API
-│   ├── app_strings.dart             # Temporary legacy-key compatibility facade
-│   └── locale_provider.dart         # Temporary legacy Riverpod compatibility state
+│   └── passenger_localizations.dart # Generated Flutter localization API
 ├── services/                       # Thin wrappers around real device/platform capabilities
 │   ├── location_service.dart       # geolocator (real GPS)
 │   └── phone_service.dart          # url_launcher (real tel: dialer)
@@ -176,13 +175,9 @@ real backend — see `test/provider_test.dart` for the pattern.
 - `l10n.yaml` generates the module-scoped `PassengerLocalizations` API. The Passenger host
   composes its delegate and supported locales; another product can include this catalog only when
   it composes Passenger.
-- `app_strings.dart` and `locale_provider.dart` are temporary compatibility facades for existing
-  `ref.tr('namespace.key')` call sites. The facade reads generated catalog getters; translated
-  values are no longer duplicated in a Dart map.
-- The settings record now stores normalized locale codes (`en`, `id`) and migrates legacy
-  display-name values (`English`, `Bahasa Indonesia`) on restore.
-- New UI should use `PassengerLocalizations.of(context)`. Remove the compatibility facade only
-  after every `ref.tr` consumer and its tests have migrated.
+- All Passenger UI reads translations through `PassengerLocalizations.of(context)` and generated getters.
+- The settings record stores normalized locale codes (`en`, `id`); legacy `Bahasa Indonesia` values are normalized during restore.
+- The host derives `MaterialApp.locale` directly from the persisted settings value. No parallel locale provider or translation facade is used.
 
 ### Deeper tests
 - `test/provider_test.dart` adds unit tests for: every `BookingMode` validation rule (scheduled,
@@ -341,7 +336,7 @@ UI polish, payments, and production observability + CI.
   `EmptyState` widget.
 - **Repository/service layer** for auth, ride matching, and wallet; **real Google Maps path**
   (`RealGoogleMapWidget`), **real device GPS** (`LocationService`), **real phone dialer**
-  (`PhoneService`); **hand-written localization** (English/Indonesian, no codegen).
+  (`PhoneService`); **generated module-owned localization** (English/Indonesian ARB via Flutter `gen_l10n`).
 
 ## Still simplified (by design, for a demo/reference app)
 

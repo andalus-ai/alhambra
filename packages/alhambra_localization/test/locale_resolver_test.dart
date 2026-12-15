@@ -14,7 +14,9 @@ void main() {
     test('prefers exact regional match', () {
       final result = AlhambraLocaleResolver.resolve(
         supportedLocales: supported,
-        preferredLocales: const [Locale.fromSubtags(languageCode: 'id', countryCode: 'ID')],
+        preferredLocales: const [
+          Locale.fromSubtags(languageCode: 'id', countryCode: 'ID'),
+        ],
         fallbackLocale: const Locale('en'),
       );
       expect(LocaleTag.fromLocale(result).value, 'id-ID');
