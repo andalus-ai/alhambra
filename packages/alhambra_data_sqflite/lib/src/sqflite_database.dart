@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:alhambra_data/alhambra_data.dart' as contracts;
 import 'package:sqflite/sqflite.dart' as sq;
 
-/// Callback used to configure a newly opened connection.
+/// Callback used to configure a newly opened sqflite connection.
+///
+/// This adapter-specific callback exposes the underlying sqflite database so
+/// hosts can apply connection pragmas. Schema callbacks remain on the shared
+/// [contracts.DatabaseTransaction] contract.
 typedef SqfliteOnConfigure = Future<void> Function(sq.Database database);
 
 /// Callback used to create an application-owned schema.
