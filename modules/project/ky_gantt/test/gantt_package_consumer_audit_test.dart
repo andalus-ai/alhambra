@@ -20,12 +20,14 @@ void main() {
       'lib/gantt/gantt_dashboard.dart',
       'lib/gantt/gantt_main.dart',
       'lib/gantt/states/gantt_timeline_state.dart',
+      'lib/gantt/states/gantt_legacy_task_store.dart',
       'lib/gantt/states/gantt_legacy_task_state_adapter.dart',
     };
     const legacyLibraries = <String>[
       'gantt_main.dart',
       'gantt_dashboard.dart',
       'gantt_timeline_state.dart',
+      'gantt_legacy_task_store.dart',
       'gantt_legacy_task_state_adapter.dart',
     ];
     const legacySymbols = <String>[
@@ -62,7 +64,10 @@ void main() {
                             'gantt_legacy_task_state_adapter.dart')) ||
                 (relativePath ==
                         'lib/gantt/states/gantt_legacy_task_state_adapter.dart' &&
-                    legacyLibrary == 'gantt_timeline_state.dart');
+                    legacyLibrary == 'gantt_legacy_task_store.dart') ||
+                (relativePath ==
+                        'lib/gantt/states/gantt_timeline_state.dart' &&
+                    legacyLibrary == 'gantt_legacy_task_store.dart');
             if (!isAllowed) {
               violations.add(
                 '$relativePath: legacy library dependency $uri',
