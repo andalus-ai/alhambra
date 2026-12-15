@@ -596,3 +596,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Subscribe before replay, buffer sequenced live events, then drain only positions newer than the recovered checkpoint.
 - Expired cursors require a fresh authorized snapshot and snapshot-consistent cursor before checkpoint replacement.
 - A cursor is not an authorization credential. Surface page-budget and checkpoint-conflict outcomes.
+
+
+## Atomic Kitchen snapshot handoff (M15)
+
+- When the durable ticket journal is available, initial board loads and gap refreshes should use `KitchenTicketSyncSnapshotPort` rather than separately reading ticket rows and a cursor.
+- Snapshot rows and the scope-wide cursor must come from one consistent committed storage view.
+- Subscribe before snapshot loading, buffer sequenced live events, then discard durable events at or before the snapshot cursor.
+- A station-filtered snapshot still carries the scope-wide cursor; do not create station-local sequence assumptions.
+- Keep query-only adapters compatible, but never describe their independent query/cursor reads as atomic.
