@@ -64,6 +64,7 @@ class _KitchenBoardOperationalScreenState
       _observedStationId = widget.controller.selectedStationId;
       _observedTicketId = widget.controller.selectedTicketId;
     }
+    assert(identical(widget.coordinator.controller, widget.controller));
     if (oldWidget.coordinator != widget.coordinator) {
       oldWidget.coordinator.removeListener(_onCoordinatorChanged);
       widget.coordinator.addListener(_onCoordinatorChanged);
@@ -82,7 +83,7 @@ class _KitchenBoardOperationalScreenState
     if (ticketId != _observedTicketId) {
       _observedTicketId = ticketId;
       if (ticketId == null) {
-        widget.coordinator.clearActionHistory();
+        widget.coordinator.clearActionHistoryView();
       } else {
         unawaited(_loadHistory(ticketId));
       }
