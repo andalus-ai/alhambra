@@ -7,11 +7,13 @@ export 'financial_period_close_repository.dart';
 
 /// Host-composed repository; storage must be bound to trusted tenant and
 /// legal-entity context.
-final financialPeriodCloseRepositoryProvider = Provider<FinancialPeriodCloseRepository>((ref) {
-  final store = ref
-      .watch(financeSnapshotStorageProvider)
-      .forKey('accounting.financial_period_close.snapshot.v1');
-  return LocalFinancialPeriodCloseRepository(
-    store: store,
-  );
-});
+final financialPeriodCloseRepositoryProvider = Provider<FinancialPeriodCloseRepository>(
+  (ref) {
+    final store = ref
+        .watch(financeSnapshotStorageProvider)
+        .forKey('accounting.financial_period_close.snapshot.v1');
+    return LocalFinancialPeriodCloseRepository(
+      store: store,
+    );
+  },
+);
