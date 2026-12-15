@@ -136,3 +136,12 @@ patch. For tables, canonical code, capacity and seat count are displayed as
 read-only until M13c adds revision-checked semantic commands. The host composes
 this inspector beside the canvas on wide screens or in a bottom sheet on narrow
 screens; the inspector itself remains presentation-only.
+
+
+### Restaurant semantic layout commands (M13c)
+
+`RestaurantSpatialCommandService` applies immutable, revision-checked draft commands for table details, seat reconciliation, semantic table duplication, placement detachment and guarded table deletion. It validates each resulting spatial document and supports instance-local idempotent replay.
+
+The service is an in-memory domain application helper, not persistence or authorization. The host must provide trusted scope, durable ID allocation, durable idempotency, atomic optimistic-concurrency persistence, audit and reservation-aware policies. Seat removal and table deletion are blocked unless the injected host policy approves. Detaching a visual placement never deletes its canonical table or seats.
+
+Focused tests are authored but have not been run locally; rely on actual CI results.
