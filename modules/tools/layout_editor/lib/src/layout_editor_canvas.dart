@@ -168,6 +168,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _groupResizeInProgress =
         _activeResizeHandle != null && _selection.isMultiple;
     if (_activeResizeHandle != null) {
+      _tapHandledByScale = true;
       _gesture = LayoutGesture.move(
         document: _document,
         selection: _selection,
