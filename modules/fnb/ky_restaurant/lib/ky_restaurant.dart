@@ -247,3 +247,6 @@ export 'src/widgets/workspace_ready_view_composer.dart';
 export 'src/widgets/workspace_ready_view_callbacks.dart';
 export 'src/widgets/workspace_state_panel.dart';
 export 'src/widgets/zone_load_card.dart';
+
+export 'src/spatial/restaurant_spatial_models.dart';
+export 'src/spatial/restaurant_spatial_codec.dart';

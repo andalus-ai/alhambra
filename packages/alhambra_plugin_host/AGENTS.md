@@ -15,3 +15,7 @@ These rules supplement the repository root `AGENTS.md`.
 - Use a backend with real transaction isolation and durable commits before claiming atomic compare-and-set. In-memory mocks do not prove restart or cross-process safety.
 - Keep SQLite/platform support claims separate; validate native storage, restart recovery and concurrent writers on each target platform.
 - Run formatting, analysis and focused package tests; report actual results and do not infer CI success.
+- Do not claim cross-platform dashboard preference support from package availability alone. Verify the exact backend implementation, transaction semantics and platform CI/device/browser evidence.
+- SharedPreferences and other basic key-value adapters do not satisfy atomic compare-and-set unless a backend-specific atomic primitive and concurrency tests prove it.
+- Keep platform support explicit: current SQLite and Sembast I/O adapters must not be advertised for Web or mobile without separate build and runtime evidence.
+- If a target has no qualified backend, fail clearly rather than silently downgrade to volatile storage or last-write-wins behavior.

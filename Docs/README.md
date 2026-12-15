@@ -39,12 +39,15 @@ README. Documentation is grouped by capability and ownership.
 
 - [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
 - [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
+- [Dashboard persistent preferences M14](DASHBOARD_PERSISTENT_PREFERENCES_M14.md) — audits existing storage adapters, records the verified platform gaps, and defines the backend conformance gates before cross-platform rollout.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
 - [KY Gantt plugin-host integration M17](GANTT_PLUGIN_HOST_INTEGRATION_M17.md) — composes Gantt through the existing compiled plugin lifecycle, view/navigation registries, and host-injected schedule providers.
 - [KY Gantt public UI host boundary M18](GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md) — removes internal screen-path imports from the plugin host and establishes stable public package barrels for contracts and widgets. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
+
+- [Plugin host Web scaffold and focused CI formatting M23](architecture/PLUGIN_HOST_WEB_PLATFORM_M23.md) — adds the Flutter Web bootstrap entry point and scopes formatting CI to changed Dart files without hiding package architecture debt.
 
 ## Architecture and ownership
 
@@ -60,6 +63,7 @@ README. Documentation is grouped by capability and ownership.
 - [Project required host storage M2.14](PROJECT_REQUIRED_HOST_STORAGE_M2_14.md) — removes unresolved LocalDB coupling and makes authenticated host storage mandatory for all four legacy Project snapshot repositories.
 - [Project legacy storage migration readiness M2.15](PROJECT_LEGACY_STORAGE_READINESS_M2_15.md) — audits the old-source/host boundary, records why migration remains blocked, and defines provenance, ownership, validation and resumability gates.
 - [Project typed legacy snapshot source outcomes M2.16](PROJECT_TYPED_LEGACY_SOURCE_OUTCOMES_M2_16.md) — hardens migration reads so confirmed absence is distinct from corrupt, undecryptable, unauthorized, unowned or unavailable source data.
+- [Project host composition audit M2.17](PROJECT_HOST_COMPOSITION_AUDIT_M2_17.md) — verifies that the standalone host does not yet compose Project Management, identifies the missing adapter dependency path, and gates safe opt-in integration.
 - [Project snapshot migration safety M2.12](PROJECT_SNAPSHOT_MIGRATION_SAFETY_M2_12.md) — adds a non-destructive, verified migration primitive and scoped stores for all four known legacy snapshot streams; leaves provider cutover gated on host ownership proof.
 - [Finance persistence and integration trace M1-D](FINANCE_PERSISTENCE_INTEGRATION_TRACE_M1D.md) — traces the current LocalDB snapshot paths, confirms hard-coded key defaults and unscoped whole-snapshot storage risks, and gates exact-money migration on host persistence, tenant isolation and transactional posting evidence.
 - [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.
@@ -188,3 +192,5 @@ navigation layer; do not add another long inventory to this file.
 - [Restaurant layout builder roadmap M0](migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md) — documentation baseline and gated delivery plan from existing-code audit through 2D authoring, customer selection, digital twin, optional AI and 3D.
 
 - [Restaurant layout builder repository audit M1](capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md) — actual shared-core/editor/Restaurant source findings, Dashboard-builder correction, and gates for the first Restaurant spatial-domain contract.
+
+- [KY Gantt legacy task-store extraction M22](GANTT_LEGACY_STATE_DECOMPOSITION_M22.md) — isolates the in-memory compatibility task store behind a forwarding facade without treating local undo/activity as durable host schedule state.

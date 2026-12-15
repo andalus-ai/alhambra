@@ -165,7 +165,9 @@ void main() {
 
       expect(driver.stopCalls, 1);
       expect(
-        find.text('Unable to start the camera. Check camera access and try again.'),
+        find.text(
+          'Unable to start the camera. Check camera access and try again.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Start scanning'), findsOneWidget);

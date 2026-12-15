@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   ky_fnb_core:
     path: ../ky_fnb_core
+  alhambra_layout_core:
+    path: ../../tools/layout_core
 
 dev_dependencies:
   flutter_test:
