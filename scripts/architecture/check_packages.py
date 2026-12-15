@@ -55,12 +55,23 @@ def _skip_string(source: str, index: int) -> int:
 
 
 def _skip_comment(source: str, index: int) -> int:
+    """Skip one Dart comment, including nested block comments."""
     if source.startswith("//", index):
         newline = source.find("\n", index + 2)
         return len(source) if newline < 0 else newline + 1
     if source.startswith("/*", index):
-        end = source.find("*/", index + 2)
-        return len(source) if end < 0 else end + 2
+        depth = 1
+        cursor = index + 2
+        while cursor < len(source) and depth:
+            if source.startswith("/*", cursor):
+                depth += 1
+                cursor += 2
+            elif source.startswith("*/", cursor):
+                depth -= 1
+                cursor += 2
+            else:
+                cursor += 1
+        return cursor
     return index
 
 

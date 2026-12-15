@@ -309,6 +309,38 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Surface loading, refresh, action-in-progress and read-error states without hiding previously loaded ticket data during a refresh.
 
 
+## Restaurant-to-Kitchen integration (M11)
+
+- Keep the optional `ky_restaurant_kitchen` package as a composition boundary; do not make `ky_restaurant` and `ky_kitchen` depend on each other.
+- Restaurant owns tables, reservations, guests and service sessions. Commerce owns accepted orders, order lines and revisions. Kitchen owns preparation tickets, stations, stages and handoff history.
+- Integration DTOs may carry opaque IDs and map only vertical-neutral guest context into `ky_fnb_core`. Do not add restaurant-only identifiers to Kitchen's domain models.
+- Table, reservation and course references are optional. Walk-in, counter-service, takeaway, bakery and cloud-kitchen flows must not require them.
+- Create ticket links only from accepted Commerce order revisions. Preserve source order and line identity, and use idempotent host persistence/outbox handling.
+- An order amendment must be reconciled against the source revision and current Kitchen stage. Never silently replace a ticket already in preparation; require explicit review/command policy and preserve audit history.
+- Course metadata is context, not a command. Course release/firing is a host policy decision.
+- Resolve trusted service-session and order references in the host; DTO identifiers are not authorization. Host owns persistence, authorization, transactions, outbox/saga, routing and lifecycle.
+- Test optional references, guest-context mapping, invalid identifiers, duplicate dispatch, amendment conflicts, session closure and outbox recovery at the host boundary.
+- Keep this integration independently selectable; do not add it as a mandatory dependency of generic Kitchen or Restaurant UI packages.
+## Race-free realtime board synchronization (M11)
+
+- Establish the realtime subscription before taking the durable board snapshot.
+  Buffer events until the snapshot is applied, then replay them through the
+  same scope, event-ID and per-ticket state-version checks as live events.
+- Bound the pre-snapshot event buffer. If it overflows, discard the incomplete
+  buffer and recover from a fresh durable snapshot; never silently apply a
+  partial event sequence.
+- A snapshot completing after a newer event must not roll the board backward:
+  retain an already-observed ticket when its stateVersion is greater than the
+  snapshot row's version.
+- Subscribe at trusted scope and filter station visibility in the coordinator;
+  do not make correctness depend on a transport applying a station filter.
+- Treat stream completion as a disconnected/reconnecting state. The host owns
+  reconnect scheduling and must call reconnect/start; do not add hidden timers.
+- Preserve host ownership of authentication, authorization, durable cursors,
+  transport lifecycle and retry/backoff. Event payload scope is a partition
+  selector, never proof of authorization.
+
+
 ## Restaurant spatial layout integration
 
 - Restaurant spatial meaning (venue/floor/area/table/seat, physical dimensions,

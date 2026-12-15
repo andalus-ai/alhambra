@@ -139,3 +139,8 @@ M23 introduces an optional read-only `GanttScheduleActivityReader` and immutable
 newest-first activity; missing configuration is explicit. The existing local
 `GanttTaskEditActivity` remains compatibility-only and must not be presented
 as host audit history. No storage adapter or audit-retention policy is included.
+
+
+## Host-owned schedule activity UI M24
+
+The public `GanttScheduleActivityPanel` consumes the project-scoped host activity provider. It has distinct loading, missing-reader, error/retry, and valid-empty states; uses host event IDs for stable row identity; and exposes task selection only when the host disclosed a task ID and the host screen supplies a callback. It never falls back to local recent edits. See [M24 activity UI migration](../../../Docs/GANTT_ACTIVITY_UI_MIGRATION_M24.md).

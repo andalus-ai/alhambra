@@ -10,3 +10,13 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep SQL parameter binding explicit and reject missing named parameters rather than silently binding null.
 - Run formatting, static analysis and the complete package test suite. Do not infer Android/iOS/Web support from Dart VM tests.
 - Any mobile or Web backend must be a separate, explicitly supported implementation with platform-specific build and lifecycle evidence.
+
+## Platform adapter boundaries
+
+- Keep this package as the pure-Dart/FFI SQLite implementation for its documented targets; do not imply Android/iOS support from the shared `Database` contract.
+- A Flutter plugin-backed mobile implementation belongs in a separate optional package (proposed: `alhambra_data_sqflite`) and must implement the existing `alhambra_data.Database` contract.
+- Never add Flutter or mobile plugin dependencies to `alhambra_data` or this package merely to expand platform support.
+- Do not make a platform adapter a transitive dependency of plugin API, runtime, or UI packages.
+- Mobile support requires Android and iOS build plus device/emulator lifecycle, restart durability, migration, and competing-connection evidence independently for each platform.
+- An instance-local operation queue is not a cross-connection or cross-process lock. Test competing writers through separate connections when the guarantee is required.
+- Do not silently fall back to SharedPreferences or in-memory storage after SQLite initialization or write failures.

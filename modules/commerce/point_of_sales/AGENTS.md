@@ -76,3 +76,11 @@ repository-level `AGENTS.md`.
 - A later successful full-snapshot write may recover from an earlier failed write, but persistence failure must remain observable until that recovery succeeds.
 - Tests using in-memory ports verify orchestration only. They do not establish database atomicity, encryption, crash durability, cross-process locking or backup recoverability.
 - See [POS outbox persistence lifecycle M22](../../../Docs/COMMERCE_POS_OUTBOX_PERSISTENCE_LIFECYCLE_M22.md).
+
+## Secure-store key resolver
+
+- Use `SecureStorePOSOrderSaveOutboxEncryptionKeyProvider` to adapt the shared `SecureStore` contract to the POS key-provider port.
+- Missing or empty key material must fail closed. Never generate a replacement key or fall back to the deprecated embedded key for an existing database.
+- Provisioning/migration of the existing LocalDB key is host-owned and must remain gated on verified database migration and backup behavior.
+- The secure-store adapter protects key material only; it does not encrypt SQLite files or snapshots by itself.
+- See [POS secure-store key adapter M23](../../../Docs/COMMERCE_POS_SECURE_STORE_KEY_ADAPTER_M23.md).
