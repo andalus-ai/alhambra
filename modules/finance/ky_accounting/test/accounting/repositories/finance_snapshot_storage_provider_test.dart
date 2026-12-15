@@ -52,15 +52,15 @@ void main() {
   test(
     'journal approval uses its stable snapshot key through host storage',
     () {
-    final storage = _FakeSnapshotStorage();
-    final container = ProviderContainer(
-      overrides: [
-        financeSnapshotStorageProvider.overrideWithValue(storage),
-      ],
-    );
-    addTearDown(container.dispose);
+      final storage = _FakeSnapshotStorage();
+      final container = ProviderContainer(
+        overrides: [
+          financeSnapshotStorageProvider.overrideWithValue(storage),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    container.read(journalApprovalRepositoryProvider);
+      container.read(journalApprovalRepositoryProvider);
 
       expect(
         storage.requestedKeys,
