@@ -13,12 +13,12 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 ## Reuse and dependency direction
 
 - Search both existing layout-builder trees and their consumers before creating another model, provider, widget or adapter.
-- Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; Flutter/editor UI -> editor interaction core and layout core; host -> selected extensions and persistence adapters.
+- Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; `modules/tools/layout_editor` -> editor interaction core and layout core; host -> selected extensions and persistence adapters.
 - The generic Flutter canvas is a fallback renderer only. Vertical modules contribute scoped renderers through `LayoutComponentRegistry`, plus their own tools/inspectors, rather than adding vertical branches to the shared canvas.
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
-- Keep viewport transforms, selection, snapping and gesture drafts domain-neutral. `layout_editor_flutter` owns pointer/touch routing, hit testing, accessibility, keyboard controls and rendering; convert screen-space deltas to world-space deltas before invoking core gestures.
+- Keep viewport transforms, selection, snapping and gesture drafts domain-neutral. `modules/tools/layout_editor` owns pointer/touch routing, hit testing, accessibility, keyboard controls and rendering; convert screen-space deltas to world-space deltas before invoking core gestures.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
 - Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
 - Current snapping is grid-only. Do not claim alignment-guide, smart-snap or physical-clearance behavior until implemented in the appropriate layer.
@@ -56,10 +56,10 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Flutter canvas package
 
-- Reuse `alhambra_layout_editor_flutter` for Flutter editor surfaces; do not create a separate canvas implementation inside Restaurant, POS or Dashboard.
+- Reuse `alhambra_layout_editor` for Flutter editor surfaces; do not create a separate canvas implementation inside Restaurant, POS or Dashboard.
 - Register extension-owned renderers through a per-editor `LayoutComponentRegistry`; never use a global mutable registry or universal component enum.
 - Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
 - Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas provides tap selection, single-node drag-to-move, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, and extension renderer dispatch. Resize handles, multi-select gestures, keyboard commands, accessibility command mapping, smart snapping, and collaboration are not implemented yet.
+- The current canvas provides tap selection, single-node drag-to-move, empty-space pan, two-pointer pinch zoom, optional grid display/snapping, extension renderer dispatch and four-corner single-node resizing with minimum dimensions. Multi-select gestures, keyboard commands, accessibility command mapping, alignment guides, smart snapping and collaboration are not implemented yet.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.

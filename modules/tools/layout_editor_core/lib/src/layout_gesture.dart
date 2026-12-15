@@ -68,7 +68,7 @@ final class LayoutGesture {
     if (nodeIds.length != 1 || nodeIds.single != nodeId) {
       throw ArgumentError('Resize gesture must target its single selected node.');
     }
-    final snapped = snapSettings.snapRect(proposedGeometry).validated();
+    final snapped = proposedGeometry.validated();
     final nextNodes = base.nodes.map((node) {
       return node.id == nodeId ? node.copyWith(geometry: snapped) : node;
     }).toList(growable: false);

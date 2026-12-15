@@ -49,6 +49,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   LayoutGesture? _gesture;
   Offset? _gestureOrigin;
   LayoutViewport? _viewportAtGestureStart;
+  LayoutResizeHandle? _activeResizeHandle;
+  static const double _resizeHitRadius = 12;
 
   @override
   void initState() {
@@ -115,9 +117,41 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     widget.onSelectionChanged?.call(_selection.nodeIds);
   }
 
+  LayoutResizeHandle? _resizeHandleAt(Offset screenPosition) {
+    if (_selection.nodeIds.length != 1) return null;
+    final node = _document.nodeById(_selection.nodeIds.single);
+    if (node == null) return null;
+    final rect = Rect.fromLTWH(node.geometry.left, node.geometry.top,
+        node.geometry.width, node.geometry.height);
+    final corners = <LayoutResizeHandle, Offset>{
+      LayoutResizeHandle.topLeft: rect.topLeft,
+      LayoutResizeHandle.topRight: rect.topRight,
+      LayoutResizeHandle.bottomLeft: rect.bottomLeft,
+      LayoutResizeHandle.bottomRight: rect.bottomRight,
+    };
+    final world = _viewport.screenToWorld(
+      LayoutPoint(screenPosition.dx, screenPosition.dy),
+    );
+    final radius = _resizeHitRadius / _viewport.scale;
+    for (final entry in corners.entries) {
+      if ((world.x - entry.value.dx).abs() <= radius &&
+          (world.y - entry.value.dy).abs() <= radius) return entry.key;
+    }
+    return null;
+  }
+
   void _startGesture(ScaleStartDetails details) {
     _gestureOrigin = details.localFocalPoint;
     _viewportAtGestureStart = _viewport;
+    _activeResizeHandle = _resizeHandleAt(details.localFocalPoint);
+    if (_activeResizeHandle != null) {
+      _gesture = LayoutGesture.move(
+        document: _document,
+        selection: _selection,
+        snapSettings: LayoutSnapSettings(),
+      );
+      return;
+    }
     final hit = _nodeAt(details.localFocalPoint);
     if (hit == null) {
       _gesture = null;
@@ -152,7 +186,19 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final dx = details.localFocalPoint.dx - origin.dx;
     final dy = details.localFocalPoint.dy - origin.dy;
     final gesture = _gesture;
-    if (gesture != null) {
+    if (gesture != null && _activeResizeHandle != null) {
+      final nodeId = gesture.nodeIds.single;
+      final original = gesture.base.nodeById(nodeId)!.geometry;
+      final resized = resizeLayoutRect(
+        original: original,
+        handle: _activeResizeHandle!,
+        deltaX: dx / startViewport.scale,
+        deltaY: dy / startViewport.scale,
+        snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
+      );
+      final draft = gesture.updateResize(nodeId, resized);
+      setState(() => _document = draft);
+    } else if (gesture != null) {
       final draft = gesture.updateMove(
         dx / startViewport.scale,
         dy / startViewport.scale,
@@ -178,6 +224,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gesture = null;
     _gestureOrigin = null;
     _viewportAtGestureStart = null;
+    _activeResizeHandle = null;
   }
 
   @override
@@ -252,7 +299,26 @@ class _LayoutCanvasPainter extends CustomPainter {
         _paintFallbackNode(canvas, rect, node, selected);
       }
     }
+    if (selectedNodeIds.length == 1) {
+      final selectedNode = document.nodeById(selectedNodeIds.single);
+      if (selectedNode != null) _paintResizeHandles(canvas, selectedNode);
+    }
     canvas.restore();
+  }
+
+  void _paintResizeHandles(Canvas canvas, LayoutNode node) {
+    final rect = Rect.fromLTWH(node.geometry.left, node.geometry.top,
+        node.geometry.width, node.geometry.height);
+    final handleSize = 8 / viewport.scale;
+    final handlePaint = Paint()..color = selectionColor;
+    for (final corner in [
+      rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight,
+    ]) {
+      canvas.drawRect(
+        Rect.fromCenter(center: corner, width: handleSize, height: handleSize),
+        handlePaint,
+      );
+    }
   }
 
   void _paintFallbackNode(
