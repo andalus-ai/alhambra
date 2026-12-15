@@ -243,3 +243,15 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Reject duplicate event IDs and ordering violations across page boundaries. Never silently sort, deduplicate, truncate, or skip audit events.
 - A null next cursor means the feed is complete. Legacy readers do not advertise pagination and must not receive non-null cursors.
 - Document whether the host provides snapshot-consistent pagination or best-effort pagination under concurrent event insertion/deletion.
+
+
+## Activity pagination consistency and conformance M27
+
+- Every paginated feed must explicitly declare `snapshotConsistent` or `bestEffort` consistency on each page. Never switch modes within a cursor chain.
+- Snapshot-consistent pages require one non-empty opaque `snapshotId`; every subsequent page must return the same ID. The host binds the cursor to that retained snapshot and enforces its retention/expiry policy.
+- Best-effort pages must not advertise a snapshot ID. Hosts should use deterministic keyset pagination ordered by event time descending plus an immutable event-ID tie-breaker. Concurrent writes may cause omissions or changes; document this limitation.
+- Re-authorize every page request. Throw `GanttScheduleActivityAccessDeniedException` when the current principal is no longer authorized; never rely on a previously issued cursor as permission.
+- Throw `GanttScheduleActivityCursorExpiredException` when a cursor/snapshot is no longer usable. The UI must refresh from page one, not retry the expired cursor indefinitely.
+- Keep the already displayed page visible after cursor expiry or authorization changes, but stop retrying the same cursor and offer an explicit feed refresh.
+- Run `expectGanttScheduleActivityReaderConformance` against host test adapters. It checks page bounds, identity, ordering, cursor advancement, and snapshot consistency over two pages; it does not prove tenant isolation, authorization, retention, or transaction isolation.
+- Host integration tests must additionally cover concurrent insert/delete, expired cursors, principal/role revocation, tenant/workspace switching, cursor tampering, and snapshot retention using the real host adapter.
