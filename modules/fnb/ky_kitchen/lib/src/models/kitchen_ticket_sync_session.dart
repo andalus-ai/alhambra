@@ -257,10 +257,20 @@ class KitchenTicketSyncSession {
 
   Future<void> stop() async {
     _started = false;
-    _bufferedNotifications = 0;
-    _bufferOverflowed = false;
     await _subscription?.cancel();
     _subscription = null;
+    // Let an in-flight idempotent apply/checkpoint step finish before
+    // reporting stopped. No queued notification may start another recovery.
+    final running = _running;
+    if (running != null) {
+      try {
+        await running;
+      } catch (_) {
+        // The caller can inspect [error]; stop still completes deterministically.
+      }
+    }
+    _bufferedNotifications = 0;
+    _bufferOverflowed = false;
     _status = KitchenTicketSyncSessionStatus.stopped;
   }
 
