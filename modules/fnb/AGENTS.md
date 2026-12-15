@@ -513,3 +513,19 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See
   `Docs/capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md`
   for the field, patch, command, validation and acceptance contracts.
+
+
+## Restaurant layout inspector UI (M13b)
+
+- Use `RestaurantLayoutInspector` for selected-object geometry fields only
+  while the current adapter round-trips those fields losslessly.
+- The widget emits `RestaurantLayoutGeometryPatch`; host composition merges
+  it into the active draft and persists only through a revision-checked
+  command boundary.
+- Keep table code, capacity and seat count read-only until semantic M13c
+  commands exist. Do not add ad-hoc writes to `LayoutNode.properties`.
+- Compose the inspector as a side panel on wide screens and a bottom sheet on
+  narrow screens; preserve access to the canvas and provide direct numeric
+  alternatives to drag gestures.
+- Run the focused inspector widget tests and package analyzer; report actual
+  results and never infer success from authored tests.
