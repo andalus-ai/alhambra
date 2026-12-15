@@ -9,9 +9,11 @@ database. The host repository re-exports the extracted contract for source
 compatibility. It is a storage-engine integration spike, not an approved production
 offline-sales backend.
 
-The package is not added to the standalone `alhambra` application's runtime
-dependencies. Hosts must opt in explicitly after the encryption and device
-acceptance gates below are met.
+The optional Sembast adapter package is not added to the standalone `alhambra`
+application's runtime dependencies. Only the engine-neutral storage contract
+is wired into the host so existing repository imports remain source-compatible.
+Hosts must opt in to the Sembast adapter explicitly after the encryption and
+device acceptance gates below are met.
 
 ## Adapter behavior
 
