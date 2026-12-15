@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:commerce_pos_hardware_mobile_adapter/commerce_pos_hardware_mobile_adapter.dart';
 import 'package:commerce_pos_hardware_plugin/commerce_pos_hardware_plugin.dart';
 import 'package:material_ui/material_ui.dart';
@@ -317,5 +319,3 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     ],
   );
 }
-import 'dart:async';
-
