@@ -2,9 +2,11 @@
 
 ## Outcome
 
-M25 adds an optional package, `alhambra_commerce_pos_sembast`, implementing
-the existing `POSOrderSaveOutboxSnapshotStore` port on a caller-owned Sembast
-database. It is a storage-engine integration spike, not an approved production
+M25 extracts the `POSOrderSaveOutboxSnapshotStore` contract into the
+engine-neutral `alhambra_commerce_pos_storage` package, then adds an optional
+`alhambra_commerce_pos_sembast` implementation using a caller-owned Sembast
+database. The host repository re-exports the extracted contract for source
+compatibility. It is a storage-engine integration spike, not an approved production
 offline-sales backend.
 
 The package is not added to the standalone `alhambra` application's runtime
@@ -74,8 +76,10 @@ persistence or key composition is absent.
 ## Architecture
 
 - `alhambra_commerce_pos_domain`: outbox entities, state and v1 codec.
-- `alhambra_commerce_pos_sembast`: optional adapter for the snapshot-store
-  port; depends on POS domain and Sembast only.
+- `alhambra_commerce_pos_storage`: engine-neutral snapshot-store port; no
+  database-engine or Flutter dependency.
+- `alhambra_commerce_pos_sembast`: optional adapter; depends on the storage
+  port and Sembast, not on the POS domain or host application.
 - Host application: database path/lifecycle, platform-specific integration,
   encryption, backup/restore, migration and provider overrides.
 
@@ -84,7 +88,11 @@ Commerce/POS and does not duplicate the generic `LocalStore` abstraction.
 
 ## Validation status
 
-- Added package manifest, public entrypoint, adapter and five package tests.
-- No runtime dependency added to the standalone host.
+- Added engine-neutral storage-port package and moved the existing port there;
+  the host repository re-exports it to preserve existing import compatibility.
+- Added optional adapter package, public entrypoint, adapter and five package
+  tests.
+- Added the storage-port dependency to the standalone host so the extracted
+  contract resolves; the Sembast adapter itself is not a host runtime dependency.
 - Dart formatter, dependency resolution, analyzer, package tests and Android/
   iOS device integration tests were not run.
