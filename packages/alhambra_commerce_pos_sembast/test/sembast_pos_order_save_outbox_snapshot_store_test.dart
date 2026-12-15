@@ -95,8 +95,7 @@ void main() {
 
     test('keeps unsupported schema data intact for recovery inspection', () async {
       const unsupported = <String, Object?>{
-        'schemaId': 'kaysir.pos.order_outbox.v99',
-        'schemaVersion': 99,
+        'schemaVersion': 'kaysir.pos.order_outbox.v99',
         'entries': <Object?>[],
       };
       await store.write(unsupported);
