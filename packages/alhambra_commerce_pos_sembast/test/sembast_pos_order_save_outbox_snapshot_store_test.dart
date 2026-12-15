@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'package:alhambra_commerce_pos_sembast/alhambra_commerce_pos_sembast.dart';
-import 'package:sembast/sembast_io.dart';
+import 'package:sembast/sembast.dart' show Database;
+import 'package:sembast/sembast_io.dart' show databaseFactoryIo;
 import 'package:test/test.dart';
 
 void main() {
