@@ -598,7 +598,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (node == null) return;
     final next = _document.updateNode(node.copyWith(isLocked: !node.isLocked));
     if (!node.isLocked && _selection.contains(nodeId)) {
-      setState(() => _selection = _selection.remove(nodeId));
+      setState(() => _selection = EditorSelection(_selection.nodeIds.where((id) => id != nodeId)));
       widget.onSelectionChanged?.call(_selection.nodeIds);
     }
     _commitDocumentOperation(next);
