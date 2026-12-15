@@ -13,6 +13,8 @@ This file supplements `modules/AGENTS.md` for the standalone Passenger Flutter a
 - Add every message to all Passenger ARB locales and validate key parity. Use ICU placeholders/plural/select for dynamic text.
 - Keep ride discovery and ride history copy in the `ride*` and `history*` namespaces. Dynamic ride labels must use typed ICU placeholders; never concatenate translated fragments.
 - Catalog expansion is not proof of screen migration: migrate call sites to generated getters in a separate, focused change after `flutter gen-l10n` has regenerated the API.
+- Ride discovery and ride history screens must obtain strings from `PassengerLocalizations.of(context)`; pass localized values into reusable widgets rather than embedding screen copy in those widgets.
+- Keep map marker labels, empty-state copy, search hints, tabs and action labels localized at the screen boundary. Never hand-edit `passenger_localizations.dart`; CI runs `flutter gen-l10n` before analysis and tests.
 - Do not infer timezone, currency, measurement, calendar or jurisdiction from the UI locale.
 - Test generated delegate loading, locale coverage, fallback behavior and persisted locale migration.
 
