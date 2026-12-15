@@ -57,6 +57,17 @@ void main() {
       );
     });
 
+    test('rejects declared expanded size before reading package entries', () {
+      final codec = LayoutZipArchiveCodec(
+        limits: const LayoutArchiveLimits(maxTotalExpandedBytes: 8),
+      );
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      expect(
+        () => codec.decode(encoded, sha256: (_) => digest),
+        throwsFormatException,
+      );
+    });
+
     test('rejects an unexpected ZIP entry', () {
       final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
       final decoded = ZipDecoder().decodeBytes(encoded);

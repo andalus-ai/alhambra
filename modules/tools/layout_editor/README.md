@@ -59,3 +59,21 @@ Undo/redo is local snapshot history only. The host receives every resulting docu
 This is a generic fallback renderer, not a universal component renderer. POS, Dashboard and Restaurant extensions can register their own visual renderers through an immutable, editor-instance-scoped LayoutComponentRegistry. Inspectors, palettes, tools and domain validation remain extension/host responsibilities. The host owns persistence, IDs, authorization, tenant scope and server concurrency.
 
 Arrange and resize operations change editor-node geometry only. They do not mutate domain entities or enforce Restaurant clearance, circulation widths, accessibility routes, walls, doors or table capacity; those remain Restaurant spatial-domain validations. The canvas does not own collaboration, realtime operational state, image/asset management, import/export UI or 3D rendering.
+
+## Host-resolved asset previews (M14d)
+
+The package exports LayoutAssetPreview and LayoutAssetPreviewResolver for
+asset-library panels, palettes and inspector surfaces. Hosts inject an
+authorization-aware resolver that resolves an exact immutable
+LayoutAssetReference version and rendition ID to an ImageProvider. The widget
+handles loading, missing/error and image states, supports custom builders and
+re-resolves when the asset version or variant changes.
+
+CachingLayoutAssetPreviewResolver provides a bounded LRU cache keyed by asset
+ID, version and variant. Hosts must invalidate on permission changes and clear
+the cache on logout or tenant/workspace changes. It caches provider futures,
+not decoded ui.Image objects; Flutter ImageCache owns decoded image lifecycle.
+
+Do not perform I/O inside LayoutNodePainter or CustomPainter. The current canvas
+remains synchronous; image/background node rendering is a later milestone
+requiring explicit pre-resolved snapshots, hit testing and lifecycle design.

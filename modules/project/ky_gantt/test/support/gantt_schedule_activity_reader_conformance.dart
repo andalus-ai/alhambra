@@ -47,10 +47,15 @@ Future<void> expectGanttScheduleActivityReaderConformance({
         reason: 'event IDs must not repeat across pages');
   }
   if (first.items.isNotEmpty && second.items.isNotEmpty) {
+    final previous = first.items.last;
+    final current = second.items.first;
+    final timestampOrder = current.occurredAt.compareTo(previous.occurredAt);
     expect(
-      second.items.first.occurredAt.isAfter(first.items.last.occurredAt),
-      isFalse,
-      reason: 'page boundary must remain newest-first',
+      timestampOrder < 0 ||
+          (timestampOrder == 0 &&
+              current.eventId.compareTo(previous.eventId) <= 0),
+      isTrue,
+      reason: 'page boundary must follow occurredAt DESC, then eventId DESC',
     );
   }
 
@@ -75,10 +80,15 @@ void _expectValidPage(
     expect(event.summary.trim(), isNotEmpty);
   }
   for (var i = 1; i < page.items.length; i++) {
+    final previous = page.items[i - 1];
+    final current = page.items[i];
+    final timestampOrder = current.occurredAt.compareTo(previous.occurredAt);
     expect(
-      page.items[i].occurredAt.isAfter(page.items[i - 1].occurredAt),
-      isFalse,
-      reason: 'events must be ordered newest-first within a page',
+      timestampOrder < 0 ||
+          (timestampOrder == 0 &&
+              current.eventId.compareTo(previous.eventId) <= 0),
+      isTrue,
+      reason: 'events must be ordered by occurredAt DESC, then eventId DESC',
     );
   }
   if (page.consistency == GanttScheduleActivityConsistency.snapshotConsistent) {

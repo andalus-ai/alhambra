@@ -152,7 +152,14 @@ final class LayoutZipArchiveCodec {
     if (indexFile.size > limits.maxIndexBytes) {
       throw const FormatException('Package index exceeds the configured size limit.');
     }
+    var expandedBytes = indexFile.size;
+    if (expandedBytes > limits.maxTotalExpandedBytes) {
+      throw const FormatException('Archive exceeds the configured expanded size limit.');
+    }
     final indexBytes = _fileBytes(indexFile);
+    if (indexBytes.length != indexFile.size) {
+      throw const FormatException('Package index ZIP entry size mismatch.');
+    }
     final indexSource = utf8.decode(indexBytes, allowMalformed: false);
     final decodedIndex = jsonDecode(indexSource);
     if (decodedIndex is! Map) {
@@ -179,6 +186,10 @@ final class LayoutZipArchiveCodec {
       }
       if (file.size > limits.maxAssetBytes) {
         throw FormatException('Asset ${asset.id} exceeds the configured size limit.');
+      }
+      expandedBytes += file.size;
+      if (expandedBytes > limits.maxTotalExpandedBytes) {
+        throw const FormatException('Archive exceeds the configured expanded size limit.');
       }
       final bytes = _fileBytes(file);
       if (bytes.length != file.size) {

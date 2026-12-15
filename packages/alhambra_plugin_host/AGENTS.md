@@ -27,3 +27,11 @@ These rules supplement the repository root `AGENTS.md`.
 - Cover file-backed close/reopen, create-only conflicts, stale revision conflicts, tenant/user/workspace partitioning and explicit codec migrations.
 - Do not duplicate the preference-store implementation for sqflite. The same store must work with any qualified Database backend.
 - FFI conformance does not establish native plugin registration, process-kill durability or cross-process safety; retain independent Android/iOS evidence gates.
+
+## Native dashboard preference integration M20
+
+- Native Android/iOS integration tests must instantiate the real `SqfliteDatabase` plugin adapter and the existing `SqliteDashboardPreferenceStore`; do not substitute FFI or an in-memory fake.
+- Verify committed preference reload after closing and reopening the native database, create-only conflict behavior, stale-revision rejection, and tenant/user/workspace partition isolation.
+- Keep `alhambra_plugin_host` as a dependency of the generated integration host only; do not add `alhambra_data_sqflite` as a runtime dependency of the host package.
+- Keep integration tests in the native platform workflow and ensure pull-request path filters include their source files.
+- Simulator/emulator evidence does not prove physical-device behavior, process-kill recovery, multi-process locking, encryption-at-rest, backup/restore or universal durability.

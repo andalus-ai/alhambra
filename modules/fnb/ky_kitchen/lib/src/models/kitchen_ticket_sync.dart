@@ -33,3 +33,26 @@ abstract interface class KitchenTicketSyncPort {
     String? stationId,
   });
 }
+
+
+/// Lightweight transport notification. It deliberately carries no ticket
+/// payload: the durable journal remains the authoritative source of changes.
+final class KitchenTicketSyncWakeup {
+  KitchenTicketSyncWakeup({
+    required this.trustedScopeId,
+    this.transportEventId,
+    DateTime? receivedAt,
+  }) : receivedAt = receivedAt ?? DateTime.now();
+
+  final String trustedScopeId;
+  final String? transportEventId;
+  final DateTime receivedAt;
+}
+
+/// Host-provided stream of wake-up notifications. Implementations must bind
+/// the stream to an already-authorized trusted scope and support cancellation.
+abstract interface class KitchenTicketSyncWakeupPort {
+  Stream<KitchenTicketSyncWakeup> watchWakeups({
+    required String trustedScopeId,
+  });
+}

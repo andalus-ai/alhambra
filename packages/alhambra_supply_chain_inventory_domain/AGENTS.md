@@ -12,10 +12,19 @@
   caller DTO IDs are references, never authorization.
 - Reservation implementations revalidate status, expiry and availability and
   commit all allocations atomically. Never return partial success.
+- Reservation result allocations must reconcile exactly to the requested
+  quantity and preserve FEFO allocation order.
 - Stock, lot state, audit and outbox effects must share one transaction in
   concrete implementations. Outbox delivery remains at-least-once; consumers
   deduplicate by stable event ID.
 - Do not add Flutter, Riverpod, HTTP, database or plugin-runtime dependencies.
-- Add deterministic tests for validation, exact reconciliation, idempotency
-  contracts and revision/concurrency behavior where an implementation exists.
-- Report formatter, analyzer and test results exactly; do not infer success.
+- Distinguish request idempotency from receipt source-identity uniqueness;
+  fingerprint normalized typed fields with an explicit algorithm version.
+- Treat FEFO proposals as advisory; revalidate exact availability and revisions
+  inside the reservation transaction using independent-connection tests.
+- Lifecycle implementations require legal transition rules, evidence-aware
+  quality release, recall traceability, expected revisions and atomic audit /
+  outbox persistence. Do not implement physical disposal/depletion as a
+  status-only shortcut; reconcile exact quantities through Inventory movements.
+- Do not claim partial consumption, partial release or global multi-device
+  authority unless those capabilities are implemented and verified.
