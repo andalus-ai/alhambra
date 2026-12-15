@@ -47,6 +47,7 @@ README. Documentation is grouped by capability and ownership.
 - [KY Gantt public UI host boundary M18](GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md) — removes internal screen-path imports from the plugin host and establishes stable public package barrels for contracts and widgets. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
+- [Dart package boundary scanner correctness M24](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M24.md) — avoids treating directive-like text inside comments and strings as Dart imports/exports, while preserving actual boundary checks.
 - [Plugin host Web scaffold and focused CI formatting M23](architecture/PLUGIN_HOST_WEB_PLATFORM_M23.md) — adds the Flutter Web bootstrap entry point and scopes formatting CI to changed Dart files without hiding package architecture debt.
 
 ## Architecture and ownership
