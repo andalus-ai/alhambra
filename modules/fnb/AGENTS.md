@@ -436,3 +436,26 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   authorization, batch persistence and operator identity. Command IDs are
   references, never proof of access.
 - See the M13 production and Inventory contract in Docs.
+
+
+## Restaurant layout palette (M12)
+
+- Use `RestaurantLayoutComponentCatalog` as the Restaurant-owned catalog for
+  the currently supported schema-v1 kinds. Do not add Restaurant values to
+  global POS component enums.
+- Use `RestaurantLayoutPalette` with a host-provided area ID, area-local
+  millimetre insertion point, ID generator and table-code generator.
+- Use `RestaurantLayoutPlacementFactory` to create placements. A table
+  placement must atomically include a distinct canonical table ID and its
+  seat IDs; the spatial object ID is not the table ID.
+- Merge the placement object, table and seats into the host draft as one
+  mutation. The host owns persistence, durable uniqueness, tenant/auth scope,
+  table-code policy, validation and revisioning.
+- Non-table placements must not create table/seat records. Visual duplication
+  must clear semantic entity binding; a semantic table duplicate is a separate
+  command that allocates new table and seat identities.
+- Do not claim drag-to-place preview, cancellation, asset library, background
+  editing, import/export or persistence in M12. These are separate milestones.
+- Keep palette UI touch-friendly and let the host choose bottom-sheet or
+  side-panel placement based on available width.
+- See [Restaurant Layout Palette M12](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md).
