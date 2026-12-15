@@ -58,8 +58,8 @@ void main() {
         () => BillingInvoiceMoneyTotals(
           subtotal: money('10'),
           discount: money('11'),
-          tax: money('0'),
-          total: money('-1'),
+          tax: money('2'),
+          total: money('1'),
         ),
         throwsArgumentError,
       );
