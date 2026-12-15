@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'layout_component_registry.dart';
+import 'layout_resolved_image_snapshot.dart';
 
 /// A domain-neutral, touch-friendly 2D layout canvas.
 class LayoutEditorCanvas extends StatefulWidget {
@@ -18,6 +19,8 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.nodeColor = const Color(0xFFE2E8F0),
     this.selectionColor = const Color(0xFF2563EB),
     this.registry,
+    this.canvasBackground,
+    this.resolvedImages,
     this.initialScale = 1,
     this.minScale = 0.1,
     this.initialTranslation = Offset.zero,
@@ -37,6 +40,10 @@ class LayoutEditorCanvas extends StatefulWidget {
   final Color nodeColor;
   final Color selectionColor;
   final LayoutComponentRegistry? registry;
+  /// Optional floor/canvas background, painted synchronously before nodes.
+  final LayoutCanvasBackground? canvasBackground;
+  /// Host-owned decoded images for exact immutable asset versions.
+  final LayoutResolvedImageSnapshot? resolvedImages;
   final double initialScale;
   final double minScale;
   final Offset initialTranslation;
@@ -757,6 +764,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
                           selectionColor: widget.selectionColor,
                           gridSize: widget.showGrid ? widget.gridSize : null,
                           registry: widget.registry,
+                          canvasBackground: widget.canvasBackground,
+                          resolvedImages: widget.resolvedImages,
                           alignmentGuides: _alignmentGuides,
                         ),
                         child: const SizedBox.expand(),
@@ -785,6 +794,8 @@ class _LayoutCanvasPainter extends CustomPainter {
     required this.selectionColor,
     required this.gridSize,
     required this.registry,
+    required this.canvasBackground,
+    required this.resolvedImages,
     required this.alignmentGuides,
   });
 
@@ -796,11 +807,18 @@ class _LayoutCanvasPainter extends CustomPainter {
   final Color selectionColor;
   final double? gridSize;
   final LayoutComponentRegistry? registry;
+  final LayoutCanvasBackground? canvasBackground;
+  final LayoutResolvedImageSnapshot? resolvedImages;
   final List<LayoutAlignmentGuide> alignmentGuides;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawColor(backgroundColor, BlendMode.src);
+    if (canvasBackground != null && resolvedImages != null) {
+      LayoutCanvasBackgroundPainter.paint(
+        canvas, Offset.zero & size, canvasBackground!, resolvedImages!,
+      );
+    }
     if (gridSize != null && gridSize! > 0) _paintGrid(canvas, size);
     canvas.save();
     canvas.translate(viewport.translation.x, viewport.translation.y);
@@ -930,5 +948,7 @@ class _LayoutCanvasPainter extends CustomPainter {
       oldDelegate.selectionColor != selectionColor ||
       oldDelegate.gridSize != gridSize ||
       oldDelegate.registry != registry ||
+      oldDelegate.canvasBackground != canvasBackground ||
+      oldDelegate.resolvedImages != resolvedImages ||
       oldDelegate.alignmentGuides != alignmentGuides;
 }
