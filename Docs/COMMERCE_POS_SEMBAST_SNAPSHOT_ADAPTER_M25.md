@@ -93,7 +93,7 @@ Commerce/POS and does not duplicate the generic `LocalStore` abstraction.
 - Added engine-neutral storage-port package and moved the existing port there;
   the host repository re-exports it to preserve existing import compatibility.
 - Added optional adapter package, public entrypoint, adapter and five package
-  tests.
+  tests, plus a dedicated Dart analyze/test workflow.
 - Added the storage-port dependency to the standalone host so the extracted
   contract resolves; the Sembast adapter itself is not a host runtime dependency.
 - Dart formatter, dependency resolution, analyzer, package tests and Android/
