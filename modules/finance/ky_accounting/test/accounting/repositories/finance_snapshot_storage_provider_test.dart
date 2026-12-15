@@ -18,6 +18,12 @@ class _FakeSnapshotStore implements FinanceSnapshotStore {
 }
 
 class _FakeSnapshotStorage implements FinanceSnapshotStorage {
+  @override
+  FinanceSnapshotScope get scope => FinanceSnapshotScope(
+    tenantId: 'test-tenant',
+    legalEntityId: 'test-company',
+  );
+
   final requestedKeys = <String>[];
   final store = _FakeSnapshotStore();
 
