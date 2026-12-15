@@ -81,3 +81,12 @@ Run from modules/tools/layout_core:
 - dart format --output=none --set-exit-if-changed lib test
 
 Tests are authored but not claimed as passing until CI executes them.
+
+## Follow-up: M14d preview presentation
+
+M14d adds the Flutter LayoutAssetPreview widget and host-injected resolver for
+asset palettes and inspector surfaces. It uses immutable asset version plus
+rendition ID, supports loading/error states, and provides a bounded provider
+future cache. This is not canvas image-node rendering; CustomPainter remains
+synchronous and must never perform I/O. See
+[asset preview integration M14d](RESTAURANT_LAYOUT_ASSET_PREVIEW_M14D.md).
