@@ -42,7 +42,7 @@ Unit tests cover:
 - Package dependency cycle detection.
 - Markdown report output and scanner limitations.
 
-The GitHub Actions workflow runs the complete architecture scanner unit-test suite before generating artifacts. This execution has not yet received a completed CI run; test success is therefore **pending**, not claimed.
+The current PR-head GitHub Actions run completed the complete architecture scanner unit-test suite successfully (**20 tests passed**). Repository-wide graph generation and artifact upload were still in progress at the time of this update, so the full Finance audit workflow is not yet complete. The separate Package Architecture Guardrails workflow fails at its repository-wide package-boundary validation step because of existing undeclared imports / package-boundary violations across Project, Survey, FNB and Security packages; its scanner unit tests pass. These unrelated baseline findings are not silently treated as Finance audit results.
 
 ## Limitations and migration gate
 
