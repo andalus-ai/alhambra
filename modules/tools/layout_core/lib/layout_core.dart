@@ -6,6 +6,8 @@ library;
 export 'src/geometry/layout_point.dart';
 export 'src/geometry/layout_rect.dart';
 export 'src/geometry/layout_size.dart';
+export 'src/assets/layout_asset_manifest.dart';
+export 'src/assets/layout_asset_reference.dart';
 export 'src/layout_document.dart';
 export 'src/serialization/canonical_layout_codec.dart';
 export 'src/serialization/legacy_layout_document.dart';
