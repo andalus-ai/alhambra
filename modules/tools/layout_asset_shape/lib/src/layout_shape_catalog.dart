@@ -52,6 +52,9 @@ final class LayoutShapeCatalogSnapshot {
           }
         case LayoutCompositeShapeAsset(:final definition):
           definition.validated();
+          if (definition.parts.any((part) => part.partId == null)) {
+            throw ArgumentError('Published composite parts must have stable part IDs.');
+          }
           if (definition.parts.length > limits.maxPartsPerComposite) {
             throw ArgumentError('Composite shape exceeds the part limit.');
           }
