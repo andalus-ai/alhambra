@@ -24,7 +24,7 @@ final class LayoutCompositePartSelection {
       throw RangeError.index(index, definition.parts, 'selectedPart');
     }
     return LayoutCompositePartSelection._(
-      <String>{definition.parts[index].partId!},
+      Set.unmodifiable({definition.parts[index].partId!}),
       definition,
     );
   }
