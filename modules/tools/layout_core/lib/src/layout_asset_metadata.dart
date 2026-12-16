@@ -6,6 +6,11 @@ enum LayoutAssetKind { image, vector, shape, texture, model3d, font, other }
 
 enum LayoutAssetOwnerScope { system, workspace, personal }
 
+/// Unambiguous public alias for the version pin used by shape definitions.
+/// The legacy manifest reference has a separate public type with the same
+/// historical name, so new extension APIs should prefer this alias.
+typedef LayoutMetadataAssetReference = LayoutAssetReference;
+
 class LayoutAssetReference {
   const LayoutAssetReference({required this.assetId, required this.version});
 
