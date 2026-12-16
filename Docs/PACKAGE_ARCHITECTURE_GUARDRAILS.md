@@ -84,3 +84,7 @@ The baseline records the known state captured from commit
 corresponding package is repaired. Do not add signatures to the baseline merely to
 silence a new failure; fix the package or document an explicitly approved migration.
 The inventory JSON reports issue occurrence and unique-signature counts.
+
+## Root host path dependency policy (M33)
+
+`alhambra/` is a transitional host, not a package registry or a place to declare speculative integrations. A path dependency must resolve to a package manifest inside this repository and must be required by an actual import or generated-code contract in the host. Do not retain references to deleted, planned, sibling-checkout, or machine-specific packages. When a capability is optional, compose it through the existing plugin boundary rather than making the host depend on an unavailable package. Remove the dependency and its exact stale baseline signature together when it is no longer used.

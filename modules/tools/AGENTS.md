@@ -365,3 +365,14 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   accessibility validation. Those remain domain-owned spatial policies.
 - Keep all calculations in logical world units, independent of viewport zoom;
   screen-space handle hit radii remain constant for touch usability.
+
+## Composite shape editing
+
+- `layout_asset_shape_editor` owns optional Flutter controls for editing a composite shape's individual parts; pure immutable transforms live in `LayoutCompositeShapeEditing`.
+- Composite part references are immutable version pins. Move, resize, rotate, duplicate, reorder, align and distribute must preserve each child's exact asset ID/version.
+- Reject out-of-bounds part geometry; do not silently clamp or rewrite child references.
+- Part ordering is draw order. Reordering must not change child identity.
+- The inspector is callback-driven. Pointer/slider movement is transient; hosts commit only completed gestures or atomic toolbar commands to their asset history.
+- Publishing any changed composite creates a new immutable asset version. Never mutate a published definition in place.
+- Hosts own adding parts from authorized catalogs, persistence, tenant authorization, version allocation, undo/redo, audit and conflict resolution.
+- A missing exact child version must remain visible as a broken reference; never silently substitute the latest version.
