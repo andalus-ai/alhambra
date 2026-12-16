@@ -56,6 +56,7 @@ void main() {
     await tester.pump();
     expect(changed?.parts, hasLength(3));
     expect(committed?.parts.last.shape.version, 3);
+    expect(committed?.parts.last.partId, 'part-chair-copy');
   });
 
   testWidgets('inspector selection follows stable part ID after reorder',
