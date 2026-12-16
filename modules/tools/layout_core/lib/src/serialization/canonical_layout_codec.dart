@@ -98,6 +98,11 @@ abstract final class CanonicalLayoutCodec {
           'width': node.geometry.width,
           'height': node.geometry.height,
         },
+        if (node.transform != const LayoutTransform()) 'transform': {
+          'rotationDegrees': node.transform.rotationDegrees,
+          'pivotX': node.transform.pivotX,
+          'pivotY': node.transform.pivotY,
+        },
         'properties': node.properties,
       };
 
@@ -106,6 +111,7 @@ abstract final class CanonicalLayoutCodec {
     final kind = data['kind'];
     final geometry = data['geometry'];
     final properties = data['properties'] ?? const <String, Object?>{};
+    final rawTransform = data['transform'];
     if (id is! String || id.trim().isEmpty) {
       throw const FormatException('node.id must be a nonblank string.');
     }
@@ -114,6 +120,9 @@ abstract final class CanonicalLayoutCodec {
     }
     if (geometry is! Map) {
       throw const FormatException('node.geometry must be an object.');
+    }
+    if (rawTransform != null && rawTransform is! Map) {
+      throw const FormatException('node.transform must be an object.');
     }
     if (properties is! Map) {
       throw const FormatException('node.properties must be an object.');
@@ -140,6 +149,14 @@ abstract final class CanonicalLayoutCodec {
     if (visible is! bool || locked is! bool) {
       throw const FormatException('node.visible and node.locked must be booleans.');
     }
+    final transformData = rawTransform == null
+        ? <String, Object?>{}
+        : _stringMap(rawTransform as Map, 'node.transform');
+    final transform = LayoutTransform(
+      rotationDegrees: _optionalNumber(transformData, 'rotationDegrees', 0),
+      pivotX: _optionalNumber(transformData, 'pivotX', 0.5),
+      pivotY: _optionalNumber(transformData, 'pivotY', 0.5),
+    );
     return LayoutNode(
       id: id,
       kind: kind,
@@ -149,6 +166,7 @@ abstract final class CanonicalLayoutCodec {
       groupId: groupId as String?,
       isVisible: visible,
       isLocked: locked,
+      transform: transform,
       geometry: LayoutRect(
         left: _number(rect, 'left'),
         top: _number(rect, 'top'),
@@ -158,6 +176,15 @@ abstract final class CanonicalLayoutCodec {
       properties: _stringMap(properties, 'node.properties'),
     );
   }
+}
+
+double _optionalNumber(Map<String, Object?> values, String key, double fallback) {
+  final value = values[key];
+  if (value == null) return fallback;
+  if (value is! num || !value.isFinite) {
+    throw FormatException('transform.$key must be a finite number.');
+  }
+  return value.toDouble();
 }
 
 double _number(Map<String, Object?> values, String key) {
