@@ -26,7 +26,11 @@ class BookingNotifier extends StateNotifier<BookingRequest> {
   void setPaymentMethod(String id) => state = state.copyWith(paymentMethodId: id);
 
   void setCorporateDetails(String projectCode) {
-    state = state.copyWith(mode: BookingMode.corporate, corporateProjectCode: projectCode, paymentMethodId: 'corporate');
+    state = state.copyWith(
+      mode: BookingMode.corporate,
+      corporateProjectCode: projectCode,
+      paymentMethodId: 'corporate',
+    );
   }
 
   void setRentalDetails(int hours) {
