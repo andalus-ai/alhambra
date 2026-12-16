@@ -218,3 +218,18 @@ Without a commit callback, the rotation affordance is not shown.
 The canvas does not persist rotation or mutate extension properties itself.
 The host must define mixed-angle multi-selection behavior and preserve
 unrelated image placement fields such as crop, calibration and asset version.
+
+## Generic transform persistence (M14n)
+
+The shared core now persists a generic node rotation and normalized pivot in
+`LayoutNode.transform`; position and size remain in `LayoutNode.geometry`.
+The canvas renders this transform and inverse-transforms pointer hit testing so
+rotated nodes remain selectable. Rotation previews are rendered without
+mutating the source document.
+
+Hosts apply a completed `LayoutRotationChange` by constructing one
+`LayoutDocument.transformNodes` patch map and committing it through
+`LayoutDocumentHistory.commitTransforms`. This creates one atomic undo step
+for the selected set. The host validates the callback's base revision and
+selected IDs before committing. Preserve extension-owned image placement
+properties and immutable asset references.

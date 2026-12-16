@@ -177,3 +177,26 @@ the two-point mm/pixel calibration. It deliberately excludes crop: cropping
 changes visible content, not the physical dimensions of the original source.
 The returned `LayoutImagePhysicalDimensions` is a computed value, not a second
 persisted calibration or document field.
+
+## Generic node transforms and atomic history (M14n)
+
+`LayoutNode.transform` stores a domain-neutral rotation angle and normalized
+pivot. Position and size remain canonical in `LayoutNode.geometry`, avoiding
+two competing sources of truth. The transform value is immutable and validated
+when a node is constructed.
+
+`LayoutDocument.transformNodes` applies geometry and transform patches to
+multiple nodes in one immutable revision. `LayoutDocumentHistory.commitTransforms`
+records that result as one undo step; undo and redo restore all selected nodes
+together while keeping local revisions monotonic.
+
+Canonical document schema v1 accepts an optional node `transform` object.
+Default transforms are omitted during encoding, and older v1 documents without
+the field decode to zero rotation and a centered pivot. Non-finite angles and
+out-of-range normalized pivots are rejected. This is an additive v1 extension;
+hosts must still verify their own storage compatibility and preserve
+extension-owned image placement metadata in `properties`.
+
+The core transform is presentation geometry only. It does not represent
+Restaurant floor scale, physical image calibration, business entity state or
+3D transforms.

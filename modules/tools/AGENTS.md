@@ -324,3 +324,22 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   reconciled.
 - Keep canonical document and Restaurant spatial schemas unchanged until a
   separate transform persistence migration is justified by all consumers.
+
+## Generic transform persistence and history (M14n)
+
+- Use `LayoutNode.transform` for generic rotation and normalized pivot.
+  Keep position and dimensions in `LayoutNode.geometry`; do not duplicate
+  them inside transform state.
+- Use `LayoutDocument.transformNodes` for atomic multi-node geometry/rotation
+  patches and `LayoutDocumentHistory.commitTransforms` for one undo step.
+  Undo/redo must restore the entire selected set as one operation.
+- Canonical v1 transform is additive and optional: omitted means zero rotation
+  and centered pivot. Default transforms are omitted when encoding. Reject
+  non-finite angles and pivots outside [0, 1].
+- Keep extension-owned fields (image crop, calibration, fit, opacity, flips,
+  asset ID/version) intact when applying a generic transform.
+- The shared canvas renders node rotation and inverse-transforms hit testing.
+  Hosts remain responsible for validating selection/revision and applying
+  committed rotation changes to the document/history in one operation.
+- Do not confuse 2D presentation rotation with Restaurant floor scale, physical
+  calibration or future 3D transforms.

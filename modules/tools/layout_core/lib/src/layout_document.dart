@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'geometry/layout_rect.dart';
+import 'layout_transform.dart';
 
 /// Immutable, domain-neutral node in a layout document.
 ///
@@ -12,6 +13,7 @@ final class LayoutNode {
     required this.id,
     required this.kind,
     required this.geometry,
+    this.transform = const LayoutTransform(),
     this.kindVersion,
     this.domainEntityId,
     this.name,
@@ -26,6 +28,7 @@ final class LayoutNode {
       throw ArgumentError.value(kindVersion, 'kindVersion');
     }
     geometry.validated();
+    transform.validated();
     if (domainEntityId != null) {
       _requireNonBlank(domainEntityId!, 'domainEntityId');
     }
@@ -46,6 +49,8 @@ final class LayoutNode {
   /// Whether direct selection and geometry editing are disabled.
   final bool isLocked;
   final LayoutRect geometry;
+  /// Rotation and normalized pivot; position/size remain in [geometry].
+  final LayoutTransform transform;
   final Map<String, Object?> _properties;
 
   /// Opaque extension-owned properties, returned as a defensive copy.
@@ -61,6 +66,7 @@ final class LayoutNode {
     bool? isVisible,
     bool? isLocked,
     LayoutRect? geometry,
+    LayoutTransform? transform,
     Map<String, Object?>? properties,
   }) =>
       LayoutNode(
@@ -73,6 +79,7 @@ final class LayoutNode {
         isVisible: isVisible ?? this.isVisible,
         isLocked: isLocked ?? this.isLocked,
         geometry: geometry ?? this.geometry,
+        transform: transform ?? this.transform,
         properties: properties ?? _properties,
       );
 
@@ -97,6 +104,7 @@ final class LayoutNode {
           width: geometry.width,
           height: geometry.height,
         ).validated(),
+        transform: transform,
         properties: _properties,
       );
 
@@ -112,6 +120,7 @@ final class LayoutNode {
       other.isVisible == isVisible &&
       other.isLocked == isLocked &&
       other.geometry == geometry &&
+      other.transform == transform &&
       jsonEncode(other._properties) == jsonEncode(_properties);
 
   @override
@@ -125,8 +134,18 @@ final class LayoutNode {
         isVisible,
         isLocked,
         geometry,
+        transform,
         jsonEncode(_properties),
       );
+}
+
+/// Optional atomic transform patch for one node in [LayoutDocument.transformNodes].
+final class LayoutNodeTransformPatch {
+  const LayoutNodeTransformPatch({this.geometry, this.transform})
+      : assert(geometry != null || transform != null);
+
+  final LayoutRect? geometry;
+  final LayoutTransform? transform;
 }
 
 /// Immutable layout document with stable node identity and monotonic revision.
@@ -166,6 +185,29 @@ final class LayoutDocument {
     }
     next.insert(index, node);
     return _next(next);
+  }
+
+  /// Applies transform values to several nodes as one immutable revision.
+  ///
+  /// Geometry (position and size) and rotation/pivot are updated together.
+  /// The map must be non-empty and every key must identify an existing node.
+  LayoutDocument transformNodes(Map<String, LayoutNodeTransformPatch> patches) {
+    if (patches.isEmpty) return this;
+    final knownIds = nodes.map((node) => node.id).toSet();
+    if (!knownIds.containsAll(patches.keys)) {
+      throw ArgumentError('All transformed node IDs must belong to this document.');
+    }
+    var changed = false;
+    final next = nodes.map((node) {
+      final patch = patches[node.id];
+      if (patch == null) return node;
+      final geometry = patch.geometry ?? node.geometry;
+      final transform = patch.transform ?? node.transform;
+      if (geometry == node.geometry && transform == node.transform) return node;
+      changed = true;
+      return node.copyWith(geometry: geometry, transform: transform);
+    }).toList(growable: false);
+    return changed ? _next(next) : this;
   }
 
   LayoutDocument updateNode(LayoutNode node) {
@@ -348,6 +390,17 @@ final class LayoutDocumentHistory {
     _redo.clear();
     _current = next;
     return _current;
+  }
+
+  /// Commits a multi-node transform as one undoable history entry.
+  ///
+  /// No-op patches do not create an empty history entry.
+  LayoutDocument commitTransforms(
+    Map<String, LayoutNodeTransformPatch> patches,
+  ) {
+    final next = _current.transformNodes(patches);
+    if (identical(next, _current)) return _current;
+    return commit(next);
   }
 
   LayoutDocument undo() {

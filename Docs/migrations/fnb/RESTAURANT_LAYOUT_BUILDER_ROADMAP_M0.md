@@ -595,3 +595,26 @@ and widget tests remain unverified until CI or a Flutter-enabled checkout.
 
 **Validation:** tests are authored but not run locally; Flutter format, analyze
 and widget tests remain unverified until CI or a Flutter-enabled checkout.
+
+### M14n — Generic transform persistence and history
+
+- Adds immutable `LayoutTransform` to shared core with rotation degrees and a
+  normalized pivot; position and size remain in `LayoutNode.geometry`.
+- Adds `LayoutNode.transform` and validates finite angles and pivot coordinates.
+- Extends canonical schema v1 additively with an optional node `transform`
+  object. Old v1 documents without it decode to zero rotation and centered
+  pivot; default transforms are omitted on encode.
+- Adds `LayoutDocument.transformNodes` for atomic multi-node geometry and
+  transform patches, plus `LayoutDocumentHistory.commitTransforms` for one
+  undo/redo step across the entire selection.
+- Shared canvas paints persisted rotation and inverse-transforms pointer hit
+  testing; transient preview rotation is rendered without document mutation.
+- Hosts validate selection/base revision and map committed rotation deltas to
+  node transforms in one history operation. Extension-owned image metadata is
+  preserved.
+- Does not introduce 3D transforms, alter Restaurant floor scale, or replace
+  image physical calibration.
+
+**Validation:** pure-Dart tests authored for transform validation, schema
+compatibility, atomic multi-node changes and undo/redo. Tests and format/analyze
+remain unverified locally; CI is required before merge.
