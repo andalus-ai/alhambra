@@ -5,10 +5,10 @@ import 'package:test/test.dart';
 
 void main() {
   final totals = BillingInvoiceMoneyTotals(
-    subtotal: Money.parse('100.00', currency: CurrencyCode('IDR')),
+    subtotal: Money.parse(currency: CurrencyCode('IDR'), value: '100.00'),
     discount: Money.parse('0.00', currency: CurrencyCode('IDR')),
     tax: Money.parse('0.00', currency: CurrencyCode('IDR')),
-    total: Money.parse('100.00', currency: CurrencyCode('IDR')),
+    total: Money.parse(currency: CurrencyCode('IDR'), value: '100.00'),
   );
 
   BillingScope scope() => BillingScope(
@@ -92,7 +92,7 @@ void main() {
   });
 
   test('summary retains exact Money totals without double conversion', () {
-    expect(summary().totals.total, Money.parse('100.00', currency: CurrencyCode('IDR')));
+    expect(summary().totals.total, Money.parse(currency: CurrencyCode('IDR'), value: '100.00'));
     expect(summary().totals.currency, CurrencyCode('IDR'));
   });
 }
