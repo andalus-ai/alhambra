@@ -42,6 +42,7 @@ void main() {
         expect(strings.bookingConfirmFindDriver, 'Konfirmasi & cari pengemudi');
         expect(strings.fareBreakdownTitle, 'Rincian tarif');
         expect(strings.fareDistance, 'Biaya jarak');
+        expect(strings.fareSurgeLabel('1.15'), 'Tarif lonjakan (1.15x)');
         expect(strings.fareTotalEstimated, 'Total estimasi tarif');
         expect(strings.historySearchHint, contains('Cari berdasarkan'));
       },
