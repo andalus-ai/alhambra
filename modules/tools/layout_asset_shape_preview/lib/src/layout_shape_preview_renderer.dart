@@ -58,8 +58,8 @@ final class LayoutShapePreviewRenderer {
     ) {
       if (depth > 32) throw ArgumentError('Shape preview dependency depth exceeded.');
       switch (definition) {
-        case LayoutPathShapeAsset(:final definition):
-          final segments = _flatten(definition.commands);
+        case LayoutPathShapeAsset(definition: final pathDefinition):
+          final segments = _flatten(pathDefinition.commands);
           totalSegments += segments.length;
           if (totalSegments > maxSegments) {
             throw ArgumentError('Shape preview segment budget exceeded.');
@@ -78,8 +78,8 @@ final class LayoutShapePreviewRenderer {
               thickness: strokeWidth,
             );
           }
-        case LayoutCompositeShapeAsset(:final definition):
-          for (final part in definition.parts) {
+        case LayoutCompositeShapeAsset(definition: final compositeDefinition):
+          for (final part in compositeDefinition.parts) {
             visitedParts++;
             if (visitedParts > maxVisitedParts) {
               throw ArgumentError('Shape preview composite-part budget exceeded.');
