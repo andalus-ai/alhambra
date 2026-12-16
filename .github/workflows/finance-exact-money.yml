@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - "modules/finance/ky_money/**"
-      - "modules/finance/ky_billing_domain/**"
+      - "modules/finance/ky_billing_domain/**"\n      - "modules/finance/ky_billing_application/**"
       - ".github/workflows/finance-exact-money.yml"
   pull_request:
     paths:
@@ -61,6 +61,34 @@ jobs:
     defaults:
       run:
         working-directory: modules/finance/ky_billing_domain
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Dart SDK
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - name: Report SDK version
+        run: dart --version
+      - name: Resolve dependencies
+        run: dart pub get
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: dart analyze
+      - name: Run tests
+        run: dart test
+
+  billing-application:
+    name: ky_billing_application / Dart ${{ matrix.sdk }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ["3.12.0", "stable"]
+    defaults:
+      run:
+        working-directory: modules/finance/ky_billing_application
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
