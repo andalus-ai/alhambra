@@ -434,3 +434,14 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Every transform, reorder, align, distribute, copy/paste and direct pointer gesture must preserve existing part IDs. New-part APIs require caller-supplied host-generated IDs and validate uniqueness; never silently generate reusable positional IDs for newly authored parts.
 - Selection is by stable part ID and survives reorder/immutable edits within the same composite asset version. Clear selection when the composite version changes or a selected part is deleted.
 - Inspector and canvas integrations may retain index callbacks for compatibility, but new integrations should synchronize on part IDs. Never persist selection state itself.
+## Streaming portable ZIP import (M15c)
+
+- Preserve the existing M20 portable package envelope, manifest, stable asset IDs and ZIP entry names. Keep `LayoutZipArchiveCodec.decode(List<int>)` as the in-memory compatibility path.
+- Build a separate streaming import path using the pinned `archive: ^4.7.1` stream APIs; do not implement a second ZIP/DEFLATE decoder.
+- M15b preflight is mandatory. Do not bypass it when switching from a byte array to a seekable source; validate EOCD, central-directory and local-header bounds before inflating assets.
+- Never use `ArchiveFile.content` in the streaming path. Stream each exact manifest asset to a host-provided bounded staging sink, compute SHA-256 incrementally and verify length/digest before marking it staged.
+- Do not construct an all-assets `Map<String, List<int>>` or expose partially verified bytes. Await sink writes to preserve backpressure; bound compressed input, index, per-asset and aggregate expanded bytes, entry count, compression ratio and staging quota.
+- Cancellation, truncation, CRC/digest mismatch, quota failure or sink error must abort and clean all partial staging for the session. Source/sink ownership and close semantics must be explicit.
+- Streaming preview returns metadata and opaque staging receipts, never storage paths, URLs, credentials or binary payload maps. Preview is not activation; host owns authorization, conflict resolution, transactions, audit and activation.
+- Do not claim bounded-memory import until tests demonstrate peak buffering is independent of total expanded package size. Test web and file-backed adapters separately; `InputFileStream` is not a browser API.
+- See `Docs/capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md` for the decision, API boundaries and acceptance gates.

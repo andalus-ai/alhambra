@@ -677,3 +677,16 @@ CI must run Dart format, analyze and tests before merge.
 **Exit:** fixtures cover normal stored/deflated archives, truncation, duplicates,
 oversized declarations, ratio limits, invalid local headers and overlap; CI
 must run format, analysis and tests.
+
+
+### M15c — Streaming portable ZIP import design gate
+
+- **Architecture spike documented:** `Docs/capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md` records the verified `archive: ^4.7.1` stream APIs and the design boundary for incremental import.
+- Preserve the M20 portable package envelope and current in-memory `decode(List<int>)` API for compatibility.
+- Add a separate streaming path using a bounded seekable source, M15b central-directory preflight, per-entry streaming decompression and a host-provided staging sink.
+- Stream the index first, validate the existing manifest, then stream each exact asset entry into staging. Compute SHA-256 incrementally and verify exact length/digest before marking each staged asset verified.
+- Do not use `ArchiveFile.content`, build an all-assets byte map, or expose partially verified content.
+- Define cancellation, backpressure, source/sink ownership and cleanup for truncation, CRC/digest mismatch, quota failure and sink errors.
+- Keep staging separate from activation; host owns tenant authorization, malware/signature inspection, conflicts, transactions, audit and activation.
+
+**Exit:** implementation proves bounded peak buffering independent of total expanded package size; tests cover preflight, CRC/digest/length failures, exact limits, cancellation, sink failure and cleanup. Web and file-backed source adapters are validated separately. No streaming-safety claim until Dart format, analysis and package tests pass in CI.
