@@ -616,7 +616,7 @@
   "rideMonitoringInProgress": "Sedang berlangsung",
   "rideMonitoringTripActions": "Aksi perjalanan",
   "rideMonitoringActionSelected": "{action} dipilih",
-  "@rideMonitoringActionSelected": {"description":"Aksi perjalanan yang dipilih.","placeholders":{"action":{"type":"String","example":"Bagikan perjalanan"}}},
+  "@rideMonitoringActionSelected": {"description":"Aksi perjalanan yang dipilih.","placeholders":{"action":{"type":"String","example":"Share trip"}}},
   "rideMonitoringArrivedMessage": "Anda telah tiba di tujuan",
   "rideMonitoringTrafficMessage": "Lalu lintas cukup padat · ETA diperbarui otomatis",
   "rideMonitoringViewSummary": "Lihat ringkasan perjalanan",
