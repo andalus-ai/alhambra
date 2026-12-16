@@ -39,6 +39,9 @@ void main() {
       path: '${directory.path}/preferences.sqlite',
       factory: databaseFactoryFfi,
       singleInstance: false,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA busy_timeout = 10000');
+      },
     );
     await database.open();
     codec = DashboardPreferenceCodec(migrations: const {});
@@ -63,6 +66,10 @@ void main() {
     database = SqfliteDatabase(
       path: '${directory.path}/preferences.sqlite',
       factory: databaseFactoryFfi,
+      singleInstance: false,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA busy_timeout = 10000');
+      },
     );
     await database.open();
     store = createStore();
@@ -291,5 +298,4 @@ void main() {
       await peerDatabase.close();
     }
   });
-
 }
