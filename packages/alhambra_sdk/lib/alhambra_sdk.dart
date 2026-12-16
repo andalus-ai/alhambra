@@ -1,9 +1,9 @@
-/// Alhambra Plugin SDK - Public contracts and interfaces for decoupled plugin development.
+/// Alhambra SDK - stable extension-author-facing plugin contracts.
 library alhambra_sdk;
 
 export 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
 
-/// Alhambra SDK version metadata.
+/// Alhambra SDK version metadata, kept in sync with pubspec.yaml.
 class AlhambraSdk {
-  static const String version = '1.0.0';
+  static const String version = '0.0.1';
 }

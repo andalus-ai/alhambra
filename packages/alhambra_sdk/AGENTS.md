@@ -19,3 +19,11 @@ public plugin contracts.
 - Verify imports against the SDK barrel and path dependencies.
 - Keep example code formatted and compile-checked where practical.
 - Update package README, changelog and central Docs index for public API changes.
+
+## Public surface boundary
+- Keep this package limited to stable extension-author-facing contracts and metadata.
+- Re-export the canonical `alhambra_plugin_api`; do not reimplement API types.
+- Do not re-export `alhambra_plugin_runtime`, host module managers, terminal process execution, or product-specific plugin implementations.
+- Put terminal, shell, project, and other product capabilities in independently composed plugin packages with explicit host contracts and permissions.
+- Every barrel export must resolve to an existing in-package or declared dependency URI; add compile-time tests for every supported public barrel.
+- Keep the `AlhambraSdk.version` constant aligned with this package's pubspec version.
