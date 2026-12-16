@@ -58,6 +58,7 @@ void main() {
     expect(pending.status, LayoutLibraryAssetStatus.pendingDeletion);
     final deleted = pending.withStatus(LayoutLibraryAssetStatus.deleted);
     expect(() => deleted.withStatus(LayoutLibraryAssetStatus.active), throwsStateError);
+    expect(() => active.withStatus(LayoutLibraryAssetStatus.deleted), throwsStateError);
   });
 
   test('validates hierarchical collections and pinned versions', () {
@@ -127,6 +128,20 @@ void main() {
       retention: const Duration(days: 7),
     );
     expect(candidates.map((c) => c.asset.version), [2]);
+  });
+
+  test('collection membership pins a version against garbage collection', () {
+    final pending = item('chair', status: LayoutLibraryAssetStatus.pendingDeletion, requested: DateTime.utc(2026, 1, 1));
+    final candidates = LayoutAssetGarbageCollectionPlanner.plan(
+      assets: [pending],
+      referenceIndex: LayoutAssetReferenceIndex(references: []),
+      nowUtc: DateTime.utc(2026, 2, 1),
+      retention: const Duration(days: 7),
+      collections: [LayoutAssetCollection(id: 'furniture', name: 'Furniture', assets: [
+        const LayoutAssetVersionRef(assetId: 'chair', version: 2),
+      ])],
+    );
+    expect(candidates.map((c) => c.asset.version), [1]);
   });
 
   test('rejects duplicate external reference identities', () {
