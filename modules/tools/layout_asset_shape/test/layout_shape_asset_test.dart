@@ -99,6 +99,18 @@ void main() {
         as LayoutCompositeShapeAsset).definition;
     expect(decoded.parts.map((part) => part.partId),
         first.parts.map((part) => part.partId));
+    final reordered = LayoutCompositeShapeDefinition(
+      reference: decoded.reference,
+      displayName: decoded.displayName,
+      parts: decoded.parts.reversed,
+    );
+    final reorderedRoundTrip = (LayoutShapeAssetCodec.decode(
+      LayoutShapeAssetCodec.encode(LayoutCompositeShapeAsset(reordered)),
+    ) as LayoutCompositeShapeAsset).definition;
+    expect(
+      reorderedRoundTrip.parts.map((part) => part.partId).toList(),
+      first.parts.map((part) => part.partId).toList().reversed.toList(),
+    );
   });
 
   test('v2 composite codec rejects missing or duplicate part IDs', () {
