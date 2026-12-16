@@ -291,3 +291,13 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Do not select a storage backend or add a migration until the authoritative Project schedule persistence owner, transaction boundary, tenant model, encryption, backup and retention requirements are verified.
 - The M30 source audit is not evidence that external hosts lack their own adapters. Keep production claims scoped to inspected repository source.
 - See `Docs/GANTT_PROJECT_ACTIVITY_SOURCE_AUDIT_M30.md` before implementing a host adapter.
+
+
+## Project schedule write-path audit M31
+
+- No production Project schedule writer or durable schedule repository was verified in the current Project module tree.
+- Never adapt `ky_project`'s in-memory `TasksNotifier` or Construction's in-memory `ScheduleNotifier` as a production Gantt reader/editor/activity source.
+- Do not infer that Project Management's JSON `ProjectSnapshotStore` is a schedule database; it currently stores portfolio and preference snapshots and has no transactional command/event semantics.
+- Keep Gantt host ports storage-neutral. A production adapter must be implemented by the owner of the authoritative schedule aggregate and injected by the host.
+- Do not emit activity from UI callbacks or local state changes. The authoritative host mutation must persist its audit/outbox event atomically with the schedule change.
+- See `../../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md` for the traced legacy paths and M32 gates.
