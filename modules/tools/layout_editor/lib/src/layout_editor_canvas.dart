@@ -118,6 +118,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       _gestureOrigin = null;
       _viewportAtGestureStart = null;
     }
+    if (oldWidget.rotationDegrees != widget.rotationDegrees && !_activeRotation) {
+      _rotationPreviewDegrees = widget.rotationDegrees;
+      _rotationStartDegrees = widget.rotationDegrees;
+    }
     if (oldWidget.selectedNodeIds != widget.selectedNodeIds) {
       _selection = EditorSelection(widget.selectedNodeIds);
     }
@@ -127,6 +131,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _document = widget.document;
     _history = LayoutDocumentHistory(_document);
     _selection = EditorSelection(widget.selectedNodeIds);
+    _rotationPreviewDegrees = widget.rotationDegrees;
+    _rotationStartDegrees = widget.rotationDegrees;
     _viewport = _initialViewport();
     _gesture = null;
     _groupResizeInProgress = false;
