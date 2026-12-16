@@ -158,7 +158,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         node.geometry.left + node.geometry.width * node.transform.pivotX,
         node.geometry.top + node.geometry.height * node.transform.pivotY,
       );
-      final radians = -node.transform.rotationDegrees * math.pi / 180;
+      final radians = -(node.transform.rotationDegrees % 360) * math.pi / 180;
       final dx = world.x - pivot.dx;
       final dy = world.y - pivot.dy;
       final local = LayoutPoint(
@@ -997,7 +997,7 @@ class _LayoutCanvasPainter extends CustomPainter {
       final previewDelta = selectedNodeIds.contains(node.id)
           ? rotationPreviewDegrees - rotationBaseDegrees
           : 0.0;
-      final rotation = (node.transform.rotationDegrees + previewDelta) *
+      final rotation = ((node.transform.rotationDegrees + previewDelta) % 360) *
           math.pi / 180;
       final pivot = Offset(
         rect.left + rect.width * node.transform.pivotX,
