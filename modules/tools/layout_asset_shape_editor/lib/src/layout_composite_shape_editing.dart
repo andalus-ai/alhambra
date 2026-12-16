@@ -77,6 +77,9 @@ abstract final class LayoutCompositeShapeEditing {
   ) {
     source.validated();
     part.validate();
+    if (part.partId == null) {
+      throw ArgumentError('New composite parts require a host-generated partId.');
+    }
     return _copy(source, [...source.parts, part]);
   }
 
@@ -96,8 +99,12 @@ abstract final class LayoutCompositeShapeEditing {
   static LayoutCompositeShapeDefinition duplicatePart(
     LayoutCompositeShapeDefinition source, {
     required int partIndex,
+    required String newPartId,
     double offset = 0.025,
   }) {
+    if (newPartId.trim().isEmpty) {
+      throw ArgumentError.value(newPartId, 'newPartId');
+    }
     if (!offset.isFinite || offset < 0) {
       throw ArgumentError.value(offset, 'offset');
     }
@@ -108,7 +115,7 @@ abstract final class LayoutCompositeShapeEditing {
       throw ArgumentError('Duplicated part would exceed composite bounds.');
     }
     return addPart(source, LayoutShapePart(
-      partId: null,
+      partId: newPartId,
       shape: part.shape,
       left: left,
       top: top,
