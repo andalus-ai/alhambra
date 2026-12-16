@@ -143,3 +143,16 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   picker/gradient-stop editor may be composed alongside it.
 - On mobile, place inspectors in a scrollable bottom sheet or side sheet; on
   wider screens use a persistent inspector pane. Keep touch controls usable.
+
+
+## Asset library (M23)
+
+- Reuse existing core LayoutAssetMetadata/Codec, LayoutAssetVersionRef, LayoutAssetImportPolicy, LayoutAssetPreviewSpec/Presets and LayoutAssetManifest; do not create parallel metadata, licensing, provenance or preview schemas.
+- Use optional pure-Dart package modules/tools/layout_asset_library (alhambra_layout_asset_library) for catalog snapshots, hierarchical collections, immutable version sequencing, explicit reference indexes and garbage-collection proposals.
+- Asset IDs remain stable across immutable versions. Never mutate content behind a published version or silently retarget existing layout references.
+- Collection membership pins an exact version. Parent collection links must be acyclic; folders are organizational metadata, not authorization boundaries.
+- External usage must come from authoritative consumer adapters. Do not infer usage by parsing opaque extension properties or filenames.
+- Hash equality is only a deduplication signal; never merge or expose assets across owner scopes/tenants without host authorization and policy.
+- Garbage-collection planning never deletes bytes. Hosts recheck references, legal holds, retention, tenant authorization and concurrent writes in the same transaction as deletion.
+- Hosts own persistence, search, upload/download, MIME/signature inspection, hashing, malware scanning, previews, audit, retention and storage-provider integration. Keep credentials, URLs, paths and bytes out of shared core contracts.
+- No production consumer migration until authoritative reference-index adapters and real saved-layout fixtures are characterized.
