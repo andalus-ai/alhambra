@@ -82,6 +82,19 @@ void main() {
   });
 
 
+
+  test('selection is scoped to composite asset version and can be cleared', () {
+    final source = fixture();
+    final selection = LayoutCompositePartSelection.single(source, 0);
+    final nextVersion = LayoutCompositeShapeDefinition(
+      reference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 5),
+      displayName: source.displayName,
+      parts: source.parts,
+    );
+    expect(() => selection.validate(nextVersion), throwsStateError);
+    expect(selection.clear(nextVersion).isEmpty, isTrue);
+  });
+
   test('selection follows stable IDs through reorder and subsequent edits', () {
     final source = fixture();
     final selection = LayoutCompositePartSelection.single(source, 0);
