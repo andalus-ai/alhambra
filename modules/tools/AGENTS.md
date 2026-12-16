@@ -343,3 +343,15 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   committed rotation changes to the document/history in one operation.
 - Do not confuse 2D presentation rotation with Restaurant floor scale, physical
   calibration or future 3D transforms.
+
+
+## Composite shape editing
+
+- `layout_asset_shape_editor` owns optional Flutter controls for editing a composite shape's individual parts; pure immutable transforms live in `LayoutCompositeShapeEditing`.
+- Composite part references are immutable version pins. Move, resize, rotate, duplicate, reorder, align and distribute must preserve each child's exact asset ID/version.
+- Reject out-of-bounds part geometry; do not silently clamp or rewrite child references.
+- Part ordering is draw order. Reordering must not change child identity.
+- The inspector is callback-driven. Pointer/slider movement is transient; hosts commit only completed gestures or atomic toolbar commands to their asset history.
+- Publishing any changed composite creates a new immutable asset version. Never mutate a published definition in place.
+- Hosts own adding parts from authorized catalogs, persistence, tenant authorization, version allocation, undo/redo, audit and conflict resolution.
+- A missing exact child version must remain visible as a broken reference; never silently substitute the latest version.
