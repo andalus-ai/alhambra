@@ -143,3 +143,21 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   picker/gradient-stop editor may be composed alongside it.
 - On mobile, place inspectors in a scrollable bottom sheet or side sheet; on
   wider screens use a persistent inspector pane. Keep touch controls usable.
+
+
+## Interactive image editing (M14h)
+
+- Reuse the shared editor and `LayoutImageCropEditor`; do not introduce a
+  second canvas, viewport or gesture engine.
+- Crop values are normalized source-image coordinates. Never apply crop deltas
+  to Restaurant world geometry, floor dimensions or node bounds.
+- Hosts may pass a pre-resolved preview widget. The crop editor must not resolve
+  assets, decode bytes, read URLs/paths or perform I/O.
+- Treat pointer movement as transient preview only. Commit one immutable crop
+  update/history entry after a completed gesture; preset selection is one
+  atomic update. Never persist every pointer frame.
+- Aspect-ratio presets must account for source pixel dimensions; preserve the
+  source asset ID/version and all unrelated image presentation properties.
+- Host owns document persistence, undo grouping, authorization, calibration
+  metadata and conflict handling. Keep image calibration distinct from canvas
+  scale and Restaurant millimetre geometry.
