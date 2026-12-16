@@ -105,7 +105,6 @@ final class LayoutShapeEditorExtension {
       return;
     }
 
-    final properties = node.properties;
     final nodeFill = _readColor(properties[layoutShapeFillColorProperty], fillColor);
     final nodeStroke = _readColor(properties[layoutShapeStrokeColorProperty], strokeColor);
     final nodeStrokeWidth = _readPositiveWidth(properties[layoutShapeStrokeWidthProperty], strokeWidth);
