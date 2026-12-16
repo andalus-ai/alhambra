@@ -18,6 +18,7 @@ class LayoutCompositePartCanvasInteraction {
     required this.onPreviewChanged,
     required this.onCommitted,
     this.onSelectedPartChanged,
+    this.onSelectedPartIdChanged,
     this.handleHitRadius = 0.025,
     this.rotationHandleOffset = 0.075,
     this.snapDivisions,
@@ -33,6 +34,7 @@ class LayoutCompositePartCanvasInteraction {
   final ValueChanged<LayoutCompositeShapeDefinition> onPreviewChanged;
   final ValueChanged<LayoutCompositeShapeDefinition> onCommitted;
   final ValueChanged<int>? onSelectedPartChanged;
+  final ValueChanged<String?>? onSelectedPartIdChanged;
   final double handleHitRadius;
   final double rotationHandleOffset;
   final int? snapDivisions;
@@ -91,6 +93,7 @@ class LayoutCompositePartCanvasInteraction {
       snapDivisions: snapDivisions,
     );
     onSelectedPartChanged?.call(hit.$1);
+    onSelectedPartIdChanged?.call(definition.parts[hit.$1].partId);
     return true;
   }
 
