@@ -391,11 +391,11 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 ## Composite shape part workflow (M34)
 
 - `layout_composite_part_workflow.dart` owns ephemeral multi-part selection, immutable copy/paste/delete/move/rotate operations and platform-neutral keyboard command intent.
-- Part selection currently uses indices because `LayoutShapePart` has no stable part ID. Bind selection to the exact definition instance and clear/reconcile it whenever a new definition is accepted or draw order changes. Never persist indices as identity.
+- Persisted composite parts use stable `partId` values. `LayoutCompositePartSelection` and `LayoutCompositePartHierarchy` select by part ID and must survive reorder within the same composite asset version. Invalidate selection when its composite asset version changes or selected parts are removed.
 - Clipboard payloads contain immutable part metadata and exact child asset ID/version references only; never embed bytes, URLs, credentials or authorization state.
 - Hosts own clipboard integration, keyboard focus/physical key mapping, accessible toolbar actions, command history, immutable asset version publishing and persistence.
 - Multi-part commands must be atomic from the host's perspective: one candidate definition and one history/version commit per user command. Validate normalized bounds; reject invalid paste/move rather than clipping or replacing child versions.
-- `LayoutCompositePartHierarchy` is a presentation-only, accessible multi-selection tree. Keep it synchronized with the exact definition revision; never persist its index-based selection.
+- `LayoutCompositePartHierarchy` is a presentation-only, accessible multi-selection tree. Keep it synchronized by stable part IDs; do not persist transient selection state.
 ## Portable ZIP expanded-size accounting (M15a)
 
 - Count the package index and each asset entry exactly once in
@@ -424,3 +424,13 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - The downstream archive decoder still materializes accepted entries in
   memory; do not describe this as streaming or complete hostile-archive
   isolation.
+
+
+## Stable composite part identity (M35)
+
+- `LayoutShapePart.partId` is a stable identifier scoped to its owning composite asset version. It is not a child asset ID, editor node ID, or business/domain entity ID.
+- Composite shape codec schema v2 requires unique nonblank `partId` values. Continue decoding schema v1 and derive deterministic migration IDs from composite asset ID/version and original part index. Re-encoding upgrades to v2.
+- Use `LayoutCompositeShapeDefinition.withStablePartIds` to normalize legacy/in-memory definitions. Hosts should provide globally unique UUID/ULID-style IDs for newly authored parts; deterministic legacy fallback IDs are not a distributed ID generator.
+- Every transform, reorder, align, distribute, duplicate, copy/paste and direct pointer gesture must preserve existing part IDs. New parts receive fresh IDs; validate uniqueness within the composite.
+- Selection is by stable part ID and survives reorder/immutable edits within the same composite asset version. Clear selection when the composite version changes or a selected part is deleted.
+- Inspector and canvas integrations may retain index callbacks for compatibility, but new integrations should synchronize on part IDs. Never persist selection state itself.
