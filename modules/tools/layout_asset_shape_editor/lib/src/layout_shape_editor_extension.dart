@@ -7,6 +7,8 @@ import 'package:alhambra_layout_editor/layout_editor.dart';
 import 'package:alhambra_layout_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
 
+import 'layout_shape_inspector.dart';
+
 const layoutShapeAssetNodeKind = 'alhambra.shape.asset';
 const layoutShapeAssetIdProperty = 'shapeAssetId';
 const layoutShapeAssetVersionProperty = 'shapeVersion';
