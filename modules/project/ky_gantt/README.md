@@ -168,3 +168,8 @@ Paginated host activity now has a precise total order: `occurredAt DESC`, then i
 ### Host activity-reader integration M29
 
 The plugin-host starter accepts an optional host-owned `GanttScheduleActivityReader` and scopes it into contributed views. Implementing `GanttScheduleActivityPageReader` additionally enables cursor pagination. The starter's example reader is a test fake; the repository currently has no production activity storage/query adapter. Production hosts must enforce trusted tenant/workspace/principal authorization on every request and page, cursor scope binding, M28 ordering and concurrency/snapshot semantics. See [M29 host activity-reader audit](../../../Docs/GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md).
+
+
+## Project activity source boundary
+
+Gantt activity is a host-owned audit projection, not local edit history. M29 added the plugin-host injection seam; M30 audited the repository and found no verified production Project schedule activity store/query adapter in-tree. The existing Scrumboard activity repository is process-local and board-specific, so it is not a production source for Gantt. Keep persistence and authorization in the host and implement a thin adapter only after the authoritative schedule mutation/event source is verified. See [M30 source audit](Docs/GANTT_PROJECT_ACTIVITY_SOURCE_AUDIT_M30.md).
