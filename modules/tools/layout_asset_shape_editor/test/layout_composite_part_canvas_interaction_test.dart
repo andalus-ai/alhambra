@@ -43,15 +43,18 @@ void main() {
     ]);
     LayoutCompositeShapeDefinition? preview;
     LayoutCompositeShapeDefinition? committed;
+    String? selectedPartId;
     final interaction = LayoutCompositePartCanvasInteraction(
       catalog: catalog,
       onPreviewChanged: (value) => preview = value,
       onCommitted: (value) => committed = value,
+      onSelectedPartIdChanged: (value) => selectedPartId = value,
     );
 
     expect(interaction.start(
       document, ['set-node'], const LayoutPoint(35, 35),
     ), isTrue);
+    expect(selectedPartId, 'part-chair');
     interaction.update(const LayoutPoint(45, 45));
     expect(preview!.parts.single.left, closeTo(0.3, 1e-10));
     interaction.finish();
