@@ -157,7 +157,7 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
                 ));
                 _select(definition.parts.length);
               } on ArgumentError {
-                _showMessage(context, 'The duplicate would exceed the canvas.');
+                _showMessage(context, 'Could not duplicate this part; check its ID and available space.');
               }
             },
             icon: const Icon(Icons.copy), label: const Text('Duplicate'),
