@@ -525,3 +525,15 @@ from Restaurant floor scale and world geometry.
 preview, aspect-ratio-locked physical resize, rotation handle on-canvas,
 selected-node geometry transaction wiring, and explicit source-rendition
 calibration invalidation hooks.
+
+
+### M14j — Visual image calibration markers
+
+- Adds a shared LayoutImageCalibrationEditor with draggable A/B markers, a measurement line and live source-pixel/mm scale readout.
+- The host supplies the full uncropped preview and trusted source dimensions for the exact immutable asset rendition. Coordinates remain normalized to original source-image space, independent of crop and editor viewport.
+- Emits transient valid previews during drag and one committed value when the gesture ends. The host owns the atomic selected-node document/history update, exact-version validation and invalidation.
+- Adds widget tests for normalized drag conversion, single-commit behavior, disabled interaction and invalid source dimensions.
+- Removes a duplicate crop-editor barrel export while exposing the new widget.
+- No second canvas/gesture engine, image loading, persistence, physical-size resize, rotation handle or Restaurant floor-scale mutation is introduced.
+
+**Validation:** tests are authored but not run locally; Flutter format, analyze and widget tests remain unverified until CI or a Flutter-enabled checkout.
