@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_core/layout_core.dart' show LayoutNode, LayoutRect;
+import 'package:alhambra_layout_core/src/layout_asset_metadata.dart' as shape_metadata;
 import 'package:alhambra_layout_editor/layout_editor.dart';
 import 'package:alhambra_layout_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,7 @@ final class LayoutShapePaletteItem {
     required this.description,
   });
 
-  final LayoutAssetReference reference;
+  final shape_metadata.LayoutAssetReference reference;
   final String displayName;
   final String? description;
 
@@ -193,5 +194,5 @@ final class LayoutShapeEditorExtension {
   }
 }
 
-String _shapeKey(LayoutAssetReference reference) =>
+String _shapeKey(shape_metadata.LayoutAssetReference reference) =>
     '${reference.assetId}@${reference.version}';
