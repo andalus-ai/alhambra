@@ -148,6 +148,24 @@ void main() {
     expect(edit.status, LayoutCompositeEditStatus.open);
   });
 
+  test('publication rejects a catalog base with mismatched immutable content', () {
+    final edit = session();
+    final mismatchedCatalog = LayoutShapeCatalogSnapshot(
+      shapes: [path('chair', 1), LayoutCompositeShapeAsset(composite(left: 0.4))],
+    );
+    expect(
+      () => LayoutCompositePublication.prepare(
+        session: edit,
+        currentCatalog: mismatchedCatalog,
+        currentReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 1),
+        currentRevision: 7,
+        nextReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 2),
+      ),
+      throwsArgumentError,
+    );
+    expect(edit.status, LayoutCompositeEditStatus.open);
+  });
+
   test('publication rejects absent base and duplicate next version', () {
     final edit = session();
     expect(
