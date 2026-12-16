@@ -76,6 +76,44 @@ void main() {
         const LayoutRect(left: 250, top: 100, width: 20, height: 60));
   });
 
+  test('aligns rotated nodes by their visual edges', () {
+    final before = LayoutDocument(id: 'rotated-align', nodes: [
+      LayoutNode(
+        id: 'a', kind: 'generic.box',
+        geometry: const LayoutRect(left: 0, top: 0, width: 100, height: 50),
+        transform: const LayoutTransform(rotationDegrees: 90),
+      ),
+      LayoutNode(
+        id: 'b', kind: 'generic.box',
+        geometry: const LayoutRect(left: 200, top: 0, width: 100, height: 50),
+      ),
+    ]);
+    final after = LayoutArrange.align(
+      before, ['a', 'b'], LayoutAlignmentCommand.left,
+    );
+    expect(after.nodeById('a')!.visualBounds.left,
+        closeTo(after.nodeById('b')!.visualBounds.left, 0.0001));
+    expect(after.nodeById('a')!.transform.rotationDegrees, 90);
+  });
+
+  test('group resize preserves each node rotation', () {
+    final before = LayoutDocument(id: 'rotated-resize', nodes: [
+      LayoutNode(
+        id: 'a', kind: 'generic.box',
+        geometry: const LayoutRect(left: 0, top: 0, width: 100, height: 50),
+        transform: const LayoutTransform(rotationDegrees: 45),
+      ),
+      node('b', 200, 0, 100, 50),
+    ]);
+    final after = LayoutArrange.resizeGroup(
+      before, ['a', 'b'],
+      const LayoutRect(left: 0, top: 0, width: 400, height: 200),
+    );
+    expect(after.nodeById('a')!.transform.rotationDegrees, 45);
+    expect(after.nodeById('a')!.geometry.width, 200);
+    expect(after.revision, 1);
+  });
+
   test('group resize rejects minimum-size violations atomically', () {
     final before = fixture();
     expect(
