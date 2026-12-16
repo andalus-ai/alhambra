@@ -251,6 +251,13 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Use optional package `modules/tools/layout_asset_shape_preview` for PNG previews of the existing normalized path/composite shape contracts. Reuse `layout_asset_shape`; do not create a second geometry model.
 - Resolve composite dependencies by exact asset ID/version through a host-supplied validated `LayoutShapeCatalogSnapshot`. The source definition and catalog root must match exactly.
 - Render move/line/quadratic/cubic/close commands and normalized composite placement/rotation only. Keep this separate from interactive Flutter canvas rendering and domain physical validation.
-- Enforce maximum canvas dimensions, curve-segment budgets, total rendered segments and composite traversal budgets. Keep processing off latency-sensitive UI isolates.
+- Enforce maximum canvas dimensions (4096), curve subdivisions (64), total flattened segments (100,000) and composite part visits (10,000) during traversal/flattening, not only after allocating intermediate data. Require a minimum 64-pixel profile size. Keep processing off latency-sensitive UI isolates.
 - Publish preview bytes and immutable rendition metadata atomically. Hosts own source authorization, catalog resolution, storage, hashing, tenant isolation and worker scheduling.
 - Do not treat preview pixels as source geometry or use them for Restaurant clearance/capacity calculations. Keep original normalized vector commands authoritative.
+- M14k calibrated physical sizing derives the full source image dimensions
+  from `LayoutImageCalibration`; crop does not redefine source physical size.
+  Aspect-ratio locking uses the trusted source pixel ratio when calibration is
+  supplied, otherwise the current node ratio. Inspector callbacks emit
+  millimetres only; hosts must apply each completed edit as one atomic geometry
+  and history operation. Keep calibration tied to the exact immutable asset
+  version and do not alter Restaurant floor scale.

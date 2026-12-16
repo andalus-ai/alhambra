@@ -172,3 +172,13 @@ floor dimensions.
 ## Visual image calibration editor (M14j)
 
 LayoutImageCalibrationEditor provides a direct-manipulation A/B marker overlay and measurement line for the complete, uncropped source rendition. Marker positions remain normalized to source pixels. It emits transient preview values while dragging and one committed calibration at gesture end; the host owns exact asset-version validation and the atomic document/history operation. Reuse the existing host-resolved image preview pipeline. Do not calibrate against a crop-only preview or alter Restaurant floor scale.
+
+## Calibrated physical image sizing (M14k)
+
+`LayoutImagePhysicalSizeInspector` supports optional calibrated sizing and
+aspect-ratio locking. With a calibration, the locked ratio comes from the
+trusted source pixel dimensions; without one, it preserves the current physical
+width/height ratio. The "Use calibrated source size" action emits the physical
+dimensions of the complete source rendition. Each callback is one completed
+edit; the host owns the selected-node geometry/history transaction and exact
+asset-version validation.
