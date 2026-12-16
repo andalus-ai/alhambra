@@ -80,9 +80,19 @@ abstract final class LayoutShapeAssetCodec {
 
   static Map<String, Object?> _encodeComposite(LayoutCompositeShapeDefinition value) {
     value.validated();
-    final stable = value.withStablePartIds(
-      idFactory: (index, part) => value.legacyPartId(index),
-    );
+    final used = <String>{
+      for (final part in value.parts)
+        if (part.partId != null) part.partId!,
+    };
+    final stable = value.withStablePartIds(idFactory: (index, part) {
+      var id = value.legacyPartId(index);
+      var suffix = 1;
+      while (used.contains(id)) {
+        id = '${value.legacyPartId(index)}:generated:${suffix++}';
+      }
+      used.add(id);
+      return id;
+    });
     return {
       'kind': 'composite',
       'reference': value.reference.toJson(),
