@@ -56,7 +56,6 @@ void main() {
       LayoutZipArchiveCodec().preflightSource(source);
 
       expect(source.reads, isNotEmpty);
-      expect(source.closed, isFalse);
       expect(
         source.reads.every(
           (range) =>
@@ -178,7 +177,6 @@ final class _TrackingArchiveSource implements LayoutArchiveRandomAccessSource {
 
   final List<int> bytes;
   final reads = <(int, int)>[];
-  bool closed = false;
 
   @override
   int get length => bytes.length;
