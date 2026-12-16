@@ -297,6 +297,29 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     super.dispose();
   }
 
+  VoidCallback? get _scanButtonAction {
+    if (_starting || _requiresReopen) {
+      return null;
+    }
+    if (_scanning) {
+      return _stopFromUserAction;
+    }
+    return _startFromUserAction;
+  }
+
+  String get _scanButtonLabel {
+    if (_requiresReopen) {
+      return 'Close and reopen scanner';
+    }
+    if (_starting) {
+      return 'Starting…';
+    }
+    if (_scanning) {
+      return 'Stop scanning';
+    }
+    return 'Start scanning';
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -312,21 +335,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       Text(_status ?? 'Camera is idle'),
       const SizedBox(height: 12),
       FilledButton.icon(
-        onPressed: _starting || _requiresReopen
-            ? null
-            : _scanning
-            ? _stopFromUserAction
-            : _startFromUserAction,
+        onPressed: _scanButtonAction,
         icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
-        label: Text(
-          _requiresReopen
-              ? 'Close and reopen scanner'
-              : _starting
-              ? 'Starting…'
-              : _scanning
-              ? 'Stop scanning'
-              : 'Start scanning',
-        ),
+        label: Text(_scanButtonLabel),
       ),
       const SizedBox(height: 8),
       const Text(
