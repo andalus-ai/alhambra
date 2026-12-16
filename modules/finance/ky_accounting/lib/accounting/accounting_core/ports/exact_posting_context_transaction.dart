@@ -1,4 +1,4 @@
-import '../../../models/financial_period_close.dart';
+import '../../models/financial_period_close.dart';
 import '../models/accounting_account.dart';
 import 'exact_accounting_posting_transaction.dart';
 
