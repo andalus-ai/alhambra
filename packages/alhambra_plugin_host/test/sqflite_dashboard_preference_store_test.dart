@@ -191,117 +191,124 @@ void main() {
     expect(loaded.preference.sectionIds, ['legacy']);
   });
 
-  test('independent connections serialize create-only compare-and-set', () async {
-    final peerDatabase = SqfliteDatabase(
-      path: '${directory.path}/preferences.sqlite',
-      factory: databaseFactoryFfi,
-      singleInstance: false,
-      onConfigure: (db) async {
-        await db.execute('PRAGMA busy_timeout = 10000');
-      },
-    );
-    await peerDatabase.open();
-    final peerStore = SqliteDashboardPreferenceStore(
-      database: peerDatabase,
-      codec: codec,
-      revisionGenerator: () => 'peer-create-revision',
-    );
-
-    try {
-      final results = await Future.wait([
-        store.save(
-          scope(),
-          preference: DashboardLayoutPreference(sectionIds: ['writer-a']),
-          expectedRevision: null,
-        ),
-        peerStore.save(
-          scope(),
-          preference: DashboardLayoutPreference(sectionIds: ['writer-b']),
-          expectedRevision: null,
-        ),
-      ]);
-
-      final successes = results.whereType<DashboardPreferenceWriteSuccess>();
-      final conflicts = results.whereType<DashboardPreferenceWriteConflict>();
-      expect(successes, hasLength(1));
-      expect(conflicts, hasLength(1));
-
-      final persisted = await store.load(scope());
-      expect(persisted, isNotNull);
-      expect(conflicts.single.current?.revision, persisted!.revision);
-      expect(
-        conflicts.single.current?.preference.sectionIds,
-        persisted.preference.sectionIds,
+  test(
+    'independent connections serialize create-only compare-and-set',
+    () async {
+      final peerDatabase = SqfliteDatabase(
+        path: '${directory.path}/preferences.sqlite',
+        factory: databaseFactoryFfi,
+        singleInstance: false,
+        onConfigure: (db) async {
+          await db.execute('PRAGMA busy_timeout = 10000');
+        },
       );
-      expect(
-        persisted.preference.sectionIds,
-        anyOf(['writer-a'], ['writer-b']),
+      await peerDatabase.open();
+      final peerStore = SqliteDashboardPreferenceStore(
+        database: peerDatabase,
+        codec: codec,
+        revisionGenerator: () => 'peer-create-revision',
       );
-    } finally {
-      await peerDatabase.close();
-    }
-  });
 
-  test('independent connections reject one of two stale concurrent updates',
-      () async {
-    final created = await store.save(
-      scope(),
-      preference: DashboardLayoutPreference(sectionIds: ['initial']),
-      expectedRevision: null,
-    ) as DashboardPreferenceWriteSuccess;
+      try {
+        final results = await Future.wait([
+          store.save(
+            scope(),
+            preference: DashboardLayoutPreference(sectionIds: ['writer-a']),
+            expectedRevision: null,
+          ),
+          peerStore.save(
+            scope(),
+            preference: DashboardLayoutPreference(sectionIds: ['writer-b']),
+            expectedRevision: null,
+          ),
+        ]);
 
-    final peerDatabase = SqfliteDatabase(
-      path: '${directory.path}/preferences.sqlite',
-      factory: databaseFactoryFfi,
-      singleInstance: false,
-      onConfigure: (db) async {
-        await db.execute('PRAGMA busy_timeout = 10000');
-      },
-    );
-    await peerDatabase.open();
-    final peerStore = SqliteDashboardPreferenceStore(
-      database: peerDatabase,
-      codec: codec,
-      revisionGenerator: () => 'peer-update-revision',
-    );
+        final successes = results.whereType<DashboardPreferenceWriteSuccess>();
+        final conflicts = results.whereType<DashboardPreferenceWriteConflict>();
+        expect(successes, hasLength(1));
+        expect(conflicts, hasLength(1));
 
-    try {
-      final leftRead = await store.load(scope());
-      final rightRead = await peerStore.load(scope());
-      expect(leftRead?.revision, created.snapshot.revision);
-      expect(rightRead?.revision, created.snapshot.revision);
+        final persisted = await store.load(scope());
+        expect(persisted, isNotNull);
+        expect(conflicts.single.current?.revision, persisted!.revision);
+        expect(
+          conflicts.single.current?.preference.sectionIds,
+          persisted.preference.sectionIds,
+        );
+        expect(
+          persisted.preference.sectionIds,
+          anyOf(['writer-a'], ['writer-b']),
+        );
+      } finally {
+        await peerDatabase.close();
+      }
+    },
+  );
 
-      final results = await Future.wait([
-        store.save(
-          scope(),
-          preference: DashboardLayoutPreference(sectionIds: ['left-update']),
-          expectedRevision: leftRead!.revision,
-        ),
-        peerStore.save(
-          scope(),
-          preference: DashboardLayoutPreference(sectionIds: ['right-update']),
-          expectedRevision: rightRead!.revision,
-        ),
-      ]);
+  test(
+    'independent connections reject one of two stale concurrent updates',
+    () async {
+      final created = await store.save(
+        scope(),
+        preference: DashboardLayoutPreference(sectionIds: ['initial']),
+        expectedRevision: null,
+      ) as DashboardPreferenceWriteSuccess;
 
-      final successes = results.whereType<DashboardPreferenceWriteSuccess>();
-      final conflicts = results.whereType<DashboardPreferenceWriteConflict>();
-      expect(successes, hasLength(1));
-      expect(conflicts, hasLength(1));
-
-      final persisted = await store.load(scope());
-      expect(persisted, isNotNull);
-      expect(conflicts.single.current?.revision, persisted!.revision);
-      expect(
-        conflicts.single.current?.preference.sectionIds,
-        persisted.preference.sectionIds,
+      final peerDatabase = SqfliteDatabase(
+        path: '${directory.path}/preferences.sqlite',
+        factory: databaseFactoryFfi,
+        singleInstance: false,
+        onConfigure: (db) async {
+          await db.execute('PRAGMA busy_timeout = 10000');
+        },
       );
-      expect(
-        persisted.preference.sectionIds,
-        anyOf(['left-update'], ['right-update']),
+      await peerDatabase.open();
+      final peerStore = SqliteDashboardPreferenceStore(
+        database: peerDatabase,
+        codec: codec,
+        revisionGenerator: () => 'peer-update-revision',
       );
-    } finally {
-      await peerDatabase.close();
-    }
-  });
+
+      try {
+        final leftRead = await store.load(scope());
+        final rightRead = await peerStore.load(scope());
+        expect(leftRead?.revision, created.snapshot.revision);
+        expect(rightRead?.revision, created.snapshot.revision);
+
+        final results = await Future.wait([
+          store.save(
+            scope(),
+            preference:
+                DashboardLayoutPreference(sectionIds: ['left-update']),
+            expectedRevision: leftRead!.revision,
+          ),
+          peerStore.save(
+            scope(),
+            preference:
+                DashboardLayoutPreference(sectionIds: ['right-update']),
+            expectedRevision: rightRead!.revision,
+          ),
+        ]);
+
+        final successes = results.whereType<DashboardPreferenceWriteSuccess>();
+        final conflicts = results.whereType<DashboardPreferenceWriteConflict>();
+        expect(successes, hasLength(1));
+        expect(conflicts, hasLength(1));
+
+        final persisted = await store.load(scope());
+        expect(persisted, isNotNull);
+        expect(conflicts.single.current?.revision, persisted!.revision);
+        expect(
+          conflicts.single.current?.preference.sectionIds,
+          persisted.preference.sectionIds,
+        );
+        expect(
+          persisted.preference.sectionIds,
+          anyOf(['left-update'], ['right-update']),
+        );
+      } finally {
+        await peerDatabase.close();
+      }
+    },
+  );
 }
