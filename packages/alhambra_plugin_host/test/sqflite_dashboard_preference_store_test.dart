@@ -235,9 +235,10 @@ void main() {
           conflicts.single.current?.preference.sectionIds,
           persisted.preference.sectionIds,
         );
+        expect(persisted.preference.sectionIds, hasLength(1));
         expect(
-          persisted.preference.sectionIds,
-          anyOf(['writer-a'], ['writer-b']),
+          ['writer-a', 'writer-b'],
+          contains(persisted.preference.sectionIds.single),
         );
       } finally {
         await peerDatabase.close();
@@ -302,9 +303,10 @@ void main() {
           conflicts.single.current?.preference.sectionIds,
           persisted.preference.sectionIds,
         );
+        expect(persisted.preference.sectionIds, hasLength(1));
         expect(
-          persisted.preference.sectionIds,
-          anyOf(['left-update'], ['right-update']),
+          ['left-update', 'right-update'],
+          contains(persisted.preference.sectionIds.single),
         );
       } finally {
         await peerDatabase.close();
