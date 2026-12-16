@@ -8,6 +8,7 @@ This directory contains multiple independently evolving project-related packages
 |---|---|---|
 | `ky_project_core/` | Framework-neutral project identifiers and shared value contracts | Shared by project feature packages |
 | `ky_project_management/` | Project portfolio, lifecycle, governance and custom attributes | Optional host-composed capability |
+| `ky_project_sqlite/` | Optional SQLite adapter over the shared `alhambra_data.Database` contract | Host-selected; never required by remote/API hosts |
 | `ky_project/` | Transitional project feature facade and legacy UI | Compatibility/feature facade; inspect public API before use |
 | `ky_gantt/` | Schedule timeline and planning interactions | Optional; requires host schedule ports |
 | `ky_scrumboard/` | Board and sprint workflow | Optional; board-specific semantics |
@@ -24,6 +25,7 @@ This inventory describes intended ownership from the source audit; it does not a
 - [Gantt capability architecture and milestone index](../../Docs/capabilities/gantt/README.md)
 - [Project M0 inventory](../../Docs/PROJECT_MODULE_PLUGIN_INVENTORY_M0.md)
 - [Project M1 plugin contracts](../../Docs/PROJECT_PLUGIN_CONTRACTS_M1.md)
+- [Project SQLite query adapter M2.24](../../Docs/PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md)
 
 ## Dependency and migration rules
 
