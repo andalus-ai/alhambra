@@ -128,6 +128,44 @@ void main() {
       );
     });
 
+    test('computes rotated visual bounds around a normalized pivot', () {
+      final rotated = LayoutNode(
+        id: 'rotated',
+        kind: 'shape.rect',
+        geometry: const LayoutRect(left: 0, top: 0, width: 100, height: 50),
+        transform: const LayoutTransform(rotationDegrees: 90),
+      );
+      expect(rotated.visualBounds.left, closeTo(25, 0.0001));
+      expect(rotated.visualBounds.top, closeTo(-25, 0.0001));
+      expect(rotated.visualBounds.width, closeTo(50, 0.0001));
+      expect(rotated.visualBounds.height, closeTo(100, 0.0001));
+      expect(rotated.transformedCorners, hasLength(4));
+    });
+
+    test('rotates a group around its shared visual center atomically', () {
+      final before = LayoutDocument(id: 'group-rotation', nodes: [
+        LayoutNode(
+          id: 'left', kind: 'shape.rect',
+          geometry: const LayoutRect(left: 0, top: 0, width: 100, height: 50),
+        ),
+        LayoutNode(
+          id: 'right', kind: 'shape.rect',
+          geometry: const LayoutRect(left: 200, top: 0, width: 100, height: 50),
+        ),
+      ]);
+      final after = before.rotateNodes(['left', 'right'], 90);
+      expect(after.revision, 1);
+      expect(after.nodeById('left')!.transform.rotationDegrees, 90);
+      expect(after.nodeById('right')!.transform.rotationDegrees, 90);
+      expect(after.nodeById('left')!.geometry.left, closeTo(100, 0.0001));
+      expect(after.nodeById('left')!.geometry.top, closeTo(-100, 0.0001));
+      expect(after.nodeById('right')!.geometry.left, closeTo(100, 0.0001));
+      expect(after.nodeById('right')!.geometry.top, closeTo(100, 0.0001));
+      expect(before.nodeById('left')!.transform.rotationDegrees, 0);
+      expect(() => before.rotateNodes(['left', 'missing'], 15), throwsArgumentError);
+      expect(before.rotateNodes(['left'], 0), same(before));
+    });
+
     test('rejects non-finite rotation and invalid normalized pivots', () {
       expect(
         () => node('bad-angle').copyWith(
