@@ -1,6 +1,7 @@
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_editor_core/layout_editor_core.dart';
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import 'package:flutter/services.dart';
 
 import 'layout_component_registry.dart';
@@ -145,9 +146,19 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       LayoutPoint(screenPosition.dx, screenPosition.dy),
     );
     for (final node in _document.nodes.reversed) {
-      if (node.isVisible && !node.isLocked && node.geometry.contains(world)) {
-        return node.id;
-      }
+      if (!node.isVisible || node.isLocked) continue;
+      final pivot = Offset(
+        node.geometry.left + node.geometry.width * node.transform.pivotX,
+        node.geometry.top + node.geometry.height * node.transform.pivotY,
+      );
+      final radians = -node.transform.rotationDegrees * math.pi / 180;
+      final dx = world.x - pivot.dx;
+      final dy = world.y - pivot.dy;
+      final local = LayoutPoint(
+        pivot.dx + dx * math.cos(radians) - dy * math.sin(radians),
+        pivot.dy + dx * math.sin(radians) + dy * math.cos(radians),
+      );
+      if (node.geometry.contains(local)) return node.id;
     }
     return null;
   }
@@ -873,6 +884,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
                               resolvedImages: widget.resolvedImages,
                               alignmentGuides: _alignmentGuides,
                               rotationHandleCenter: _rotationHandleCenter(),
+                              rotationBaseDegrees: _rotationStartDegrees,
                               rotationPreviewDegrees: _rotationPreviewDegrees,
                             ),
                             child: const SizedBox.expand(),
@@ -923,6 +935,7 @@ class _LayoutCanvasPainter extends CustomPainter {
     required this.resolvedImages,
     required this.alignmentGuides,
     required this.rotationHandleCenter,
+    required this.rotationBaseDegrees,
     required this.rotationPreviewDegrees,
   });
 
@@ -938,6 +951,7 @@ class _LayoutCanvasPainter extends CustomPainter {
   final LayoutResolvedImageSnapshot? resolvedImages;
   final List<LayoutAlignmentGuide> alignmentGuides;
   final Offset? rotationHandleCenter;
+  final double rotationBaseDegrees;
   final double rotationPreviewDegrees;
 
   @override
@@ -961,12 +975,26 @@ class _LayoutCanvasPainter extends CustomPainter {
         node.geometry.height,
       );
       final selected = selectedNodeIds.contains(node.id);
+      final previewDelta = selectedNodeIds.contains(node.id)
+          ? rotationPreviewDegrees - rotationBaseDegrees
+          : 0.0;
+      final rotation = (node.transform.rotationDegrees + previewDelta) *
+          math.pi / 180;
+      final pivot = Offset(
+        rect.left + rect.width * node.transform.pivotX,
+        rect.top + rect.height * node.transform.pivotY,
+      );
+      canvas.save();
+      canvas.translate(pivot.dx, pivot.dy);
+      canvas.rotate(rotation);
+      canvas.translate(-pivot.dx, -pivot.dy);
       final renderer = registry?.rendererFor(node.kind);
       if (renderer != null) {
         renderer.paint(canvas, rect, node, selected, viewport.scale);
       } else {
         _paintFallbackNode(canvas, rect, node, selected);
       }
+      canvas.restore();
     }
     _paintAlignmentGuides(canvas);
     if (selectedNodeIds.isNotEmpty) _paintSelectionBounds(canvas);
@@ -1114,5 +1142,6 @@ class _LayoutCanvasPainter extends CustomPainter {
       oldDelegate.resolvedImages != resolvedImages ||
       oldDelegate.alignmentGuides != alignmentGuides ||
       oldDelegate.rotationHandleCenter != rotationHandleCenter ||
+      oldDelegate.rotationBaseDegrees != rotationBaseDegrees ||
       oldDelegate.rotationPreviewDegrees != rotationPreviewDegrees;
 }
