@@ -8,7 +8,7 @@ Flutter-independent application contracts for composing Billing into Alhambra ho
 - `BillingInvoiceSummary`: read-only invoice projection with exact `BillingInvoiceMoneyTotals`.
 - `BillingInvoiceReader`: host-injected invoice read port. Implementations must authorize the actor and constrain reads to both tenant and legal entity.
 
-The package depends on `ky_billing_domain`; it does not depend on Flutter, Riverpod, GoRouter, persistence SDKs, network clients or the Alhambra plugin runtime.
+The package directly depends on `ky_billing_domain` and `ky_money`; it does not depend on Flutter, Riverpod, GoRouter, persistence SDKs, network clients or the Alhambra plugin runtime.
 
 ## Deliberate limitations
 
