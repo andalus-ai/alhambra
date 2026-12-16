@@ -437,3 +437,13 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Streaming preview returns metadata and opaque staging receipts, never storage paths, URLs, credentials or binary payload maps. Preview is not activation; host owns authorization, conflict resolution, transactions, audit and activation.
 - Do not claim bounded-memory import until tests demonstrate peak buffering is independent of total expanded package size. Test web and file-backed adapters separately; `InputFileStream` is not a browser API.
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md` for the decision, API boundaries and acceptance gates.
+
+
+## Seekable archive preflight source (M15d)
+
+- Use `LayoutArchiveRandomAccessSource` for ZIP preflight over a caller-owned bounded random-access source. Require stable length, exact range reads and out-of-bounds rejection.
+- Run `LayoutZipArchiveCodec.preflightSource` before any archive decompression. The source is caller-owned; preflight must not close it.
+- Keep `LayoutMemoryArchiveSource` and `decode(List<int>)` for compatibility. Do not imply this alone makes the complete import streaming.
+- Keep ZIP32-only M15b checks intact. The EOCD tail read is bounded to 65,557 bytes; central/local headers and names are read by range.
+- A future async browser source requires a separate async contract; do not force async File/Blob reads into this synchronous interface.
+- See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md`.
