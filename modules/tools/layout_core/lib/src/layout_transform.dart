@@ -4,21 +4,13 @@
 /// rotation and normalized pivot needed to interpret that geometry as a
 /// transformed rectangle. Angles are normalized to [0, 360).
 final class LayoutTransform {
-  LayoutTransform({
+  const LayoutTransform({
     this.rotationDegrees = 0,
     this.pivotX = 0.5,
     this.pivotY = 0.5,
-  }) {
-    if (!rotationDegrees.isFinite) {
-      throw ArgumentError.value(rotationDegrees, 'rotationDegrees');
-    }
-    if (!pivotX.isFinite || pivotX < 0 || pivotX > 1) {
-      throw ArgumentError.value(pivotX, 'pivotX');
-    }
-    if (!pivotY.isFinite || pivotY < 0 || pivotY > 1) {
-      throw ArgumentError.value(pivotY, 'pivotY');
-    }
-  }
+  }) : assert(rotationDegrees >= -360000 && rotationDegrees <= 360000),
+       assert(pivotX >= 0 && pivotX <= 1),
+       assert(pivotY >= 0 && pivotY <= 1);
 
   final double rotationDegrees;
   final double pivotX;
