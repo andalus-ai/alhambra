@@ -9,6 +9,7 @@ LayoutCompositeShapeDefinition fixture({double rotation = 0}) =>
       displayName: 'Set',
       parts: [
         LayoutShapePart(
+          partId: 'part-chair',
           shape: const LayoutMetadataAssetReference(assetId: 'chair', version: 4),
           left: 0.2,
           top: 0.2,
@@ -36,6 +37,8 @@ void main() {
     expect(draft.parts.single.left, closeTo(0.3, 1e-10));
     expect(draft.parts.single.top, closeTo(0.3, 1e-10));
     expect(draft.parts.single.shape.version, 4);
+    expect(draft.parts.single.partId, 'part-chair');
+    expect(draft.parts.single.partId, 'part-chair');
     expect(gesture.finish(), same(draft));
     expect(() => gesture.update(const LayoutPoint(240, 140)), throwsStateError);
   });
