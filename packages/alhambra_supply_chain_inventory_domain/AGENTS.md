@@ -26,5 +26,10 @@
   quality release, recall traceability, expected revisions and atomic audit /
   outbox persistence. Do not implement physical disposal/depletion as a
   status-only shortcut; reconcile exact quantities through Inventory movements.
+- Stock movement commands are exact coefficient/scale quantities with an
+  expected lot revision, reason and source reference. Keep movement history
+  append-only; corrections are compensating movements.
+- Do not represent reserved-stock fulfillment as an unreserved issue; it must
+  reconcile reservation allocations and lot balances atomically.
 - Do not claim partial consumption, partial release or global multi-device
   authority unless those capabilities are implemented and verified.
