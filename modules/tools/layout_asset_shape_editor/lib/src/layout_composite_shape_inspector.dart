@@ -33,7 +33,7 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
       _draft = null;
       if (!accepted) _selected = widget.selectedPartIndex;
     }
-    if (_selected >= _current.parts.length) _selected = _current.parts.length - 1;
+    _selected = _selected.clamp(0, _current.parts.length - 1).toInt();
   }
 
   void _emit(LayoutCompositeShapeDefinition next) {
@@ -87,6 +87,14 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
             (v) => _update(rotationDegrees: v), min: -180, max: 180),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton.icon(
+            onPressed: selected <= 0 ? null : () => _reorder(selected, selected - 1),
+            icon: const Icon(Icons.arrow_upward), label: const Text('Move earlier'),
+          ),
+          OutlinedButton.icon(
+            onPressed: selected >= definition.parts.length - 1 ? null : () => _reorder(selected, selected + 1),
+            icon: const Icon(Icons.arrow_downward), label: const Text('Move later'),
+          ),
+          OutlinedButton.icon(
             onPressed: () {
               try {
                 _emit(LayoutCompositeShapeEditing.duplicatePart(definition, partIndex: selected));
@@ -134,6 +142,11 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
     },
     child: Text(label),
   );
+
+  void _reorder(int from, int to) {
+    _emit(LayoutCompositeShapeEditing.reorderPart(_current, fromIndex: from, toIndex: to));
+    _select(to);
+  }
 
   void _update({double? left, double? top, double? width, double? height, double? rotationDegrees}) {
     try {
