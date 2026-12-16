@@ -8,22 +8,37 @@ class LayoutCompositeShapeInspector extends StatefulWidget {
   const LayoutCompositeShapeInspector({
     required this.definition, required this.catalog,
     required this.onChanged, required this.onChangeEnd,
-    this.selectedPartIndex = 0, this.onSelectedPartChanged, super.key,
+    this.selectedPartIndex = 0,
+    this.selectedPartId,
+    this.onSelectedPartChanged,
+    this.onSelectedPartIdChanged,
+    super.key,
   });
   final LayoutCompositeShapeDefinition definition;
   final LayoutShapeCatalogSnapshot catalog;
   final ValueChanged<LayoutCompositeShapeDefinition> onChanged;
   final ValueChanged<LayoutCompositeShapeDefinition> onChangeEnd;
   final int selectedPartIndex;
+  final String? selectedPartId;
   final ValueChanged<int?>? onSelectedPartChanged;
+  final ValueChanged<String?>? onSelectedPartIdChanged;
   @override
   State<LayoutCompositeShapeInspector> createState() => _LayoutCompositeShapeInspectorState();
 }
 
 class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInspector> {
-  late int _selected = widget.selectedPartIndex;
+  late int _selected = _initialIndex(widget.definition, widget.selectedPartId, widget.selectedPartIndex);
+  String? _selectedPartId;
   LayoutCompositeShapeDefinition? _draft;
   LayoutCompositeShapeDefinition get _current => _draft ?? widget.definition;
+
+  static int _initialIndex(LayoutCompositeShapeDefinition definition, String? partId, int fallback) {
+    if (partId != null) {
+      final index = definition.parts.indexWhere((part) => part.partId == partId);
+      if (index >= 0) return index;
+    }
+    return fallback.clamp(0, definition.parts.length - 1).toInt();
+  }
 
   @override
   void didUpdateWidget(covariant LayoutCompositeShapeInspector oldWidget) {
@@ -31,9 +46,15 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
     if (!identical(oldWidget.definition, widget.definition)) {
       final accepted = identical(widget.definition, _draft);
       _draft = null;
-      if (!accepted) _selected = widget.selectedPartIndex;
+      final retained = _selectedPartId == null
+          ? -1
+          : widget.definition.parts.indexWhere((part) => part.partId == _selectedPartId);
+      _selected = retained >= 0
+          ? retained
+          : _initialIndex(widget.definition, widget.selectedPartId, widget.selectedPartIndex);
     }
     _selected = _selected.clamp(0, _current.parts.length - 1).toInt();
+    _selectedPartId = _current.parts[_selected].partId;
   }
 
   void _emit(LayoutCompositeShapeDefinition next) {
@@ -43,8 +64,13 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
   }
 
   void _select(int index) {
-    setState(() => _selected = index);
+    final partId = _current.parts[index].partId;
+    setState(() {
+      _selected = index;
+      _selectedPartId = partId;
+    });
     widget.onSelectedPartChanged?.call(index);
+    widget.onSelectedPartIdChanged?.call(partId);
   }
 
   LayoutShapeAssetDefinition? _resolve(LayoutMetadataAssetReference reference) {
@@ -68,7 +94,9 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
         const SizedBox(height: 8),
         for (var index = 0; index < definition.parts.length; index++)
           ListTile(
-            selected: index == selected,
+            selected: definition.parts[index].partId != null
+                ? definition.parts[index].partId == _selectedPartId
+                : index == selected,
             leading: const Icon(Icons.widgets_outlined),
             title: Text(_partTitle(definition.parts[index], index)),
             subtitle: Text(_resolve(definition.parts[index].shape) == null
