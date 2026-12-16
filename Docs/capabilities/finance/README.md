@@ -70,6 +70,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M3-D exact ledger persistence boundary](M3D_EXACT_LEDGER_PERSISTENCE.md)
 - [M3-E SQLite exact ledger persistence](M3E_SQLITE_EXACT_LEDGER.md)
 - [M3-F exact posting application coordinator](M3F_EXACT_POSTING_COORDINATOR.md)
+- [M3-G authoritative posting context](M3G_AUTHORITATIVE_POSTING_CONTEXT.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)
