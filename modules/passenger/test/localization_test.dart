@@ -41,9 +41,9 @@ void main() {
         expect(strings.bookingModeSchedule, 'Jadwalkan nanti');
         expect(strings.bookingConfirmFindDriver, 'Konfirmasi & cari pengemudi');
         expect(strings.bookingScheduledBanner('test'), 'Dijadwalkan pukul test');
-        expect(strings.bookingRiderBanner('test'), 'Perjalanan untuk test · test');
+        expect(strings.bookingRiderBanner('Ayu', '081234567890'), 'Perjalanan untuk Ayu · 081234567890');
         expect(strings.bookingCorporateBanner('test'), 'Dibebankan ke proyek test');
-        expect(strings.bookingRentalBanner('test'), 'Sewa dipesan selama 3 jam');
+        expect(strings.bookingRentalBanner(3), 'Sewa dipesan selama 3 jam');
         expect(strings.bookingAirportBanner('test'), 'Memantau penerbangan test untuk waktu penjemputan');
         expect(strings.bookingIntercityBanner('test'), 'Perjalanan antarkota ke test');
         expect(strings.bookingRiderSheetTitle, 'Untuk siapa perjalanan ini?');
