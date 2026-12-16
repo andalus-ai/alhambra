@@ -12,6 +12,7 @@ class LayoutCompositeShapeInspector extends StatefulWidget {
     this.selectedPartId,
     this.onSelectedPartChanged,
     this.onSelectedPartIdChanged,
+    this.createPartId,
     super.key,
   });
   final LayoutCompositeShapeDefinition definition;
@@ -22,6 +23,8 @@ class LayoutCompositeShapeInspector extends StatefulWidget {
   final String? selectedPartId;
   final ValueChanged<int?>? onSelectedPartChanged;
   final ValueChanged<String?>? onSelectedPartIdChanged;
+  /// Host-owned ID generator required to enable part duplication.
+  final String Function()? createPartId;
   @override
   State<LayoutCompositeShapeInspector> createState() => _LayoutCompositeShapeInspectorState();
 }
@@ -145,9 +148,13 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
             icon: const Icon(Icons.arrow_downward), label: const Text('Move later'),
           ),
           OutlinedButton.icon(
-            onPressed: () {
+            onPressed: widget.createPartId == null ? null : () {
               try {
-                _emit(LayoutCompositeShapeEditing.duplicatePart(definition, partIndex: selected));
+                _emit(LayoutCompositeShapeEditing.duplicatePart(
+                  definition,
+                  partIndex: selected,
+                  newPartId: widget.createPartId!(),
+                ));
                 _select(definition.parts.length);
               } on ArgumentError {
                 _showMessage(context, 'The duplicate would exceed the canvas.');
