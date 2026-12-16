@@ -101,6 +101,34 @@ void main() {
       );
     });
 
+    test('counts expanded bytes exactly once and accepts the exact limit', () {
+      final indexLength = package.encodeIndex().length;
+      const assetLength = 4;
+      final codec = LayoutZipArchiveCodec(
+        limits: LayoutArchiveLimits(
+          maxTotalExpandedBytes: indexLength + assetLength,
+        ),
+      );
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final preview = codec.decode(encoded, sha256: (_) => digest);
+
+      expect(preview.expandedByteLength, indexLength + assetLength);
+    });
+
+    test('rejects compression ratios above the configured limit', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final codec = LayoutZipArchiveCodec(limits: const LayoutArchiveLimits(maxCompressionRatio: 1));
+      expect(() => codec.decode(encoded, sha256: (_) => digest), throwsFormatException);
+    });
+
+    test('rejects truncated ZIP metadata before decoding', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      expect(
+        () => LayoutZipArchiveCodec().decode(encoded.sublist(0, encoded.length - 8), sha256: (_) => digest),
+        throwsFormatException,
+      );
+    });
+
     test('rejects invalid configured limits', () {
       expect(
         () => LayoutZipArchiveCodec(

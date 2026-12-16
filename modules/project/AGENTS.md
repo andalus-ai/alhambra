@@ -266,3 +266,29 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - No pagination, RLS, encryption, sync, migration of legacy LocalDB or device
   durability claim is implied. See
   `Docs/PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md`.
+
+
+## Project portfolio page reads (M2.25)
+
+- Keep `ProjectPortfolioReadPort` stable; pagination is an optional, separately
+  versioned capability, not a breaking change to the legacy full-list contract.
+- Treat cursors as continuation hints, never as authorization. Authorize every
+  page request and apply tenant/workspace predicates in the backend query.
+- Bind cursors to scope, normalized filters, sort version, complete ordering
+  key and expiry. Reject mismatches; never silently restart.
+- Use bounded keyset pagination with deterministic unique ordering. Do not
+  accept raw SQL, arbitrary client sort columns or unbounded page sizes.
+- Base64 encoding is not cursor integrity protection. Use host-managed signing
+  when tamper resistance is required; never embed secrets or records.
+- Document live-dataset consistency honestly. Do not claim snapshot semantics
+  without a backend snapshot/version mechanism.
+- See `Docs/PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md`.
+## Project schedule persistence and audit boundary
+
+- Do not treat legacy `ky_project` task StateNotifier providers or Construction's `scheduleProvider` as durable schedule repositories; both currently mutate process-local state.
+- Do not bridge those local providers into Gantt host snapshots or activity history.
+- Do not overload `ProjectSnapshotStore` for schedule command execution or append-only audit events. Its current read/write JSON snapshot contract has no transactional command, revision, idempotency, append or cursor semantics.
+- General Project Management and vertical-specific schedule ownership must be decided explicitly before introducing a shared task aggregate. Construction-specific schedule semantics remain owned by Construction.
+- Durable activity/outbox records must be created at the authoritative schedule mutation transaction boundary, never from UI callbacks, Riverpod state changes or Gantt presentation.
+- A host must provide trusted tenant/workspace/principal context, per-request authorization, revision checks, idempotency and transactional persistence before enabling Gantt schedule writes.
+- See [Project schedule write-path audit M31](../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) before adding schedule persistence or activity adapters.

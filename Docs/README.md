@@ -9,6 +9,8 @@ README. Documentation is grouped by capability and ownership.
 - [POS mobile CI remediation M2i](capabilities/hardware/POS_MOBILE_CI_REMEDIATION_M2I.md)
 - [POS mobile scanner stream recovery M2j](capabilities/hardware/POS_MOBILE_SCANNER_STREAM_RECOVERY_M2J.md)
 
+- [Project portfolio filtering and cursor pagination M2.25](PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md) — optional versioned page-read contract, cursor integrity, ordering and rollout gates.
+
 ## Start here
 
 - [Repository overview](../README.md)
@@ -252,9 +254,13 @@ navigation layer; do not add another long inventory to this file.
 - [Dashboard preference native integration M20](DASHBOARD_PREFERENCE_NATIVE_INTEGRATION_M20.md) — verifies the existing dashboard preference store against native sqflite on Android/iOS emulators and simulators.
 - [Dashboard preference process restart recovery M21](DASHBOARD_PREFERENCE_PROCESS_RESTART_M21.md) — externally terminates and relaunches the native integration app to verify committed preference recovery across distinct processes.
 - [Dashboard preference interrupted-write recovery M22](DASHBOARD_PREFERENCE_INTERRUPTED_WRITE_M22.md) — injects a failure after a successful native SQL mutation and verifies transaction rollback, reopen integrity and subsequent writes.
+- [Dashboard preference independent writers M23](DASHBOARD_PREFERENCE_CONCURRENT_WRITERS_M23.md) — tests concurrent create/update compare-and-set across distinct SQLite connections, with explicit FFI/native evidence boundaries and M22 CI diagnostics.
 - [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
 - [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
 
 - [Project SQLite query adapter M2.24](PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md) — adds an optional Project portfolio adapter over the shared database contract, with tenant/workspace predicates in SQL and host-owned database lifecycle.
 - [KY Gantt Project activity source audit M30](../modules/project/ky_gantt/Docs/GANTT_PROJECT_ACTIVITY_SOURCE_AUDIT_M30.md) — verifies the available Project/Scrumboard activity sources, rejects adapting process-local board history as production schedule audit, and defines the host-side persistence, authorization, cursor and retention gates before a real adapter.
 - [Commerce POS native AES-GCM architecture feasibility M29](COMMERCE_POS_NATIVE_AES_GCM_ARCHITECTURE_M29.md) — defines an optional Android/iOS native provider boundary, separates opaque platform key references from the legacy SecureStore password resolver, and records fail-closed implementation gates.
+
+- [Commerce POS native key provisioning M30](COMMERCE_POS_NATIVE_KEY_PROVISIONING_M30.md) — defines authoritative new-store proof, crash-safe bootstrap/key provisioning, restore/key-loss handling and fail-closed production activation gates; no native crypto implementation or key operation is approved.
+- [Project schedule write-path audit M31](PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) — traces legacy Project and Construction schedule mutations, distinguishes portfolio snapshot storage from schedule persistence, and defines the ownership and transaction gates before a production Gantt adapter.

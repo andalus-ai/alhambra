@@ -396,3 +396,31 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Hosts own clipboard integration, keyboard focus/physical key mapping, accessible toolbar actions, command history, immutable asset version publishing and persistence.
 - Multi-part commands must be atomic from the host's perspective: one candidate definition and one history/version commit per user command. Validate normalized bounds; reject invalid paste/move rather than clipping or replacing child versions.
 - `LayoutCompositePartHierarchy` is a presentation-only, accessible multi-selection tree. Keep it synchronized with the exact definition revision; never persist its index-based selection.
+## Portable ZIP expanded-size accounting (M15a)
+
+- Count the package index and each asset entry exactly once in
+  `LayoutArchiveImportPreview.expandedByteLength`.
+- Compare each decoded `ArchiveFile.content.length` with its declared
+  `ArchiveFile.size` before accepting the entry; do not add the same entry
+  twice to the aggregate.
+- Treat `maxTotalExpandedBytes` as an inclusive upper bound: equality is
+  valid; only values above the configured limit are rejected.
+- The current ZIP decoder materializes the archive in memory before these
+  aggregate checks. Do not describe this as pre-allocation decompression-bomb
+  protection or streaming-safe import. Untrusted archives require host
+  quarantine/worker or server-side inspection.
+
+
+## ZIP central-directory preflight (M15b)
+
+- Parse ZIP32 EOCD and central-directory metadata before calling the archive
+  decoder; reject ZIP64 and multi-disk archives until checked ZIP64 support is
+  implemented and tested.
+- Enforce entry count, per-index/per-asset declared expanded size, aggregate
+  expanded size and configurable compression ratio before inflation.
+- Validate local-header signatures, flags, compression method, filename and
+  compressed-data bounds against central-directory metadata.
+- Reject duplicate entry names and overlapping compressed-data ranges.
+- The downstream archive decoder still materializes accepted entries in
+  memory; do not describe this as streaming or complete hostile-archive
+  isolation.

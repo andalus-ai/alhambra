@@ -59,3 +59,31 @@ or trust the archive's own CRC as a substitute for package-level SHA-256.
 No filesystem extraction, file picker, network/storage provider, tenant
 authorization, malware scanner, MIME sniffer, 3D scene state, webcam/AI
 monitoring, automatic legacy migration or database activation.
+
+
+## Expanded-size accounting
+
+The import preview reports the sum of the decoded package-index bytes and
+each asset entry's expanded byte length exactly once. Entry size is checked
+against the materialized content length before it is included in that total.
+The limit is inclusive: a package whose total equals
+`maxTotalExpandedBytes` is accepted.
+
+This accounting check runs after the ZIP library has decoded the archive into
+memory. It does not prevent allocations made by that decoder; use a quarantined
+worker/server boundary for untrusted archives until a streaming/preflight
+decoder is introduced.
+
+
+## ZIP central-directory preflight (M15b)
+
+Before invoking the archive decoder, the adapter parses ZIP32 end-of-central-
+directory and central-directory records. It rejects ZIP64 and multi-disk
+archives, encrypted or unsupported compression entries, duplicate names,
+invalid local-header references, overlapping compressed-data ranges, oversized
+declared expanded entries/totals, excessive entry counts and configured
+compression-ratio violations.
+
+This is metadata preflight, not a streaming decoder. The ZIP library still
+materializes accepted entries in memory. ZIP64 support requires equivalent
+checked 64-bit arithmetic and dedicated fixtures before it is enabled.

@@ -638,3 +638,42 @@ remain unverified locally; CI is required before merge.
 **Validation:** tests are authored but not run locally. Dart/Flutter format,
 analysis, pure-Dart tests and widget tests require CI or a Flutter-enabled
 checkout before merge.
+
+
+### M15a — ZIP import expanded-size accounting correction
+
+- Reuse the existing `LayoutPortablePackage` and
+  `LayoutZipArchiveCodec`; do not create a second package or archive model.
+- Count the decoded JSON index plus each binary asset entry exactly once in
+  the reported expanded-byte total.
+- Verify every materialized asset content length against its ZIP entry's
+  declared size before accepting it.
+- Define the configured expanded-size limit as inclusive and add an exact
+  boundary regression test.
+- Preserve the existing CRC, manifest membership, asset byte-length and
+  host-provided SHA-256 validation.
+- Keep the known limitation explicit: the current archive library decodes
+  into memory before aggregate expanded-size checks. This milestone does not
+  claim streaming or pre-allocation decompression-bomb protection.
+
+**Exit:** the archive codec package tests cover exact-boundary acceptance,
+over-limit rejection, round-trip, unexpected entries and digest mismatch;
+CI must run Dart format, analyze and tests before merge.
+
+
+### M15b — ZIP central-directory preflight
+
+- Parse ZIP32 end-of-central-directory and central-directory metadata before
+  invoking the existing archive decoder.
+- Reject ZIP64 and multi-disk archives until checked 64-bit support and
+  dedicated fixtures exist.
+- Enforce declared entry count, index/asset size, aggregate expanded bytes and
+  configurable compression ratio before inflation.
+- Validate local-header references, names, flags, compression methods, bounds
+  and non-overlapping compressed-data ranges.
+- Preserve the M20 package index and portable package API.
+- Accepted entries are still materialized by the existing in-memory decoder.
+
+**Exit:** fixtures cover normal stored/deflated archives, truncation, duplicates,
+oversized declarations, ratio limits, invalid local headers and overlap; CI
+must run format, analysis and tests.

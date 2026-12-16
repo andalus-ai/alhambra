@@ -1,0 +1,36 @@
+name: Alhambra Dio SSE transport
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_network/**"
+      - "packages/alhambra_network_dio/**"
+      - ".github/workflows/network-dio-sse.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_network/**"
+      - "packages/alhambra_network_dio/**"
+      - ".github/workflows/network-dio-sse.yml"
+
+jobs:
+  test-network-dio-sse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Test shared network contracts
+        working-directory: packages/alhambra_network
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed .
+          dart analyze
+          dart test
+      - name: Test Dio network adapter
+        working-directory: packages/alhambra_network_dio
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed .
+          dart analyze
+          dart test

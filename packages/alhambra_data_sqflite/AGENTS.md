@@ -43,3 +43,10 @@ These rules supplement the repository root `AGENTS.md`.
 - Verify the mutation is absent both before and after closing/reopening a new adapter instance, and verify the connection/database remains usable for a later committed write.
 - Keep fault injection test-only. Do not add runtime fault-injection flags or expose native database internals solely for tests.
 - Report emulator/simulator evidence separately from power-loss, arbitrary process-kill timing, filesystem corruption, physical-device and cross-process concurrency guarantees.
+
+
+## Independent connection concurrency M23
+
+- Exercise two `SqfliteDatabase` instances against the same file with `singleInstance: false` when verifying independent connection behavior; one adapter instance's FIFO queue is not cross-connection coordination.
+- Verify competing create-only transactions and competing conditional updates from one observed revision. Assert exactly one success and one conflict, with the losing result reporting the persisted winner.
+- Do not infer cross-process, distributed, network-filesystem or power-loss guarantees from same-process independent-connection tests.
