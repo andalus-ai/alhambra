@@ -241,7 +241,8 @@ def scan(root: Path) -> dict[str, Any]:
         nodes.append({"id": "package:" + name, "kind": "dart-package", "name": name, "manifest": item["manifest"], "directory": item["directory"]})
     duplicates = [{"sha256": digest, "paths": sorted(paths)} for digest, paths in sorted(digest_paths.items()) if len(paths) > 1]
     nodes.sort(key=lambda item: item["id"])
-    edges.sort(key=lambda item: (item["from"], item["line"], item["directive"], item["uri"], item["to"]))
+    # Manifest dependency edges have no source line; sort them before source edges.
+edges.sort(key=lambda item: (item["from"], item.get("line", 0), item["directive"], item["uri"], item["to"]))
     registrations.sort(key=lambda item: item["path"])
     return {
         "schemaVersion": 1,
