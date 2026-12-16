@@ -17,3 +17,5 @@
 library alhambra_network_dio;
 
 export 'src/dio_network_client.dart';
+
+export 'src/dio_sse_client.dart';

@@ -22,10 +22,18 @@ final class SseKitchenTicketWakeupPort implements KitchenTicketSyncWakeupPort {
        _headers = Map.unmodifiable(headers),
        _clock = clock ?? DateTime.now {
     if (endpoint.scheme != 'https' && endpoint.scheme != 'http') {
-      throw ArgumentError.value(endpoint, 'endpoint', 'Expected an HTTP(S) URI.');
+      throw ArgumentError.value(
+        endpoint,
+        'endpoint',
+        'Expected an HTTP(S) URI.',
+      );
     }
     if (endpoint.userInfo.isNotEmpty) {
-      throw ArgumentError.value(endpoint, 'endpoint', 'Credentials must not be embedded in the URI.');
+      throw ArgumentError.value(
+        endpoint,
+        'endpoint',
+        'Credentials must not be embedded in the URI.',
+      );
     }
     if (trustedScopeId.trim().isEmpty ||
         trustedScopeId != trustedScopeId.trim()) {
@@ -45,7 +53,9 @@ final class SseKitchenTicketWakeupPort implements KitchenTicketSyncWakeupPort {
     required String trustedScopeId,
   }) {
     if (trustedScopeId != this.trustedScopeId) {
-      throw ArgumentError('SSE Kitchen transport is bound to another trusted scope.');
+      throw ArgumentError(
+        'SSE Kitchen transport is bound to another trusted scope.',
+      );
     }
     return _client.connect(_endpoint.toString(), headers: _headers).map(
       (event) => KitchenTicketSyncWakeup(

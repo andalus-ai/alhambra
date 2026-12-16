@@ -709,3 +709,13 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - The parser handles frame fields only. Concrete HTTP streaming, byte decoding, response validation, auth refresh, cancellation, reconnect/backoff and connectivity remain network-adapter/host responsibilities.
 - Kitchen SSE payloads remain wake-up-only; authoritative ticket state comes from the scoped durable journal and checkpoint recovery.
 - See `Docs/ALHAMBRA_NETWORK_SSE_M19.md`.
+
+
+## Concrete SSE transport (M20)
+
+- Reuse `alhambra_network_dio`'s `DioSseClient` implementation of the shared `SseClient` contract; do not add a Kitchen-specific HTTP client or SSE parser.
+- The host injects a configured Dio instance when shared networking policies are required and owns its lifecycle. Host supplies fresh authorization headers.
+- The adapter validates HTTP 200 and `text/event-stream`, parses frames through `SseFrameParser`, and cancels the underlying request when the subscription ends.
+- Do not put credentials in endpoint URLs or expose request headers in errors. Do not treat SSE event IDs/payloads as trusted scope or durable replay cursors.
+- Reconnect/backoff/jitter, token refresh, connectivity scheduling and revocation remain host-owned. Kitchen stream messages remain wake-up-only; replay the durable ticket journal for authoritative state.
+- See `Docs/ALHAMBRA_NETWORK_SSE_M20.md`.
