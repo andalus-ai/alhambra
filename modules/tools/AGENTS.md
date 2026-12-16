@@ -218,3 +218,6 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Do not let image calibration resize the Restaurant area, floor or other
   unrelated objects. Persistence, permission checks and revision conflicts
   remain host responsibilities.
+
+
+- M14j LayoutImageCalibrationEditor is a shared presentation component for two-point image calibration. Hosts must supply the full uncropped preview and trusted dimensions for the exact immutable asset rendition. Keep marker coordinates normalized to source-image space; never derive calibration from viewport, crop, node bounds or Restaurant floor coordinates. Preview callbacks are transient; commit once per completed gesture. The host owns atomic document/history updates and asset-version invalidation. Do not add a second canvas, viewport, image resolver or gesture engine.
