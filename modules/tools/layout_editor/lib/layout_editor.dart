@@ -9,3 +9,5 @@ export 'src/layout_asset_preview.dart';
 export 'src/layout_resolved_image_snapshot.dart';
 
 export 'src/layout_presentation_inspector.dart';
+
+export 'src/layout_image_crop_editor.dart';

@@ -163,3 +163,19 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Garbage-collection planning never deletes bytes. Hosts recheck references, legal holds, retention, tenant authorization and concurrent writes in the same transaction as deletion.
 - Hosts own persistence, search, upload/download, MIME/signature inspection, hashing, malware scanning, previews, audit, retention and storage-provider integration. Keep credentials, URLs, paths and bytes out of shared core contracts.
 - No production consumer migration until authoritative reference-index adapters and real saved-layout fixtures are characterized.
+## Interactive image editing (M14h)
+
+- Reuse the shared editor and `LayoutImageCropEditor`; do not introduce a
+  second canvas, viewport or gesture engine.
+- Crop values are normalized source-image coordinates. Never apply crop deltas
+  to Restaurant world geometry, floor dimensions or node bounds.
+- Hosts may pass a pre-resolved preview widget. The crop editor must not resolve
+  assets, decode bytes, read URLs/paths or perform I/O.
+- Treat pointer movement as transient preview only. Commit one immutable crop
+  update/history entry after a completed gesture; preset selection is one
+  atomic update. Never persist every pointer frame.
+- Aspect-ratio presets must account for source pixel dimensions; preserve the
+  source asset ID/version and all unrelated image presentation properties.
+- Host owns document persistence, undo grouping, authorization, calibration
+  metadata and conflict handling. Keep image calibration distinct from canvas
+  scale and Restaurant millimetre geometry.
