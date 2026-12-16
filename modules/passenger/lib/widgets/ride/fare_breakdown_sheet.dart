@@ -4,8 +4,6 @@ import '../../core/constants/app_colors.dart';
 import '../../localization/passenger_localizations.dart';
 import '../../models/ride_option_model.dart';
 
-final _currencyFmt = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-
 /// Line-by-line fare breakdown, reusable both inline (ride discovery screen)
 /// and inside a modal bottom sheet (2.7 Fare Estimation).
 class FareBreakdownView extends StatelessWidget {
@@ -17,6 +15,11 @@ class FareBreakdownView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = PassengerLocalizations.of(context);
+    final currencyFormat = NumberFormat.currency(
+      locale: Localizations.localeOf(context).toString(),
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -24,21 +27,21 @@ class FareBreakdownView extends StatelessWidget {
           Text(strings.fareBreakdownTitle, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 14),
         ],
-        _row(strings.fareBase, fare.baseFare),
-        _row(strings.fareDistance, fare.distanceCharge),
-        _row(strings.fareTime, fare.timeCharge),
-        if (fare.tollEstimate > 0) _row(strings.fareToll, fare.tollEstimate),
-        if (fare.waitingFee > 0) _row(strings.fareWaiting, fare.waitingFee),
+        _row(strings.fareBase, fare.baseFare, currencyFormat: currencyFormat),
+        _row(strings.fareDistance, fare.distanceCharge, currencyFormat: currencyFormat),
+        _row(strings.fareTime, fare.timeCharge, currencyFormat: currencyFormat),
+        if (fare.tollEstimate > 0) _row(strings.fareToll, fare.tollEstimate, currencyFormat: currencyFormat),
+        if (fare.waitingFee > 0) _row(strings.fareWaiting, fare.waitingFee, currencyFormat: currencyFormat),
         if (fare.surgeMultiplier > 1.0)
-          _row('Surge (${fare.surgeMultiplier.toStringAsFixed(2)}x)', null, valueText: strings.fareSurgeApplied),
-        if (fare.discount > 0) _row(strings.fareDiscount, -fare.discount, color: AppColors.success),
-        _row(strings.fareTax, fare.tax),
+          _row(strings.fareSurgeLabel(fare.surgeMultiplier.toStringAsFixed(2)), null, valueText: strings.fareSurgeApplied, currencyFormat: currencyFormat),
+        if (fare.discount > 0) _row(strings.fareDiscount, -fare.discount, color: AppColors.success, currencyFormat: currencyFormat),
+        _row(strings.fareTax, fare.tax, currencyFormat: currencyFormat),
         const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider()),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(strings.fareTotalEstimated, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-            Text(_currencyFmt.format(fare.total),
+            Text(currencyFormat.format(fare.total),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.primary)),
           ],
         ),
@@ -46,7 +49,7 @@ class FareBreakdownView extends StatelessWidget {
     );
   }
 
-  Widget _row(String label, double? value, {Color? color, String? valueText}) {
+  Widget _row(String label, double? value, {required NumberFormat currencyFormat, Color? color, String? valueText}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -54,7 +57,7 @@ class FareBreakdownView extends StatelessWidget {
         children: [
           Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
           Text(
-            valueText ?? _currencyFmt.format(value ?? 0),
+            valueText ?? currencyFormat.format(value ?? 0),
             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: color ?? AppColors.textPrimary),
           ),
         ],
