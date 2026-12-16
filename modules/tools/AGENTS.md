@@ -343,3 +343,25 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   committed rotation changes to the document/history in one operation.
 - Do not confuse 2D presentation rotation with Restaurant floor scale, physical
   calibration or future 3D transforms.
+
+## Rotation-aware geometry and group operations (M14o)
+
+- Use `LayoutNode.transformedCorners` and `LayoutNode.visualBounds` for
+  world-space visual extents. `geometry` remains the unrotated local rectangle.
+- Selection bounds, selection outline, resize hit targets, alignment,
+  distribution and smart snapping must use visual bounds for rotated nodes.
+- Single-node corner resizing maps the pointer delta into node-local axes;
+  do not resize a rotated rectangle as if its world AABB were its local shape.
+- Group resize uses the group's visual AABB and preserves each node's rotation.
+  Keep the group resize operation atomic and validate positive/minimum sizes.
+- Use `LayoutDocument.rotateNodes` or
+  `LayoutDocumentHistory.commitRotation` for group rotation. Rotate each
+  node's local pivot position around one shared world-space pivot and apply
+  the same angular delta without discarding per-node pivot settings.
+- Default group pivot is the center of selected visual bounds; hosts may pass
+  an explicit world pivot. The host validates M14m selection IDs/base revision
+  before committing.
+- Do not use visual bounds as Restaurant clearance, physical occupancy or
+  accessibility validation. Those remain domain-owned spatial policies.
+- Keep all calculations in logical world units, independent of viewport zoom;
+  screen-space handle hit radii remain constant for touch usability.
