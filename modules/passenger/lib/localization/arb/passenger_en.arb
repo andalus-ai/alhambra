@@ -287,5 +287,109 @@
   },
   "@rideDropoffLabel": {
     "description": "Passenger rideDropoffLabel presentation message."
+  },
+  "bookingConfirm": "Confirm booking",
+  "@bookingConfirm": {
+    "description": "Passenger bookingConfirm booking and fare presentation message."
+  },
+  "bookingType": "Booking type",
+  "@bookingType": {
+    "description": "Passenger bookingType booking and fare presentation message."
+  },
+  "bookingPromoCode": "Promo code",
+  "@bookingPromoCode": {
+    "description": "Passenger bookingPromoCode booking and fare presentation message."
+  },
+  "bookingPaymentMethod": "Payment method",
+  "@bookingPaymentMethod": {
+    "description": "Passenger bookingPaymentMethod booking and fare presentation message."
+  },
+  "bookingChecks": "Booking checks",
+  "@bookingChecks": {
+    "description": "Passenger bookingChecks booking and fare presentation message."
+  },
+  "bookingScheduleRide": "Schedule ride",
+  "@bookingScheduleRide": {
+    "description": "Passenger bookingScheduleRide booking and fare presentation message."
+  },
+  "bookingConfirmFindDriver": "Confirm & find driver",
+  "@bookingConfirmFindDriver": {
+    "description": "Passenger bookingConfirmFindDriver booking and fare presentation message."
+  },
+  "bookingModeNow": "Now",
+  "@bookingModeNow": {
+    "description": "Passenger bookingModeNow booking and fare presentation message."
+  },
+  "bookingModeSchedule": "Schedule later",
+  "@bookingModeSchedule": {
+    "description": "Passenger bookingModeSchedule booking and fare presentation message."
+  },
+  "bookingModeRepeat": "Repeat trip",
+  "@bookingModeRepeat": {
+    "description": "Passenger bookingModeRepeat booking and fare presentation message."
+  },
+  "bookingModeSomeoneElse": "For someone else",
+  "@bookingModeSomeoneElse": {
+    "description": "Passenger bookingModeSomeoneElse booking and fare presentation message."
+  },
+  "bookingModeShared": "Shared ride",
+  "@bookingModeShared": {
+    "description": "Passenger bookingModeShared booking and fare presentation message."
+  },
+  "bookingModeCorporate": "Corporate",
+  "@bookingModeCorporate": {
+    "description": "Passenger bookingModeCorporate booking and fare presentation message."
+  },
+  "bookingModeRental": "Rental",
+  "@bookingModeRental": {
+    "description": "Passenger bookingModeRental booking and fare presentation message."
+  },
+  "bookingModeAirport": "Airport",
+  "@bookingModeAirport": {
+    "description": "Passenger bookingModeAirport booking and fare presentation message."
+  },
+  "bookingModeIntercity": "Intercity",
+  "@bookingModeIntercity": {
+    "description": "Passenger bookingModeIntercity booking and fare presentation message."
+  },
+  "fareBreakdownTitle": "Fare breakdown",
+  "@fareBreakdownTitle": {
+    "description": "Passenger fareBreakdownTitle booking and fare presentation message."
+  },
+  "fareBase": "Base fare",
+  "@fareBase": {
+    "description": "Passenger fareBase booking and fare presentation message."
+  },
+  "fareDistance": "Distance charge",
+  "@fareDistance": {
+    "description": "Passenger fareDistance booking and fare presentation message."
+  },
+  "fareTime": "Time charge",
+  "@fareTime": {
+    "description": "Passenger fareTime booking and fare presentation message."
+  },
+  "fareToll": "Toll estimate",
+  "@fareToll": {
+    "description": "Passenger fareToll booking and fare presentation message."
+  },
+  "fareWaiting": "Waiting fee",
+  "@fareWaiting": {
+    "description": "Passenger fareWaiting booking and fare presentation message."
+  },
+  "fareSurgeApplied": "applied",
+  "@fareSurgeApplied": {
+    "description": "Passenger fareSurgeApplied booking and fare presentation message."
+  },
+  "fareDiscount": "Discount",
+  "@fareDiscount": {
+    "description": "Passenger fareDiscount booking and fare presentation message."
+  },
+  "fareTax": "Tax",
+  "@fareTax": {
+    "description": "Passenger fareTax booking and fare presentation message."
+  },
+  "fareTotalEstimated": "Total estimated fare",
+  "@fareTotalEstimated": {
+    "description": "Passenger fareTotalEstimated booking and fare presentation message."
   }
 }
