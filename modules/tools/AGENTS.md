@@ -470,3 +470,17 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep ZIP32-only M15b checks intact. The EOCD tail read is bounded to 65,557 bytes; central/local headers and names are read by range.
 - A future async browser source requires a separate async contract; do not force async File/Blob reads into this synchronous interface.
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md`.
+
+
+## Portable ZIP bounded staging (M15e)
+
+- Keep `LayoutZipArchiveCodec.decode(List<int>)` as the in-memory compatibility path; do not describe it as streaming-safe.
+- Any extraction implementation must call `preflightSource` on the exact immutable source subsequently passed to the archive decoder. Preserve all M15b ZIP32, entry-count, size, compression-ratio, duplicate-name, local-header and overlap checks.
+- The pinned `archive: ^4.7.1` `ArchiveFile.writeContent(OutputStream)` path is synchronous. A synchronous output adapter is not async backpressure; do not use it for Future-based cloud/browser sinks or claim awaited writes.
+- The first extraction path may use only bounded synchronous staging in a worker/isolate. Never block a UI isolate.
+- Read the bounded package index into memory, then stream each exact manifest asset to its own bounded staging sink. Do not call `ArchiveFile.content`, `readBytes()` or materialize an all-assets byte map.
+- Use a host-provided incremental SHA-256 hasher and verify exact byte length and digest before marking each asset staged. Existing whole-buffer digest callbacks are not sufficient for large streamed assets.
+- Abort the current sink and roll back all staged assets on any error. Close decoder entry handles without closing caller-owned sources. Verify lifecycle semantics against the pinned archive version.
+- Do not claim bounded-memory behavior until tests demonstrate fixed peak buffering for large assets and no retained decompressed entry content.
+- Browser/cloud asynchronous staging requires a separate reviewed async output/decompression adapter. Do not wrap synchronous writes in an async facade.
+- See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md`.
