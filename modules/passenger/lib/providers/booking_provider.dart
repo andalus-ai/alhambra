@@ -69,15 +69,22 @@ final bookingProvider = StateNotifierProvider<BookingNotifier, BookingRequest>((
 /// (pickup/destination in service area, driver availability, payment, promo).
 final bookingValidationProvider = Provider<List<BookingValidationItem>>((ref) {
   return const [
-    BookingValidationItem('Pickup within service area', true),
-    BookingValidationItem('Destination within service area', true),
-    BookingValidationItem('Drivers available nearby', true),
-    BookingValidationItem('Payment method verified', true),
+    BookingValidationItem(BookingValidationCode.pickupWithinServiceArea, true),
+    BookingValidationItem(BookingValidationCode.destinationWithinServiceArea, true),
+    BookingValidationItem(BookingValidationCode.driversAvailableNearby, true),
+    BookingValidationItem(BookingValidationCode.paymentMethodVerified, true),
   ];
 });
 
+enum BookingValidationCode {
+  pickupWithinServiceArea,
+  destinationWithinServiceArea,
+  driversAvailableNearby,
+  paymentMethodVerified,
+}
+
 class BookingValidationItem {
-  final String label;
+  final BookingValidationCode code;
   final bool passed;
-  const BookingValidationItem(this.label, this.passed);
+  const BookingValidationItem(this.code, this.passed);
 }
