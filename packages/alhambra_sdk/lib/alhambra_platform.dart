@@ -1,3 +1,4 @@
+/// Platform metadata models exposed by the Alhambra SDK.
 library alhambra_platform;
 
-export 'src/models/platform_models.dart';
+export 'models/platform_models.dart';

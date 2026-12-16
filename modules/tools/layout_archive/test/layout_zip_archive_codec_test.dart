@@ -101,6 +101,20 @@ void main() {
       );
     });
 
+    test('counts expanded bytes exactly once and accepts the exact limit', () {
+      final indexLength = package.encodeIndex().length;
+      const assetLength = 4;
+      final codec = LayoutZipArchiveCodec(
+        limits: LayoutArchiveLimits(
+          maxTotalExpandedBytes: indexLength + assetLength,
+        ),
+      );
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final preview = codec.decode(encoded, sha256: (_) => digest);
+
+      expect(preview.expandedByteLength, indexLength + assetLength);
+    });
+
     test('rejects invalid configured limits', () {
       expect(
         () => LayoutZipArchiveCodec(

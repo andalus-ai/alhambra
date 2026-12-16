@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "capturedFromCommit": "c23e7379fa87e0d770b62b6c8a24effe7b40da98",
   "capturedFromWorkflowRun": 49691966382,
-  "issueOccurrences": 1122,
-  "uniqueIssueCount": 722,
-  "policy": "Exact issue signatures only. New signatures fail; stale signatures must be removed. This is migration debt tracking, not a rule exemption. M33 removes unused root-host path dependencies that target absent or external packages.",
+  "issueOccurrences": 1112,
+  "uniqueIssueCount": 712,
+  "policy": "Exact issue signatures only. New signatures fail; stale signatures must be removed. This is migration debt tracking, not a rule exemption. M33 removes unused root-host path dependencies that target absent or external packages. M34 removes legacy host-only terminal and module implementation from the extension SDK, fixes the public barrel paths, and keeps runtime implementation out of the SDK dependency graph.",
   "issues": [
     "alhambra/lib/objectbox.g.dart: import uses package 'flat_buffers' which is not a runtime dependency in pubspec.yaml",
     "modules/commerce/ky_cashier/lib/addCategory.dart: import uses package 'http' which is not a runtime dependency in pubspec.yaml",
@@ -717,16 +717,6 @@
     "modules/tools/layout_asset_shape_preview/lib/src/layout_shape_preview_renderer.dart: import uses package 'alhambra_layout_asset_shape' which is not a runtime dependency in pubspec.yaml",
     "modules/tools/layout_asset_shape_preview/pubspec.yaml: path dependency key 'alhambra_layout_shape' resolves to package 'alhambra_layout_asset_shape'",
     "packages/alhambra_adapter_batik/lib/src/andalus_adapter.dart: import uses package 'http' which is not a runtime dependency in pubspec.yaml",
-    "packages/alhambra_adapter_batik/pubspec.yaml: path dependency 'batik' escapes repository root",
-    "packages/alhambra_sdk/lib/alhambra_extension.dart: exported relative file 'src/module/alhambra_module.dart' does not exist",
-    "packages/alhambra_sdk/lib/alhambra_extension.dart: exported relative file 'src/module/module_context.dart' does not exist",
-    "packages/alhambra_sdk/lib/alhambra_extension.dart: exported relative file 'src/module/module_manager.dart' does not exist",
-    "packages/alhambra_sdk/lib/alhambra_platform.dart: exported relative file 'src/models/platform_models.dart' does not exist",
-    "packages/alhambra_sdk/lib/plugin_terminal/providers/terminal_provider.dart: import uses package 'flutter_riverpod' which is not a runtime dependency in pubspec.yaml",
-    "packages/alhambra_sdk/lib/plugin_terminal/widgets/terminal_panel.dart: import uses package 'alhambra_coding_core' which is not a runtime dependency in pubspec.yaml",
-    "packages/alhambra_sdk/lib/plugin_terminal/widgets/terminal_panel.dart: import uses package 'flutter_riverpod' which is not a runtime dependency in pubspec.yaml",
-    "packages/alhambra_sdk/lib/terminal.dart: exported relative file 'src/providers/terminal_provider.dart' does not exist",
-    "packages/alhambra_sdk/lib/terminal.dart: exported relative file 'src/terminal_plugin.dart' does not exist",
-    "packages/alhambra_sdk/lib/terminal.dart: exported relative file 'src/widgets/terminal_panel.dart' does not exist"
+    "packages/alhambra_adapter_batik/pubspec.yaml: path dependency 'batik' escapes repository root"
   ]
 }
