@@ -188,6 +188,31 @@ void main() {
       expect(history.canRedo, isFalse);
     });
 
+    test('multi-node transform commit is one undo and redo step', () {
+      final initial = LayoutDocument(id: 'floor-history-transform', nodes: [
+        node('a'),
+        node('b', x: 100),
+      ]);
+      final history = LayoutDocumentHistory(initial);
+      final committed = history.commitTransforms({
+        'a': const LayoutNodeTransformPatch(
+          transform: LayoutTransform(rotationDegrees: 45),
+        ),
+        'b': const LayoutNodeTransformPatch(
+          geometry: LayoutRect(left: 120, top: 30, width: 80, height: 60),
+          transform: LayoutTransform(rotationDegrees: 90),
+        ),
+      });
+      expect(committed.revision, 1);
+      expect(history.canUndo, isTrue);
+      expect(history.undo().nodes.map((n) => n.transform.rotationDegrees), [0, 0]);
+      expect(history.current.revision, 2);
+      final redone = history.redo();
+      expect(redone.nodes.map((n) => n.transform.rotationDegrees), [45, 90]);
+      expect(redone.nodeById('b')!.geometry.left, 120);
+      expect(redone.revision, 3);
+    });
+
     test('new commit clears redo history', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
       final history = LayoutDocumentHistory(initial);
