@@ -320,3 +320,9 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
 - Never add a new baseline signature solely to silence CI. Fix the owning package or obtain explicit architecture review with a documented, narrowly scoped migration decision.
 - Prefer fixing imports and dependency declarations in the owning package; do not create central dependency shims or duplicate capability packages.
 - Run `python scripts/architecture/check_packages.py --strict` for a full zero-debt audit; normal CI uses the baseline-aware gate until the baseline is empty.
+
+## Root host dependency hygiene
+
+- Treat `alhambra/` as a transitional host. Every local path dependency must resolve to a checked-in package manifest inside this repository and be justified by an actual import or generated-code contract.
+- Never commit path dependencies to absent, planned, sibling-checkout, or machine-specific package directories. Optional capabilities must remain optional and be composed through existing plugin contracts.
+- When removing an obsolete dependency, prune its exact architecture-baseline signature in the same change; do not create replacement stubs or central shims merely to satisfy package resolution.

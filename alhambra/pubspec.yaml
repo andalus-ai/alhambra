@@ -21,20 +21,12 @@ dependencies:
     path: ../packages/alhambra_plugin_api
   alhambra_plugin_runtime:
     path: ../packages/alhambra_plugin_runtime
-  alhambra_extension:
-    path: ../packages/alhambra_extension
   alhambra_workspace:
     path: ../packages/alhambra_workspace
-  alhambra_knowledge:
-    path: ../packages/alhambra_knowledge
-  alhambra_platform:
-    path: ../packages/alhambra_platform
   alhambra_sdk:
     path: ../packages/alhambra_sdk
   alhambra_plugin_project:
     path: ../packages/alhambra_plugin_project
-  alhambra_coding_core:
-    path: ../../../AlhambraCoder/Community/UI/packages/alhambra_coding_core
   flutter:
     sdk: flutter
 
