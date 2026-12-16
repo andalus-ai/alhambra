@@ -270,6 +270,16 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Reuse `LayoutShapeDefinition`, `LayoutCompositeShapeDefinition`, `LayoutShapeCatalogSnapshot`, `LayoutNode` and the existing shared editor. Do not add another node model, geometry model, renderer registry or gesture engine.
 - Hosts must supply an authorized catalog snapshot containing exact pinned dependencies and rebuild the extension when asset availability changes. Missing exact versions render a visible placeholder; never silently substitute the latest version.
 - The extension is generic presentation only. Restaurant owns physical table/seat/clearance/capacity validation; hosts own persistence, tenant authorization, asset retention, migrations and domain binding.
+
+
+## Shape editing and inspector (M30)
+
+- Reuse `modules/tools/layout_asset_shape_editor` for shape path editing and per-placement presentation inspection; do not add a second canvas, renderer registry, node model or gesture engine.
+- Use `LayoutShapePathEditing` for immutable normalized 0..1 path draft edits. Validate each candidate with the existing core shape validator.
+- Never mutate or overwrite a published shape asset version. A committed path edit must be published as a new immutable asset version; the host owns version allocation, authorization, persistence and audit.
+- Fill, stroke, stroke width and rotation are placement-level node properties. They must not mutate shared shape definitions or physical Restaurant geometry.
+- Inspector callbacks are proposals; the host owns document/history commit boundaries and conflict handling. Restaurant retains physical table/seat/clearance/capacity validation.
+- Pointer-driven path handles and composite-part transforms must build on the shared editor interaction/history boundary in a later milestone.
 ## Shared rotation interaction (M14l)
 
 - Reuse `LayoutRotationHandle` for rotation input; do not add a second canvas,

@@ -7,6 +7,8 @@ import 'package:alhambra_layout_editor/layout_editor.dart';
 import 'package:alhambra_layout_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
 
+import 'layout_shape_inspector.dart';
+
 const layoutShapeAssetNodeKind = 'alhambra.shape.asset';
 const layoutShapeAssetIdProperty = 'shapeAssetId';
 const layoutShapeAssetVersionProperty = 'shapeVersion';
@@ -105,14 +107,18 @@ final class LayoutShapeEditorExtension {
       return;
     }
 
+    final nodeFill = _readColor(properties[layoutShapeFillColorProperty], fillColor);
+    final nodeStroke = _readColor(properties[layoutShapeStrokeColorProperty], strokeColor);
+    final nodeStrokeWidth = _readPositiveWidth(properties[layoutShapeStrokeWidthProperty], strokeWidth);
+    final rotation = _readRotation(properties[layoutShapeRotationProperty]);
     final fill = ui.Paint()
-      ..color = fillColor
+      ..color = nodeFill
       ..style = ui.PaintingStyle.fill
       ..isAntiAlias = true;
     final stroke = ui.Paint()
-      ..color = strokeColor
+      ..color = nodeStroke
       ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = strokeWidth / (scale > 0 ? scale : 1)
+      ..strokeWidth = nodeStrokeWidth / (scale > 0 ? scale : 1)
       ..isAntiAlias = true;
     ui.Offset mapPoint(ui.Offset point) => ui.Offset(
       bounds.left + point.dx * bounds.width,
@@ -121,8 +127,15 @@ final class LayoutShapeEditorExtension {
 
     final path = ui.Path();
     _appendShape(path, shape, mapPoint, 1);
+    if (rotation != 0) {
+      canvas.save();
+      canvas.translate(bounds.center.dx, bounds.center.dy);
+      canvas.rotate(rotation * math.pi / 180);
+      canvas.translate(-bounds.center.dx, -bounds.center.dy);
+    }
     canvas.drawPath(path, fill);
     canvas.drawPath(path, stroke);
+    if (rotation != 0) canvas.restore();
   }
 
   void _appendShape(
@@ -196,3 +209,22 @@ final class LayoutShapeEditorExtension {
 
 String _shapeKey(shape_metadata.LayoutAssetReference reference) =>
     '${reference.assetId}@${reference.version}';
+
+
+Color _readColor(Object? value, Color fallback) {
+  if (value is! String) return fallback;
+  final raw = value.replaceFirst('#', '');
+  final parsed = int.tryParse(raw, radix: 16);
+  if (parsed == null || (raw.length != 6 && raw.length != 8)) return fallback;
+  return Color(raw.length == 6 ? 0xFF000000 | parsed : parsed);
+}
+
+double _readPositiveWidth(Object? value, double fallback) =>
+    value is num && value.isFinite && value > 0
+        ? value.toDouble().clamp(0.1, 32).toDouble()
+        : fallback;
+
+double _readRotation(Object? value) =>
+    value is num && value.isFinite
+        ? value.toDouble().clamp(-180, 180).toDouble()
+        : 0;
