@@ -17,7 +17,7 @@ void main() {
   const expectedRevision = 'm21-process-restart-committed-revision';
 
   final codec = DashboardPreferenceCodec(migrations: const {});
-  DashboardPreferenceScope scope() => const DashboardPreferenceScope(
+  DashboardPreferenceScope scope() => DashboardPreferenceScope(
         productId: 'erp',
         dashboardId: 'overview',
         tenantId: 'tenant-process-restart',
