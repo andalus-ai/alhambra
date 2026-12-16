@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:archive/archive.dart';
 
+import 'layout_archive_source.dart';
+
 /// ZIP entry containing the M20 portable package JSON index.
 const layoutPackageIndexEntry = 'layout/package.json';
 
@@ -71,6 +73,20 @@ final class LayoutZipArchiveCodec {
 
   final LayoutArchiveLimits limits;
 
+  /// Validates ZIP structure and declared resource use without inflating entries.
+  ///
+  /// The source is caller-owned and remains open after this method returns.
+  /// Implementations can expose a file or another seekable object without
+  /// copying the complete compressed archive into memory.
+  void preflightSource(LayoutArchiveRandomAccessSource source) {
+    if (source.length > limits.maxArchiveBytes) {
+      throw const FormatException(
+        'Archive exceeds the configured compressed size limit.',
+      );
+    }
+    _preflightZipDirectory(source, limits);
+  }
+
   /// Encodes a portable package as a ZIP byte array.
   ///
   /// The caller supplies SHA-256 so export applies the same integrity contract
@@ -129,7 +145,7 @@ final class LayoutZipArchiveCodec {
       throw FormatException('Archive exceeds the configured compressed size limit.');
     }
 
-    _preflightZipDirectory(archiveBytes, limits);
+    preflightSource(LayoutMemoryArchiveSource(archiveBytes));
 
     final archive = ZipDecoder().decodeBytes(
       archiveBytes,
@@ -226,7 +242,7 @@ final class LayoutZipArchiveCodec {
 }
 
 
-void _preflightZipDirectory(List<int> bytes, LayoutArchiveLimits limits) {
+void _preflightZipDirectory(LayoutArchiveRandomAccessSource source, LayoutArchiveLimits limits) {
   const eocdSignature = 0x06054b50, centralSignature = 0x02014b50;
   const localSignature = 0x04034b50, eocdLength = 22, maxCommentLength = 0xffff;
   int u16(int o) {
@@ -275,7 +291,7 @@ void _preflightZipDirectory(List<int> bytes, LayoutArchiveLimits limits) {
       throw const FormatException('Encrypted ZIP entries are not supported.');
     }
     if (method != 0 && method != 8) throw const FormatException('Unsupported ZIP compression method.');
-    final nameBytes = bytes.sublist(cursor + 46, cursor + 46 + nameLen);
+    final nameBytes = source.readRange(cursor + 46, nameLen);
     final name = utf8.decode(nameBytes, allowMalformed: false);
     if (!names.add(name)) throw FormatException('Duplicate ZIP entry: $name');
     if (name == layoutPackageIndexEntry) {
@@ -295,7 +311,7 @@ void _preflightZipDirectory(List<int> bytes, LayoutArchiveLimits limits) {
     final localNameLen = u16(localOffset + 26), localExtraLen = u16(localOffset + 28);
     final dataEnd = localOffset + 30 + localNameLen + localExtraLen + compressed;
     if (dataEnd > cdOffset || localFlags != flags || localMethod != method ||
-        localNameLen != nameLen || !_zipBytesEqual(bytes, localOffset + 30, nameBytes)) {
+        localNameLen != nameLen || !_zipBytesEqual(source, localOffset + 30, nameBytes)) {
       throw const FormatException('ZIP local and central headers do not match.');
     }
     ranges.add((start: localOffset, end: dataEnd));
