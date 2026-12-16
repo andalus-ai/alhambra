@@ -75,6 +75,31 @@ final class LayoutLibraryAsset {
     if (status == LayoutLibraryAssetStatus.deleted) {
       throw StateError('Deleted assets are terminal.');
     }
+    final allowed = switch (status) {
+      LayoutLibraryAssetStatus.active => {
+        LayoutLibraryAssetStatus.archived,
+        LayoutLibraryAssetStatus.quarantined,
+        LayoutLibraryAssetStatus.pendingDeletion,
+      },
+      LayoutLibraryAssetStatus.archived => {
+        LayoutLibraryAssetStatus.active,
+        LayoutLibraryAssetStatus.quarantined,
+        LayoutLibraryAssetStatus.pendingDeletion,
+      },
+      LayoutLibraryAssetStatus.quarantined => {
+        LayoutLibraryAssetStatus.active,
+        LayoutLibraryAssetStatus.archived,
+        LayoutLibraryAssetStatus.pendingDeletion,
+      },
+      LayoutLibraryAssetStatus.pendingDeletion => {
+        LayoutLibraryAssetStatus.active,
+        LayoutLibraryAssetStatus.deleted,
+      },
+      LayoutLibraryAssetStatus.deleted => <LayoutLibraryAssetStatus>{},
+    };
+    if (!allowed.contains(next)) {
+      throw StateError('Invalid asset lifecycle transition: $status -> $next.');
+    }
     if (next == LayoutLibraryAssetStatus.pendingDeletion && requestedAtUtc == null) {
       throw ArgumentError('A deletion request timestamp is required.');
     }
@@ -172,10 +197,16 @@ abstract final class LayoutAssetGarbageCollectionPlanner {
     required LayoutAssetReferenceIndex referenceIndex,
     required DateTime nowUtc,
     required Duration retention,
+    Iterable<LayoutAssetCollection> collections = const [],
   }) {
     if (retention.isNegative) throw ArgumentError.value(retention, 'retention');
     final now = nowUtc.toUtc();
     final candidates = <LayoutAssetGarbageCollectionCandidate>[];
+    final collectionPins = <String>{};
+    for (final collection in collections) {
+      collection.validate();
+      collectionPins.addAll(collection.assets.map((ref) => '${ref.assetId}@${ref.version}'));
+    }
     for (final item in assets) {
       item.validate();
       if (item.status != LayoutLibraryAssetStatus.pendingDeletion) continue;
@@ -187,7 +218,8 @@ abstract final class LayoutAssetGarbageCollectionPlanner {
           assetId: item.assetId,
           version: version.reference.version,
         );
-        if (referenceIndex.referencesTo(ref).isEmpty) {
+        final key = '${ref.assetId}@${ref.version}';
+        if (referenceIndex.referencesTo(ref).isEmpty && !collectionPins.contains(key)) {
           candidates.add(LayoutAssetGarbageCollectionCandidate(
             asset: ref,
             eligibleAfterUtc: eligibleAt,
