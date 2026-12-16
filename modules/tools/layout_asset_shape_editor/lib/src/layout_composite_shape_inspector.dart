@@ -51,12 +51,19 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.definition, widget.definition)) {
       _draft = null;
-      final retained = _selectedPartId == null
+      final sameAssetVersion =
+          oldWidget.definition.reference.assetId == widget.definition.reference.assetId &&
+          oldWidget.definition.reference.version == widget.definition.reference.version;
+      final retained = !sameAssetVersion || _selectedPartId == null
           ? -1
           : widget.definition.parts.indexWhere((part) => part.partId == _selectedPartId);
       _selected = retained >= 0
           ? retained
-          : _initialIndex(widget.definition, widget.selectedPartId, widget.selectedPartIndex);
+          : _initialIndex(
+              widget.definition,
+              sameAssetVersion ? widget.selectedPartId : null,
+              widget.selectedPartIndex,
+            );
     }
     _selected = _selected.clamp(0, _current.parts.length - 1).toInt();
     _selectedPartId = _current.parts[_selected].partId;
@@ -108,6 +115,7 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
         const SizedBox(height: 8),
         for (var index = 0; index < definition.parts.length; index++)
           ListTile(
+            key: ValueKey('composite-part-${definition.parts[index].partId ?? index}'),
             selected: definition.parts[index].partId != null
                 ? definition.parts[index].partId == _selectedPartId
                 : index == selected,
