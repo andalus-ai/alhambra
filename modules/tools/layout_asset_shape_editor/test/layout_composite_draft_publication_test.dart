@@ -65,6 +65,7 @@ void main() {
     final resumed = restored.restoreSession();
     expect(resumed.status, LayoutCompositeEditStatus.open);
     expect(resumed.baseDefinition.reference.version, 1);
+    expect(resumed.baseDefinition.parts.single.left, 0.1);
     expect(resumed.preview.parts.single.left, 0.25);
   });
 
@@ -73,6 +74,7 @@ void main() {
       () => LayoutCompositeDraftCheckpoint(
         baseReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 1),
         baseRevision: 7,
+        baseDefinition: composite(),
         candidate: composite(version: 2),
         createdAtUtc: DateTime.utc(2026),
       ),
@@ -88,6 +90,7 @@ void main() {
       () => LayoutCompositeDraftCheckpoint(
         baseReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 1),
         baseRevision: -1,
+        baseDefinition: composite(),
         candidate: composite(),
         createdAtUtc: DateTime.utc(2026),
       ),
