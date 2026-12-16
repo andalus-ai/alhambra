@@ -2,7 +2,8 @@
 ///
 /// Position and size remain in [LayoutNode.geometry]. This value stores the
 /// rotation and normalized pivot needed to interpret that geometry as a
-/// transformed rectangle. Angles are normalized to [0, 360).
+/// transformed rectangle. Rotation is stored in finite degrees; consumers may
+/// normalize it for display without losing the authored value.
 final class LayoutTransform {
   const LayoutTransform({
     this.rotationDegrees = 0,
