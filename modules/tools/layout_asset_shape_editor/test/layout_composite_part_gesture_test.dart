@@ -1,4 +1,5 @@
 import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_shape/layout_asset_shape.dart';
 import 'package:alhambra_layout_asset_shape_editor/layout_asset_shape_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,7 +46,7 @@ void main() {
       partIndex: 0,
       nodeGeometry: node,
       handle: LayoutCompositePartHandle.bottomRight,
-      startWorldPointer: const LayoutPoint(320, 150),
+      startWorldPointer: const LayoutPoint(300, 150),
     );
     final draft = gesture.update(const LayoutPoint(340, 160));
     expect(draft.parts.single.left, 0.2);
