@@ -35,6 +35,10 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.rotationSnapSettings = const LayoutRotationSnapSettings(),
     this.onRotationPreviewChanged,
     this.onRotationCommitted,
+    this.onCustomGestureStart,
+    this.onCustomGestureUpdate,
+    this.onCustomGestureEnd,
+    this.onCustomGestureCancel,
     super.key,
   });
 
@@ -66,6 +70,14 @@ class LayoutEditorCanvas extends StatefulWidget {
   final ValueChanged<LayoutRotationChange>? onRotationPreviewChanged;
   /// Receives one completed rotation transaction; host owns persistence/history.
   final ValueChanged<LayoutRotationChange>? onRotationCommitted;
+  /// Optional extension-owned gesture capture, evaluated before node move/resize.
+  final bool Function(LayoutDocument document, List<String> selectedNodeIds, LayoutPoint worldPointer)? onCustomGestureStart;
+  /// Receives world-space pointer updates while an extension gesture is active.
+  final ValueChanged<LayoutPoint>? onCustomGestureUpdate;
+  /// Called once when an extension gesture completes.
+  final VoidCallback? onCustomGestureEnd;
+  /// Called when an extension gesture is cancelled.
+  final VoidCallback? onCustomGestureCancel;
 
   @override
   State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
@@ -81,6 +93,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   LayoutViewport? _viewportAtGestureStart;
   LayoutResizeHandle? _activeResizeHandle;
   bool _activeRotation = false;
+  bool _activeCustomGesture = false;
   Offset? _rotationCenter;
   Offset? _rotationStartPointer;
   double _rotationStartDegrees = 0;
@@ -261,6 +274,18 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       _tapHandledByScale = true;
       return;
     }
+    final worldPointer = _viewport.screenToWorld(LayoutPoint(
+      details.localFocalPoint.dx, details.localFocalPoint.dy,
+    ));
+    _activeCustomGesture = widget.onCustomGestureStart?.call(
+      _document, _selection.nodeIds, worldPointer,
+    ) ?? false;
+    if (_activeCustomGesture) {
+      _gesture = null;
+      _activeResizeHandle = null;
+      _tapHandledByScale = true;
+      return;
+    }
     _activeResizeHandle = _resizeHandleAt(details.localFocalPoint);
     _groupResizeInProgress =
         _activeResizeHandle != null && _selection.isMultiple;
@@ -345,6 +370,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (origin == null || startViewport == null) return;
 
     if (details.pointerCount > 1) {
+      if (_activeCustomGesture) {
+        widget.onCustomGestureCancel?.call();
+        _activeCustomGesture = false;
+      }
       setState(() {
         _viewport = startViewport.zoomAt(
           startViewport.scale * details.scale,
@@ -354,6 +383,12 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       return;
     }
 
+    if (_activeCustomGesture) {
+      widget.onCustomGestureUpdate?.call(startViewport.screenToWorld(LayoutPoint(
+        details.localFocalPoint.dx, details.localFocalPoint.dy,
+      )));
+      return;
+    }
     final dx = details.localFocalPoint.dx - origin.dx;
     final dy = details.localFocalPoint.dy - origin.dy;
     if (_activeRotation && _rotationCenter != null && _rotationStartPointer != null) {
@@ -456,6 +491,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _finishGesture(ScaleEndDetails details) {
+    if (_activeCustomGesture) widget.onCustomGestureEnd?.call();
     if (_activeRotation) {
       final change = LayoutRotationChange(
         nodeIds: _selection.nodeIds,
@@ -482,6 +518,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       _viewportAtGestureStart = null;
       _activeResizeHandle = null;
       _activeRotation = false;
+      _activeCustomGesture = false;
       _rotationCenter = null;
       _rotationStartPointer = null;
       _groupResizeInProgress = false;
