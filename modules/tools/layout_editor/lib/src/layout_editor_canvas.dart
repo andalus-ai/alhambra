@@ -180,6 +180,17 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     );
   }
 
+  Offset? _selectionCenterScreen() {
+    final bounds = _selection.boundsIn(_document);
+    if (bounds == null) return null;
+    final worldX = bounds.left + bounds.width / 2;
+    final worldY = bounds.top + bounds.height / 2;
+    return Offset(
+      _viewport.translation.x + worldX * _viewport.scale,
+      _viewport.translation.y + worldY * _viewport.scale,
+    );
+  }
+
   bool _isRotationHandleHit(Offset position) {
     final center = _rotationHandleCenter();
     return center != null && (position - center).distance <= 22;
@@ -217,7 +228,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _viewportAtGestureStart = _viewport;
     _activeRotation = _isRotationHandleHit(details.localFocalPoint);
     if (_activeRotation) {
-      _rotationCenter = _rotationHandleCenter();
+      _rotationCenter = _selectionCenterScreen();
       _rotationStartPointer = details.localFocalPoint;
       _rotationStartDegrees = widget.rotationDegrees;
       _rotationPreviewDegrees = widget.rotationDegrees;
