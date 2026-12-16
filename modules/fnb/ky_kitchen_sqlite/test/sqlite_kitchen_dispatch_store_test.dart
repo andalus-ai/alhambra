@@ -510,6 +510,190 @@ void main() {
       expect(wrongStation, isEmpty);
       expect(wrongScope, isEmpty);
     });
+    test('journals dispatch and transition snapshots in ordered scope cursors', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final firstCursor = await store.currentCursor(trustedScopeId: 'tenant-a');
+      expect(firstCursor.position, 1);
+      final firstPage = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 0),
+        limit: 1,
+      );
+      expect(firstPage.events, hasLength(1));
+      expect(firstPage.events.single.ticket.id, 'kitchen:order-1:hot');
+      expect(firstPage.events.single.cursorPosition, 1);
+      expect(firstPage.hasMore, isFalse);
+
+      final command = KitchenTicketTransitionCommand(
+        commandId: 'journal-transition',
+        ticketId: 'kitchen:order-1:hot',
+        action: KitchenTicketAction.startFiring,
+        expectedStage: KitchenTicketStage.queued,
+        expectedStateVersion: 0,
+        operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      await store.transitionTicket(trustedScopeId: 'tenant-a', command: command);
+      final afterTransition = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: firstCursor,
+        limit: 1,
+      );
+      expect(afterTransition.events, hasLength(1));
+      expect(afterTransition.events.single.ticket.stage, KitchenTicketStage.firing);
+      expect(afterTransition.events.single.ticket.stateVersion, 1);
+      expect(afterTransition.events.single.cursorPosition, 2);
+      expect(afterTransition.hasMore, isFalse);
+    });
+
+    test('rolls back ticket and cursor writes when sync journal append fails', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-journal-rollback-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final durable = SqliteKitchenDispatchStore(path);
+      addTearDown(durable.close);
+      final admin = sq.sqlite3.open(path);
+      addTearDown(admin.dispose);
+      admin.execute('''
+        CREATE TRIGGER reject_kitchen_sync_event
+        BEFORE INSERT ON kitchen_ticket_sync_event
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated sync journal failure');
+        END
+      ''');
+      await expectLater(
+        durable.commitAcceptedBatch(
+          trustedScopeId: 'tenant-a',
+          payloadFingerprint: 'journal-atomic-v1',
+          batch: _batch(revision: 1),
+          occurredAt: DateTime.utc(2026, 12, 14),
+        ),
+        throwsA(isA<sq.SqliteException>()),
+      );
+      expect(durable.inspect()['ticketCount'], 0);
+      expect(durable.inspect()['outboxPendingCount'], 0);
+      expect(durable.inspect()['syncEventCount'], 0);
+      expect((await durable.currentCursor(trustedScopeId: 'tenant-a')).position, 0);
+      admin.execute('DROP TRIGGER reject_kitchen_sync_event');
+      final committed = await durable.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-atomic-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect(committed.outcome, KitchenDispatchCommitOutcome.committed);
+      expect((await durable.currentCursor(trustedScopeId: 'tenant-a')).position, 1);
+    });
+
+    test('exact dispatch replay does not append another sync event', () async {
+      final batch = _batch(revision: 1);
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-replay-v1',
+        batch: batch,
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final duplicate = await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-replay-v1',
+        batch: batch,
+        occurredAt: DateTime.utc(2026, 12, 14, 1),
+      );
+      expect(duplicate.outcome, KitchenDispatchCommitOutcome.duplicate);
+      expect((await store.currentCursor(trustedScopeId: 'tenant-a')).position, 1);
+    });
+
+    test('replay is scope isolated and expired cursors require a fresh snapshot', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-retention-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      expect((await store.currentCursor(trustedScopeId: 'tenant-b')).position, 0);
+      expect(
+        (await store.replayAfter(
+          trustedScopeId: 'tenant-b',
+          cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-b', position: 0),
+          limit: 10,
+        )).events,
+        isEmpty,
+      );
+      await store.pruneSyncEventsBefore(
+        trustedScopeId: 'tenant-a',
+        firstRetainedPosition: 2,
+      );
+      final expired = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 0),
+        limit: 10,
+      );
+      expect(expired.cursorExpired, isTrue);
+      expect(expired.events, isEmpty);
+      expect(expired.nextCursor.position, 0);
+      final current = await store.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 1),
+        limit: 10,
+      );
+      expect(current.cursorExpired, isFalse);
+      expect(current.events, isEmpty);
+    });
+
+    test('durable sync journal survives closing and reopening the database', () async {
+      final directory = await Directory.systemTemp.createTemp('kitchen-sync-journal-');
+      addTearDown(() => directory.delete(recursive: true));
+      final path = '${directory.path}/kitchen.db';
+      final first = SqliteKitchenDispatchStore(path);
+      await first.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'journal-restart-v1',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      first.close();
+
+      final reopened = SqliteKitchenDispatchStore(path);
+      addTearDown(reopened.close);
+      final page = await reopened.replayAfter(
+        trustedScopeId: 'tenant-a',
+        cursor: const KitchenTicketSyncCursor(trustedScopeId: 'tenant-a', position: 0),
+        limit: 10,
+      );
+      expect(page.events, hasLength(1));
+      expect(page.nextCursor.position, 1);
+    });
+    test('atomic snapshot includes the exact scope journal cursor', () async {
+      await store.commitAcceptedBatch(
+        trustedScopeId: 'tenant-a',
+        payloadFingerprint: 'atomic-snapshot-test',
+        batch: _batch(revision: 1),
+        occurredAt: DateTime.utc(2026, 12, 14),
+      );
+      final snapshot = await store.loadSnapshot(trustedScopeId: 'tenant-a');
+      expect(snapshot.cursor.trustedScopeId, 'tenant-a');
+      expect(snapshot.cursor.position, 1);
+      expect(snapshot.tickets, hasLength(1));
+      expect(snapshot.tickets.single.stateVersion, 0);
+      final stationSnapshot = await store.loadSnapshot(
+        trustedScopeId: 'tenant-a',
+        stationId: 'hot',
+      );
+      expect(stationSnapshot.cursor, snapshot.cursor);
+      expect(stationSnapshot.tickets, hasLength(1));
+      final emptyStation = await store.loadSnapshot(
+        trustedScopeId: 'tenant-a',
+        stationId: 'cold',
+      );
+      expect(emptyStation.cursor, snapshot.cursor);
+      expect(emptyStation.tickets, isEmpty);
+    });
+
   });
 }
 

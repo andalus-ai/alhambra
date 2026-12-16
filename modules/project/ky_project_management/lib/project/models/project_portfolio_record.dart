@@ -40,8 +40,9 @@ class ProjectTeamMember {
 
 /// Portable Project portfolio read record.
 ///
-/// This model has no Flutter dependency. It is a read projection, not an
-/// authorization decision or a replacement for the owning Project aggregate.
+/// Tenant/workspace identity is optional for legacy and non-host projections.
+/// Security-sensitive host adapters must reject records where either identity
+/// is absent or differs from the trusted query scope.
 class ProjectPortfolioRecord {
   const ProjectPortfolioRecord({
     required this.id,
@@ -54,6 +55,8 @@ class ProjectPortfolioRecord {
     required this.budgetUsed,
     required this.health,
     required this.milestones,
+    this.tenantId,
+    this.workspaceId,
     this.businessDomain = 'General Business',
     this.summary = '',
     this.sponsor = '',
@@ -64,6 +67,10 @@ class ProjectPortfolioRecord {
   });
 
   final String id;
+  /// Tenant identity supplied by the authoritative query projection.
+  final String? tenantId;
+  /// Workspace identity supplied by the authoritative query projection.
+  final String? workspaceId;
   final String name;
   final String owner;
   final String client;

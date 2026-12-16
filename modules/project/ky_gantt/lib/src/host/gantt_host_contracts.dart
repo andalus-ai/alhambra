@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/gantt_task.dart';
 import '../models/gantt_schedule_activity.dart';
+import '../models/gantt_schedule_activity_page.dart';
 
 /// Raised when a Gantt host has not configured schedule reading.
 class GanttScheduleUnavailableException implements Exception {
@@ -753,12 +754,117 @@ abstract interface class GanttScheduleActivityReader {
   });
 }
 
+/// Optional extension for hosts that support opaque-cursor activity pages.
+abstract interface class GanttScheduleActivityPageReader
+    implements GanttScheduleActivityReader {
+  Future<GanttScheduleActivityPage> readActivityPage({
+    required String projectId,
+    String? cursor,
+    int limit = 20,
+  });
+}
+
+ It is optional for compatibility;
+/// legacy readers expose a single page and cannot load older events.
+final ganttScheduleActivityPageReaderProvider =
+    Provider<GanttScheduleActivityPageReader?>((ref) {
+  final reader = ref.watch(ganttScheduleActivityReaderProvider);
+  return reader is GanttScheduleActivityPageReader ? reader : null;
+});
+
+/// Loads one page. The family key contains project scope and opaque cursor.
+final ganttHostScheduleActivityPageProvider = FutureProvider.family<
+    GanttScheduleActivityPage, (String, String?)>((ref, request) async {
+  final (projectId, cursor) = request;
+  final reader = ref.watch(ganttScheduleActivityReaderProvider);
+  if (reader == null) {
+    throw const GanttScheduleActivityUnavailableException();
+  }
+
+  final GanttScheduleActivityPage page;
+  if (reader is GanttScheduleActivityPageReader) {
+    page = await reader.readActivityPage(
+      projectId: projectId,
+      cursor: cursor,
+      limit: _ganttScheduleActivityLimit,
+    );
+  } else {
+    if (cursor != null) {
+      throw const GanttScheduleActivityPaginationUnavailableException();
+    }
+    final items = await reader.readActivities(
+      projectId: projectId,
+      limit: _ganttScheduleActivityLimit,
+    );
+    page = GanttScheduleActivityPage(items: items);
+  }
+
+  _validateGanttScheduleActivities(page.items);
+  if (page.consistency == GanttScheduleActivityConsistency.snapshotConsistent &&
+      (page.snapshotId == null || page.snapshotId!.trim().isEmpty)) {
+    throw const GanttScheduleActivityContractException(
+      'snapshot-consistent activity pages require a non-blank snapshot ID',
+    );
+  }
+  if (page.consistency == GanttScheduleActivityConsistency.bestEffort &&
+      page.snapshotId != null) {
+    throw const GanttScheduleActivityContractException(
+      'best-effort activity pages must not advertise a snapshot ID',
+    );
+  }
+  final nextCursor = page.nextCursor;
+  if (nextCursor != null &&
+      (nextCursor.trim().isEmpty || nextCursor == cursor || page.items.isEmpty)) {
+    throw const GanttScheduleActivityContractException(
+      'next cursor requires a non-empty page and must be non-blank and advance the current cursor',
+    );
+  }
+  return page;
+});
+
+/// The host cursor has expired or no longer identifies a retained feed snapshot.
+class GanttScheduleActivityCursorExpiredException implements Exception {
+  const GanttScheduleActivityCursorExpiredException();
+
+  @override
+  String toString() => 'The schedule activity cursor has expired.';
+}
+
+/// The host no longer authorizes the current principal to read this feed.
+class GanttScheduleActivityAccessDeniedException implements Exception {
+  const GanttScheduleActivityAccessDeniedException();
+
+  @override
+  String toString() => 'Access to schedule activity is no longer authorized.';
+}
+
+class GanttScheduleActivityPaginationUnavailableException implements Exception {
+  const GanttScheduleActivityPaginationUnavailableException();
+
+  @override
+  String toString() => 'The configured activity reader does not support pagination.';
+}
+
 /// Host-owned activity reader. Null means no activity source is configured.
 final ganttScheduleActivityReaderProvider =
     Provider<GanttScheduleActivityReader?>((ref) => null);
 
+/// Raised when a host activity reader violates the Gantt read contract.
+class GanttScheduleActivityContractException implements Exception {
+  const GanttScheduleActivityContractException(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'Invalid Gantt schedule activity response: $reason';
+}
+
+const _ganttScheduleActivityLimit = 20;
+
 /// Immutable recent activity for a project (or host-authorized portfolio).
 /// Missing host configuration is an explicit error, never an empty history.
+/// Invalid host responses fail closed rather than being silently sorted,
+/// truncated, deduplicated, or repaired by the presentation package.
 final ganttHostScheduleActivityProvider =
     FutureProvider.family<List<GanttScheduleActivity>, String?>(
       (ref, projectId) async {
@@ -768,8 +874,46 @@ final ganttHostScheduleActivityProvider =
         }
         final activities = await reader.readActivities(
           projectId: projectId,
-          limit: 20,
+          limit: _ganttScheduleActivityLimit,
         );
+        _validateGanttScheduleActivities(activities);
         return List<GanttScheduleActivity>.unmodifiable(activities);
       },
     );
+
+void _validateGanttScheduleActivities(
+  List<GanttScheduleActivity> activities,
+) {
+  if (activities.length > _ganttScheduleActivityLimit) {
+    throw const GanttScheduleActivityContractException(
+      'response exceeds the requested limit of 20 events',
+    );
+  }
+
+  final eventIds = <String>{};
+  DateTime? previousTimestamp;
+  for (final activity in activities) {
+    if (activity.eventId.trim().isEmpty) {
+      throw const GanttScheduleActivityContractException(
+        'event IDs must not be blank',
+      );
+    }
+    if (!eventIds.add(activity.eventId)) {
+      throw GanttScheduleActivityContractException(
+        'duplicate event ID: ${activity.eventId}',
+      );
+    }
+    if (activity.summary.trim().isEmpty) {
+      throw GanttScheduleActivityContractException(
+        'event ${activity.eventId} has a blank summary',
+      );
+    }
+    final previous = previousTimestamp;
+    if (previous != null && activity.occurredAt.isAfter(previous)) {
+      throw const GanttScheduleActivityContractException(
+        'events must be ordered newest-first by occurredAt',
+      );
+    }
+    previousTimestamp = activity.occurredAt;
+  }
+}

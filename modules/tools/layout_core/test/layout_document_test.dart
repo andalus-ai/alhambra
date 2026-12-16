@@ -33,6 +33,16 @@ void main() {
       expect(removed.revision, 4);
     });
 
+    test('reorders all layers atomically and validates exact permutations', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
+      final reordered = initial.reorderNodes(['c', 'a', 'b']);
+      expect(reordered.nodes.map((n) => n.id), ['c', 'a', 'b']);
+      expect(reordered.revision, 1);
+      expect(initial.nodes.map((n) => n.id), ['a', 'b', 'c']);
+      expect(reordered.reorderNodes(['c', 'a', 'b']), same(reordered));
+      expect(() => initial.reorderNodes(['a', 'a', 'c']), throwsArgumentError);
+    });
+
     test('duplicate gets new editor identity and clears domain entity link', () {
       final initial = LayoutDocument(
         id: 'floor-a',
@@ -51,6 +61,41 @@ void main() {
       expect(initial.nodeById('editor-1')!.domainEntityId, 'table-123');
     });
 
+    test('duplicates and deletes multiple objects in one revision', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
+      final duplicated = initial.duplicateNodes({'a': 'a-copy', 'b': 'b-copy'});
+      expect(duplicated.revision, 1);
+      expect(duplicated.nodes.map((node) => node.id), ['a', 'b', 'c', 'a-copy', 'b-copy']);
+      expect(duplicated.nodeById('a-copy')!.domainEntityId, isNull);
+      expect(duplicated.nodeById('a-copy')!.geometry.left, 16);
+      final deleted = duplicated.removeNodes(['a-copy', 'b-copy']);
+      expect(deleted.revision, 2);
+      expect(deleted.nodes.map((node) => node.id), ['a', 'b', 'c']);
+      expect(() => initial.duplicateNodes({'a': 'b'}), throwsArgumentError);
+    });
+
+    test('renames, groups and ungroups nodes in atomic immutable updates', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b'), node('c')]);
+      final renamed = initial.renameNode('a', 'Window table');
+      expect(renamed.nodeById('a')!.name, 'Window table');
+      expect(initial.nodeById('a')!.name, isNull);
+      expect(() => initial.renameNode('a', '  '), throwsArgumentError);
+      final grouped = renamed.groupNodes(['a', 'b'], groupId: 'group-1');
+      expect(grouped.revision, 2);
+      expect(grouped.nodeById('a')!.groupId, 'group-1');
+      expect(grouped.nodeById('b')!.groupId, 'group-1');
+      expect(grouped.nodeById('c')!.groupId, isNull);
+      expect(() => grouped.groupNodes(['a'], groupId: 'bad'), throwsArgumentError);
+      final ungrouped = grouped.ungroupNodes('group-1');
+      expect(ungrouped.revision, 3);
+      expect(ungrouped.nodes.every((node) => node.groupId == null), isTrue);
+      expect(ungrouped.ungroupNodes('missing'), same(ungrouped));
+      final twoGroups = grouped.groupNodes(['c', 'a'], groupId: 'group-2');
+      final allUngrouped = twoGroups.ungroupGroups(['group-1', 'group-2']);
+      expect(allUngrouped.revision, twoGroups.revision + 1);
+      expect(allUngrouped.nodes.every((node) => node.groupId == null), isTrue);
+    });
+
     test('rejects duplicate IDs and unknown node operations', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
       expect(() => initial.addNode(node('a')), throwsArgumentError);
@@ -59,6 +104,26 @@ void main() {
         () => LayoutDocument(id: 'floor-a', nodes: [node('x'), node('x')]),
         throwsArgumentError,
       );
+    });
+
+    test('visibility and locking are immutable node metadata', () {
+      final initial = LayoutDocument(id: 'floor-a', nodes: [
+        LayoutNode(
+          id: 'a', kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 0, top: 0, width: 80, height: 60),
+        ),
+      ]);
+      final hidden = initial.updateNode(
+        initial.nodeById('a')!.copyWith(isVisible: false, isLocked: true),
+      );
+      expect(initial.nodeById('a')!.isVisible, isTrue);
+      expect(initial.nodeById('a')!.isLocked, isFalse);
+      expect(hidden.nodeById('a')!.isVisible, isFalse);
+      expect(hidden.nodeById('a')!.isLocked, isTrue);
+      expect(hidden.revision, 1);
+      final duplicate = hidden.duplicateNode('a', newNodeId: 'b');
+      expect(duplicate.nodeById('b')!.isVisible, isTrue);
+      expect(duplicate.nodeById('b')!.isLocked, isFalse);
     });
 
     test('opaque extension properties are defensively copied', () {

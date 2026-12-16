@@ -21,6 +21,12 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 
 - [Backend readiness and migration seam M19](../SUPPLY_CHAIN_INVENTORY_BACKEND_READINESS_M19.md)
 - [Persistence and transaction decision M20](../SUPPLY_CHAIN_INVENTORY_PERSISTENCE_DECISION_M20.md)
+- [Mobile storage readiness M21](../SUPPLY_CHAIN_INVENTORY_MOBILE_STORAGE_READINESS_M21.md)
+- [Application contracts M22](../SUPPLY_CHAIN_INVENTORY_APPLICATION_CONTRACTS_M22.md)
+- [Transactional receiving implementation M23](../SUPPLY_CHAIN_INVENTORY_RECEIVING_M23.md)
+- [Typed receipt source identity M24](../SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md)
+- [Reservation and concurrency M25](../SUPPLY_CHAIN_INVENTORY_RESERVATIONS_M25.md)
+- [Lot lifecycle and quality release M26](../SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M26.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)
@@ -31,6 +37,11 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [F&B module consolidation baseline M0](../FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
 - [F&B Kitchen scoped ticket query M8](../FNB_KITCHEN_SCOPED_TICKET_QUERY_M8.md)
+
+## Passenger localization
+
+- [Passenger localization M10 — ride discovery and history catalog expansion](../architecture/ALHAMBRA_LOCALIZATION_M10_RIDE_DISCOVERY_HISTORY.md)
+- [Passenger localization M11 — ride discovery and history UI migration](../architecture/ALHAMBRA_LOCALIZATION_M11_RIDE_DISCOVERY_HISTORY_UI.md)
 
 ## Finance and Accounting
 
@@ -153,3 +164,5 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [M6 Passenger context-scoped localization migration](../architecture/ALHAMBRA_LOCALIZATION_M6_PASSENGER_CONTEXT_MIGRATION.md)
 
 - [M7 Passenger locale ownership and compatibility retirement](../architecture/ALHAMBRA_LOCALIZATION_M7_PASSENGER_LOCALE_OWNERSHIP.md)
+- [M8 Passenger focused localization validation](../architecture/ALHAMBRA_LOCALIZATION_M8_PASSENGER_VALIDATION.md)
+- [M9 Passenger ARB validator hardening](../architecture/ALHAMBRA_LOCALIZATION_M9_VALIDATOR_HARDENING.md)

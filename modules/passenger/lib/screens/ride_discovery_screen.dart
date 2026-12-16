@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/ride_options_provider.dart';
 import '../widgets/common/app_primary_button.dart';
 import '../widgets/common/section_header.dart';
@@ -17,6 +18,7 @@ class RideDiscoveryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final options = ref.watch(liveRideOptionsProvider);
     final selectedId = ref.watch(selectedRideOptionIdProvider);
     final selectedOption = ref.watch(selectedRideOptionProvider);
@@ -24,7 +26,7 @@ class RideDiscoveryScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Choose a ride')),
+      appBar: AppBar(title: Text(strings.rideChooseTitle)),
       body: Column(
         children: [
           SizedBox(
@@ -34,9 +36,9 @@ class RideDiscoveryScreen extends ConsumerWidget {
               child: MapViewWidget(
                 compact: true,
                 showRoute: true,
-                markers: const [
-                  MapMarkerData(label: 'Pickup', position: Alignment(-0.6, -0.4), type: MapMarkerType.pickup),
-                  MapMarkerData(label: 'Drop-off', position: Alignment(0.65, 0.5), type: MapMarkerType.destination),
+                markers: [
+                  MapMarkerData(label: strings.ridePickupLabel, position: Alignment(-0.6, -0.4), type: MapMarkerType.pickup),
+                  MapMarkerData(label: strings.rideDropoffLabel, position: Alignment(0.65, 0.5), type: MapMarkerType.destination),
                 ],
               ),
             ),
@@ -46,8 +48,8 @@ class RideDiscoveryScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               children: [
                 SectionHeader(
-                  title: 'Available rides',
-                  actionLabel: 'Fare details',
+                  title: strings.rideAvailable,
+                  actionLabel: strings.rideFareDetails,
                   onAction: () => showFareBreakdownSheet(context, fare),
                 ),
                 for (final option in options) ...[
@@ -68,7 +70,7 @@ class RideDiscoveryScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: AppPrimaryButton(
-                label: 'Book ${selectedOption.name}',
+                label: strings.rideBookSelected(selectedOption.name),
                 icon: Icons.arrow_forward_rounded,
                 onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const BookingFlowScreen())),
@@ -100,7 +102,7 @@ class _EstimateSummary extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Final fare for $optionName may vary slightly based on traffic and route taken.',
+              PassengerLocalizations.of(context).rideFinalFareNote(optionName),
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
             ),
           ),

@@ -68,7 +68,7 @@ keep the dependency graph acyclic.
 
 ## Supply Chain Inventory handoff
 
-- The legacy `modules/commerce/inventory/` tree is transitional; do not add new canonical stock, lot, reservation, quarantine, recall or movement ownership there.
+- The legacy `modules/commerce/inventory/` tree is transitional; do not add new canonical stock, lot, receipt, reservation, quarantine, recall or movement ownership there.
 - Keep F&B lot snapshots and FEFO planning advisory. The optional `FnbProductionLotTraceabilityPort` remains a host seam until a Supply Chain-owned Inventory API exists.
 - Do not create a second F&B lot/stock repository. The future Supply Chain owner must provide atomic, tenant-scoped reservation and lifecycle commands; the host supplies trusted scope and authorization.
 - Follow [F&B Supply Chain Inventory Handoff M16](../../Docs/FNB_SUPPLY_CHAIN_INVENTORY_HANDOFF_M16.md) before expanding lot traceability or food-safety workflows.
@@ -549,3 +549,155 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Semantic table duplication must create new table, placement and seat IDs and a unique code. Never clone canonical identity.
 - Validate the complete returned document before persistence; commit aggregate changes and audit/outbox atomically in the host.
 - Focused command tests are authored but must not be reported as passing until package CI executes them.
+
+
+## Durable realtime replay and cursor invariants (M12)
+
+- A durable cursor is scoped to exactly one trusted tenant/workspace partition.
+  Never accept a cursor from another scope or treat an event payload's scope as
+  authorization.
+- Durable event positions are monotonically increasing within a scope. Replay
+  pages must be strictly ordered, bounded, and advance their cursor to the
+  final returned event.
+- Never silently skip events, jump an expired cursor to the current high-water
+  mark, or present a partial page as complete. Signal cursor expiry explicitly
+  and require a fresh authorized snapshot before resuming.
+- Ephemeral transports may omit durable positions, but must not claim
+  gap-free replay or use those events as durable resume checkpoints.
+- Keep event journal retention and cursor expiry explicit. A retention policy
+  must not delete events still covered by a valid advertised retention window.
+- Host owns durable journal implementation, authentication, scope authorization,
+  retention, transport offsets, and snapshot/replay orchestration.
+## Restaurant spatial validation (M13d)
+
+- Use `RestaurantSpatialValidator` for pure-Dart draft findings; do not duplicate spatial validation inside renderers or generic editor widgets.
+- Keep stable rule codes and severity. Findings should include related object/area/floor IDs so the host can focus the shared editor selection.
+- All physical dimensions are millimetres. Do not hard-code jurisdictional aisle, door, accessibility or table-size rules; inject explicit host policy.
+- AABB checks for rotated objects are conservative approximations. Door approach and pairwise aisle-gap checks are screening heuristics, not accessibility or building-code certification.
+- Client `canPublish` is advisory only. The host must revalidate the exact revision on the server during the publish transaction with authorization, reservation reconciliation, audit and outbox.
+- Validation must not mutate the spatial document. Distinguish errors/blocking from warnings/info.
+- Focused tests are authored but must not be described as passing until CI runs.
+
+
+## SQLite durable Kitchen sync journal (M13)
+
+- `ky_kitchen_sqlite` owns the optional durable replay adapter; `ky_kitchen` owns only the transport-independent cursor and replay contracts.
+- Append full ticket snapshots transactionally with dispatch acceptance and successful ticket transitions. Never write the journal in a post-commit callback.
+- The journal is distinct from the dispatch outbox and operator action audit; do not reuse either as a ticket-state event log.
+- Scope cursors are monotonically increasing and tenant/workspace isolated. Retention expiry must force a fresh authorized snapshot, never a partial replay.
+- See `Docs/FNB_KITCHEN_SQLITE_EVENT_JOURNAL_M13.md`.
+
+
+## Kitchen durable sync recovery (M14)
+
+- Reuse `KitchenTicketSyncRecoveryRunner` for ordered durable replay; do not duplicate replay loops in UI or transport packages.
+- Host owns durable scope-bound checkpoint storage and compare-and-set advancement.
+- Apply handlers must be idempotent; checkpoint only after successful application. Recovery is at-least-once.
+- Subscribe before replay, buffer sequenced live events, then drain only positions newer than the recovered checkpoint.
+- Expired cursors require a fresh authorized snapshot and snapshot-consistent cursor before checkpoint replacement.
+- A cursor is not an authorization credential. Surface page-budget and checkpoint-conflict outcomes.
+
+
+## Kitchen sync session orchestration (M16)
+
+- Compose live transport, durable replay, checkpoint storage and atomic snapshot through `KitchenTicketSyncSession`; do not duplicate its recovery loop in UI or transport adapters.
+- Live stream payloads are wake-up notifications only. Reconcile ticket state from the durable journal and advance checkpoints only through the compare-and-set recovery runner.
+- Subscribe before initial checkpoint/snapshot recovery. On missing/expired checkpoints, apply a fresh authorized atomic snapshot before replacing the checkpoint.
+- After replay, compare the durable high-water cursor and repeat until caught up. Bound notifications and recovery rounds; overflow forces a fresh snapshot.
+- Apply snapshot/event callbacks idempotently. Host owns callback transactionality, authorization, durable checkpoint storage, transport lifecycle and retry scheduling.
+
+
+- Serialize snapshot checkpoint replacement against active recovery workers for the same trusted scope. The M14 replacement port is not a compare-and-set operation; do not run concurrent snapshot resets for one scope.
+
+
+## Kitchen sync host integration (M17)
+
+- Reuse `AlhambraPlugin.activate/deactivate`, `RuntimeScope`, scoped services and `ServiceDisposable` for lifecycle/resource ownership; do not add a parallel plugin manager or service locator.
+- Runtime workspace/plugin IDs are not tenant identities or authorization credentials. The application host resolves authenticated principal and trusted tenant/workspace scope before any Kitchen sync adapter is called.
+- Keep one session per authorized scope. Bind transport, replay, atomic snapshot and durable checkpoint adapters to the same host-derived scope; reject mismatches.
+- Use `KitchenTicketSyncSession` for recovery orchestration. Live transport messages are wake-up signals; durable journal replay remains authoritative.
+- Serialize snapshot checkpoint replacement with a per-scope host lease/lock. M14 snapshot replacement is not CAS; normal event checkpoint advancement still uses CAS.
+- Stop and await sessions on plugin deactivation, workspace/scope disposal, logout or authorization revocation. The host owns reconnect scheduling, transport, durable checkpoint storage and scope lease.
+- Do not add a generic auth, transport, scheduler or distributed-lock abstraction without an identified existing owner and concrete integration requirement. See [M17 host integration](../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).
+## Restaurant accessible editing and arrangement (M13e)
+
+- Reuse the shared `alhambra_layout_editor` alignment, distribution, multi-selection, group resize, snapping, keyboard and semantic-canvas behavior; do not add a Restaurant gesture or arrangement engine.
+- Keep persisted Restaurant geometry in millimetres. Shared arrange commands update editor geometry only; pass the result through the Restaurant adapter, domain validator and host revision-checked persistence boundary.
+- Treat table/seat IDs and reservation references as canonical domain data. Visual arrangement must not clone, rewrite or detach those identities.
+- Keep labeled toolbar controls as the primary touch path and keyboard shortcuts additive. Preserve numeric inspector alternatives for users who cannot drag.
+- Canvas-level semantics do not prove full screen-reader navigation. Do not claim complete accessibility until individual object semantics, accessible multi-selection/layer navigation, focus order and platform assistive-technology audits are covered.
+- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md`.
+
+
+## Shared layout asset contract (M14a)
+
+- Use `alhambra_layout_core`'s `LayoutAssetReference` and
+  `LayoutAssetMetadata` for reusable layout asset identity/metadata. Do not
+  create a Restaurant-only asset catalog or another asset ID/version scheme.
+- Asset references are immutable and versioned. Never persist binary bytes,
+  temporary file paths, signed URLs, public URLs or storage-provider keys in
+  spatial documents.
+- Keep system/workspace/personal ownership explicit. The host derives trusted
+  scope and authorizes every lookup; imported owner metadata is descriptive,
+  not proof of ownership.
+- Preserve SHA-256 and declared byte length as integrity metadata, but do not
+  trust declarations alone: host ingestion must inspect bytes, file signatures,
+  quotas, decompression limits and active content before accepting assets.
+- Preserve license and provenance metadata through copy/export. Do not assume
+  uploaded assets are redistributable or silently strip attribution.
+- See `Docs/capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md`.
+
+
+## Layout shapes and furniture presets (M14b)
+
+- Reuse `alhambra_layout_core`'s platform-neutral `LayoutShapeDefinition`
+  and `LayoutCompositeShapeDefinition`; do not add Flutter `Path` or SVG
+  parsing to the domain model.
+- Restaurant furniture templates belong to the Restaurant capability, while
+  generic vector shape primitives belong to layout core.
+- Presets are visual templates only. Placing a chair, booth, counter or
+  service station must not create a table, seat, order, inventory or workforce
+  record. Tables and seats continue through their canonical domain factories.
+- Keep physical preset dimensions in millimetres; keep vector path coordinates
+  normalized to 0..1. The renderer converts normalized paths to placement
+  geometry.
+- Custom/imported assets require host registration, versioning, validation and
+  authorization. Built-in catalog IDs are stable and versioned.
+
+## Layout asset ingestion safety (M14c)
+
+- Use the shared alhambra_layout_core import policy and versioned asset
+  metadata; do not create a Restaurant-specific image upload pipeline.
+- Trust inspected file signatures and decoded dimensions, not filenames,
+  extensions, client MIME declarations or imported metadata.
+- Enforce byte, dimension, pixel and SVG limits before accepting assets.
+  Decode with explicit CPU/memory/time bounds to mitigate decompression bombs.
+- SVG must be parsed and sanitized with a maintained parser; reject scripts,
+  event handlers, foreignObject, external references, unsafe CSS/imports and
+  unsafe data URLs. Never fetch remote SVG references during import.
+- Keep upload authorization, tenant/workspace ownership, scanning, quotas,
+  hashing, storage and delivery in host-injected services.
+- Store thumbnails/previews as immutable, hashed asset variants; never embed
+  binary bytes, local paths or signed URLs in layout documents.
+- Do not claim image rendering is integrated into the shared canvas until
+  asynchronous resolution, cache lifecycle, loading/error states and platform
+  tests are implemented.
+## Typed Inventory receipt source identity (M24)
+- When an F&B production output is received as a stock lot, identify it with InventoryReceiptSourceKind.productionBatchOutput, the stable production batch ID and the exact output-line ID.
+- Ingredient demand is not a receipt. Continue to use the existing host-injected Inventory reservation/disposition contracts for ingredient reservations, use and waste.
+- Do not infer a source line from a supplier reference, recipe name, product ID, lot code or display label. The source aggregate and source-line IDs must be stable business identifiers supplied by the owning capability.
+- Keep source references tenant/workspace scoped by the Inventory adapter. F&B does not create a parallel receipt ledger or enforce source uniqueness locally.
+- A replay of the same source line is accepted only through the same Inventory idempotency key and identical canonical payload; a second independent receipt for that source line is a conflict requiring reconciliation.
+
+
+## Inventory reservation boundary (M25)
+- Production and kitchen workflows request ingredient availability/reservations through the host-composed Supply Chain Inventory application service; do not update lot reservation balances directly.
+- Finished production output receipts use the M24 productionBatchOutput source identity. Ingredient consumption and waste remain disposition/consumption workflows and are not receipt events.
+- The SQLite adapter only reserves lots already released by the owning quality/lifecycle workflow. Do not bypass that release policy or create a second F&B stock ledger.
+## Kitchen network transport integration (M18)
+
+- Reuse `alhambra_network`'s public `SseClient` contract through the optional `ky_kitchen_network` adapter; do not add an HTTP stack or duplicate SSE parser.
+- Treat SSE frames as wake-up notifications only. Durable Kitchen journal replay and atomic snapshots remain authoritative; never apply ticket state or advance checkpoints from transport payloads.
+- Bind each adapter to a host-authorized endpoint, trusted scope and fresh host-supplied headers. Reject scope mismatch and credential-bearing URLs; never accept tenant scope from SSE data.
+- Keep the network adapter optional and outside `ky_kitchen`'s core dependency graph.
+- The existing `SseClient` is an abstraction, not a concrete production HTTP implementation. Host supplies that implementation and owns token refresh, reconnect/backoff, connectivity scheduling and revocation. See [M18 SSE wake-up integration](../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).

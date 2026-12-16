@@ -1,0 +1,30 @@
+# alhambra_data_sqflite package instructions
+
+These rules supplement the repository root `AGENTS.md`.
+
+- This is an optional Flutter adapter implementing the existing
+  `alhambra_data.Database` and `DatabaseTransaction` contracts. Never create
+  parallel database interfaces.
+- Keep Flutter and `sqflite` dependencies inside this package. Do not add
+  dependencies from `alhambra_data`, plugin API/runtime or UI into this
+  adapter.
+- The application host owns the database path, schema, migration policy,
+  tenant/user partitioning, encryption and backup policy.
+- Serialize calls made through one adapter instance. Transaction callbacks
+  must use only the supplied scoped transaction handle; escaped handles must
+  fail after callback completion.
+- Bind values through SQL arguments. Never interpolate values into SQL.
+  Named-parameter rewriting must preserve quoted literals and comments.
+- Do not silently fall back to memory or preferences after a database failure.
+- FFI tests are contract tests only. Do not infer Android/iOS durability,
+  lifecycle or multi-process guarantees from them.
+- Run Flutter formatting, analysis and the full package test suite. Add
+  device/emulator evidence before claiming platform support.
+
+## Native integration verification
+
+- Keep native plugin tests under `.github/integration_tests/alhambra_data_sqflite/`; generate temporary host boilerplate on CI rather than committing generated application scaffolding into this reusable package.
+- Run the same integration scenario independently on Android and iOS simulators. A passing FFI test is not native plugin evidence.
+- The native smoke test must cover plugin registration, bound writes, transaction rollback, close/reopen using a new adapter instance, and cleanup.
+- Report simulator evidence separately from physical-device, process-restart, multi-process, backup, encryption and production durability claims.
+- Do not update supported-platform claims unless the corresponding native workflow lane has actually passed.
