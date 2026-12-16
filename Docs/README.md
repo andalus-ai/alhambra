@@ -248,3 +248,8 @@ navigation layer; do not add another long inventory to this file.
 
 - [Restaurant layout image and background contracts M14e](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_BACKGROUND_M14E.md) — immutable image placement, crop/fit/opacity/transforms and solid/gradient/pattern/image backgrounds, with synchronous-rendering boundaries.
 - [KY Gantt host activity-reader integration audit M29](GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md) — records the repository inventory, confirms that production activity persistence/query adapters are not yet present in-tree, and documents optional plugin-host injection plus the production acceptance checklist.
+
+- [Dashboard preference native integration M20](DASHBOARD_PREFERENCE_NATIVE_INTEGRATION_M20.md) — verifies the existing dashboard preference store against native sqflite on Android/iOS emulators and simulators.
+- [Dashboard preference process restart recovery M21](DASHBOARD_PREFERENCE_PROCESS_RESTART_M21.md) — externally terminates and relaunches the native integration app to verify committed preference recovery across distinct processes.
+- [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
+- [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.

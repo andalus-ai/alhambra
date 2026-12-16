@@ -28,3 +28,10 @@ These rules supplement the repository root `AGENTS.md`.
 - The native smoke test must cover plugin registration, bound writes, transaction rollback, close/reopen using a new adapter instance, and cleanup.
 - Report simulator evidence separately from physical-device, process-restart, multi-process, backup, encryption and production durability claims.
 - Do not update supported-platform claims unless the corresponding native workflow lane has actually passed.
+
+## Process restart recovery M21
+
+- Verify process-death recovery with two distinct launches of the same installed app identity; do not describe database-handle close/reopen as process-restart evidence.
+- Persist the M21 test value through the native sqflite adapter, externally terminate the app process, then verify the value from a fresh app process.
+- Do not uninstall the generated app or clear app data between write and verify phases.
+- Keep process restart claims bounded to the tested emulator/simulator environment. This does not prove power-loss, interrupted-transaction, physical-device or cross-process writer guarantees.

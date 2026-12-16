@@ -1,10 +1,106 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 /// Framework-neutral image placement and canvas background contracts.
 ///
 /// These values are presentation metadata only. They contain immutable asset
 /// identity/version references, never bytes, URLs, paths or ImageProvider
 /// instances. Hosts resolve assets before rendering; CustomPainter stays sync.
+/// A physical-scale calibration measured against two points in an image.
+///
+/// Endpoints are normalized source-image coordinates, so calibration remains
+/// independent of editor zoom, node bounds and Restaurant floor scale.
+/// Source pixel dimensions are captured from trusted image inspection for the
+/// exact asset version being calibrated.
+final class LayoutImageCalibration {
+  const LayoutImageCalibration({
+    required this.startX,
+    required this.startY,
+    required this.endX,
+    required this.endY,
+    required this.knownDistanceMm,
+    required this.sourcePixelWidth,
+    required this.sourcePixelHeight,
+  });
+
+  final double startX;
+  final double startY;
+  final double endX;
+  final double endY;
+  final double knownDistanceMm;
+  final int sourcePixelWidth;
+  final int sourcePixelHeight;
+
+  LayoutImageCalibration validated() {
+    final coordinates = [startX, startY, endX, endY];
+    if (coordinates.any((v) => !v.isFinite || v < 0 || v > 1)) {
+      throw ArgumentError('Calibration endpoints must be normalized to 0..1.');
+    }
+    if (!knownDistanceMm.isFinite || knownDistanceMm <= 0 ||
+        sourcePixelWidth <= 0 || sourcePixelHeight <= 0) {
+      throw ArgumentError('Calibration requires positive physical distance and source dimensions.');
+    }
+    if (sourcePixelDistance <= 0) {
+      throw ArgumentError('Calibration endpoints must be distinct.');
+    }
+    return this;
+  }
+
+  double get sourcePixelDistance {
+    final dx = (endX - startX) * sourcePixelWidth;
+    final dy = (endY - startY) * sourcePixelHeight;
+    return _hypot(dx, dy);
+  }
+
+  /// Physical millimetres represented by one source pixel.
+  double get millimetresPerPixel =>
+      validated().knownDistanceMm / sourcePixelDistance;
+
+  double millimetresForPixels(double pixels) {
+    if (!pixels.isFinite || pixels < 0) {
+      throw ArgumentError.value(pixels, 'pixels', 'Must be finite and non-negative.');
+    }
+    return pixels * millimetresPerPixel;
+  }
+
+  double pixelsForMillimetres(double millimetres) {
+    if (!millimetres.isFinite || millimetres < 0) {
+      throw ArgumentError.value(millimetres, 'millimetres', 'Must be finite and non-negative.');
+    }
+    return millimetres / millimetresPerPixel;
+  }
+
+  Map<String, Object?> toJson() => {
+        'startX': startX,
+        'startY': startY,
+        'endX': endX,
+        'endY': endY,
+        'knownDistanceMm': knownDistanceMm,
+        'sourcePixelWidth': sourcePixelWidth,
+        'sourcePixelHeight': sourcePixelHeight,
+      };
+
+  factory LayoutImageCalibration.fromJson(Map<String, Object?> json) =>
+      LayoutImageCalibration(
+        startX: _requiredNumber(json, 'startX'),
+        startY: _requiredNumber(json, 'startY'),
+        endX: _requiredNumber(json, 'endX'),
+        endY: _requiredNumber(json, 'endY'),
+        knownDistanceMm: _requiredNumber(json, 'knownDistanceMm'),
+        sourcePixelWidth: _requiredInt(json, 'sourcePixelWidth'),
+        sourcePixelHeight: _requiredInt(json, 'sourcePixelHeight'),
+      ).validated();
+}
+
+double _hypot(double x, double y) {
+  // Scale before squaring to avoid overflow for large source dimensions.
+  final scale = x.abs() > y.abs() ? x.abs() : y.abs();
+  if (scale == 0) return 0;
+  final sx = x / scale;
+  final sy = y / scale;
+  return scale * math.sqrt(sx * sx + sy * sy);
+}
+
 enum LayoutImageFit { contain, cover, fill }
 
 enum LayoutBackgroundKind { solid, linearGradient, pattern, image }
@@ -85,6 +181,7 @@ final class LayoutImagePlacement {
     this.flipHorizontal = false,
     this.flipVertical = false,
     this.includeInExport = true,
+    this.calibration,
   });
 
   final LayoutAssetVersionRef asset;
@@ -95,10 +192,13 @@ final class LayoutImagePlacement {
   final bool flipHorizontal;
   final bool flipVertical;
   final bool includeInExport;
+  /// Optional scale calibration for this exact immutable source asset version.
+  final LayoutImageCalibration? calibration;
 
   LayoutImagePlacement validated() {
     asset.validated();
     crop.validated();
+    calibration?.validated();
     if (!opacity.isFinite || opacity < 0 || opacity > 1 ||
         !rotationDegrees.isFinite) {
       throw ArgumentError('Image opacity must be 0..1 and rotation must be finite.');
@@ -115,6 +215,7 @@ final class LayoutImagePlacement {
         'flipHorizontal': flipHorizontal,
         'flipVertical': flipVertical,
         'includeInExport': includeInExport,
+        if (calibration != null) 'calibration': calibration!.toJson(),
       };
 
   factory LayoutImagePlacement.fromJson(Map<String, Object?> json) {
@@ -129,6 +230,9 @@ final class LayoutImagePlacement {
       flipHorizontal: _requiredBool(json, 'flipHorizontal'),
       flipVertical: _requiredBool(json, 'flipVertical'),
       includeInExport: _requiredBool(json, 'includeInExport'),
+      calibration: json['calibration'] == null
+          ? null
+          : LayoutImageCalibration.fromJson(_asStringMap(json['calibration'], 'calibration')),
     ).validated();
   }
 }

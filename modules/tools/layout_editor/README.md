@@ -126,3 +126,44 @@ document/floor-envelope update and one undo-history entry. Place them in a
 scrollable side sheet or bottom sheet on compact screens; use a persistent
 inspector pane on wider layouts. Asset authorization, image loading and
 background envelope persistence remain host responsibilities.
+
+
+## Interactive image crop editing (M14h)
+
+Use `LayoutImageCropEditor` for an already selected image placement. The host
+may provide a pre-resolved preview widget; the crop surface itself performs no
+asset lookup, decoding, persistence or authorization. Crop coordinates remain
+normalized to the immutable source image and are independent of world-space
+node geometry.
+
+The overlay supports free crop, 1:1, 4:3 and 16:9 presets, corner-handle
+adjustment and dragging the crop window. Aspect presets account for the source
+image dimensions. Pointer movement emits transient `onPreviewChanged` values;
+a completed drag emits one `onCommitted` value. Preset selection emits one
+preview and one commit. The host should map only the committed value to one
+document update/history entry; do not persist every preview frame.
+
+Compose the widget with the shared editor's selection/inspector state. It is
+not a second canvas and does not resize the Restaurant area or floor. Rotation,
+node resize, image calibration and camera/world mapping remain separate
+operations. The crop overlay is pointer/touch driven; provide inspector fields
+or keyboard-accessible alternatives where required by the host's accessibility
+policy.
+
+
+## Image calibration and precision transforms (M14i)
+
+The package exports `LayoutImageCalibrationInspector` for the two-point
+reference measurement and `LayoutImagePhysicalSizeInspector` for precise
+width/height entry in millimetres. The image inspector also provides a
+high-precision rotation field alongside its slider. These are callback-driven
+controls; hosts must apply a submitted physical size to the selected node
+geometry as one atomic editor/history update.
+
+Calibration is stored with the image placement and is based on normalized
+coordinates in the original immutable source asset version plus trusted source
+pixel dimensions. It is not derived from canvas zoom, crop display size or
+Restaurant floor scale. The host owns exact-version source dimension inspection,
+calibration validity when assets change, selected-node geometry mapping,
+persistence and undo grouping. No control here mutates the Restaurant area or
+floor dimensions.
