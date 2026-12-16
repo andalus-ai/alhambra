@@ -261,3 +261,21 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   millimetres only; hosts must apply each completed edit as one atomic geometry
   and history operation. Keep calibration tied to the exact immutable asset
   version and do not alter Restaurant floor scale.
+
+## Shared rotation interaction (M14l)
+
+- Reuse `LayoutRotationHandle` for rotation input; do not add a second canvas,
+  viewport, pointer router or transform engine.
+- The host positions the handle relative to the existing selection overlay and
+  supplies its center in global screen coordinates. Keep pointer math
+  center-relative and independent of viewport zoom.
+- Reuse `LayoutRotationSnapSettings` for configurable angular increments and
+  thresholds. Normalize angles to [0, 360) and use shortest signed deltas across
+  the zero-degree boundary.
+- Pointer frames are transient previews only; commit one completed rotation as
+  one host-owned document/history operation. Semantic increase/decrease actions
+  provide an accessible precision adjustment path.
+- Do not add a generic persisted rotation field or alter canonical document
+  schema without a separate compatibility/migration review. Preserve all
+  unrelated image placement fields, including crop, calibration and immutable
+  asset ID/version.
