@@ -221,3 +221,16 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 
 - M14j LayoutImageCalibrationEditor is a shared presentation component for two-point image calibration. Hosts must supply the full uncropped preview and trusted dimensions for the exact immutable asset rendition. Keep marker coordinates normalized to source-image space; never derive calibration from viewport, crop, node bounds or Restaurant floor coordinates. Preview callbacks are transient; commit once per completed gesture. The host owns atomic document/history updates and asset-version invalidation. Do not add a second canvas, viewport, image resolver or gesture engine.
+
+
+## Safe vector/SVG processing adapter (M26)
+
+- Use optional package `modules/tools/layout_asset_vector` (`alhambra_layout_asset_vector`) for SVG sanitization through the M24 `LayoutAssetProcessor` contract. Keep XML parser dependencies out of `layout_core`.
+- Treat SVG as active, untrusted XML. Enforce source-byte limits and reject DTD/entity declarations before parsing.
+- Rebuild SVG from a strict element/attribute allow-list. Reject scripts, event handlers, style/CSS, foreignObject, hrefs, text, unknown elements/attributes and external resource references.
+- Allow only same-document `url(#id)` references; require unique IDs and validate every referenced ID exists.
+- Require finite positive viewBox dimensions and enforce output-byte, element-count, nesting-depth and processing-profile dimension limits.
+- Stage sanitized bytes and immutable rendition metadata; publish through one atomic host callback. Cancellation before publication must leave no visible rendition.
+- Hosts own authorized exact-version source reads, malware scanning, worker/isolate execution, CPU/memory limits, concurrency, SHA-256, durable storage and tenant authorization.
+- This adapter does not rasterize SVG or create previews. Unsupported SVG features are rejected; do not silently pass through unknown XML or add arbitrary CSS/rendering features.
+- Keep custom shape validation/rendering and 3D model processing in separate optional adapters; never add SVG, raster or 3D engines to `layout_core`.
