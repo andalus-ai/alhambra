@@ -28,6 +28,7 @@ final class LayoutNode {
       throw ArgumentError.value(kindVersion, 'kindVersion');
     }
     geometry.validated();
+    transform.validated();
     if (domainEntityId != null) {
       _requireNonBlank(domainEntityId!, 'domainEntityId');
     }
