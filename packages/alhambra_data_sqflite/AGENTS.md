@@ -35,3 +35,11 @@ These rules supplement the repository root `AGENTS.md`.
 - Persist the M21 test value through the native sqflite adapter, externally terminate the app process, then verify the value from a fresh app process.
 - Do not uninstall the generated app or clear app data between write and verify phases.
 - Keep process restart claims bounded to the tested emulator/simulator environment. This does not prove power-loss, interrupted-transaction, physical-device or cross-process writer guarantees.
+
+
+## Interrupted transaction recovery M22
+
+- Native integration coverage must inject a deterministic callback failure only after the underlying transaction has successfully executed a mutation; an exception before SQL execution does not prove rollback atomicity.
+- Verify the mutation is absent both before and after closing/reopening a new adapter instance, and verify the connection/database remains usable for a later committed write.
+- Keep fault injection test-only. Do not add runtime fault-injection flags or expose native database internals solely for tests.
+- Report emulator/simulator evidence separately from power-loss, arbitrary process-kill timing, filesystem corruption, physical-device and cross-process concurrency guarantees.

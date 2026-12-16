@@ -43,3 +43,11 @@ These rules supplement the repository root `AGENTS.md`.
 - Use a two-phase native integration test: commit through the real sqflite adapter, externally terminate the generated app process, relaunch the same app identity without clearing app data, then verify from a new process.
 - Keep the process orchestration in the native integration runner; do not add app lifecycle or process-control APIs to the reusable host package.
 - A passing simulator/emulator test covers only committed-data recovery in that environment, not sudden power loss or interrupted in-flight transactions.
+
+
+## Native interrupted-write recovery M22
+
+- Keep deterministic transaction fault injection in the native integration test harness; do not add production fault hooks to the preference store or host runtime.
+- Exercise the existing `SqliteDashboardPreferenceStore` through a test-only `Database` decorator that throws after a successful SQL mutation inside the real native transaction.
+- Assert the failed write leaves no partial preference after rollback and after opening a new database adapter instance; then verify a subsequent valid write succeeds.
+- Keep this distinct from M21 committed-data process restart recovery. Neither test alone proves power-loss, physical-device, cross-process-writer or universal durability guarantees.
