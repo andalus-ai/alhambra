@@ -11,6 +11,16 @@ final class SseEvent {
   });
 
   @override
+  bool operator ==(Object other) =>
+      other is SseEvent &&
+      other.id == id &&
+      other.event == event &&
+      other.data == data;
+
+  @override
+  int get hashCode => Object.hash(id, event, data);
+
+  @override
   String toString() =>
       'SseEvent(event: $event, id: $id, data: ${data.length > 80 ? '${data.substring(0, 80)}…' : data})';
 }
