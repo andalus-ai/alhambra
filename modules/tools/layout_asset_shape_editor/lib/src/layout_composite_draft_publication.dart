@@ -158,12 +158,17 @@ abstract final class LayoutCompositePublication {
   }) {
     currentCatalog.validate();
     final base = session.baseDefinition.reference;
-    final baseExists = currentCatalog.shapes.any(
+    final baseAsset = currentCatalog.shapes.where(
       (shape) => shape.reference.assetId == base.assetId &&
           shape.reference.version == base.version,
     );
-    if (!baseExists) {
-      throw ArgumentError('The base composite version is absent from the catalog.');
+    if (baseAsset.length != 1 || baseAsset.single is! LayoutCompositeShapeAsset) {
+      throw ArgumentError('The exact base composite version is absent from the catalog.');
+    }
+    final catalogBase = (baseAsset.single as LayoutCompositeShapeAsset).definition;
+    if (LayoutShapeAssetCodec.encode(LayoutCompositeShapeAsset(catalogBase)) !=
+        LayoutShapeAssetCodec.encode(LayoutCompositeShapeAsset(session.baseDefinition))) {
+      throw ArgumentError('The catalog base definition does not match the edit session base.');
     }
     final nextExists = currentCatalog.shapes.any(
       (shape) => shape.reference.assetId == nextReference.assetId &&
