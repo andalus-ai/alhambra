@@ -26,6 +26,15 @@ authorization, asset lifecycle and migration behavior.
 - Shows a visible placeholder when a referenced exact version is not present
   in the supplied catalog.
 
+## Editing
+
+- `LayoutShapePathEditing` creates validated immutable path-definition drafts by moving anchors/control points or replacing a command. Coordinates remain normalized to 0..1.
+- `LayoutShapeInspector` exposes per-placement fill, stroke, stroke width and rotation through callback-driven node updates.
+- Inspector presentation properties belong to the placement node. They do not mutate shared source assets.
+- Publishing changed path geometry must create a new immutable asset version; never overwrite a version referenced by existing layouts.
+
+The host commits inspector callbacks through its document/history boundary and owns durable persistence, authorization, asset versioning, audit and conflict handling. Restaurant retains physical layout validation and domain semantics.
+
 ## Boundaries
 
 This is an interactive-editor renderer adapter, not a storage resolver, asset
