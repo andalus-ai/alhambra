@@ -35,3 +35,11 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep `alhambra_plugin_host` as a dependency of the generated integration host only; do not add `alhambra_data_sqflite` as a runtime dependency of the host package.
 - Keep integration tests in the native platform workflow and ensure pull-request path filters include their source files.
 - Simulator/emulator evidence does not prove physical-device behavior, process-kill recovery, multi-process locking, encryption-at-rest, backup/restore or universal durability.
+
+
+## Native process restart recovery M21
+
+- Treat process-restart testing as a distinct gate from database connection close/reopen.
+- Use a two-phase native integration test: commit through the real sqflite adapter, externally terminate the generated app process, relaunch the same app identity without clearing app data, then verify from a new process.
+- Keep the process orchestration in the native integration runner; do not add app lifecycle or process-control APIs to the reusable host package.
+- A passing simulator/emulator test covers only committed-data recovery in that environment, not sudden power loss or interrupted in-flight transactions.

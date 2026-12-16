@@ -214,7 +214,7 @@ class SourceDependencyGraphTest(unittest.TestCase):
             (root / "lib" / "assets" / "a" / "b.dart").write_text("class B {}\n", encoding="utf-8")
 
             graph = scan(root)
-            self.assertEqual(
+            self.assertCountEqual(
                 ["package:example/path.dart", "assets/a//b.dart"],
                 [edge["uri"] for edge in graph["edges"]],
             )

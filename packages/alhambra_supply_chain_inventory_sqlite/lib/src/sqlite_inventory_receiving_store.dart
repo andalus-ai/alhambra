@@ -14,7 +14,7 @@ final class SqliteInventoryReceivingStore
   SqliteInventoryReceivingStore(this.database);
 
   final Database database;
-  static const schemaVersion = 3;
+  static const schemaVersion = 4;
 
   Future<void> initialize() async {
     // Configure lock waiting on this connection; host still owns its lifecycle.
@@ -196,6 +196,66 @@ final class SqliteInventoryReceivingStore
           created_at TEXT NOT NULL,
           PRIMARY KEY (scope_id, operation, idempotency_key)
         )
+      ''');
+      if (version < 4) {
+        // Allow a physically depleted lot while preserving the reservation bound.
+        await tx.execute('ALTER TABLE inventory_lot RENAME TO inventory_lot_v3');
+        await tx.execute('''
+          CREATE TABLE inventory_lot (
+            scope_id TEXT NOT NULL, lot_id TEXT NOT NULL, product_id TEXT NOT NULL,
+            warehouse_id TEXT NOT NULL, lot_code TEXT NOT NULL, unit_code TEXT NOT NULL,
+            quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient >= 0),
+            quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+            reserved_coefficient INTEGER NOT NULL DEFAULT 0
+              CHECK (reserved_coefficient >= 0 AND reserved_coefficient <= quantity_coefficient),
+            received_at TEXT NOT NULL, expiry_at TEXT, best_before_at TEXT,
+            status TEXT NOT NULL CHECK (status IN
+              ('received', 'quarantined', 'released', 'recalled', 'depleted', 'disposed')),
+            revision INTEGER NOT NULL CHECK (revision >= 0),
+            supplier_id TEXT, supplier_reference TEXT,
+            PRIMARY KEY (scope_id, lot_id)
+          )
+        ''');
+        await tx.execute('''
+          INSERT INTO inventory_lot
+            (scope_id, lot_id, product_id, warehouse_id, lot_code, unit_code,
+             quantity_coefficient, quantity_scale, reserved_coefficient,
+             received_at, expiry_at, best_before_at, status, revision,
+             supplier_id, supplier_reference)
+          SELECT scope_id, lot_id, product_id, warehouse_id, lot_code, unit_code,
+                 quantity_coefficient, quantity_scale, reserved_coefficient,
+                 received_at, expiry_at, best_before_at, status, revision,
+                 supplier_id, supplier_reference
+          FROM inventory_lot_v3
+        ''');
+        await tx.execute('DROP TABLE inventory_lot_v3');
+      }
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS inventory_stock_movement (
+          scope_id TEXT NOT NULL, movement_id TEXT NOT NULL, lot_id TEXT NOT NULL,
+          movement_type TEXT NOT NULL CHECK (movement_type IN
+            ('issue', 'waste', 'disposal', 'adjustmentIncrease', 'adjustmentDecrease')),
+          quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
+          quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+          before_coefficient INTEGER NOT NULL CHECK (before_coefficient >= 0),
+          after_coefficient INTEGER NOT NULL CHECK (after_coefficient >= 0),
+          reason_code TEXT NOT NULL, source_reference TEXT NOT NULL,
+          occurred_at TEXT NOT NULL, recorded_at TEXT NOT NULL,
+          lot_revision INTEGER NOT NULL CHECK (lot_revision >= 0),
+          PRIMARY KEY (scope_id, movement_id)
+        )
+      ''');
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS inventory_stock_movement_idempotency (
+          scope_id TEXT NOT NULL, idempotency_key TEXT NOT NULL,
+          fingerprint TEXT NOT NULL, movement_id TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (scope_id, idempotency_key)
+        )
+      ''');
+      await tx.execute('''
+        CREATE INDEX IF NOT EXISTS inventory_stock_movement_lot_history
+        ON inventory_stock_movement(scope_id, lot_id, lot_revision)
       ''');
       await tx.execute('''
         CREATE INDEX IF NOT EXISTS inventory_outbox_pending

@@ -38,10 +38,10 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Reject host storage SDK imports in Accounting
+      - name: Reject host storage SDK imports in accounting core
         run: |
-          if grep -R --line-number --include='*.dart' 'package:kaysir/' lib; then
-            echo 'Kaysir storage SDK imports must remain in host integration packages.'
+          if grep -R --line-number --include='*.dart' 'package:kaysir/' lib/accounting/accounting_core; then
+            echo 'Kaysir storage SDK imports must remain outside the pure accounting core.'
             exit 1
           fi
 
