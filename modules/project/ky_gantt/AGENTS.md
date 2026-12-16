@@ -278,3 +278,16 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Snapshot-consistent readers must preserve one immutable snapshot until expiry. Return typed cursor-expired/access-denied outcomes; never treat cursor possession as authorization.
 - Require real adapter integration evidence for concurrent insert/delete, cursor tampering/replay across all scope dimensions, authorization revocation, snapshot retention/expiry and page ordering before claiming production readiness.
 - Track the current repository inventory and gap in `Docs/GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md`; update it when a real host adapter is added.
+
+
+## Project activity source boundary M30
+
+- Treat `GanttScheduleActivityReader` and `GanttScheduleActivityPageReader` as consumer ports only. Do not add a Gantt-owned production database, audit log, event store or outbox.
+- Do not adapt `ky_scrumboard`'s `InMemoryScrumActivityRepository` or `BoardActivityRecorder` as a durable Project schedule audit source. They are board-specific and process-local.
+- A production activity adapter must query authoritative host-owned events written atomically with schedule mutations (or through a documented transactional outbox); never synthesize audit history from UI callbacks or current task snapshots.
+- Host adapters derive tenant/workspace/principal/project scope from authenticated context and authorize every page request. Cursor/snapshot tokens are not authorization grants.
+- Require stable immutable event identity and total ordering `occurredAt DESC, eventId DESC`; use bounded keyset pagination and explicitly document best-effort versus retained snapshot consistency.
+- Map only disclosure-safe host-authored summaries and approved task/actor labels. Never expose persistence entities or raw event payloads.
+- Do not select a storage backend or add a migration until the authoritative Project schedule persistence owner, transaction boundary, tenant model, encryption, backup and retention requirements are verified.
+- The M30 source audit is not evidence that external hosts lack their own adapters. Keep production claims scoped to inspected repository source.
+- See `Docs/GANTT_PROJECT_ACTIVITY_SOURCE_AUDIT_M30.md` before implementing a host adapter.

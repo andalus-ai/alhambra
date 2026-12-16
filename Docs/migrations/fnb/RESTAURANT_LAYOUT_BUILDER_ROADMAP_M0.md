@@ -556,3 +556,42 @@ calibration invalidation hooks.
 
 **Validation:** tests authored but not run locally; Flutter format, analyze and
 tests remain unverified until CI or a Flutter-enabled checkout.
+
+### M14l — Shared rotation handle and precision transforms
+
+- Adds a reusable host-positioned `LayoutRotationHandle` in the shared Flutter
+  editor package; it reuses the existing selection overlay and gesture
+  lifecycle rather than creating a second canvas or transform engine.
+- Adds center-relative pointer-angle calculation, normalized [0, 360) angles,
+  shortest signed wraparound deltas, configurable angular snap increments and
+  snap thresholds.
+- Pointer movement is transient preview; pointer-up emits one committed angle.
+  Semantic increase/decrease actions provide accessible 1-degree adjustments.
+- Host owns selection/revision validation, mapping to node or extension-owned
+  rotation properties, document mutation and one undo/history operation.
+- No generic persisted rotation field or canonical document schema change is
+  introduced in this slice.
+- Tests cover angle normalization, wraparound, snapping, pointer math,
+  preview/commit lifecycle and semantic adjustment.
+
+**Validation:** tests are authored but not run locally; Flutter format, analyze
+and widget tests remain unverified until CI or a Flutter-enabled checkout.
+
+### M14m — Canvas-integrated rotation transaction
+
+- **Implemented in stacked draft PR:** integrates the rotation affordance into
+  `LayoutEditorCanvas` selection overlay and existing scale gesture recognizer.
+- Rotation is hit-tested in screen coordinates and calculated around the
+  selected bounds center. The same interaction supports single and
+  multi-selection without a nested competing gesture recognizer.
+- Adds immutable `LayoutRotationChange` callback payloads with selected editor
+  IDs, base document revision, start/end angles and shortest signed delta.
+- Pointer movement emits transient previews; pointer-up emits one commit.
+  Semantic increase/decrease actions provide 1-degree precision commits.
+- Host owns revision validation, extension-specific transform persistence and
+  one history transaction. The canvas does not mutate opaque extension
+  properties or change canonical/Restaurant schemas.
+- Mixed-angle multi-selection policy remains host-defined.
+
+**Validation:** tests are authored but not run locally; Flutter format, analyze
+and widget tests remain unverified until CI or a Flutter-enabled checkout.

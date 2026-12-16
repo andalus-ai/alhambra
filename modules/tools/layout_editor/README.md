@@ -182,3 +182,39 @@ width/height ratio. The "Use calibrated source size" action emits the physical
 dimensions of the complete source rendition. Each callback is one completed
 edit; the host owns the selected-node geometry/history transaction and exact
 asset-version validation.
+
+## Shared rotation handle (M14l)
+
+`LayoutRotationHandle` is a host-positioned control for the existing shared
+selection overlay. Position it above the selected bounds and provide the
+selection center in global screen coordinates. It calculates center-relative
+pointer angles, normalizes them to [0, 360), and supports configurable angular
+snap increments and thresholds.
+
+Pointer movement emits transient preview values; pointer-up emits one commit.
+The handle also exposes semantic increase/decrease actions (1 degree by
+default) for accessible switch/keyboard interaction. The host maps the committed
+angle to the selected node or extension-owned transform properties and creates
+one document/history operation. The widget does not mutate LayoutDocument or
+change the canonical document codec. Preserve image crop, calibration, asset
+version and other presentation fields when applying image rotation.
+
+## Canvas-integrated rotation (M14m)
+
+When the host supplies `onRotationCommitted`, the canvas adds a rotation
+handle to its existing selection overlay. The handle is hit-tested and routed
+through the canvas's existing scale gesture recognizer, so rotation does not
+compete with a nested gesture detector. Rotation is calculated around the
+selected bounds center. Multi-selection uses the same affordance.
+
+`onRotationPreviewChanged` receives transient `LayoutRotationChange`
+payloads; `onRotationCommitted` receives one final payload on pointer-up.
+The payload includes selected editor IDs, base document revision, start/end
+angles and the shortest signed delta. Semantic increase/decrease actions
+provide 1-degree precision commits. The host owns revision validation,
+extension-specific property updates and the single history transaction.
+Without a commit callback, the rotation affordance is not shown.
+
+The canvas does not persist rotation or mutate extension properties itself.
+The host must define mixed-angle multi-selection behavior and preserve
+unrelated image placement fields such as crop, calibration and asset version.

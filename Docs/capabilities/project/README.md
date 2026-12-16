@@ -52,6 +52,10 @@ Compose only the features the product needs. A project-only product should not a
 
 Use immutable read models and narrow host-injected ports. Never treat a tenant/workspace/principal scope value as authorization, a visible UI action as permission, or a local in-memory edit as a durable write.
 
+### Persistence adapter
+
+- [M2.24 optional SQLite portfolio adapter](../../PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md)
+
 ## Current readiness caveat
 
 The milestone documents record bounded progress, not blanket plugin readiness. Legacy application screens/providers and package dependency gaps remain in parts of the Project tree. Verify each package's public barrel, manifest, tests and host composition independently before calling it independently buildable or distributable.

@@ -10,6 +10,7 @@ DEVICE_ID="$1"
 REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 PACKAGE_PATH="$REPO_ROOT/packages/alhambra_data_sqflite"
 HOST_PACKAGE_PATH="$REPO_ROOT/packages/alhambra_plugin_host"
+DATA_PACKAGE_PATH="$REPO_ROOT/packages/alhambra_data"
 TEST_DIR="$REPO_ROOT/.github/integration_tests/alhambra_data_sqflite"
 HOST_PARENT="$(mktemp -d "${RUNNER_TEMP:-/tmp}/alhambra-sqflite-host.XXXXXX")"
 HOST_DIR="$HOST_PARENT/host"
@@ -17,13 +18,14 @@ trap 'rm -rf "$HOST_PARENT"' EXIT
 
 flutter create --platforms=android,ios --project-name alhambra_sqflite_host "$HOST_DIR"
 
-python3 - "$HOST_DIR/pubspec.yaml" "$PACKAGE_PATH" "$HOST_PACKAGE_PATH" <<'PY'
+python3 - "$HOST_DIR/pubspec.yaml" "$PACKAGE_PATH" "$HOST_PACKAGE_PATH" "$DATA_PACKAGE_PATH" <<'PY'
 from pathlib import Path
 import sys
 
 manifest = Path(sys.argv[1])
 package_path = Path(sys.argv[2]).as_posix()
 host_package_path = Path(sys.argv[3]).as_posix()
+data_package_path = Path(sys.argv[4]).as_posix()
 content = manifest.read_text()
 dependency_anchor = "dependencies:\n  flutter:\n    sdk: flutter"
 dependency_replacement = (
@@ -32,6 +34,8 @@ dependency_replacement = (
     + package_path
     + "\n  alhambra_plugin_host:\n    path: "
     + host_package_path
+    + "\n  alhambra_data:\n    path: "
+    + data_package_path
 )
 dev_anchor = "dev_dependencies:\n  flutter_test:\n    sdk: flutter"
 dev_replacement = (
@@ -49,12 +53,14 @@ mkdir -p "$HOST_DIR/integration_test"
 cp "$TEST_DIR/sqflite_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_process_restart_test.dart" "$HOST_DIR/integration_test/"
+cp "$TEST_DIR/dashboard_preference_interrupted_write_test.dart" "$HOST_DIR/integration_test/"
 cd "$HOST_DIR"
 flutter pub get
 
 # Retain the M20 low-level and preference-store conformance checks.
 flutter test integration_test/sqflite_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
 flutter test integration_test/dashboard_preference_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
+flutter test integration_test/dashboard_preference_interrupted_write_test.dart --reporter expanded -d "$DEVICE_ID"
 
 # Phase one writes and commits data using the real native SQLite plugin.
 flutter test integration_test/dashboard_preference_process_restart_test.dart \

@@ -289,3 +289,38 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep path coordinates normalized to 0..1 and use the optional grid snapping provided by the editor.
 - Publish edited path definitions as new immutable asset versions. Never overwrite a published version referenced by existing layouts.
 - The host owns document/asset history, persistence, authorization, version allocation and audit. Composite-part transforms and topology operations require a separate reviewed milestone.
+## Shared rotation interaction (M14l)
+
+- Reuse `LayoutRotationHandle` for rotation input; do not add a second canvas,
+  viewport, pointer router or transform engine.
+- The host positions the handle relative to the existing selection overlay and
+  supplies its center in global screen coordinates. Keep pointer math
+  center-relative and independent of viewport zoom.
+- Reuse `LayoutRotationSnapSettings` for configurable angular increments and
+  thresholds. Normalize angles to [0, 360) and use shortest signed deltas across
+  the zero-degree boundary.
+- Pointer frames are transient previews only; commit one completed rotation as
+  one host-owned document/history operation. Semantic increase/decrease actions
+  provide an accessible precision adjustment path.
+- Do not add a generic persisted rotation field or alter canonical document
+  schema without a separate compatibility/migration review. Preserve all
+  unrelated image placement fields, including crop, calibration and immutable
+  asset ID/version.
+
+## Shared canvas rotation integration (M14m)
+
+- Integrate rotation into `LayoutEditorCanvas` selection overlay and existing
+  scale gesture recognizer; do not nest a second pan/scale gesture engine.
+- Calculate rotation around the selected bounds center, with handle hit testing
+  in screen coordinates and viewport-independent world angle deltas.
+- Emit immutable `LayoutRotationChange` payloads with selected editor IDs and
+  base document revision. Preview callbacks are transient; pointer-up emits one
+  commit. Semantic precision adjustments emit one commit.
+- The host owns selection/revision validation, extension-specific transform
+  persistence and one durable/local history operation. The shared canvas must
+  not mutate opaque extension properties or persist preview frames.
+- Do not silently assume mixed-angle multi-selection policy. The host supplies
+  the effective selection angle and defines how individual rotations are
+  reconciled.
+- Keep canonical document and Restaurant spatial schemas unchanged until a
+  separate transform persistence migration is justified by all consumers.
