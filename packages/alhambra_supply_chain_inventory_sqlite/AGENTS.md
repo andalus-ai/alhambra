@@ -39,3 +39,6 @@
 - Persist fulfillment/allocation history, idempotency, audit and outbox in the same transaction.
 - Releasing a partially fulfilled reservation must release only its unfulfilled allocation remainder.
 - Schema v5 migration must preserve existing records; test replay, rollback, restart and competing writers.
+
+- A reservation with a complete fulfillment is terminal and must be exposed as `fulfilled`, not `active`. Project this from the canonical fulfillment ledger where legacy schema constraints prevent a stored state update.
+- Reject release of fully fulfilled reservations; partial fulfillment remains releasable only for its unconsumed remainder.
