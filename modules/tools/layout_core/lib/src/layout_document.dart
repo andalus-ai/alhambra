@@ -63,7 +63,7 @@ final class LayoutNode {
     final radians = (transform.rotationDegrees % 360) * math.pi / 180;
     final cosine = math.cos(radians);
     final sine = math.sin(radians);
-    return List.unmodifiable([
+    return List<LayoutPoint>.unmodifiable([
       LayoutPoint(geometry.left, geometry.top),
       LayoutPoint(geometry.right, geometry.top),
       LayoutPoint(geometry.right, geometry.bottom),
@@ -81,10 +81,10 @@ final class LayoutNode {
   /// Axis-aligned world-space bounds enclosing the rotated node.
   LayoutRect get visualBounds {
     final corners = transformedCorners;
-    final left = corners.map((point) => point.x).reduce(math.min);
-    final top = corners.map((point) => point.y).reduce(math.min);
-    final right = corners.map((point) => point.x).reduce(math.max);
-    final bottom = corners.map((point) => point.y).reduce(math.max);
+    final left = corners.map((point) => point.x).reduce(_minDouble);
+    final top = corners.map((point) => point.y).reduce(_minDouble);
+    final right = corners.map((point) => point.x).reduce(_maxDouble);
+    final bottom = corners.map((point) => point.y).reduce(_maxDouble);
     return LayoutRect(
       left: left,
       top: top,
@@ -533,10 +533,10 @@ final class LayoutDocumentHistory {
 
 LayoutRect _visualBounds(List<LayoutNode> nodes) {
   final bounds = nodes.map((node) => node.visualBounds).toList();
-  final left = bounds.map((rect) => rect.left).reduce(math.min);
-  final top = bounds.map((rect) => rect.top).reduce(math.min);
-  final right = bounds.map((rect) => rect.right).reduce(math.max);
-  final bottom = bounds.map((rect) => rect.bottom).reduce(math.max);
+  final left = bounds.map((rect) => rect.left).reduce(_minDouble);
+  final top = bounds.map((rect) => rect.top).reduce(_minDouble);
+  final right = bounds.map((rect) => rect.right).reduce(_maxDouble);
+  final bottom = bounds.map((rect) => rect.bottom).reduce(_maxDouble);
   return LayoutRect(
     left: left,
     top: top,
@@ -560,3 +560,7 @@ void _requireNonBlank(String value, String name) {
 
 Map<String, Object?> _copyJsonMap(Map<String, Object?> source) =>
     (jsonDecode(jsonEncode(source)) as Map).cast<String, Object?>();
+
+
+double _minDouble(double a, double b) => a < b ? a : b;
+double _maxDouble(double a, double b) => a > b ? a : b;
