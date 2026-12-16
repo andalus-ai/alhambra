@@ -287,5 +287,109 @@
   },
   "@rideDropoffLabel": {
     "description": "Passenger rideDropoffLabel presentation message."
+  },
+  "bookingConfirm": "Konfirmasi pemesanan",
+  "@bookingConfirm": {
+    "description": "Passenger bookingConfirm booking and fare presentation message."
+  },
+  "bookingType": "Jenis pemesanan",
+  "@bookingType": {
+    "description": "Passenger bookingType booking and fare presentation message."
+  },
+  "bookingPromoCode": "Kode promo",
+  "@bookingPromoCode": {
+    "description": "Passenger bookingPromoCode booking and fare presentation message."
+  },
+  "bookingPaymentMethod": "Metode pembayaran",
+  "@bookingPaymentMethod": {
+    "description": "Passenger bookingPaymentMethod booking and fare presentation message."
+  },
+  "bookingChecks": "Pemeriksaan pemesanan",
+  "@bookingChecks": {
+    "description": "Passenger bookingChecks booking and fare presentation message."
+  },
+  "bookingScheduleRide": "Jadwalkan perjalanan",
+  "@bookingScheduleRide": {
+    "description": "Passenger bookingScheduleRide booking and fare presentation message."
+  },
+  "bookingConfirmFindDriver": "Konfirmasi & cari pengemudi",
+  "@bookingConfirmFindDriver": {
+    "description": "Passenger bookingConfirmFindDriver booking and fare presentation message."
+  },
+  "bookingModeNow": "Sekarang",
+  "@bookingModeNow": {
+    "description": "Passenger bookingModeNow booking and fare presentation message."
+  },
+  "bookingModeSchedule": "Jadwalkan nanti",
+  "@bookingModeSchedule": {
+    "description": "Passenger bookingModeSchedule booking and fare presentation message."
+  },
+  "bookingModeRepeat": "Ulangi perjalanan",
+  "@bookingModeRepeat": {
+    "description": "Passenger bookingModeRepeat booking and fare presentation message."
+  },
+  "bookingModeSomeoneElse": "Untuk orang lain",
+  "@bookingModeSomeoneElse": {
+    "description": "Passenger bookingModeSomeoneElse booking and fare presentation message."
+  },
+  "bookingModeShared": "Perjalanan berbagi",
+  "@bookingModeShared": {
+    "description": "Passenger bookingModeShared booking and fare presentation message."
+  },
+  "bookingModeCorporate": "Korporat",
+  "@bookingModeCorporate": {
+    "description": "Passenger bookingModeCorporate booking and fare presentation message."
+  },
+  "bookingModeRental": "Sewa",
+  "@bookingModeRental": {
+    "description": "Passenger bookingModeRental booking and fare presentation message."
+  },
+  "bookingModeAirport": "Bandara",
+  "@bookingModeAirport": {
+    "description": "Passenger bookingModeAirport booking and fare presentation message."
+  },
+  "bookingModeIntercity": "Antarkota",
+  "@bookingModeIntercity": {
+    "description": "Passenger bookingModeIntercity booking and fare presentation message."
+  },
+  "fareBreakdownTitle": "Rincian tarif",
+  "@fareBreakdownTitle": {
+    "description": "Passenger fareBreakdownTitle booking and fare presentation message."
+  },
+  "fareBase": "Tarif dasar",
+  "@fareBase": {
+    "description": "Passenger fareBase booking and fare presentation message."
+  },
+  "fareDistance": "Biaya jarak",
+  "@fareDistance": {
+    "description": "Passenger fareDistance booking and fare presentation message."
+  },
+  "fareTime": "Biaya waktu",
+  "@fareTime": {
+    "description": "Passenger fareTime booking and fare presentation message."
+  },
+  "fareToll": "Estimasi tol",
+  "@fareToll": {
+    "description": "Passenger fareToll booking and fare presentation message."
+  },
+  "fareWaiting": "Biaya tunggu",
+  "@fareWaiting": {
+    "description": "Passenger fareWaiting booking and fare presentation message."
+  },
+  "fareSurgeApplied": "berlaku",
+  "@fareSurgeApplied": {
+    "description": "Passenger fareSurgeApplied booking and fare presentation message."
+  },
+  "fareDiscount": "Diskon",
+  "@fareDiscount": {
+    "description": "Passenger fareDiscount booking and fare presentation message."
+  },
+  "fareTax": "Pajak",
+  "@fareTax": {
+    "description": "Passenger fareTax booking and fare presentation message."
+  },
+  "fareTotalEstimated": "Total estimasi tarif",
+  "@fareTotalEstimated": {
+    "description": "Passenger fareTotalEstimated booking and fare presentation message."
   }
 }
