@@ -690,3 +690,14 @@ must run format, analysis and tests.
 - Keep staging separate from activation; host owns tenant authorization, malware/signature inspection, conflicts, transactions, audit and activation.
 
 **Exit:** implementation proves bounded peak buffering independent of total expanded package size; tests cover preflight, CRC/digest/length failures, exact limits, cancellation, sink failure and cleanup. Web and file-backed source adapters are validated separately. No streaming-safety claim until Dart format, analysis and package tests pass in CI.
+
+
+### M15d — Seekable archive source and ZIP preflight
+
+- Added caller-owned `LayoutArchiveRandomAccessSource` and in-memory implementation.
+- Added `LayoutZipArchiveCodec.preflightSource`; compressed-size policy is checked before source reads.
+- Refactored ZIP32 EOCD, central-directory and local-header checks to bounded range reads. EOCD search reads no more than the final 65,557-byte comment window.
+- Preserved M15b validation and the existing in-memory `decode(List<int>)` compatibility API.
+- Added tests for non-memory source preflight, source ownership and pre-read compressed-size rejection.
+
+**Boundary:** this is a preflight/source milestone, not end-to-end streaming import. The decoder still materializes package assets. Next: adapt a seekable source to `archive: ^4.7.1` streaming decode without bypassing preflight, then add verified bounded staging and incremental digesting. Dart format/analyze/tests remain CI gates and have not been run locally.

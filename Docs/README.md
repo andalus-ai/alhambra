@@ -266,3 +266,5 @@ navigation layer; do not add another long inventory to this file.
 - [Project schedule write-path audit M31](PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) — traces legacy Project and Construction schedule mutations, distinguishes portfolio snapshot storage from schedule persistence, and defines the ownership and transaction gates before a production Gantt adapter.
 
 - [Layout archive streaming import M15c](capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md) — verifies the pinned archive stream APIs and defines bounded source/sink, mandatory ZIP preflight, incremental digest verification, cancellation and cleanup gates.
+
+- [Layout archive seekable preflight M15d](capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md) — adds caller-owned random-access source preflight while preserving ZIP32 checks and the in-memory decoder.

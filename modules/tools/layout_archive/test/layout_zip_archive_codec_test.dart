@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_archive/layout_archive.dart';
 import 'package:archive/archive.dart';
@@ -45,6 +47,51 @@ void main() {
       expect(preview.package.assetBytes[asset.id], [1, 2, 3, 4]);
       expect(preview.assetCount, 1);
       expect(preview.expandedByteLength, greaterThan(4));
+    });
+
+    test('preflights a caller-owned random-access source', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final source = _TrackingArchiveSource(encoded);
+
+      LayoutZipArchiveCodec().preflightSource(source);
+
+      expect(source.reads, isNotEmpty);
+      expect(
+        source.reads.every(
+          (range) =>
+              range.$1 >= 0 &&
+              range.$2 >= 0 &&
+              range.$1 <= encoded.length - range.$2,
+        ),
+        isTrue,
+      );
+    });
+
+    test('bounds EOCD discovery to the ZIP comment window', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final withMaximumComment = <int>[
+        ...encoded,
+        ...List<int>.filled(0xffff, 0),
+      ];
+      withMaximumComment[encoded.length - 2] = 0xff;
+      withMaximumComment[encoded.length - 1] = 0xff;
+      final source = _TrackingArchiveSource(withMaximumComment);
+
+      LayoutZipArchiveCodec().preflightSource(source);
+
+      expect(source.reads.first, (withMaximumComment.length - 65557, 65557));
+      expect(source.reads.every((range) => range.$2 <= 65557), isTrue);
+    });
+
+    test('rejects an oversized random-access source before reading it', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final source = _TrackingArchiveSource(encoded);
+      final codec = LayoutZipArchiveCodec(
+        limits: LayoutArchiveLimits(maxArchiveBytes: encoded.length - 1),
+      );
+
+      expect(() => codec.preflightSource(source), throwsFormatException);
+      expect(source.reads, isEmpty);
     });
 
     test('rejects an archive that exceeds compressed input limit', () {
@@ -138,4 +185,24 @@ void main() {
       );
     });
   });
+}
+
+
+final class _TrackingArchiveSource implements LayoutArchiveRandomAccessSource {
+  _TrackingArchiveSource(this.bytes);
+
+  final List<int> bytes;
+  final reads = <(int, int)>[];
+
+  @override
+  int get length => bytes.length;
+
+  @override
+  Uint8List readRange(int offset, int length) {
+    if (offset < 0 || length < 0 || offset > bytes.length - length) {
+      throw RangeError('Out-of-bounds test read.');
+    }
+    reads.add((offset, length));
+    return Uint8List.fromList(bytes.sublist(offset, offset + length));
+  }
 }

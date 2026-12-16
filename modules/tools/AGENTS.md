@@ -454,3 +454,11 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Editor transforms must preserve existing part IDs and reject unnormalized legacy definitions. Hosts explicitly call `withStablePartIds` with a suitable ID factory before editing/publishing legacy data.
 - Add, duplicate and paste operations require caller-supplied fresh host-generated IDs. Do not generate local positional IDs in shared packages or replace IDs after publication.
 - Keep host ID generation separate from child asset IDs, editor node IDs and Restaurant/business entity IDs.
+## Seekable archive preflight source (M15d)
+
+- Use `LayoutArchiveRandomAccessSource` for ZIP preflight over a caller-owned bounded random-access source. Require stable length, exact range reads and out-of-bounds rejection.
+- Run `LayoutZipArchiveCodec.preflightSource` before any archive decompression. The source is caller-owned; preflight must not close it.
+- Keep `LayoutMemoryArchiveSource` and `decode(List<int>)` for compatibility. Do not imply this alone makes the complete import streaming.
+- Keep ZIP32-only M15b checks intact. The EOCD tail read is bounded to 65,557 bytes; central/local headers and names are read by range.
+- A future async browser source requires a separate async contract; do not force async File/Blob reads into this synchronous interface.
+- See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md`.
