@@ -61,6 +61,9 @@ class LayoutCompositePartGesture {
 
   static LayoutPoint _toNormalized(LayoutPoint point, LayoutRect rect) {
     rect.validated();
+    if (rect.width <= 0 || rect.height <= 0) {
+      throw ArgumentError('Composite node geometry must have positive dimensions.');
+    }
     if (!point.x.isFinite || !point.y.isFinite) {
       throw ArgumentError('Pointer coordinates must be finite.');
     }
