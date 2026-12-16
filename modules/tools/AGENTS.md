@@ -234,3 +234,13 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Hosts own authorized exact-version source reads, malware scanning, worker/isolate execution, CPU/memory limits, concurrency, SHA-256, durable storage and tenant authorization.
 - This adapter does not rasterize SVG or create previews. Unsupported SVG features are rejected; do not silently pass through unknown XML or add arbitrary CSS/rendering features.
 - Keep custom shape validation/rendering and 3D model processing in separate optional adapters; never add SVG, raster or 3D engines to `layout_core`.
+
+
+## Custom shape assets (M27)
+
+- Reuse core `LayoutShapeDefinition`, `LayoutCompositeShapeDefinition`, `LayoutPathCommand` and normalized 0..1 coordinates. Do not create a parallel path/shape geometry model.
+- Use optional pure-Dart package `modules/tools/layout_asset_shape` (`alhambra_layout_asset_shape`) for the `alhambra.layout.shape` v1 codec, strict validation, catalog snapshots and canonical processing renditions.
+- Composite parts pin exact shape asset ID/version references. Catalog validation must reject duplicate identities, missing versions, dependency cycles and configured command/part/depth budget violations.
+- Keep the shape catalog a host-supplied validation snapshot, not a replacement for tenant-scoped persistence or authorization.
+- Shape processing canonicalizes JSON only. It does not render Flutter Paths or previews; preview rendering is a separate optional adapter.
+- Hosts own source authorization, storage, hashing, audit, atomic rendition publication and catalog persistence. Keep bytes, URLs and storage credentials out of core shape definitions.
