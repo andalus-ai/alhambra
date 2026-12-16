@@ -79,10 +79,10 @@ class _LayoutShapePathEditorState extends State<LayoutShapePathEditor> {
   @override
   void didUpdateWidget(covariant LayoutShapePathEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.definition != widget.definition &&
-        !identical(oldWidget.definition, widget.definition)) {
+    if (!identical(oldWidget.definition, widget.definition)) {
+      final acceptedDraft = identical(widget.definition, _draft);
       _draft = null;
-      _activePoint = null;
+      if (!acceptedDraft) _activePoint = null;
     }
   }
 
@@ -184,6 +184,14 @@ class _LayoutShapePathEditorState extends State<LayoutShapePathEditor> {
     if (draft != null) widget.onChangeEnd(draft);
   }
 
+  void _cancel() {
+    setState(() {
+      _draft = null;
+      _activePoint = null;
+    });
+    widget.onSelectedPointChanged?.call(null);
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -193,6 +201,7 @@ class _LayoutShapePathEditorState extends State<LayoutShapePathEditor> {
         onPanStart: (details) => _start(details, size),
         onPanUpdate: (details) => _update(details, size),
         onPanEnd: _end,
+        onPanCancel: _cancel,
         child: CustomPaint(
           size: size,
           painter: _ShapePathPainter(
@@ -282,6 +291,29 @@ class _ShapePathPainter extends CustomPainter {
         ],
         LayoutPathOperation.close => const <_PathPoint>[],
       };
+      if (command.operation == LayoutPathOperation.quadraticTo ||
+          command.operation == LayoutPathOperation.cubicTo) {
+        final anchor = command.operation == LayoutPathOperation.quadraticTo
+            ? Offset(command.x2!, command.y2!)
+            : Offset(command.x3!, command.y3!);
+        final anchorPoint = Offset(anchor.dx * size.width, anchor.dy * size.height);
+        final guidePaint = Paint()
+          ..color = pathColor.withValues(alpha: 0.55)
+          ..strokeWidth = 1
+          ..style = PaintingStyle.stroke;
+        canvas.drawLine(
+          Offset(command.x1! * size.width, command.y1! * size.height),
+          anchorPoint,
+          guidePaint,
+        );
+        if (command.operation == LayoutPathOperation.cubicTo) {
+          canvas.drawLine(
+            Offset(command.x2! * size.width, command.y2! * size.height),
+            anchorPoint,
+            guidePaint,
+          );
+        }
+      }
       for (final handle in handles) {
         final point = Offset(handle.position.dx * size.width, handle.position.dy * size.height);
         final selected = handle.ref == selectedPoint;
