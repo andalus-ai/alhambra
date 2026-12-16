@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 void main() {
   final totals = BillingInvoiceMoneyTotals(
     subtotal: Money.parse(currency: CurrencyCode('IDR'), value: '100.00'),
-    discount: Money.parse('0.00', currency: CurrencyCode('IDR')),
-    tax: Money.parse('0.00', currency: CurrencyCode('IDR')),
+    discount: Money.parse(currency: CurrencyCode('IDR'), value: '0.00'),
+    tax: Money.parse(currency: CurrencyCode('IDR'), value: '0.00'),
     total: Money.parse(currency: CurrencyCode('IDR'), value: '100.00'),
   );
 
@@ -92,7 +92,10 @@ void main() {
   });
 
   test('summary retains exact Money totals without double conversion', () {
-    expect(\n      summary().totals.total,\n      Money.parse(currency: CurrencyCode('IDR'), value: '100.00'),\n    );
+    expect(
+      summary().totals.total,
+      Money.parse(currency: CurrencyCode('IDR'), value: '100.00'),
+    );
     expect(summary().totals.currency, CurrencyCode('IDR'));
   });
 }
