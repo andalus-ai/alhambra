@@ -217,14 +217,27 @@ abstract final class LayoutCompositeShapeEditing {
   static LayoutCompositeShapeDefinition _copy(
     LayoutCompositeShapeDefinition source,
     Iterable<LayoutShapePart> parts,
-  ) => LayoutCompositeShapeDefinition(
-    reference: source.reference,
-    displayName: source.displayName,
-    description: source.description,
-    parts: parts,
-  ).withStablePartIds(
-    idFactory: (index, part) => source.legacyPartId(index),
-  );
+  ) {
+    final candidate = LayoutCompositeShapeDefinition(
+      reference: source.reference,
+      displayName: source.displayName,
+      description: source.description,
+      parts: parts,
+    );
+    final used = <String>{
+      for (final part in candidate.parts)
+        if (part.partId != null) part.partId!,
+    };
+    return candidate.withStablePartIds(idFactory: (index, part) {
+      var id = source.legacyPartId(index);
+      var suffix = 1;
+      while (used.contains(id)) {
+        id = '${source.legacyPartId(index)}:generated:${suffix++}';
+      }
+      used.add(id);
+      return id;
+    });
+  }
 
   static LayoutShapePart _part(
     LayoutCompositeShapeDefinition source,
