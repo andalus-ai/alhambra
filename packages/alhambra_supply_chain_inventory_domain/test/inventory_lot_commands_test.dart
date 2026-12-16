@@ -78,6 +78,49 @@ void main() {
       );
     });
 
+    test('fulfilled reservation requires a fulfillment timestamp', () {
+      expect(
+        () => InventoryLotReservation(
+          id: 'reservation-fulfilled',
+          idempotencyKey: 'reserve-fulfilled',
+          productId: 'product-1',
+          warehouseId: 'warehouse-1',
+          unitCode: 'kg',
+          quantity: InventoryQuantity(coefficient: 1000, scale: 3),
+          allocations: [
+            InventoryLotAllocation(
+              lotId: 'lot-1',
+              quantity: InventoryQuantity(coefficient: 1000, scale: 3),
+              lotRevision: 2,
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          status: InventoryLotReservationStatus.fulfilled,
+        ),
+        throwsArgumentError,
+      );
+      final fulfilled = InventoryLotReservation(
+        id: 'reservation-fulfilled',
+        idempotencyKey: 'reserve-fulfilled',
+        productId: 'product-1',
+        warehouseId: 'warehouse-1',
+        unitCode: 'kg',
+        quantity: InventoryQuantity(coefficient: 1000, scale: 3),
+        allocations: [
+          InventoryLotAllocation(
+            lotId: 'lot-1',
+            quantity: InventoryQuantity(coefficient: 1000, scale: 3),
+            lotRevision: 2,
+          ),
+        ],
+        createdAt: DateTime.utc(2026),
+        status: InventoryLotReservationStatus.fulfilled,
+        fulfilledAt: DateTime.utc(2026, 1, 2),
+      );
+      expect(fulfilled.status, InventoryLotReservationStatus.fulfilled);
+      expect(fulfilled.fulfilledAt, DateTime.utc(2026, 1, 2));
+    });
+
     test('reservation freezes allocations and validates total', () {
       final allocations = [
         InventoryLotAllocation(
