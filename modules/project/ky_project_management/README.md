@@ -84,3 +84,8 @@ Without an override, reading any of these repositories throws a configuration
 error. There is no implicit LocalDB or in-memory fallback. This prevents
 unscoped persistence from silently crossing authenticated contexts.
 See [M2.13 scoped provider composition](../../../Docs/PROJECT_SCOPED_PROVIDER_COMPOSITION_M2_13.md).
+
+
+## Schedule ownership boundary
+
+The package currently owns Project portfolio/governance workflows and host-composed portfolio reads. Its JSON `ProjectSnapshotStore` backs known portfolio/preference snapshots; it is not a task schedule repository, transactional command bus or append-only audit log. Do not use it as the persistence layer for Gantt schedule edits or activity. The general legacy Project task board and Construction schedule provider are currently in-memory paths. See [Project schedule write-path audit M31](../../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) before introducing shared schedule ownership.
