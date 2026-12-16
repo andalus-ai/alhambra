@@ -137,8 +137,10 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
 
   void _update({double? left, double? top, double? width, double? height, double? rotationDegrees}) {
     try {
-      _emit(LayoutCompositeShapeEditing.updatePart(_current, partIndex: _selected,
-          left: left, top: top, width: width, height: height, rotationDegrees: rotationDegrees));
+      final next = LayoutCompositeShapeEditing.updatePart(_current, partIndex: _selected,
+          left: left, top: top, width: width, height: height, rotationDegrees: rotationDegrees);
+      setState(() => _draft = next);
+      widget.onChanged(next);
     } on ArgumentError {
       // Invalid transient geometry is rejected; the last valid draft remains.
     }
