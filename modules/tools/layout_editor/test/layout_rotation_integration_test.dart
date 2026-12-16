@@ -96,6 +96,46 @@ void main() {
     expect(commits.single.isPreview, isFalse);
   });
 
+  testWidgets('canvas exposes accessible one-degree rotation actions',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'rotation-accessibility',
+      nodes: [
+        LayoutNode(
+          id: 'table-a',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 10, top: 10, width: 100, height: 60),
+        ),
+      ],
+    );
+    final commits = <LayoutRotationChange>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: LayoutEditorCanvas(
+          document: document,
+          onDocumentChanged: (_) {},
+          rotationDegrees: 15,
+          onRotationCommitted: commits.add,
+        ),
+      ),
+    ));
+    await tester.tapAt(tester.getTopLeft(find.byType(CustomPaint).first) +
+        const Offset(50, 40));
+    await tester.pump();
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    expect(find.bySemanticsLabel('Rotate selection'), findsOneWidget);
+    final node = tester.getSemantics(find.bySemanticsLabel('Rotate selection'));
+    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+      node.id,
+      SemanticsAction.increase,
+    );
+    await tester.pump();
+    expect(commits, hasLength(1));
+    expect(commits.single.endDegrees, 16);
+    expect(commits.single.isPreview, isFalse);
+  });
+
   testWidgets('canvas does not show rotation handle without host commit callback',
       (tester) async {
     final document = LayoutDocument(
