@@ -7,11 +7,14 @@ LayoutCompositeShapeDefinition fixture() => LayoutCompositeShapeDefinition(
   reference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 4),
   displayName: 'Table set',
   parts: const [
-    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
+    LayoutShapePart(partId: 'part-chair-a',
+      partId: 'part-chair-b',
+      shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.1, top: 0.1, width: 0.2, height: 0.2),
     LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.4, top: 0.2, width: 0.2, height: 0.2),
-    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'table', version: 7),
+    LayoutShapePart(partId: 'part-table',
+      shape: LayoutMetadataAssetReference(assetId: 'table', version: 7),
       left: 0.7, top: 0.3, width: 0.2, height: 0.2),
   ],
 );
@@ -22,7 +25,8 @@ void main() {
     final selection = LayoutCompositePartSelection.single(source, 0)
         .toggle(source, 2);
     expect(selection.indices, {0, 2});
-    expect(() => selection.validate(fixture()), throwsStateError);
+    expect(selection.partIds, {'part-chair-a', 'part-table'});
+    expect(() => selection.validate(fixture()), returnsNormally);
     expect(selection.selectAll(source).length, 3);
   });
 
@@ -33,8 +37,10 @@ void main() {
     final clipboard = LayoutCompositePartWorkflow.copy(source, selection);
     final pasted = LayoutCompositePartWorkflow.paste(source, clipboard);
     expect(pasted.parts, hasLength(5));
+    expect(pasted.parts[3].partId, isNotNull);
     expect(pasted.parts[3].shape.assetId, 'chair');
     expect(pasted.parts[3].shape.version, 2);
+    expect(pasted.parts[4].partId, isNotNull);
     expect(pasted.parts[4].shape.assetId, 'table');
     expect(pasted.parts[4].shape.version, 7);
     expect(source.parts, hasLength(3));
@@ -49,6 +55,10 @@ void main() {
     );
     expect(moved.parts[0].left, closeTo(0.11, 1e-10));
     expect(moved.parts[1].top, closeTo(0.22, 1e-10));
+    final reordered = LayoutCompositeShapeEditing.reorderPart(
+      moved, fromIndex: 0, toIndex: 2,
+    );
+    expect(() => selection.validate(reordered), returnsNormally);
     final movedSelection = LayoutCompositePartSelection.empty(moved)
         .toggle(moved, 0).toggle(moved, 1);
     final rotated = LayoutCompositePartWorkflow.rotateSelected(
@@ -83,3 +93,5 @@ void main() {
     expect(rotated.parts[1].rotationDegrees, 1);
   });
 }
+
+
