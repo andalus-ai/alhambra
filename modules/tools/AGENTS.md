@@ -280,3 +280,12 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Fill, stroke, stroke width and rotation are placement-level node properties. They must not mutate shared shape definitions or physical Restaurant geometry.
 - Inspector callbacks are proposals; the host owns document/history commit boundaries and conflict handling. Restaurant retains physical table/seat/clearance/capacity validation.
 - Pointer-driven path handles and composite-part transforms must build on the shared editor interaction/history boundary in a later milestone.
+
+
+## Pointer-driven shape path editing (M31)
+
+- Use `LayoutShapePathEditor` from `layout_asset_shape_editor` for pointer/touch anchor and curve-control editing; do not create a parallel canvas or gesture engine.
+- Treat `onChanged` as transient preview state and `onChangeEnd` as the single commit boundary for one drag/undo step.
+- Keep path coordinates normalized to 0..1 and use the optional grid snapping provided by the editor.
+- Publish edited path definitions as new immutable asset versions. Never overwrite a published version referenced by existing layouts.
+- The host owns document/asset history, persistence, authorization, version allocation and audit. Composite-part transforms and topology operations require a separate reviewed milestone.
