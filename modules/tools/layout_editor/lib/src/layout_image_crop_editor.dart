@@ -14,6 +14,7 @@ class LayoutImageCropEditor extends StatefulWidget {
     required this.onPreviewChanged,
     required this.onCommitted,
     this.enabled = true,
+    this.preview,
     super.key,
   });
 
@@ -22,6 +23,8 @@ class LayoutImageCropEditor extends StatefulWidget {
   final ValueChanged<LayoutNormalizedCrop> onPreviewChanged;
   final ValueChanged<LayoutNormalizedCrop> onCommitted;
   final bool enabled;
+  /// Optional host-resolved image preview, already fitted to the source bounds.
+  final Widget? preview;
 
   @override
   State<LayoutImageCropEditor> createState() => _LayoutImageCropEditorState();
@@ -201,9 +204,12 @@ class _LayoutImageCropEditorState extends State<LayoutImageCropEditor> {
                   onPanStart: (details) => _start(details, size),
                   onPanUpdate: (details) => _update(details, size),
                   onPanEnd: _end,
-                  child: CustomPaint(
-                    painter: _CropOverlayPainter(_crop),
-                    child: const SizedBox.expand(),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (widget.preview != null) widget.preview!,
+                      CustomPaint(painter: _CropOverlayPainter(_crop)),
+                    ],
                   ),
                 );
               },
