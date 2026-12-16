@@ -24,3 +24,8 @@
   lot balance and append movement, audit and outbox records atomically.
 - Never change stock through legacy Commerce callbacks or by mutating a read
   model. Do not model reserved-stock fulfillment as an unreserved issue.
+
+- Reservation fulfillment is allocation-aware, never an unreserved issue.
+- Authorize each fulfillment against trusted scope; fingerprint typed exact quantities.
+- The transaction adapter must consume only original remaining allocations and atomically reconcile lot on-hand, reserved balance, issue movement, idempotency, audit and outbox.
+- Partial fulfillment preserves the remaining reserved quantity; over-fulfillment is a conflict.

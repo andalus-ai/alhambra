@@ -30,3 +30,12 @@
   reserved. Zero balance becomes depleted or disposed in that transaction.
 - Movement history is append-only; corrections are compensating movements.
 - Add migration, restart, rollback, idempotency and competing-writer tests.
+
+- Reservation fulfillment must decrement on-hand and reserved balances together for each original allocation and append an `issue` movement in the same transaction.
+- Partial fulfillment must preserve remaining allocation quantities; reject over-fulfillment and ineligible/recalled/expired lots.
+- Persist fulfillment allocation history and idempotency, audit and outbox atomically; never dual-write outside the transaction.
+
+- Fulfillment consumes only remaining original reservation allocations; decrement on-hand and reserved balances together and append canonical issue movements atomically.
+- Persist fulfillment/allocation history, idempotency, audit and outbox in the same transaction.
+- Releasing a partially fulfilled reservation must release only its unfulfilled allocation remainder.
+- Schema v5 migration must preserve existing records; test replay, rollback, restart and competing writers.

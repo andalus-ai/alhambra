@@ -28,6 +28,8 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Reservation and concurrency M25](../SUPPLY_CHAIN_INVENTORY_RESERVATIONS_M25.md)
 - [Lot lifecycle and quality release M26](../SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M26.md)
 - [Stock movements M27](../SUPPLY_CHAIN_INVENTORY_MOVEMENTS_M27.md)
+- [Reservation fulfillment contract M28](../SUPPLY_CHAIN_INVENTORY_FULFILLMENT_M28.md)
+- [SQLite reservation fulfillment M29](../SUPPLY_CHAIN_INVENTORY_FULFILLMENT_M29.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)

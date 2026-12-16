@@ -33,3 +33,7 @@
   reconcile reservation allocations and lot balances atomically.
 - Do not claim partial consumption, partial release or global multi-device
   authority unless those capabilities are implemented and verified.
+
+- Fulfillment commands use exact coefficient/scale quantities and stable idempotency keys.
+- Fulfillment results preserve the original reservation allocation identity and reconcile fulfilled plus remaining quantities.
+- Reserved fulfillment is distinct from unreserved stock issue; never consume arbitrary lots.
