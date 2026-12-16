@@ -25,3 +25,12 @@ This is a thumbnail/preview renderer, not the interactive editor renderer.
 It does not implement fills, stroke styles, text, gradients or physical
 Restaurant geometry validation. The host may replace its visual style in a
 separate renderer without changing the shape data contract.
+
+
+## Resource budgets
+
+Rendering is bounded to a 4096-pixel canvas, 64 curve subdivisions per curve,
+100,000 flattened line segments and 10,000 composite part visits. Processing
+profiles must allow at least a 64-pixel preview. These limits are applied
+during traversal and flattening to avoid allocating unbounded intermediate
+geometry.
