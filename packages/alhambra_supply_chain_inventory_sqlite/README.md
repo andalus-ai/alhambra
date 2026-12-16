@@ -1,51 +1,22 @@
 # Supply Chain Inventory SQLite adapter
 
-This package implements receiving, lot lifecycle transitions and transactional
-reservations against the shared `alhambra_data.Database` /
-`DatabaseTransaction` contract. The host opens and owns the concrete
-connection, then supplies it here.
+This package implements receiving, lifecycle transitions, FEFO reservations
+and append-only exact-quantity stock movements against the shared
+`alhambra_data.Database` contract.
 
-## Reservation guarantees
+Stock movement commands support unreserved issue, waste, disposal and
+positive/negative adjustments. The adapter enforces trusted warehouse scope,
+expected lot revision, exact quantity scale and available quantity (on-hand
+minus reserved). It atomically updates the lot balance/status and writes the
+movement ledger, idempotency result, audit and outbox event. A zero balance
+becomes depleted, or disposed for a disposal movement. Reserved quantities
+cannot be consumed through this path.
 
-- FEFO allocation across eligible released lots, ordered by expiry, receipt
-  time and stable lot ID; no-expiry lots sort last.
-- Exact integer coefficient/scale arithmetic; unit code and scale must match.
-- The adapter re-reads stock inside a SQLite `BEGIN IMMEDIATE` transaction,
-  revalidates status, expiry, availability and lot revision, then updates all
-  lot reservation balances atomically.
-- Insufficient stock never returns partial allocations and rolls back all
-  reservation, balance, audit and outbox writes.
-- Scoped idempotency replay returns the original reservation; changed
-  fingerprints conflict.
-- Release returns the complete active reservation balance, increments lot
-  revisions, and persists a release audit/outbox event atomically.
+Schema v4 permits a zero physical balance while preserving the invariant
+`0 <= reserved <= onHand`. Migration rebuilds the lot table transactionally
+and preserves existing rows; a scoped movement ledger is added. Corrections
+are compensating movements, not updates to historical entries.
 
-## Lifecycle guarantees
-
-- Status changes are scoped by tenant/workspace and warehouse membership,
-  checked against the expected revision, and idempotent.
-- Quality release requires a referenced evidence record and rejects a lot
-  whose hard expiry is at or before the transition instant. The host policy
-  must verify evidence; this adapter cannot inspect external documents.
-- Recall requires a traceable case reference and prevents future reservations
-  through the existing released-only allocation predicate.
-- Lot update, idempotency, audit and outbox records commit atomically.
-- Physical disposition, depletion and disposal are intentionally not exposed
-  as status-only transitions; they require quantity-reconciling movements.
-
-## Schema
-
-Schema v3 supports lifecycle statuses and bounded reservation balances. It
-rebuilds the original lot table transactionally when upgrading earlier
-versions, preserving existing rows, and adds reservation headers,
-allocations and scoped operation idempotency. Lifecycle uses the existing
-shared tables and does not create a second lot ledger.
-
-## Explicit boundaries
-
-Outbox rows are durable pending events only; delivery remains at-least-once
-and is delegated to the established dispatcher pattern. The host owns database
-path, lifecycle, encryption/backup policy, identity, authorization and trusted
-scope. This adapter does not claim server-side multi-device stock authority,
-encryption at rest or cross-device sync. Run native sqflite integration
-separately from the pure-Dart SQLite adapter tests.
+Outbox delivery remains at-least-once and is not performed here. The host owns
+connection lifecycle, authorization, evidence verification, encryption and
+backup policy. SQLite is not a global multi-device stock authority.
