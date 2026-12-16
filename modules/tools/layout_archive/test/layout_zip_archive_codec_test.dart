@@ -67,6 +67,22 @@ void main() {
       );
     });
 
+    test('bounds EOCD discovery to the ZIP comment window', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final withMaximumComment = <int>[
+        ...encoded,
+        ...List<int>.filled(0xffff, 0),
+      ];
+      withMaximumComment[encoded.length - 2] = 0xff;
+      withMaximumComment[encoded.length - 1] = 0xff;
+      final source = _TrackingArchiveSource(withMaximumComment);
+
+      LayoutZipArchiveCodec().preflightSource(source);
+
+      expect(source.reads.first, (withMaximumComment.length - 65557, 65557));
+      expect(source.reads.every((range) => range.$2 <= 65557), isTrue);
+    });
+
     test('rejects an oversized random-access source before reading it', () {
       final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
       final source = _TrackingArchiveSource(encoded);
