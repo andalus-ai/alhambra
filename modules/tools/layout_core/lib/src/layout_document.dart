@@ -60,7 +60,7 @@ final class LayoutNode {
       geometry.left + geometry.width * transform.pivotX,
       geometry.top + geometry.height * transform.pivotY,
     );
-    final radians = transform.rotationDegrees * math.pi / 180;
+    final radians = (transform.rotationDegrees % 360) * math.pi / 180;
     final cosine = math.cos(radians);
     final sine = math.sin(radians);
     return List.unmodifiable([
@@ -277,7 +277,7 @@ final class LayoutDocument {
       bounds.top + bounds.height / 2,
     );
     center.validated();
-    final radians = deltaDegrees * math.pi / 180;
+    final radians = (deltaDegrees % 360) * math.pi / 180;
     final cosine = math.cos(radians);
     final sine = math.sin(radians);
     final patches = <String, LayoutNodeTransformPatch>{};
