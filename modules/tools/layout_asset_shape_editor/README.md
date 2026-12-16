@@ -71,3 +71,31 @@ The host owns composite asset version allocation, persistence, authorization,
 undo/redo, audit and conflict handling. Publishing a changed composite must
 create a new immutable version. Existing published layouts and composites
 continue to resolve their exact pinned child versions.
+
+
+## Shared-canvas composite part interaction (M33)
+
+Create a `LayoutCompositePartCanvasInteraction` from an authorized catalog
+snapshot and connect its `start`, `update`, `finish` and `cancel` methods
+to the corresponding custom gesture callbacks on `LayoutEditorCanvas`.
+The adapter captures pointer gestures only when the pointer hits a part in the
+currently selected composite node; other pointer gestures remain owned by the
+shared canvas (node move/resize, pan and pinch zoom).
+
+The interaction supports part move, four-corner resize and rotation. It maps
+screen input through the shared viewport and node transform into normalized
+composite coordinates, performs part-local hit testing, and preserves exact
+child asset-version references. Optional normalized grid snapping is
+configurable through `snapDivisions`.
+
+Stack `LayoutCompositePartHandleOverlay` above the shared canvas using the
+same node geometry, viewport scale/translation and node transform. It paints
+the selected part outline, corner handles and rotation handle while ignoring
+pointer input; the shared canvas remains the only gesture arena and pointer
+router. The host supplies the currently previewed definition and selected
+part index to keep handles synchronized with transient drafts.
+
+The interaction emits immutable preview definitions and one final committed
+definition. The host remains responsible for applying the composite asset
+version change, persistence, undo/redo, authorization and audit. A pinch zoom
+cancels an active part gesture before the canvas zoom takes over.
