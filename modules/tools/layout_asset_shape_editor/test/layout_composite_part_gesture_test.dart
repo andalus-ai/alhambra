@@ -38,7 +38,6 @@ void main() {
     expect(draft.parts.single.top, closeTo(0.3, 1e-10));
     expect(draft.parts.single.shape.version, 4);
     expect(draft.parts.single.partId, 'part-chair');
-    expect(draft.parts.single.partId, 'part-chair');
     expect(gesture.finish(), same(draft));
     expect(() => gesture.update(const LayoutPoint(240, 140)), throwsStateError);
   });
@@ -58,6 +57,7 @@ void main() {
     expect(draft.parts.single.height, closeTo(0.35, 1e-10));
     expect(draft.parts.single.shape.assetId, 'chair');
     expect(draft.parts.single.shape.version, 4);
+    expect(draft.parts.single.partId, 'part-chair');
   });
 
   test('rotation changes only part rotation', () {
@@ -72,6 +72,7 @@ void main() {
     expect(draft.parts.single.rotationDegrees, isNot(0));
     expect(draft.parts.single.left, 0.2);
     expect(draft.parts.single.shape.version, 4);
+    expect(draft.parts.single.partId, 'part-chair');
   });
 
   test('cancel closes gesture without changing source', () {
