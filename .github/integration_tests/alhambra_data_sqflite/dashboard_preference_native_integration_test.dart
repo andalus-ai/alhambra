@@ -124,4 +124,104 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'native independent connections enforce concurrent preference CAS',
+    (tester) async {
+      final directory = await getDatabasesPath();
+      final path = '$directory/alhambra_dashboard_preferences_m23.sqlite';
+      await deleteDatabase(path);
+
+      final codec = DashboardPreferenceCodec(migrations: const {});
+      final scope = DashboardPreferenceScope(
+        productId: 'erp',
+        dashboardId: 'overview',
+        tenantId: 'tenant-concurrent',
+        scope: DashboardPreferenceScopeType.user,
+        scopeId: 'user-concurrent',
+      );
+      var revision = 0;
+      SqfliteDatabase openConnection() => SqfliteDatabase(
+            path: path,
+            singleInstance: false,
+          );
+      SqliteDashboardPreferenceStore storeFor(SqfliteDatabase database) =>
+          SqliteDashboardPreferenceStore(
+            database: database,
+            codec: codec,
+            revisionGenerator: () => 'm23-native-${++revision}',
+          );
+
+      final firstDatabase = openConnection();
+      final secondDatabase = openConnection();
+      try {
+        await firstDatabase.open();
+        await secondDatabase.open();
+        final firstStore = storeFor(firstDatabase);
+        final secondStore = storeFor(secondDatabase);
+        await firstStore.initialize();
+
+        final createResults = await Future.wait([
+          firstStore.save(
+            scope,
+            preference: DashboardLayoutPreference(sectionIds: ['writer-a']),
+            expectedRevision: null,
+          ),
+          secondStore.save(
+            scope,
+            preference: DashboardLayoutPreference(sectionIds: ['writer-b']),
+            expectedRevision: null,
+          ),
+        ]);
+        final createSuccesses =
+            createResults.whereType<DashboardPreferenceWriteSuccess>();
+        final createConflicts =
+            createResults.whereType<DashboardPreferenceWriteConflict>();
+        expect(createSuccesses, hasLength(1));
+        expect(createConflicts, hasLength(1));
+
+        final initial = await firstStore.load(scope);
+        expect(initial, isNotNull);
+        expect(createConflicts.single.current?.revision, initial!.revision);
+
+        final leftRead = await firstStore.load(scope);
+        final rightRead = await secondStore.load(scope);
+        final updateResults = await Future.wait([
+          firstStore.save(
+            scope,
+            preference: DashboardLayoutPreference(sectionIds: ['left-update']),
+            expectedRevision: leftRead!.revision,
+          ),
+          secondStore.save(
+            scope,
+            preference: DashboardLayoutPreference(sectionIds: ['right-update']),
+            expectedRevision: rightRead!.revision,
+          ),
+        ]);
+        final updateSuccesses =
+            updateResults.whereType<DashboardPreferenceWriteSuccess>();
+        final updateConflicts =
+            updateResults.whereType<DashboardPreferenceWriteConflict>();
+        expect(updateSuccesses, hasLength(1));
+        expect(updateConflicts, hasLength(1));
+
+        final current = await firstStore.load(scope);
+        expect(current, isNotNull);
+        expect(updateConflicts.single.current?.revision, current!.revision);
+        expect(
+          current.preference.sectionIds,
+          anyOf(['left-update'], ['right-update']),
+        );
+        expect(
+          updateConflicts.single.current?.preference.sectionIds,
+          current.preference.sectionIds,
+        );
+      } finally {
+        await firstDatabase.close();
+        await secondDatabase.close();
+        await deleteDatabase(path);
+      }
+    },
+  );
+
 }
