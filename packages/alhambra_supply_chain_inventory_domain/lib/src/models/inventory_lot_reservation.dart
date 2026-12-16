@@ -26,7 +26,7 @@ final class InventoryLotAllocation {
 }
 
 /// Current lifecycle of a reservation.
-enum InventoryLotReservationStatus { active, released }
+enum InventoryLotReservationStatus { active, fulfilled, released }
 
 /// Authoritative result returned after Inventory commits a reservation.
 final class InventoryLotReservation {
@@ -40,6 +40,7 @@ final class InventoryLotReservation {
     required List<InventoryLotAllocation> allocations,
     required this.createdAt,
     this.status = InventoryLotReservationStatus.active,
+    this.fulfilledAt,
     this.releasedAt,
     this.releaseReason,
   }) : allocations = List<InventoryLotAllocation>.unmodifiable(allocations) {
@@ -52,10 +53,15 @@ final class InventoryLotReservation {
       throw ArgumentError.value(quantity, 'quantity', 'Must be positive.');
     }
     if (status == InventoryLotReservationStatus.active &&
-        (releasedAt != null || releaseReason != null)) {
-      throw ArgumentError('An active reservation cannot have release metadata.');
+        (fulfilledAt != null || releasedAt != null || releaseReason != null)) {
+      throw ArgumentError('An active reservation cannot have lifecycle metadata.');
     }
-    if (status == InventoryLotReservationStatus.released && releasedAt == null) {
+    if (status == InventoryLotReservationStatus.fulfilled &&
+        (fulfilledAt == null || releasedAt != null || releaseReason != null)) {
+      throw ArgumentError('A fulfilled reservation requires fulfilledAt and cannot have release metadata.');
+    }
+    if (status == InventoryLotReservationStatus.released &&
+        (releasedAt == null || fulfilledAt != null)) {
       throw ArgumentError('A released reservation requires releasedAt.');
     }
     if (releaseReason != null && releaseReason!.trim().isEmpty) {
@@ -89,6 +95,7 @@ final class InventoryLotReservation {
   final List<InventoryLotAllocation> allocations;
   final DateTime createdAt;
   final InventoryLotReservationStatus status;
+  final DateTime? fulfilledAt;
   final DateTime? releasedAt;
   final String? releaseReason;
 

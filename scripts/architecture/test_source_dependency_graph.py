@@ -46,6 +46,9 @@ class SourceDependencyGraphTest(unittest.TestCase):
             deps = [e for e in graph["edges"] if e["directive"] == "pubspec_dependencies"]
             self.assertTrue(any(e["from"] == "package:sample_app" and e["to"] == "package:sample_core" for e in deps))
             self.assertTrue(any(e["to"] == "external-package:collection" for e in deps))
+            # Manifest edges intentionally have no Dart source line. They must
+            # still participate in deterministic graph sorting.
+            self.assertTrue(all("line" not in edge for edge in deps))
             self.assertEqual(0, graph["summary"]["unresolvedEdgeCount"])
 
     def test_resolves_package_root_entrypoint_and_records_directive_line(self):

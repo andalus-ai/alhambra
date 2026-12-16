@@ -53,3 +53,7 @@ It uploads the inventory as a workflow artifact for inspection.
 
 The script intentionally reports actionable package and manifest paths. Add new rules only
 when the corresponding ownership policy is documented and validated against real package usage.
+
+## Dependency graph ordering
+
+Manifest-derived dependency edges do not have a Dart source line. The graph sorter treats a missing line as zero so manifest and source edges can be sorted together deterministically. The manifest dependency graph test protects this contract. A passing scanner test suite does not replace Dart analyzer or package tests.

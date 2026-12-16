@@ -1,0 +1,161 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:alhambra_layout_asset_processing/layout_asset_processing.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:test/test.dart';
+
+const digest = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+LayoutPathShapeAsset pathShape(String id, int version) => LayoutPathShapeAsset(
+  LayoutShapeDefinition(
+    reference: LayoutAssetReference(assetId: id, version: version),
+    displayName: id,
+    commands: const [
+      LayoutPathCommand(operation: LayoutPathOperation.moveTo, x1: 0, y1: 0),
+      LayoutPathCommand(operation: LayoutPathOperation.lineTo, x1: 1, y1: 0),
+      LayoutPathCommand(operation: LayoutPathOperation.lineTo, x1: 1, y1: 1),
+      LayoutPathCommand(operation: LayoutPathOperation.close),
+    ],
+  ),
+);
+
+LayoutCompositeShapeAsset composite(String id, int version, String child, int childVersion) =>
+    LayoutCompositeShapeAsset(
+      LayoutCompositeShapeDefinition(
+        reference: LayoutAssetReference(assetId: id, version: version),
+        displayName: id,
+        parts: [
+          LayoutShapePart(
+            shape: LayoutAssetReference(assetId: child, version: childVersion),
+            left: 0, top: 0, width: 1, height: 1,
+          ),
+        ],
+      ),
+    );
+
+LayoutAssetProcessingProfile profile() => const LayoutAssetProcessingProfile(
+  id: 'shape-normalize-v1',
+  version: 1,
+  purposes: {LayoutAssetProcessingPurpose.custom},
+  maxOutputBytes: 1024 * 1024,
+);
+
+void main() {
+  test('round-trips path shape through versioned canonical codec', () {
+    final original = pathShape('chair-outline', 2);
+    final encoded = LayoutShapeAssetCodec.encode(original);
+    final decoded = LayoutShapeAssetCodec.decode(encoded) as LayoutPathShapeAsset;
+    expect(decoded.reference.assetId, 'chair-outline');
+    expect(decoded.reference.version, 2);
+    expect(decoded.definition.commands, hasLength(4));
+    expect(LayoutShapeAssetCodec.encode(decoded), encoded);
+  });
+
+  test('round-trips composite shape and normalized transforms', () {
+    final original = composite('chair-set', 1, 'chair-outline', 2);
+    final decoded = LayoutShapeAssetCodec.decode(
+      LayoutShapeAssetCodec.encode(original),
+    ) as LayoutCompositeShapeAsset;
+    expect(decoded.definition.parts.single.shape.version, 2);
+    expect(decoded.definition.parts.single.width, 1);
+  });
+
+  test('rejects invalid path coordinates and malformed schema', () {
+    expect(() => LayoutShapeDefinition(
+      reference: const LayoutAssetReference(assetId: 'bad', version: 1),
+      displayName: 'Bad',
+      commands: const [
+        LayoutPathCommand(operation: LayoutPathOperation.moveTo, x1: -1, y1: 0),
+      ],
+    ).validated(), throwsArgumentError);
+    expect(() => LayoutShapeAssetCodec.decode('{"schema":"wrong","schemaVersion":1}'),
+      throwsFormatException);
+  });
+
+  test('catalog validates version-pinned dependencies and rejects missing refs/cycles', () {
+    final base = pathShape('base', 1);
+    final group = composite('group', 1, 'base', 1);
+    expect(LayoutShapeCatalogSnapshot(shapes: [base, group]).shapes, hasLength(2));
+    expect(() => LayoutShapeCatalogSnapshot(shapes: [composite('orphan', 1, 'missing', 1)]),
+      throwsArgumentError);
+    final a = composite('a', 1, 'b', 1);
+    final b = composite('b', 1, 'a', 1);
+    expect(() => LayoutShapeCatalogSnapshot(shapes: [a, b]), throwsArgumentError);
+    final duplicate = pathShape('duplicate', 1);
+    expect(() => LayoutShapeCatalogSnapshot(shapes: [duplicate, duplicate]), throwsArgumentError);
+    final nested = [
+      composite('level-1', 1, 'level-2', 1),
+      composite('level-2', 1, 'level-3', 1),
+      pathShape('level-3', 1),
+    ];
+    expect(() => LayoutShapeCatalogSnapshot(
+      shapes: nested,
+      limits: const LayoutShapeCatalogLimits(maxDependencyDepth: 2),
+    ), throwsArgumentError);
+  });
+
+  test('catalog enforces command, part and dependency depth budgets', () {
+    expect(() => LayoutShapeCatalogSnapshot(
+      shapes: [pathShape('base', 1)],
+      limits: const LayoutShapeCatalogLimits(maxCommandsPerShape: 2),
+    ), throwsArgumentError);
+    expect(() => LayoutShapeCatalogSnapshot(
+      shapes: [composite('c', 1, 'base', 1), pathShape('base', 1)],
+      limits: const LayoutShapeCatalogLimits(maxPartsPerComposite: 0),
+    ), throwsArgumentError);
+  });
+
+  test('processor validates exact source pin and atomically publishes canonical JSON', () async {
+    final source = const LayoutAssetVersionRef(assetId: 'chair-outline', version: 2);
+    final bytes = utf8.encode(LayoutShapeAssetCodec.encode(pathShape('chair-outline', 2)));
+    List<LayoutShapeRenditionPayload>? published;
+    final processor = LayoutShapeAssetProcessor(
+      readSource: (_) async => Uint8List.fromList(bytes),
+      publishRenditions: (items) async => published = items,
+      sha256: (_) async => digest,
+      createRenditionId: () => 'shape-rendition-1',
+      clock: () => DateTime.utc(2026, 1, 1),
+    );
+    final outputs = await processor.process(
+      source: source,
+      profile: profile(),
+      isCancellationRequested: () => false,
+    );
+    expect(outputs, hasLength(1));
+    expect(outputs.single.source.version, 2);
+    expect(outputs.single.mimeType, 'application/vnd.alhambra.layout-shape+json');
+    expect(published, hasLength(1));
+    expect(LayoutShapeAssetCodec.decode(utf8.decode(published!.single.bytes)),
+      isA<LayoutPathShapeAsset>());
+  });
+
+  test('processor rejects mismatched source identity and respects cancellation', () async {
+    final bytes = utf8.encode(LayoutShapeAssetCodec.encode(pathShape('different', 2)));
+    var publishCount = 0;
+    final processor = LayoutShapeAssetProcessor(
+      readSource: (_) async => Uint8List.fromList(bytes),
+      publishRenditions: (_) async => publishCount++,
+      sha256: (_) async => digest,
+      createRenditionId: () => 'mismatch',
+    );
+    await expectLater(processor.process(
+      source: const LayoutAssetVersionRef(assetId: 'expected', version: 2),
+      profile: profile(),
+      isCancellationRequested: () => false,
+    ), throwsFormatException);
+    final cancelled = LayoutShapeAssetProcessor(
+      readSource: (_) async => Uint8List.fromList(bytes),
+      publishRenditions: (_) async => publishCount++,
+      sha256: (_) async => digest,
+      createRenditionId: () => 'cancelled',
+    );
+    expect(await cancelled.process(
+      source: const LayoutAssetVersionRef(assetId: 'different', version: 2),
+      profile: profile(),
+      isCancellationRequested: () => true,
+    ), isEmpty);
+    expect(publishCount, 0);
+  });
+}
