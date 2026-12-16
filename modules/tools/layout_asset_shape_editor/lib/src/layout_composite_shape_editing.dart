@@ -151,6 +151,7 @@ abstract final class LayoutCompositeShapeEditing {
     source.validated();
     final edge = source.parts.map((part) => part.top).reduce(_min);
     return _mapParts(source, (part) => LayoutShapePart(
+      partId: part.partId,
       shape: part.shape, left: part.left, top: edge,
       width: part.width, height: part.height,
       rotationDegrees: part.rotationDegrees,
