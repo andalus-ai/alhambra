@@ -35,8 +35,12 @@ class LayoutImageCalibrationInspector extends StatelessWidget {
       knownDistanceMm: knownDistanceMm ?? value.knownDistanceMm,
       sourcePixelWidth: sourcePixelWidth ?? value.sourcePixelWidth,
       sourcePixelHeight: sourcePixelHeight ?? value.sourcePixelHeight,
-    ).validated();
-    onChanged(next);
+    );
+    try {
+      onChanged(next.validated());
+    } on ArgumentError {
+      // Keep incomplete field edits local; only valid calibrations are emitted.
+    }
   }
 
   @override
