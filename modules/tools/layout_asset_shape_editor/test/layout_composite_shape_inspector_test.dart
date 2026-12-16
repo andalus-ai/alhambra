@@ -1,4 +1,4 @@
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_core/layout_core.dart' show LayoutMetadataAssetReference;
 import 'package:alhambra_layout_shape/layout_asset_shape.dart';
 import 'package:alhambra_layout_asset_shape_editor/layout_asset_shape_editor.dart';
 import 'package:flutter/material.dart';
@@ -8,22 +8,22 @@ void main() {
   testWidgets('composite inspector selects and duplicates exact-version parts',
       (tester) async {
     final definition = LayoutCompositeShapeDefinition(
-      reference: const LayoutAssetReference(assetId: 'set', version: 1),
+      reference: const LayoutMetadataAssetReference(assetId: 'set', version: 1),
       displayName: 'Set',
       parts: const [
         LayoutShapePart(
-          shape: LayoutAssetReference(assetId: 'chair', version: 3),
+          shape: LayoutMetadataAssetReference(assetId: 'chair', version: 3),
           left: 0.1, top: 0.1, width: 0.2, height: 0.2,
         ),
         LayoutShapePart(
-          shape: LayoutAssetReference(assetId: 'chair', version: 3),
+          shape: LayoutMetadataAssetReference(assetId: 'chair', version: 3),
           left: 0.5, top: 0.5, width: 0.2, height: 0.2,
         ),
       ],
     );
     final catalog = LayoutShapeCatalogSnapshot(shapes: [
       LayoutPathShapeAsset(LayoutShapeDefinition(
-        reference: const LayoutAssetReference(assetId: 'chair', version: 3),
+        reference: const LayoutMetadataAssetReference(assetId: 'chair', version: 3),
         displayName: 'Chair',
         commands: const [
           LayoutPathCommand(operation: LayoutPathOperation.moveTo, x1: 0, y1: 0),
