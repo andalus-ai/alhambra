@@ -29,6 +29,39 @@ void main() {
     expect(changed.parts[1].shape.version, 2);
   });
 
+  test('requires explicit normalization instead of inventing positional IDs', () {
+    final legacy = LayoutCompositeShapeDefinition(
+      reference: const LayoutMetadataAssetReference(assetId: 'legacy-set', version: 2),
+      displayName: 'Legacy set',
+      parts: const [
+        LayoutShapePart(
+          shape: LayoutMetadataAssetReference(assetId: 'chair', version: 1),
+          left: 0, top: 0, width: 0.4, height: 0.4,
+        ),
+        LayoutShapePart(
+          shape: LayoutMetadataAssetReference(assetId: 'table', version: 1),
+          left: 0.5, top: 0.5, width: 0.4, height: 0.4,
+        ),
+      ],
+    );
+
+    expect(
+      () => LayoutCompositeShapeEditing.updatePart(
+        legacy, partIndex: 0, left: 0.1,
+      ),
+      throwsStateError,
+    );
+
+    final normalized = legacy.withStablePartIds(
+      idFactory: (index, part) => 'host-part-$index',
+    );
+    final moved = LayoutCompositeShapeEditing.updatePart(
+      normalized, partIndex: 0, left: 0.1,
+    );
+    expect(moved.parts.map((part) => part.partId).toList(),
+        ['host-part-0', 'host-part-1']);
+  });
+
   test('duplicates and removes parts without changing source definition', () {
     final source = fixture();
     final duplicated = LayoutCompositeShapeEditing.duplicatePart(source, partIndex: 0, newPartId: 'part-chair-copy');

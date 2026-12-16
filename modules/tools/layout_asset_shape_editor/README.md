@@ -131,8 +131,9 @@ Selection and the hierarchy now use part IDs, so reorder does not change which
 part is selected. The inspector and shared-canvas interaction expose selected
 part IDs while retaining index callbacks for compatibility. All geometry
 operations and direct manipulation must preserve part IDs. Clipboard paste and
-duplicate create fresh local IDs; hosts should replace those with globally
-unique IDs before publishing shared assets.
+duplicate require caller-supplied fresh part IDs. Generate UUID/ULID-style IDs
+in the host before invoking these APIs; never rely on positional or
+codec-generated IDs for newly authored parts.
 
 Part IDs are scoped to one immutable composite asset version. They are not
 domain entity IDs, child asset IDs, or authorization identifiers.

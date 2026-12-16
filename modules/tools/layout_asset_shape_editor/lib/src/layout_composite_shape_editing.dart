@@ -231,20 +231,13 @@ abstract final class LayoutCompositeShapeEditing {
       displayName: source.displayName,
       description: source.description,
       parts: parts,
-    );
-    final used = <String>{
-      for (final part in candidate.parts)
-        if (part.partId != null) part.partId!,
-    };
-    return candidate.withStablePartIds(idFactory: (index, part) {
-      var id = source.legacyPartId(index);
-      var suffix = 1;
-      while (used.contains(id)) {
-        id = '${source.legacyPartId(index)}:generated:${suffix++}';
-      }
-      used.add(id);
-      return id;
-    });
+    ).validated();
+    if (candidate.parts.any((part) => part.partId == null)) {
+      throw StateError(
+        'Normalize legacy composite parts with withStablePartIds before editing.',
+      );
+    }
+    return candidate;
   }
 
   static LayoutShapePart _part(
