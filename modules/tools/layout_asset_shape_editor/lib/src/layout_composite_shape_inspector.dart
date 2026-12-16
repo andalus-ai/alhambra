@@ -58,7 +58,7 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
   @override
   Widget build(BuildContext context) {
     final definition = _current;
-    final selected = _selected.clamp(0, definition.parts.length - 1);
+    final selected = _selected.clamp(0, definition.parts.length - 1).toInt();
     final part = definition.parts[selected];
     final resolved = _resolve(part.shape);
     return ListView(
@@ -81,8 +81,8 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
         Text('${part.shape.assetId} · v${part.shape.version}'),
         _numberControl('Left', part.left, (v) => _update(left: v)),
         _numberControl('Top', part.top, (v) => _update(top: v)),
-        _numberControl('Width', part.width, (v) => _update(width: v)),
-        _numberControl('Height', part.height, (v) => _update(height: v)),
+        _numberControl('Width', part.width, (v) => _update(width: v), min: 0.01),
+        _numberControl('Height', part.height, (v) => _update(height: v), min: 0.01),
         _numberControl('Rotation', part.rotationDegrees,
             (v) => _update(rotationDegrees: v), min: -180, max: 180),
         Wrap(spacing: 8, runSpacing: 8, children: [
