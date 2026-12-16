@@ -5,21 +5,30 @@ import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:image/image.dart' as img;
 
 typedef LayoutRasterSourceReader = Future<Uint8List> Function(LayoutAssetVersionRef source);
-typedef LayoutRasterRenditionWriter = Future<void> Function({
-  required String renditionId,
-  required Uint8List bytes,
-  required String mimeType,
-});
+typedef LayoutRasterRenditionIdFactory = String Function();
 typedef LayoutRasterDigest = Future<String> Function(Uint8List bytes);
-typedef LayoutRasterIdFactory = String Function();
 typedef LayoutRasterClock = DateTime Function();
 
-/// Raster adapter that generates PNG renditions and delegates I/O, hashing
-/// and identity allocation to the host.
+/// One staged output. The host publishes the complete batch atomically.
+final class LayoutRasterRenditionPayload {
+  LayoutRasterRenditionPayload({required this.rendition, required Uint8List bytes})
+      : bytes = Uint8List.fromList(bytes);
+
+  final LayoutAssetRendition rendition;
+  final Uint8List bytes;
+}
+
+/// The callback must atomically publish all outputs or publish none.
+typedef LayoutRasterRenditionPublisher = Future<void> Function(
+  List<LayoutRasterRenditionPayload> outputs,
+);
+
+/// Raster adapter that generates PNG renditions and delegates source access,
+/// atomic publication, hashing and identity allocation to the host.
 final class LayoutRasterImageProcessor implements LayoutAssetProcessor {
   LayoutRasterImageProcessor({
     required this.readSource,
-    required this.writeRendition,
+    required this.publishRenditions,
     required this.sha256,
     required this.createRenditionId,
     this.clock = _utcNow,
@@ -32,9 +41,9 @@ final class LayoutRasterImageProcessor implements LayoutAssetProcessor {
   }
 
   final LayoutRasterSourceReader readSource;
-  final LayoutRasterRenditionWriter writeRendition;
+  final LayoutRasterRenditionPublisher publishRenditions;
   final LayoutRasterDigest sha256;
-  final LayoutRasterIdFactory createRenditionId;
+  final LayoutRasterRenditionIdFactory createRenditionId;
   final LayoutRasterClock clock;
   final int maxSourceBytes;
   final int maxDecodedPixels;
@@ -49,7 +58,8 @@ final class LayoutRasterImageProcessor implements LayoutAssetProcessor {
   }) async {
     source.validated();
     profile.validate();
-    final requested = profile.purposes.where(_isRasterPurpose).toList();
+    final requested = profile.purposes.where(_isRasterPurpose).toList()
+      ..sort((a, b) => a.index.compareTo(b.index));
     if (requested.isEmpty) {
       throw ArgumentError('The profile does not request a raster rendition.');
     }
@@ -63,16 +73,18 @@ final class LayoutRasterImageProcessor implements LayoutAssetProcessor {
     }
     if (isCancellationRequested()) return const [];
 
+    // Decode only the first frame. The host must run this adapter in a bounded
+    // worker/isolate because the pixel budget is checked after allocation.
     final decoded = img.decodeImage(input, frame: 0);
     if (decoded == null) {
       throw const FormatException('Unsupported or invalid raster image.');
     }
-    final pixelCount = decoded.width * decoded.height;
-    if (decoded.width <= 0 || decoded.height <= 0 || pixelCount > maxDecodedPixels) {
+    if (decoded.width <= 0 || decoded.height <= 0 ||
+        decoded.width > maxDecodedPixels ~/ decoded.height) {
       throw const FormatException('Decoded raster dimensions exceed the configured pixel budget.');
     }
 
-    final outputs = <LayoutAssetRendition>[];
+    final staged = <LayoutRasterRenditionPayload>[];
     for (final purpose in requested) {
       if (isCancellationRequested()) return const [];
       final target = switch (purpose) {
@@ -96,8 +108,8 @@ final class LayoutRasterImageProcessor implements LayoutAssetProcessor {
               interpolation: img.Interpolation.average,
             );
       final bytes = Uint8List.fromList(img.encodePng(resized));
-      if (bytes.length > profile.maxOutputBytes) {
-        throw const FormatException('Generated raster rendition exceeds the profile output limit.');
+      if (bytes.isEmpty || bytes.length > profile.maxOutputBytes) {
+        throw const FormatException('Generated raster rendition is empty or exceeds the profile output limit.');
       }
       final id = createRenditionId();
       if (id.trim().isEmpty) throw StateError('Rendition ID factory returned a blank identity.');
@@ -116,10 +128,14 @@ final class LayoutRasterImageProcessor implements LayoutAssetProcessor {
         height: resized.height,
       );
       rendition.validate(profile: profile);
-      await writeRendition(renditionId: id, bytes: bytes, mimeType: 'image/png');
-      outputs.add(rendition);
+      staged.add(LayoutRasterRenditionPayload(rendition: rendition, bytes: bytes));
     }
-    return List.unmodifiable(outputs);
+
+    if (isCancellationRequested()) return const [];
+    // One host transaction prevents partial asset publication if a later
+    // rendition fails. Implementations must enforce tenant scope and idempotency.
+    await publishRenditions(List.unmodifiable(staged));
+    return List.unmodifiable(staged.map((item) => item.rendition));
   }
 }
 

@@ -167,3 +167,8 @@ Restaurant floor scale. The host owns exact-version source dimension inspection,
 calibration validity when assets change, selected-node geometry mapping,
 persistence and undo grouping. No control here mutates the Restaurant area or
 floor dimensions.
+
+
+## Visual image calibration editor (M14j)
+
+LayoutImageCalibrationEditor provides a direct-manipulation A/B marker overlay and measurement line for the complete, uncropped source rendition. Marker positions remain normalized to source pixels. It emits transient preview values while dragging and one committed calibration at gesture end; the host owns exact asset-version validation and the atomic document/history operation. Reuse the existing host-resolved image preview pipeline. Do not calibrate against a crop-only preview or alter Restaurant floor scale.

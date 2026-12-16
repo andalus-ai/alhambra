@@ -64,3 +64,7 @@ Schema v4 transactionally rebuilds the lot table to permit zero on-hand
 quantity while preserving `0 <= reserved <= onHand`, and adds scoped movement
 and movement-idempotency tables. Historical movement rows are never edited;
 corrections are compensating movements. Outbox delivery remains host-owned.
+
+## Reservation completion projection
+
+A fully fulfilled reservation is terminal and is exposed as `fulfilled` with its completion timestamp. Schema v5 retains the legacy stored `active` state for compatibility; the SQLite reservation adapter derives the authoritative terminal state from the fulfillment ledger. A fulfilled reservation cannot be released. Partially fulfilled reservations remain active and may release only their remaining reserved balance.
