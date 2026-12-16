@@ -52,8 +52,14 @@ void main() {
 
     test('rejects credential-bearing and non-http URLs', () {
       final client = DioSseClient();
-      expect(() => client.connect('ftp://api.example.test/events'), throwsArgumentError);
-      expect(() => client.connect('https://user:pass@api.example.test/events'), throwsArgumentError);
+      expectLater(
+        client.connect('ftp://api.example.test/events'),
+        emitsError(isA<ArgumentError>()),
+      );
+      expectLater(
+        client.connect('https://user:pass@api.example.test/events'),
+        emitsError(isA<ArgumentError>()),
+      );
     });
 
     test('flushes a final event when the response ends without a blank line', () async {
