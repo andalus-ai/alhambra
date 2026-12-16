@@ -11,8 +11,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  alhambra_plugin_runtime:
-    path: ../alhambra_plugin_runtime
   alhambra_plugin_api:
     path: ../alhambra_plugin_api
 dev_dependencies:

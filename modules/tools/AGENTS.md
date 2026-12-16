@@ -386,3 +386,16 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Use immutable transient definitions during pointer movement and commit one completed definition per gesture. Cancel an active part edit when a multi-pointer pinch takes over.
 - The handle overlay is paint-only and must ignore pointer input; the shared canvas remains the sole pointer router.
 - Preserve exact child asset ID/version references. Hosts own publishing a new composite version, persistence, undo/redo, authorization and audit.
+## Portable ZIP expanded-size accounting (M15a)
+
+- Count the package index and each asset entry exactly once in
+  `LayoutArchiveImportPreview.expandedByteLength`.
+- Compare each decoded `ArchiveFile.content.length` with its declared
+  `ArchiveFile.size` before accepting the entry; do not add the same entry
+  twice to the aggregate.
+- Treat `maxTotalExpandedBytes` as an inclusive upper bound: equality is
+  valid; only values above the configured limit are rejected.
+- The current ZIP decoder materializes the archive in memory before these
+  aggregate checks. Do not describe this as pre-allocation decompression-bomb
+  protection or streaming-safe import. Untrusted archives require host
+  quarantine/worker or server-side inspection.
