@@ -207,7 +207,7 @@ final class LayoutShapeEditorExtension {
   }
 }
 
-String _shapeKey(shape_metadata.LayoutAssetReference reference) =>
+String _shapeKey(LayoutMetadataAssetReference reference) =>
     '${reference.assetId}@${reference.version}';
 
 
