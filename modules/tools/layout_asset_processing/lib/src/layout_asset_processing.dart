@@ -217,9 +217,17 @@ final class LayoutAssetProcessingJob {
 
   LayoutAssetProcessingJob retry() {
     if (!canRetry) throw StateError('This failed job is not eligible for retry.');
-    return _copy(status: LayoutAssetProcessingStatus.queued,
-        startedAtUtc: null, finishedAtUtc: null, failureCode: null,
-        failureMessage: null, retryableFailure: false, renditions: const []);
+    return LayoutAssetProcessingJob(
+      id: id,
+      source: source,
+      profile: profile,
+      idempotencyKey: idempotencyKey,
+      status: LayoutAssetProcessingStatus.queued,
+      attempt: attempt,
+      maxAttempts: maxAttempts,
+      cancelRequested: false,
+      createdAtUtc: createdAtUtc,
+    );
   }
 
   LayoutAssetProcessingJob _copy({
