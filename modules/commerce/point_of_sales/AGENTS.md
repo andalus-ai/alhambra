@@ -182,3 +182,16 @@ repository-level `AGENTS.md`.
 - Never copy upstream crypto/plugin internals, create custom cryptographic primitives, or silently accept fallback for POS. A future provider must prove native selection and fail-closed behavior for small payloads, unsupported algorithms/key sizes, missing plugins and channel failures.
 - Keep the Sembast adapter plaintext-only and prohibited for production sales/customer data. No runtime crypto dependency, native bridge, key operation, persisted format or host activation was introduced in M28.
 - Follow [POS native AES-GCM feasibility M28](../../../Docs/COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) for source references, platform disposition and next evidence gates.
+
+## POS native AES-GCM platform architecture gate (M29)
+
+- M29 defines a proposed optional platform package boundary only; it does not implement or approve a production cipher.
+- Keep POS domain/storage engine-neutral. Never place MethodChannel, Kotlin, Swift, CryptoKit, Android Keystore or Keychain calls in POS domain/application code.
+- The inspected standalone host has an empty Android `MainActivity` and an iOS `AppDelegate` that only registers generated plugins. Prefer a dedicated optional plugin package; do not add POS-specific crypto to generic app entrypoints.
+- The existing M23 `POSOrderSaveOutboxEncryptionKeyProvider` returns a Dart String from SecureStore. Do not reinterpret it as a native non-exportable key handle or silently pass it through a new native bridge.
+- Any native-only implementation needs a separate opaque key-reference lifecycle: resolve existing key only; provision only after authoritative confirmation of a genuinely new store; no implicit generate, rotate, delete or legacy-key fallback.
+- Proposed Android path is JCA AES/GCM/NoPadding with Android Keystore-managed AES keys; proposed iOS path is CryptoKit AES.GCM with Keychain-backed symmetric key material. Do not claim iOS AES keys are Secure Enclave-resident.
+- Verify actual Android minSdk before implementation. If Keystore-backed key generation is unavailable on a device, return unsupported and fail closed; no software/Dart fallback.
+- Windows, Linux, macOS and Web remain unsupported until separately reviewed.
+- Keep Sembast plaintext adapter disabled for production sales/customer data. No key migration, runtime dependency, native source, host activation or persisted format change is authorized by M29.
+- Follow [POS native AES-GCM architecture feasibility M29](../../../Docs/COMMERCE_POS_NATIVE_AES_GCM_ARCHITECTURE_M29.md) for the proposed contract, key lifecycle and M30 evidence gates.
