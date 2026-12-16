@@ -395,3 +395,4 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Clipboard payloads contain immutable part metadata and exact child asset ID/version references only; never embed bytes, URLs, credentials or authorization state.
 - Hosts own clipboard integration, keyboard focus/physical key mapping, accessible toolbar actions, command history, immutable asset version publishing and persistence.
 - Multi-part commands must be atomic from the host's perspective: one candidate definition and one history/version commit per user command. Validate normalized bounds; reject invalid paste/move rather than clipping or replacing child versions.
+- `LayoutCompositePartHierarchy` is a presentation-only, accessible multi-selection tree. Keep it synchronized with the exact definition revision; never persist its index-based selection.
