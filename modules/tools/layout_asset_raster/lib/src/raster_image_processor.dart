@@ -63,7 +63,7 @@ final class LayoutRasterImageProcessor implements LayoutAssetProcessor {
     }
     if (isCancellationRequested()) return const [];
 
-    final decoded = img.decodeImage(input);
+    final decoded = img.decodeImage(input, frame: 0);
     if (decoded == null) {
       throw const FormatException('Unsupported or invalid raster image.');
     }
