@@ -56,9 +56,11 @@ final class LayoutShapeCatalogSnapshot {
             throw ArgumentError('Composite shape exceeds the part limit.');
           }
       }
-      if (byReference.putIfAbsent(_key(shape.reference), () => shape) != shape) {
+      final key = _key(shape.reference);
+      if (byReference.containsKey(key)) {
         throw ArgumentError('Shape asset references must be unique within a catalog snapshot.');
       }
+      byReference[key] = shape;
     }
 
     final visiting = <String>{};
