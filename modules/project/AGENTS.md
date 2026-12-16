@@ -219,3 +219,28 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Treat the suite as black-box contract evidence only. It cannot prove actual SQL/API tenant predicates, database row-level security, or that scope fields were honestly mapped from persisted rows.
 - Keep dedicated host adapter tests for authorization-before-query ordering, denial, policy-service failures and backend query errors.
 - Never add test-support packages as runtime dependencies.
+
+
+## Production Project query adapter gate (M2.23)
+
+- `CallbackProjectPortfolioReadPort` is a delegate wrapper, not a tenant-safe
+  persistence adapter. It does not enforce tenant/workspace query predicates.
+- `ProjectPortfolioRepository` and `demoProjectPortfolio` are demo/legacy
+  fixtures. Never wire them into the authenticated compiled Project plugin.
+- Do not add a Project SQLite/Sembast/Hive/remote adapter until the owning
+  host's authoritative persistence model and deployment constraints are
+  identified.
+- Every production portfolio and single-project query must enforce trusted
+  tenant/workspace predicates in the backend query before data is returned.
+  Returned-row validation is defense in depth only.
+- Map tenant/workspace IDs from persisted row metadata; never copy request
+  scope into records to make validation pass.
+- Keep authorization-before-query tests, cross-tenant/workspace backend
+  integration tests, and missing/corrupt-scope rejection tests.
+- When pagination is added, require deterministic ordering, bounded page
+  sizes, scope/filter/order-bound opaque cursors, explicit expiry and documented
+  snapshot consistency. Never accept raw SQL or arbitrary client field names.
+- Clear query caches and in-flight sessions on principal, tenant or workspace
+  changes. Preserve backend failures as errors, not empty portfolios.
+- See `Docs/PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md`; M2.24 must implement
+  the adapter against a verified host backend or explicitly remain blocked.
