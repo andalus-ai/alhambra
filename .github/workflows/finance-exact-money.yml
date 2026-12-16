@@ -4,7 +4,8 @@ on:
   push:
     paths:
       - "modules/finance/ky_money/**"
-      - "modules/finance/ky_billing_domain/**"\n      - "modules/finance/ky_billing_application/**"
+      - "modules/finance/ky_billing_domain/**"
+      - "modules/finance/ky_billing_application/**"
       - ".github/workflows/finance-exact-money.yml"
   pull_request:
     paths:
