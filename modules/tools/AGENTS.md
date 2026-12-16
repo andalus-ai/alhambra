@@ -244,3 +244,11 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep the shape catalog a host-supplied validation snapshot, not a replacement for tenant-scoped persistence or authorization.
 - Shape processing canonicalizes JSON only. It does not render Flutter Paths or previews; preview rendering is a separate optional adapter.
 - Hosts own source authorization, storage, hashing, audit, atomic rendition publication and catalog persistence. Keep bytes, URLs and storage credentials out of core shape definitions.
+
+- M14k calibrated physical sizing derives the full source image dimensions
+  from `LayoutImageCalibration`; crop does not redefine source physical size.
+  Aspect-ratio locking uses the trusted source pixel ratio when calibration is
+  supplied, otherwise the current node ratio. Inspector callbacks emit
+  millimetres only; hosts must apply each completed edit as one atomic geometry
+  and history operation. Keep calibration tied to the exact immutable asset
+  version and do not alter Restaurant floor scale.

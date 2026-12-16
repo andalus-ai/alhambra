@@ -168,3 +168,12 @@ viewport, node-bound or Restaurant floor coordinates. Hosts must invalidate or
 recalibrate when the immutable asset version or its inspected source rendition
 changes. Pixel dimensions must come from trusted host-side inspection, never
 user-supplied filenames or metadata.
+
+## Calibrated image physical sizing (M14k)
+
+`LayoutImageCalibration.physicalDimensions` derives the complete source
+rendition's physical width and height from trusted source pixel dimensions and
+the two-point mm/pixel calibration. It deliberately excludes crop: cropping
+changes visible content, not the physical dimensions of the original source.
+The returned `LayoutImagePhysicalDimensions` is a computed value, not a second
+persisted calibration or document field.

@@ -537,3 +537,22 @@ calibration invalidation hooks.
 - No second canvas/gesture engine, image loading, persistence, physical-size resize, rotation handle or Restaurant floor-scale mutation is introduced.
 
 **Validation:** tests are authored but not run locally; Flutter format, analyze and widget tests remain unverified until CI or a Flutter-enabled checkout.
+
+
+### M14k — Calibrated physical image sizing
+
+- Adds a pure-Dart computed physical-dimensions value derived from calibrated
+  mm/source-pixel scale and trusted full-source pixel dimensions.
+- Extends the shared physical-size inspector with aspect-ratio locking,
+  calibrated source ratio, and a one-action "Use calibrated source size".
+- Keeps unlocked width/height edits independent and emits complete millimetre
+  dimensions for one host-owned geometry/history transaction.
+- Defines crop semantics explicitly: crop changes visible content, not the
+  physical dimensions of the original source rendition.
+- Adds pure-Dart and widget tests for physical conversion, locked/unlocked
+  resizing and calibrated-size application.
+- Host must invalidate/recalibrate when immutable asset version changes.
+  Restaurant floor scale and persistent document schema remain unchanged.
+
+**Validation:** tests authored but not run locally; Flutter format, analyze and
+tests remain unverified until CI or a Flutter-enabled checkout.

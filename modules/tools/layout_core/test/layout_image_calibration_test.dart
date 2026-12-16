@@ -19,6 +19,23 @@ void main() {
       expect(calibration.pixelsForMillimetres(125), closeTo(500, 1e-9));
     });
 
+    test('derives calibrated full-source physical dimensions', () {
+      const calibration = LayoutImageCalibration(
+        startX: 0,
+        startY: 0.5,
+        endX: 1,
+        endY: 0.5,
+        knownDistanceMm: 500,
+        sourcePixelWidth: 2000,
+        sourcePixelHeight: 1000,
+      );
+
+      final size = calibration.physicalDimensions;
+      expect(size.widthMm, closeTo(500, 1e-9));
+      expect(size.heightMm, closeTo(250, 1e-9));
+      expect(size.aspectRatio, closeTo(2, 1e-9));
+    });
+
     test('uses both source axes for diagonal reference', () {
       const calibration = LayoutImageCalibration(
         startX: 0,

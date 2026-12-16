@@ -70,6 +70,18 @@ final class LayoutImageCalibration {
     return millimetres / millimetresPerPixel;
   }
 
+  /// Physical width and height of the complete source rendition.
+  ///
+  /// Crop is intentionally excluded: this is the size of the original image,
+  /// not the currently visible crop window.
+  LayoutImagePhysicalDimensions get physicalDimensions {
+    validated();
+    return LayoutImagePhysicalDimensions(
+      widthMm: millimetresForPixels(sourcePixelWidth.toDouble()),
+      heightMm: millimetresForPixels(sourcePixelHeight.toDouble()),
+    ).validated();
+  }
+
   Map<String, Object?> toJson() => {
         'startX': startX,
         'startY': startY,
@@ -90,6 +102,28 @@ final class LayoutImageCalibration {
         sourcePixelWidth: _requiredInt(json, 'sourcePixelWidth'),
         sourcePixelHeight: _requiredInt(json, 'sourcePixelHeight'),
       ).validated();
+}
+
+
+/// Physical dimensions derived from the complete calibrated source image.
+final class LayoutImagePhysicalDimensions {
+  const LayoutImagePhysicalDimensions({
+    required this.widthMm,
+    required this.heightMm,
+  });
+
+  final double widthMm;
+  final double heightMm;
+
+  double get aspectRatio => widthMm / heightMm;
+
+  LayoutImagePhysicalDimensions validated() {
+    if (!widthMm.isFinite || !heightMm.isFinite ||
+        widthMm <= 0 || heightMm <= 0) {
+      throw ArgumentError('Physical image dimensions must be finite and positive.');
+    }
+    return this;
+  }
 }
 
 double _hypot(double x, double y) {
