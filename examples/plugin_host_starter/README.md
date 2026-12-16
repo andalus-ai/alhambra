@@ -120,3 +120,18 @@ before describing the complete starter dependency graph as web-compatible.
 ## Platform support
 
 The starter has a Flutter Web build target using the committed `web/` bootstrap scaffold. Web compilation is a compile-time compatibility check only; it does not certify browser refresh recovery, durable preferences, or native device integrations. Filesystem plugin discovery is native-only. Web hosts activate explicitly compiled, trusted plugin manifests.
+
+## Optional Gantt activity reader (M29)
+
+The Gantt plugin constructor accepts an optional `GanttScheduleActivityReader`
+and injects it into the contributed view's Riverpod scope. A reader that also
+implements `GanttScheduleActivityPageReader` enables cursor pagination; a
+single-page reader remains compatible. Omitting the reader leaves the activity
+source explicitly unavailable.
+
+The example test uses a fake paginated reader only to verify provider wiring.
+It is not a production audit-log adapter and does not implement trusted
+tenant/principal authorization, cursor signing, snapshot retention, or durable
+storage. Production hosts must supply those guarantees and test them against
+their real service and database. See
+[M29 host activity-reader audit](../../Docs/GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md).

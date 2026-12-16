@@ -6,3 +6,7 @@ export 'src/inventory_reservation_port.dart';
 export 'src/inventory_reservation_service.dart';
 export 'src/inventory_lifecycle_port.dart';
 export 'src/inventory_lifecycle_service.dart';
+export 'src/inventory_stock_movement_port.dart';
+export 'src/inventory_stock_movement_service.dart';
+export 'src/inventory_reservation_fulfillment_port.dart';
+export 'src/inventory_reservation_fulfillment_service.dart';

@@ -35,7 +35,7 @@ connection, then supplies it here.
 
 ## Schema
 
-Schema v3 supports lifecycle statuses and bounded reservation balances. It
+Schema v4 supports zero on-hand balances and lifecycle statuses and bounded reservation balances. It
 rebuilds the original lot table transactionally when upgrading earlier
 versions, preserving existing rows, and adds reservation headers,
 allocations and scoped operation idempotency. Lifecycle uses the existing
@@ -49,3 +49,18 @@ path, lifecycle, encryption/backup policy, identity, authorization and trusted
 scope. This adapter does not claim server-side multi-device stock authority,
 encryption at rest or cross-device sync. Run native sqflite integration
 separately from the pure-Dart SQLite adapter tests.
+
+## Stock movements and schema v4
+
+The adapter supports unreserved issue, waste, disposal and positive/negative
+adjustments. It checks exact quantity scale, expected lot revision, warehouse
+scope and available quantity (on-hand minus reserved) in the transaction.
+The lot balance/status, append-only movement ledger, movement idempotency,
+audit and outbox records commit atomically. A zero balance becomes depleted,
+or disposed for a disposal movement. Reserved quantities cannot be consumed
+through this path.
+
+Schema v4 transactionally rebuilds the lot table to permit zero on-hand
+quantity while preserving `0 <= reserved <= onHand`, and adds scoped movement
+and movement-idempotency tables. Historical movement rows are never edited;
+corrections are compensating movements. Outbox delivery remains host-owned.

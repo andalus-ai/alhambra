@@ -282,38 +282,36 @@ final class SqliteInventoryReservationStore
         }
 
         for (final allocation in reservation.allocations) {
+          final consumedRows = await tx.query('''
+            SELECT COALESCE(SUM(quantity_coefficient), 0) AS consumed
+            FROM inventory_reservation_fulfillment_allocation
+            WHERE scope_id = :scope AND reservation_id = :reservation AND lot_id = :lot
+          ''', parameters: {'scope': scopeId, 'reservation': reservation.id, 'lot': allocation.lotId});
+          final consumed = consumedRows.single['consumed'] as int;
+          final remaining = allocation.quantity.coefficient - consumed;
+          if (remaining < 0) throw StateError('Fulfillment exceeds reservation allocation.');
+          if (remaining == 0) continue;
           final before = await tx.query('''
             SELECT reserved_coefficient, revision FROM inventory_lot
             WHERE scope_id = :scope AND lot_id = :lot
           ''', parameters: {'scope': scopeId, 'lot': allocation.lotId});
-          if (before.isEmpty ||
-              (before.single['reserved_coefficient'] as int) <
-                  allocation.quantity.coefficient) {
+          if (before.isEmpty || (before.single['reserved_coefficient'] as int) < remaining) {
             throw StateError('Inventory lot reservation balance is inconsistent.');
           }
           final revision = before.single['revision'] as int;
-          final expectedReserved =
-              (before.single['reserved_coefficient'] as int) -
-                  allocation.quantity.coefficient;
+          final expectedReserved = (before.single['reserved_coefficient'] as int) - remaining;
           await tx.execute('''
-            UPDATE inventory_lot
-            SET reserved_coefficient = reserved_coefficient - :quantity,
-                revision = revision + 1
-            WHERE scope_id = :scope AND lot_id = :lot
-              AND revision = :revision
+            UPDATE inventory_lot SET reserved_coefficient = reserved_coefficient - :quantity,
+              revision = revision + 1
+            WHERE scope_id = :scope AND lot_id = :lot AND revision = :revision
               AND reserved_coefficient >= :quantity
-          ''', parameters: {
-            'quantity': allocation.quantity.coefficient,
-            'scope': scopeId,
-            'lot': allocation.lotId,
-            'revision': revision,
-          });
+          ''', parameters: {'quantity': remaining, 'scope': scopeId,
+            'lot': allocation.lotId, 'revision': revision});
           final after = await tx.query('''
             SELECT reserved_coefficient, revision FROM inventory_lot
             WHERE scope_id = :scope AND lot_id = :lot
           ''', parameters: {'scope': scopeId, 'lot': allocation.lotId});
-          if (after.isEmpty ||
-              after.single['revision'] != revision + 1 ||
+          if (after.isEmpty || after.single['revision'] != revision + 1 ||
               after.single['reserved_coefficient'] != expectedReserved) {
             throw StateError('Inventory lot changed while releasing reservation.');
           }

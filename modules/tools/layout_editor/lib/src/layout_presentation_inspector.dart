@@ -53,6 +53,19 @@ class LayoutImageInspector extends StatelessWidget {
           valueLabel: '${value.rotationDegrees.toStringAsFixed(0)}°',
           onChanged: (degrees) => _emit(_copy(rotationDegrees: degrees)),
         ),
+        TextFormField(
+          key: ValueKey('rotation-${value.rotationDegrees}'),
+          initialValue: value.rotationDegrees.toStringAsFixed(3),
+          enabled: enabled,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+          decoration: const InputDecoration(labelText: 'Precise rotation (degrees)'),
+          onFieldSubmitted: (raw) {
+            final degrees = double.tryParse(raw);
+            if (degrees != null && degrees.isFinite) {
+              _emit(_copy(rotationDegrees: degrees));
+            }
+          },
+        ),
         const Divider(),
         Text('Crop', style: Theme.of(context).textTheme.titleSmall),
         _InspectorSlider(
@@ -161,6 +174,7 @@ class LayoutImageInspector extends StatelessWidget {
         flipHorizontal: flipHorizontal ?? value.flipHorizontal,
         flipVertical: flipVertical ?? value.flipVertical,
         includeInExport: includeInExport ?? value.includeInExport,
+        calibration: value.calibration,
       );
 }
 

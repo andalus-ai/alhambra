@@ -479,3 +479,49 @@ asset library UI, crop handles, camera monitoring or 3D.
 **Deferred:** interactive on-canvas crop handles, asset selection, full gradient
 stop editing, persistence/history integration and calibration. Require Flutter
 format/analyze/test CI evidence before merge.
+
+
+### M14h — Interactive image crop editing
+
+- **Implemented in draft PR:** shared Flutter `LayoutImageCropEditor` for
+  selected image placements, with an optional host-resolved preview widget.
+- Supports free crop, 1:1, 4:3 and 16:9 aspect presets, corner handles and
+  repositioning the crop window. Preset calculations account for source image
+  aspect ratio while crop coordinates remain normalized to the source.
+- Emits transient preview values while dragging and one committed crop value
+  at gesture completion. The host owns the single document/history update.
+- Reuses the existing editor ecosystem; it does not add another canvas,
+  viewport, image resolver or persistent storage path.
+- Widget tests cover aspect-ratio conversion and disabled interaction.
+- Flutter formatting, analysis and widget tests remain unverified until run
+  in CI or a Flutter-enabled checkout.
+
+**Deferred:** crop rotation handles, keyboard-only crop manipulation,
+image calibration against known physical dimensions, and end-to-end integration
+with a selected image node's host transaction. Calibration must remain separate
+from Restaurant floor scale and world geometry.
+
+
+### M14i — Image calibration and precision transforms
+
+- Adds pure-Dart `LayoutImageCalibration`: two normalized source-image
+  reference points, known physical separation (mm), and trusted source pixel
+  dimensions for the exact immutable asset rendition.
+- Derives mm/source-pixel and converts pixel distances to/from physical mm.
+- Adds optional calibration metadata to `LayoutImagePlacement`; legacy
+  placement JSON without the calibration field remains compatible.
+- Adds Flutter calibration and physical-size inspectors plus a high-precision
+  rotation input. Host callbacks own mapping to selected-node geometry and
+  grouping each completed edit into one history operation.
+- Calibration is independent of crop viewport, editor zoom, node bounds and
+  Restaurant floor scale. Asset-version changes require reinspection and
+  recalibration/invalidation.
+- Tests cover horizontal/diagonal scale conversion, JSON compatibility,
+  invalid reference points, calibration inspector updates and physical size.
+- Flutter formatting, analysis and tests remain unverified until run in CI or
+  a Flutter-enabled checkout.
+
+**Deferred:** visual two-point marker placement directly on the crop/image
+preview, aspect-ratio-locked physical resize, rotation handle on-canvas,
+selected-node geometry transaction wiring, and explicit source-rendition
+calibration invalidation hooks.

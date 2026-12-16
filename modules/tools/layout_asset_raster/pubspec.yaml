@@ -9,7 +9,7 @@ dependencies:
     path: ../layout_core
   alhambra_layout_asset_processing:
     path: ../layout_asset_processing
-  image: ^4.5.4
+  image: ^4.13.1
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.26.0
