@@ -37,10 +37,10 @@ void main() {
     final clipboard = LayoutCompositePartWorkflow.copy(source, selection);
     final pasted = LayoutCompositePartWorkflow.paste(source, clipboard, newPartIds: ['pasted-chair', 'pasted-table']);
     expect(pasted.parts, hasLength(5));
-    expect(pasted.parts[3].partId, isNotNull);
+    expect(pasted.parts[3].partId, 'pasted-chair');
     expect(pasted.parts[3].shape.assetId, 'chair');
     expect(pasted.parts[3].shape.version, 2);
-    expect(pasted.parts[4].partId, isNotNull);
+    expect(pasted.parts[4].partId, 'pasted-table');
     expect(pasted.parts[4].shape.assetId, 'table');
     expect(pasted.parts[4].shape.version, 7);
     expect(source.parts, hasLength(3));
