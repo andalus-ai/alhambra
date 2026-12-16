@@ -501,6 +501,21 @@ final class LayoutDocumentHistory {
     return commit(next);
   }
 
+  /// Commits a group rotation as one undoable history operation.
+  LayoutDocument commitRotation(
+    Iterable<String> nodeIds,
+    double deltaDegrees, {
+    LayoutPoint? pivot,
+  }) {
+    final next = _current.rotateNodes(
+      nodeIds,
+      deltaDegrees,
+      pivot: pivot,
+    );
+    if (identical(next, _current)) return _current;
+    return commit(next);
+  }
+
   LayoutDocument undo() {
     if (!canUndo) return _current;
     _redo.add(_current);
