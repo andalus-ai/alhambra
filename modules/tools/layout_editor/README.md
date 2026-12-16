@@ -248,3 +248,16 @@ The host can apply a completed `LayoutRotationChange` using
 all selected nodes around one shared visual-bounds center and commits one
 undoable document operation. Supply an explicit world pivot when a different
 group anchor is required.
+
+
+## Extension-owned pointer gestures
+
+`LayoutEditorCanvas` exposes optional custom gesture capture callbacks for
+extensions that need finer-grained interaction inside a selected node.
+Extensions may claim a pointer at gesture start, receive world-space updates,
+and finish or cancel one operation. If the extension declines capture, normal
+canvas node selection, movement, resize, pan and zoom remain unchanged.
+
+Keep the shared canvas as the only pointer router and gesture arena. Extension
+overlays should be paint-only and ignore pointer input. A multi-pointer pinch
+cancels an active custom gesture before zooming.
