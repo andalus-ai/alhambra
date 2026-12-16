@@ -136,3 +136,26 @@ unique IDs before publishing shared assets.
 
 Part IDs are scoped to one immutable composite asset version. They are not
 domain entity IDs, child asset IDs, or authorization identifiers.
+
+
+## Composite edit transactions and version lineage (M36)
+
+Use `LayoutCompositeEditSession` when editing a published composite. Open it
+with the immutable source definition and a host-provided optimistic revision.
+Call `update` with validated immutable candidate definitions for transient
+preview; each candidate must retain the original asset reference and stable
+part IDs. The source definition is never mutated.
+
+Commit once, after the host confirms the current asset reference and revision
+still match the session base. Supply the immediate next version reference
+allocated by the host. The result contains the new immutable definition and a
+single-parent `LayoutCompositeVersionLineage` edge. A stale asset version or
+revision raises `LayoutCompositeEditConflict`; reload and explicitly rebase
+rather than silently applying a stale draft. `cancel` discards the draft.
+
+The session is in-memory coordination, not durable history or a publication
+service. Hosts continue to use `LayoutLibraryAsset.addVersion` and their
+existing persistence transaction for immutable version storage. Hosts own
+revision allocation, authorization, tenant scope, ID generation, catalog
+validation, audit, durable undo/redo and recovery. Do not write preview frames
+to storage or mutate an already-published version.
