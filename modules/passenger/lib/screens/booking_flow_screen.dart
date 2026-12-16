@@ -70,19 +70,22 @@ class BookingFlowScreen extends ConsumerWidget {
           if (booking.mode == BookingMode.scheduled && booking.scheduledTime != null)
             _InfoBanner(
               icon: Icons.schedule_rounded,
-              text:
-                  'Scheduled for ${booking.scheduledTime!.hour.toString().padLeft(2, '0')}:${booking.scheduledTime!.minute.toString().padLeft(2, '0')}',
+              text: strings.bookingScheduledBanner(
+                MaterialLocalizations.of(context).formatTimeOfDay(
+                  TimeOfDay.fromDateTime(booking.scheduledTime!),
+                ),
+              ),
             ),
           if (booking.mode == BookingMode.forSomeoneElse && booking.riderName != null)
-            _InfoBanner(icon: Icons.person_rounded, text: 'Riding for ${booking.riderName} · ${booking.riderPhone}'),
+            _InfoBanner(icon: Icons.person_rounded, text: strings.bookingRiderBanner(booking.riderName!, booking.riderPhone ?? '')),
           if (booking.mode == BookingMode.corporate && booking.corporateProjectCode != null)
-            _InfoBanner(icon: Icons.business_center_rounded, text: 'Billed to project ${booking.corporateProjectCode}'),
+            _InfoBanner(icon: Icons.business_center_rounded, text: strings.bookingCorporateBanner(booking.corporateProjectCode!)),
           if (booking.mode == BookingMode.rental && booking.rentalHours != null)
-            _InfoBanner(icon: Icons.timelapse_rounded, text: 'Rental booked for ${booking.rentalHours} hour${booking.rentalHours == 1 ? '' : 's'}'),
+            _InfoBanner(icon: Icons.timelapse_rounded, text: strings.bookingRentalBanner(booking.rentalHours!)),
           if (booking.mode == BookingMode.airport && booking.flightNumber != null)
-            _InfoBanner(icon: Icons.flight_rounded, text: 'Tracking flight ${booking.flightNumber} for pickup timing'),
+            _InfoBanner(icon: Icons.flight_rounded, text: strings.bookingAirportBanner(booking.flightNumber!)),
           if (booking.mode == BookingMode.intercity && booking.intercityDestinationCity != null)
-            _InfoBanner(icon: Icons.alt_route_rounded, text: 'Intercity trip to ${booking.intercityDestinationCity}'),
+            _InfoBanner(icon: Icons.alt_route_rounded, text: strings.bookingIntercityBanner(booking.intercityDestinationCity!)),
           const SizedBox(height: 20),
           SectionHeader(title: strings.bookingPromoCode),
           _PromoField(
@@ -113,7 +116,7 @@ class BookingFlowScreen extends ConsumerWidget {
                           color: v.passed ? AppColors.success : AppColors.danger,
                         ),
                         const SizedBox(width: 10),
-                        Expanded(child: Text(v.label, style: const TextStyle(fontSize: 13))),
+                        Expanded(child: Text(_validationLabel(v.code, strings), style: const TextStyle(fontSize: 13))),
                       ],
                     ),
                   ),
@@ -142,6 +145,13 @@ class BookingFlowScreen extends ConsumerWidget {
       ),
     );
   }
+
+  String _validationLabel(BookingValidationCode code, PassengerLocalizations strings) => switch (code) {
+        BookingValidationCode.pickupWithinServiceArea => strings.bookingValidationPickup,
+        BookingValidationCode.destinationWithinServiceArea => strings.bookingValidationDestination,
+        BookingValidationCode.driversAvailableNearby => strings.bookingValidationDrivers,
+        BookingValidationCode.paymentMethodVerified => strings.bookingValidationPayment,
+      };
 
   String _modeLabel(BookingMode mode, PassengerLocalizations strings) {
     switch (mode) {
@@ -177,6 +187,7 @@ class BookingFlowScreen extends ConsumerWidget {
   }
 
   void _showRiderInfoSheet(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final nameController = TextEditingController();
     final phoneController = TextEditingController();
     showModalBottomSheet(
@@ -195,14 +206,14 @@ class BookingFlowScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Who is this ride for?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(strings.bookingRiderSheetTitle, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 14),
-            TextField(controller: nameController, decoration: const InputDecoration(hintText: 'Full name')),
+            TextField(controller: nameController, decoration: InputDecoration(hintText: strings.bookingRiderNameHint)),
             const SizedBox(height: 10),
-            TextField(controller: phoneController, decoration: const InputDecoration(hintText: 'Phone number')),
+            TextField(controller: phoneController, decoration: InputDecoration(hintText: strings.bookingRiderPhoneHint)),
             const SizedBox(height: 16),
             AppPrimaryButton(
-              label: 'Save rider',
+              label: strings.bookingSaveRider,
               onPressed: () {
                 ref.read(bookingProvider.notifier).setRiderInfo(
                       name: nameController.text.isEmpty ? 'Guest rider' : nameController.text,
@@ -218,45 +229,49 @@ class BookingFlowScreen extends ConsumerWidget {
   }
 
   void _showCorporateSheet(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final codeController = TextEditingController();
     _showSingleFieldSheet(
       context,
-      title: 'Corporate booking',
-      hint: 'Project or cost center code',
+      title: strings.bookingCorporateSheetTitle,
+      hint: strings.bookingProjectCodeHint,
       icon: Icons.business_center_rounded,
       controller: codeController,
-      buttonLabel: 'Save & bill to corporate account',
+      buttonLabel: strings.bookingSaveCorporate,
       onSave: () => ref.read(bookingProvider.notifier).setCorporateDetails(codeController.text.trim()),
     );
   }
 
   void _showAirportSheet(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final flightController = TextEditingController();
     _showSingleFieldSheet(
       context,
-      title: 'Airport pickup',
-      hint: 'Flight number (e.g. GA402)',
+      title: strings.bookingAirportSheetTitle,
+      hint: strings.bookingFlightNumberHint,
       icon: Icons.flight_rounded,
       controller: flightController,
-      buttonLabel: 'Save flight details',
+      buttonLabel: strings.bookingSaveFlight,
       onSave: () => ref.read(bookingProvider.notifier).setAirportDetails(flightController.text.trim()),
     );
   }
 
   void _showIntercitySheet(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final cityController = TextEditingController();
     _showSingleFieldSheet(
       context,
-      title: 'Intercity trip',
-      hint: 'Destination city',
+      title: strings.bookingIntercitySheetTitle,
+      hint: strings.bookingDestinationCityHint,
       icon: Icons.alt_route_rounded,
       controller: cityController,
-      buttonLabel: 'Save destination city',
+      buttonLabel: strings.bookingSaveDestination,
       onSave: () => ref.read(bookingProvider.notifier).setIntercityDetails(cityController.text.trim()),
     );
   }
 
   void _showRentalSheet(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     int hours = 3;
     showModalBottomSheet(
       context: context,
@@ -270,16 +285,16 @@ class BookingFlowScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Rental booking', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(strings.bookingRentalSheetTitle, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 4),
-              const Text('Keep the driver and vehicle for a set number of hours',
+              Text(strings.bookingRentalDescription,
                   style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Duration', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                  Text('$hours hour${hours == 1 ? '' : 's'}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
+                  Text(strings.bookingDuration, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  Text(strings.bookingRentalDuration(hours), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
                 ],
               ),
               Slider(
@@ -292,7 +307,7 @@ class BookingFlowScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               AppPrimaryButton(
-                label: 'Confirm rental duration',
+                label: strings.bookingConfirmRental,
                 onPressed: () {
                   ref.read(bookingProvider.notifier).setRentalDetails(hours);
                   Navigator.of(sheetContext).pop();
@@ -384,14 +399,14 @@ class _PromoFieldState extends State<_PromoField> {
         Expanded(
           child: TextField(
             controller: controller,
-            decoration: const InputDecoration(hintText: 'Enter promo code', prefixIcon: Icon(Icons.sell_rounded)),
+            decoration: InputDecoration(hintText: PassengerLocalizations.of(context).bookingPromoHint, prefixIcon: const Icon(Icons.sell_rounded)),
           ),
         ),
         const SizedBox(width: 10),
         ElevatedButton(
           onPressed: () => widget.onApply(controller.text),
           style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18)),
-          child: const Text('Apply'),
+          child: Text(PassengerLocalizations.of(context).bookingPromoApply),
         ),
       ],
     );
@@ -403,20 +418,21 @@ class _PaymentMethodPicker extends StatelessWidget {
   final ValueChanged<String> onSelect;
   const _PaymentMethodPicker({required this.selectedId, required this.onSelect});
 
-  static const _methods = [
-    ('cash', 'Cash', Icons.payments_rounded),
-    ('card', 'Credit / Debit card', Icons.credit_card_rounded),
-    ('wallet', 'Wallet', Icons.account_balance_wallet_rounded),
-    ('corporate', 'Corporate account', Icons.business_center_rounded),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final strings = PassengerLocalizations.of(context);
+    final methods = [
+      ('cash', strings.bookingPaymentCash, Icons.payments_rounded),
+      ('card', strings.bookingPaymentCard, Icons.credit_card_rounded),
+      ('wallet', strings.bookingPaymentWallet, Icons.account_balance_wallet_rounded),
+      ('corporate', strings.bookingPaymentCorporate, Icons.business_center_rounded),
+    ];
     return Container(
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+
       child: Column(
         children: [
-          for (final m in _methods)
+          for (final m in methods)
             RadioListTile<String>(
               value: m.$1,
               groupValue: selectedId,

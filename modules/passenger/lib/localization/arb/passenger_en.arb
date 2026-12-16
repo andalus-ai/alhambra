@@ -401,5 +401,187 @@
         "example": "1.15"
       }
     }
+  },
+  "bookingScheduledBanner": "Scheduled for {time}",
+  "@bookingScheduledBanner": {
+    "description": "Passenger booking interaction message: bookingScheduledBanner.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "09:30"
+      }
+    }
+  },
+  "bookingRiderBanner": "Riding for {name} · {phone}",
+  "@bookingRiderBanner": {
+    "description": "Passenger booking interaction message: bookingRiderBanner.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alex"
+      },
+      "phone": {
+        "type": "String",
+        "example": "+628123456789"
+      }
+    }
+  },
+  "bookingCorporateBanner": "Billed to project {projectCode}",
+  "@bookingCorporateBanner": {
+    "description": "Passenger booking interaction message: bookingCorporateBanner.",
+    "placeholders": {
+      "projectCode": {
+        "type": "String",
+        "example": "PRJ-2026-01"
+      }
+    }
+  },
+  "bookingRentalBanner": "Rental booked for {hours, plural, one{# hour} other{# hours}}",
+  "@bookingRentalBanner": {
+    "description": "Passenger booking interaction message: bookingRentalBanner.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "bookingAirportBanner": "Tracking flight {flightNumber} for pickup timing",
+  "@bookingAirportBanner": {
+    "description": "Passenger booking interaction message: bookingAirportBanner.",
+    "placeholders": {
+      "flightNumber": {
+        "type": "String",
+        "example": "GA402"
+      }
+    }
+  },
+  "bookingIntercityBanner": "Intercity trip to {city}",
+  "@bookingIntercityBanner": {
+    "description": "Passenger booking interaction message: bookingIntercityBanner.",
+    "placeholders": {
+      "city": {
+        "type": "String",
+        "example": "Bandung"
+      }
+    }
+  },
+  "bookingRiderSheetTitle": "Who is this ride for?",
+  "@bookingRiderSheetTitle": {
+    "description": "Passenger booking interaction message: bookingRiderSheetTitle."
+  },
+  "bookingRiderNameHint": "Full name",
+  "@bookingRiderNameHint": {
+    "description": "Passenger booking interaction message: bookingRiderNameHint."
+  },
+  "bookingRiderPhoneHint": "Phone number",
+  "@bookingRiderPhoneHint": {
+    "description": "Passenger booking interaction message: bookingRiderPhoneHint."
+  },
+  "bookingSaveRider": "Save rider",
+  "@bookingSaveRider": {
+    "description": "Passenger booking interaction message: bookingSaveRider."
+  },
+  "bookingCorporateSheetTitle": "Corporate booking",
+  "@bookingCorporateSheetTitle": {
+    "description": "Passenger booking interaction message: bookingCorporateSheetTitle."
+  },
+  "bookingProjectCodeHint": "Project or cost center code",
+  "@bookingProjectCodeHint": {
+    "description": "Passenger booking interaction message: bookingProjectCodeHint."
+  },
+  "bookingSaveCorporate": "Save & bill to corporate account",
+  "@bookingSaveCorporate": {
+    "description": "Passenger booking interaction message: bookingSaveCorporate."
+  },
+  "bookingAirportSheetTitle": "Airport pickup",
+  "@bookingAirportSheetTitle": {
+    "description": "Passenger booking interaction message: bookingAirportSheetTitle."
+  },
+  "bookingFlightNumberHint": "Flight number (e.g. GA402)",
+  "@bookingFlightNumberHint": {
+    "description": "Passenger booking interaction message: bookingFlightNumberHint."
+  },
+  "bookingSaveFlight": "Save flight details",
+  "@bookingSaveFlight": {
+    "description": "Passenger booking interaction message: bookingSaveFlight."
+  },
+  "bookingIntercitySheetTitle": "Intercity trip",
+  "@bookingIntercitySheetTitle": {
+    "description": "Passenger booking interaction message: bookingIntercitySheetTitle."
+  },
+  "bookingDestinationCityHint": "Destination city",
+  "@bookingDestinationCityHint": {
+    "description": "Passenger booking interaction message: bookingDestinationCityHint."
+  },
+  "bookingSaveDestination": "Save destination city",
+  "@bookingSaveDestination": {
+    "description": "Passenger booking interaction message: bookingSaveDestination."
+  },
+  "bookingRentalSheetTitle": "Rental booking",
+  "@bookingRentalSheetTitle": {
+    "description": "Passenger booking interaction message: bookingRentalSheetTitle."
+  },
+  "bookingRentalDescription": "Keep the driver and vehicle for a set number of hours",
+  "@bookingRentalDescription": {
+    "description": "Passenger booking interaction message: bookingRentalDescription."
+  },
+  "bookingDuration": "Duration",
+  "@bookingDuration": {
+    "description": "Passenger booking interaction message: bookingDuration."
+  },
+  "bookingRentalDuration": "{hours, plural, one{# hour} other{# hours}}",
+  "@bookingRentalDuration": {
+    "description": "Passenger booking interaction message: bookingRentalDuration.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "bookingConfirmRental": "Confirm rental duration",
+  "@bookingConfirmRental": {
+    "description": "Passenger booking interaction message: bookingConfirmRental."
+  },
+  "bookingPromoHint": "Enter promo code",
+  "@bookingPromoHint": {
+    "description": "Passenger booking interaction message: bookingPromoHint."
+  },
+  "bookingPromoApply": "Apply",
+  "@bookingPromoApply": {
+    "description": "Passenger booking interaction message: bookingPromoApply."
+  },
+  "bookingPaymentCash": "Cash",
+  "@bookingPaymentCash": {
+    "description": "Passenger booking interaction message: bookingPaymentCash."
+  },
+  "bookingPaymentCard": "Credit / Debit card",
+  "@bookingPaymentCard": {
+    "description": "Passenger booking interaction message: bookingPaymentCard."
+  },
+  "bookingPaymentWallet": "Wallet",
+  "@bookingPaymentWallet": {
+    "description": "Passenger booking interaction message: bookingPaymentWallet."
+  },
+  "bookingPaymentCorporate": "Corporate account",
+  "@bookingPaymentCorporate": {
+    "description": "Passenger booking interaction message: bookingPaymentCorporate."
+  },
+  "bookingValidationPickup": "Pickup within service area",
+  "@bookingValidationPickup": {
+    "description": "Passenger booking interaction message: bookingValidationPickup."
+  },
+  "bookingValidationDestination": "Destination within service area",
+  "@bookingValidationDestination": {
+    "description": "Passenger booking interaction message: bookingValidationDestination."
+  },
+  "bookingValidationDrivers": "Drivers available nearby",
+  "@bookingValidationDrivers": {
+    "description": "Passenger booking interaction message: bookingValidationDrivers."
+  },
+  "bookingValidationPayment": "Payment method verified",
+  "@bookingValidationPayment": {
+    "description": "Passenger booking interaction message: bookingValidationPayment."
   }
 }
