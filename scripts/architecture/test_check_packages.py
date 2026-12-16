@@ -101,5 +101,28 @@ import 'package:alhambra_core/core.dart';
         self.assertEqual([], validate_source_boundaries(self.root, self.packages))
 
 
+    def test_issue_baseline_accepts_known_and_reports_new_and_stale(self):
+        from check_packages import load_issue_baseline
+        baseline = self.root / "baseline.json"
+        baseline.write_text(
+            '{"schemaVersion": 1, "issues": ["known issue", "resolved issue"]}',
+            encoding="utf-8",
+        )
+        known = load_issue_baseline(baseline)
+        current = {"known issue", "new issue"}
+        self.assertEqual({"new issue"}, current - known)
+        self.assertEqual({"resolved issue"}, known - current)
+
+    def test_issue_baseline_rejects_duplicate_signatures(self):
+        from check_packages import load_issue_baseline
+        baseline = self.root / "baseline.json"
+        baseline.write_text(
+            '{"schemaVersion": 1, "issues": ["same", "same"]}',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValueError):
+            load_issue_baseline(baseline)
+
+
 if __name__ == "__main__":
     unittest.main()

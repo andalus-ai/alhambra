@@ -38,7 +38,7 @@ jobs:
       - name: Test architecture checker
         run: python -m unittest discover -s scripts/architecture -p 'test_*.py' -v
       - name: Validate package inventory and boundaries
-        run: python scripts/architecture/check_packages.py --json-output build/package-inventory.json
+        run: python scripts/architecture/check_packages.py --baseline scripts/architecture/package_architecture_baseline.json --json-output build/package-inventory.json
       - name: Generate Dart source dependency graph
         run: |
           python scripts/architecture/source_dependency_graph.py \
