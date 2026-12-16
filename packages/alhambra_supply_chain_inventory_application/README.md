@@ -18,3 +18,12 @@ verify those references; a non-empty string alone is not evidence verification.
 
 Partial consumption, partial release, reservation expiry and physical
 disposition are not implemented.
+
+## Stock movements
+
+Use `InventoryStockMovementService` for unreserved issue, waste, disposal and
+positive/negative adjustments. Each command requires a revision, exact
+coefficient/scale quantity, reason and source reference. The host authorizes
+each operation. Reserved-stock fulfillment is deliberately separate and needs
+an allocation-aware command that reconciles reservation allocations and lot
+balances atomically.
