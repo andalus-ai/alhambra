@@ -84,6 +84,9 @@ final class LayoutShapePreviewProcessor implements LayoutAssetProcessor {
     }
     if (isCancellationRequested()) return const [];
 
+    if (profile.maxDimension < 64) {
+      throw ArgumentError('Shape preview profiles require at least 64 pixels.');
+    }
     final size = profile.maxDimension < 512 ? profile.maxDimension : 512;
     final bytes = renderer.render(shape: root, catalog: catalog, size: size);
     if (bytes.isEmpty || bytes.length > profile.maxOutputBytes) {
