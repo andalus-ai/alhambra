@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 /// Framework-neutral image placement and canvas background contracts.
 ///
@@ -97,8 +98,7 @@ double _hypot(double x, double y) {
   if (scale == 0) return 0;
   final sx = x / scale;
   final sy = y / scale;
-  return scale * (sx * sx + sy * sy) * 0.5 +
-      scale * (sx * sx + sy * sy) * 0.5;
+  return scale * math.sqrt(sx * sx + sy * sy);
 }
 
 enum LayoutImageFit { contain, cover, fill }
