@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/driver_model.dart';
+import '../../localization/passenger_localizations.dart';
 
 /// Reusable driver + vehicle summary card, shown during matching (2.9)
 /// and ride monitoring (2.10). Includes quick-action buttons.
 class DriverInfoCard extends StatelessWidget {
   final DriverModel driver;
+  final PassengerLocalizations strings;
   final VoidCallback? onChat;
   final VoidCallback? onCall;
   final VoidCallback? onShare;
@@ -13,6 +15,7 @@ class DriverInfoCard extends StatelessWidget {
   const DriverInfoCard({
     super.key,
     required this.driver,
+    required this.strings,
     this.onChat,
     this.onCall,
     this.onShare,
@@ -54,7 +57,7 @@ class DriverInfoCard extends StatelessWidget {
                         const SizedBox(width: 2),
                         Text('${driver.rating}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
                         const SizedBox(width: 6),
-                        Text('· ${driver.totalTrips} trips',
+                        Text('· ${strings.rideDriverTrips(driver.totalTrips)}',
                             style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                       ],
                     ),
@@ -64,9 +67,9 @@ class DriverInfoCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('${driver.etaMinutes} min',
+                  Text(strings.rideEtaMinutes(driver.etaMinutes),
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.primary)),
-                  const Text('away', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                  Text(strings.rideEtaAway, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                 ],
               ),
             ],
@@ -103,11 +106,11 @@ class DriverInfoCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: _ActionButton(icon: Icons.chat_bubble_rounded, label: 'Chat', onTap: onChat)),
+              Expanded(child: _ActionButton(icon: Icons.chat_bubble_rounded, label: strings.rideDriverChat, onTap: onChat)),
               const SizedBox(width: 10),
-              Expanded(child: _ActionButton(icon: Icons.call_rounded, label: 'Call', onTap: onCall)),
+              Expanded(child: _ActionButton(icon: Icons.call_rounded, label: strings.rideDriverCall, onTap: onCall)),
               const SizedBox(width: 10),
-              Expanded(child: _ActionButton(icon: Icons.share_location_rounded, label: 'Share', onTap: onShare)),
+              Expanded(child: _ActionButton(icon: Icons.share_location_rounded, label: strings.rideDriverShare, onTap: onShare)),
             ],
           ),
         ],
