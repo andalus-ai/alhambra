@@ -261,3 +261,12 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   millimetres only; hosts must apply each completed edit as one atomic geometry
   and history operation. Keep calibration tied to the exact immutable asset
   version and do not alter Restaurant floor scale.
+
+
+## Shape assets in the shared Flutter editor (M29)
+
+- Use optional package `modules/tools/layout_asset_shape_editor` to expose M27 shape catalog entries as palette items and register the `alhambra.shape.asset` renderer with the existing per-editor `LayoutComponentRegistry`.
+- Persist only the exact shape asset ID/version pin in node properties (`shapeAssetId`, `shapeVersion`); keep path commands and composite definitions in the immutable shape asset catalog.
+- Reuse `LayoutShapeDefinition`, `LayoutCompositeShapeDefinition`, `LayoutShapeCatalogSnapshot`, `LayoutNode` and the existing shared editor. Do not add another node model, geometry model, renderer registry or gesture engine.
+- Hosts must supply an authorized catalog snapshot containing exact pinned dependencies and rebuild the extension when asset availability changes. Missing exact versions render a visible placeholder; never silently substitute the latest version.
+- The extension is generic presentation only. Restaurant owns physical table/seat/clearance/capacity validation; hosts own persistence, tenant authorization, asset retention, migrations and domain binding.
