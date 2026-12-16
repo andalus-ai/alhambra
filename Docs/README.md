@@ -247,3 +247,4 @@ navigation layer; do not add another long inventory to this file.
 - [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
 
 - [Restaurant layout image and background contracts M14e](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_BACKGROUND_M14E.md) — immutable image placement, crop/fit/opacity/transforms and solid/gradient/pattern/image backgrounds, with synchronous-rendering boundaries.
+- [KY Gantt host activity-reader integration audit M29](GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md) — records the repository inventory, confirms that production activity persistence/query adapters are not yet present in-tree, and documents optional plugin-host injection plus the production acceptance checklist.
