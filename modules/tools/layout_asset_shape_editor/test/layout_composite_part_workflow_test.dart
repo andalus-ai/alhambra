@@ -80,6 +80,35 @@ void main() {
         throwsStateError);
   });
 
+
+  test('selection follows stable IDs through reorder and subsequent edits', () {
+    final source = fixture();
+    final selection = LayoutCompositePartSelection.single(source, 0);
+    final reordered = LayoutCompositeShapeEditing.reorderPart(
+      source, fromIndex: 0, toIndex: 2,
+    );
+    expect(() => selection.validate(reordered), returnsNormally);
+    final moved = LayoutCompositePartWorkflow.moveSelected(
+      reordered, selection, dx: 0.01, dy: 0,
+    );
+    final selected = moved.parts.singleWhere((part) => part.partId == 'part-chair-a');
+    expect(selected.left, closeTo(0.11, 1e-10));
+    expect(moved.parts[2].partId, 'part-chair-a');
+  });
+
+  test('duplicate and align operations preserve unique stable identities', () {
+    final source = fixture();
+    final duplicated = LayoutCompositeShapeEditing.duplicatePart(
+      source, partIndex: 0,
+    );
+    final ids = duplicated.parts.map((part) => part.partId).toSet();
+    expect(ids, hasLength(duplicated.parts.length));
+    expect(duplicated.parts[0].partId, 'part-chair-a');
+    expect(duplicated.parts.last.partId, isNot('part-chair-a'));
+    final aligned = LayoutCompositeShapeEditing.alignTop(duplicated);
+    expect(aligned.parts.map((part) => part.partId).toSet(), ids);
+  });
+
   test('keyboard commands support fine nudges and rotation', () {
     final source = fixture();
     final selection = LayoutCompositePartSelection.single(source, 1);
