@@ -60,6 +60,15 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
     }
     _selected = _selected.clamp(0, _current.parts.length - 1).toInt();
     _selectedPartId = _current.parts[_selected].partId;
+    if (oldWidget.selectedPartId != widget.selectedPartId ||
+        oldWidget.selectedPartIndex != widget.selectedPartIndex) {
+      _selected = _initialIndex(
+        widget.definition,
+        widget.selectedPartId,
+        widget.selectedPartIndex,
+      );
+      _selectedPartId = widget.definition.parts[_selected].partId;
+    }
   }
 
   void _emit(LayoutCompositeShapeDefinition next) {
