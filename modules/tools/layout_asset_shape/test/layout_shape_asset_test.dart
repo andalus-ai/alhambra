@@ -28,6 +28,7 @@ LayoutCompositeShapeAsset composite(String id, int version, String child, int ch
         displayName: id,
         parts: [
           LayoutShapePart(
+            partId: 'part-$id',
             shape: LayoutAssetReference(assetId: child, version: childVersion),
             left: 0, top: 0, width: 1, height: 1,
           ),
