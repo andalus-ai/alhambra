@@ -266,6 +266,23 @@ void main() {
       expect(redone.revision, 3);
     });
 
+    test('group rotation is one undo and redo step', () {
+      final history = LayoutDocumentHistory(LayoutDocument(
+        id: 'history-group-rotate',
+        nodes: [
+          node('left'),
+          node('right', x: 100),
+        ],
+      ));
+      final rotated = history.commitRotation(['left', 'right'], 30);
+      expect(rotated.revision, 1);
+      expect(rotated.nodes.map((item) => item.transform.rotationDegrees), [30, 30]);
+      final undone = history.undo();
+      expect(undone.nodes.map((item) => item.transform.rotationDegrees), [0, 0]);
+      final redone = history.redo();
+      expect(redone.nodes.map((item) => item.transform.rotationDegrees), [30, 30]);
+    });
+
     test('new commit clears redo history', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
       final history = LayoutDocumentHistory(initial);
