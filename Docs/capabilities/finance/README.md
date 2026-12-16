@@ -75,6 +75,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)
 - [Billing application read contract M2-D3](BILLING_APPLICATION_READ_CONTRACT_M2D3.md)
+- [Billing host reader source audit M2-D4](BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md)
 
 - [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
 

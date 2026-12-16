@@ -371,6 +371,16 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - See `Docs/capabilities/finance/M1T_KY_ACCOUNTING_PACKAGE_BOUNDARY.md`.
 
 
+## Billing host reader source gate (M2-D4)
+
+- Do not implement a production `BillingInvoiceReader` against the current legacy Billing create repository or issue outbox. The supplied create adapter is demo-only and the supplied outbox is process-local memory.
+- The legacy `BillingInvoice` carries tenant ID but not legal-entity identity, currency or exact Money totals. Do not infer legal entity from tenant, UI selection, route state or invoice attributes; do not convert legacy `double` amounts into exact Money without approved source currency, scale, rounding and provenance.
+- A tenant-only outbox filter is not a tenant/legal-entity read boundary and does not authorize an actor. Navigation visibility is never authorization.
+- Do not repurpose `ky_accounting_sqlite` as Billing persistence. Accounting ledger/posting storage and Billing invoice-document storage have distinct ownership and transaction requirements.
+- Keep `BillingInvoiceReader` host-injected and fail closed. Do not add a demo/in-memory default reader or return an empty successful result when storage/authorization fails.
+- Before implementing a host reader, prove durable schema and migration ownership, stable invoice identity, tenant plus legal-entity query predicates, actor authorization, exact-money persistence/provenance, versioned status handling, observable failures, backup/restore and cross-scope tests.
+- Keep `ky_billing_plugin` deferred until the host can inject a real reader; when ready, use only the existing `AlhambraPlugin` / `PluginContext` contribution runtime.
+- See `Docs/capabilities/finance/BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md`.
 ## Billing application read boundary (M2-D3)
 
 - Use `ky_billing_application` for the first host-facing, Flutter-independent Billing read contracts. It depends on `ky_billing_domain` and the shared `ky_money`; do not import legacy `ky_billing` models into this package.
