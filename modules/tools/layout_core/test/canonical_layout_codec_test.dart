@@ -40,6 +40,51 @@ void main() {
       });
     });
 
+    test('round-trips transform and omits default transform for compatibility', () {
+      final source = LayoutDocument(id: 'transforms', nodes: [
+        LayoutNode(
+          id: 'rotated',
+          kind: 'image',
+          geometry: const LayoutRect(left: 10, top: 20, width: 40, height: 30),
+          transform: const LayoutTransform(
+            rotationDegrees: 37.5,
+            pivotX: 0.2,
+            pivotY: 0.8,
+          ),
+        ),
+        LayoutNode(
+          id: 'legacy',
+          kind: 'shape.rect',
+          geometry: const LayoutRect(left: 0, top: 0, width: 10, height: 10),
+        ),
+      ]);
+      final encoded = CanonicalLayoutCodec.encode(source);
+      final data = encoded['document'] as Map<String, Object?>;
+      final nodes = data['nodes'] as List;
+      expect((nodes.first as Map).containsKey('transform'), isTrue);
+      expect((nodes.last as Map).containsKey('transform'), isFalse);
+      expect(CanonicalLayoutCodec.decode(encoded).nodes, source.nodes);
+    });
+
+    test('rejects malformed transform pivots and non-finite rotation', () {
+      final payload = {
+        'schema': canonicalLayoutSchema,
+        'schemaVersion': 1,
+        'document': {
+          'id': 'bad-transform',
+          'nodes': [
+            {
+              'id': 'n1',
+              'kind': 'shape.rect',
+              'geometry': {'left': 0, 'top': 0, 'width': 1, 'height': 1},
+              'transform': {'rotationDegrees': 10, 'pivotX': 2, 'pivotY': 0.5},
+            },
+          ],
+        },
+      };
+      expect(() => CanonicalLayoutCodec.decode(payload), throwsFormatException);
+    });
+
     test('string encoding is valid JSON and supports pretty output', () {
       final source = CanonicalLayoutCodec.encodeString(document, pretty: true);
       expect(jsonDecode(source), CanonicalLayoutCodec.encode(document));
