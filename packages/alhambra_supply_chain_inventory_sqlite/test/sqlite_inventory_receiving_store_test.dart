@@ -377,7 +377,7 @@ void main() {
       await legacyDb.execute('PRAGMA user_version = 2');
       await SqliteInventoryReceivingStore(legacyDb).initialize();
       final version = await legacyDb.query('PRAGMA user_version');
-      expect(version.single.values.first, 3);
+      expect(version.single.values.first, 4);
       final receipt = await legacyDb.query(
         "SELECT source_type, source_id, source_line_id FROM inventory_receipt WHERE receipt_id = 'receipt-old'",
       );
