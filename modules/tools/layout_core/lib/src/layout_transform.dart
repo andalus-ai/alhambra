@@ -16,6 +16,19 @@ final class LayoutTransform {
   final double pivotX;
   final double pivotY;
 
+  LayoutTransform validated() {
+    if (!rotationDegrees.isFinite) {
+      throw ArgumentError.value(rotationDegrees, 'rotationDegrees');
+    }
+    if (!pivotX.isFinite || pivotX < 0 || pivotX > 1) {
+      throw ArgumentError.value(pivotX, 'pivotX');
+    }
+    if (!pivotY.isFinite || pivotY < 0 || pivotY > 1) {
+      throw ArgumentError.value(pivotY, 'pivotY');
+    }
+    return this;
+  }
+
   LayoutTransform copyWith({
     double? rotationDegrees,
     double? pivotX,
