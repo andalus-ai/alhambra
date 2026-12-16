@@ -39,3 +39,11 @@ The legacy `TasksNotifier` remains for migration compatibility, but is not the c
 6. Run Flutter formatting, analysis, package tests and host integration tests in the actual workspace.
 
 See the [Project capability](../project/README.md), [Gantt package README](../../../modules/project/ky_gantt/README.md) and [documentation structure](../../DOCUMENTATION_STRUCTURE.md).
+
+## Activity feed integration
+
+Gantt defines optional host-owned activity reader ports. The host starter can inject a single-page or paginated reader into each contributed view, but the repository currently has no production activity storage/query adapter. Do not mistake the example schedule snapshot reader or the test-only activity fake for an activity/audit implementation.
+
+Production hosts must authorize every request and page using trusted tenant/workspace/principal context, bind opaque cursors to that context and the project/query/sort version, use the M28 total ordering, and test cursor replay/tampering, concurrent writes, revocation and snapshot retention against their real adapter.
+
+See [M29 host activity-reader audit](../../GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md) for the repository inventory, integration gap and acceptance criteria.

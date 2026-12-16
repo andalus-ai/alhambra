@@ -267,3 +267,14 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Re-authorize every page. Cursors and snapshot IDs are not authorization credentials and must not be replayable across tenant, workspace, principal, project, filter, or sort scopes.
 - Run host integration tests against the real storage/query and authorization adapters for equal-timestamp tie-breaks, concurrent insert/delete, snapshot stability/expiry, cursor tampering/replay, and authorization revocation.
 - The portable conformance fixture validates total order within and across the first two pages; it cannot prove completeness, transaction isolation, cursor security, or tenant isolation.
+
+## Host activity-reader implementation audit M29
+
+- The package defines activity read ports; it does not ship a production storage/query adapter. Do not describe test fakes, the starter schedule reader, or the portable conformance helper as production activity infrastructure.
+- Inject host activity through `ganttScheduleActivityReaderProvider`. A paginated implementation may additionally implement `GanttScheduleActivityPageReader`; legacy single-page readers remain compatible.
+- The host starter accepts an optional activity reader and scopes it to contributed views. Missing activity configuration remains explicit; do not silently substitute local task edits or schedule data.
+- Production readers derive tenant/workspace/principal from trusted host context, authorize every request/page, and bind opaque cursors to the complete scope/query/sort version.
+- Apply M28 ordering exactly: `occurredAt DESC, eventId DESC` with stable ordinal/bytewise event-ID comparison. Use keyset pagination for mutable best-effort feeds.
+- Snapshot-consistent readers must preserve one immutable snapshot until expiry. Return typed cursor-expired/access-denied outcomes; never treat cursor possession as authorization.
+- Require real adapter integration evidence for concurrent insert/delete, cursor tampering/replay across all scope dimensions, authorization revocation, snapshot retention/expiry and page ordering before claiming production readiness.
+- Track the current repository inventory and gap in `Docs/GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md`; update it when a real host adapter is added.

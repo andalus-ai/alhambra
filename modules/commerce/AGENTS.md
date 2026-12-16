@@ -126,3 +126,21 @@ when checks were not executed.
 - The presence of an Android/iOS integration workflow is not proof that its native lanes passed. Require recorded Android and iOS results plus host-specific migration, restart, lifecycle and competing-writer tests.
 - Local SQLite is not the authority for cross-device concurrent stock mutations. Use a server-authoritative transaction boundary for shared warehouse stock.
 - Before schema work, define trusted host context, idempotency replay/fingerprint, Inventory audit and outbox contracts, receipt identity and reservation concurrency rules.
+
+
+## Inventory stock movement integration (M27)
+
+- Canonical unreserved lot stock changes use
+  `InventoryStockMovementService` and the public Supply Chain Inventory
+  application/domain contracts; do not add new stock mutation logic to
+  `InventoryStockMutationApplication` or legacy providers.
+- Legacy Commerce movement screens are projections/compatibility surfaces.
+  Migrate their command handlers to host-composed Inventory services before
+  enabling durable writes; never dual-write.
+- Issue, waste, disposal and adjustments require a source reference, reason,
+  exact quantity and current lot revision. Host policy authorizes each command.
+- Do not model reserved order/production fulfillment as an unreserved issue.
+  Reservation consumption requires allocation-aware reconciliation in the
+  owning Inventory transaction.
+- Transfers require a paired source/destination operation; do not emulate them
+  as two independent adjustments.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
+import '../localization/passenger_localizations.dart';
 import '../core/routing/page_transitions.dart';
 import '../models/driver_model.dart';
 import '../providers/booking_provider.dart';
@@ -19,6 +20,7 @@ class BookingFlowScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final booking = ref.watch(bookingProvider);
     final notifier = ref.read(bookingProvider.notifier);
     final validations = ref.watch(bookingValidationProvider);
@@ -26,18 +28,18 @@ class BookingFlowScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Confirm booking')),
+      appBar: AppBar(title: Text(strings.bookingConfirm)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
-          SectionHeader(title: 'Booking type'),
+          SectionHeader(title: strings.bookingType),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: BookingMode.values.map((mode) {
               final selected = booking.mode == mode;
               return ChoiceChip(
-                label: Text(_modeLabel(mode)),
+                label: Text(_modeLabel(mode, strings)),
                 selected: selected,
                 onSelected: (_) {
                   if (mode == BookingMode.forSomeoneElse) {
@@ -82,7 +84,7 @@ class BookingFlowScreen extends ConsumerWidget {
           if (booking.mode == BookingMode.intercity && booking.intercityDestinationCity != null)
             _InfoBanner(icon: Icons.alt_route_rounded, text: 'Intercity trip to ${booking.intercityDestinationCity}'),
           const SizedBox(height: 20),
-          SectionHeader(title: 'Promo code'),
+          SectionHeader(title: strings.bookingPromoCode),
           _PromoField(
             currentCode: booking.promoCode,
             onApply: (code) {
@@ -91,10 +93,10 @@ class BookingFlowScreen extends ConsumerWidget {
             },
           ),
           const SizedBox(height: 20),
-          SectionHeader(title: 'Payment method'),
+          SectionHeader(title: strings.bookingPaymentMethod),
           _PaymentMethodPicker(selectedId: booking.paymentMethodId, onSelect: notifier.setPaymentMethod),
           const SizedBox(height: 20),
-          SectionHeader(title: 'Booking checks'),
+          SectionHeader(title: strings.bookingChecks),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
@@ -125,7 +127,7 @@ class BookingFlowScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
           child: AppPrimaryButton(
-            label: booking.mode == BookingMode.scheduled ? 'Schedule ride' : 'Confirm & find driver',
+            label: booking.mode == BookingMode.scheduled ? strings.bookingScheduleRide : strings.bookingConfirmFindDriver,
             icon: Icons.check_rounded,
             onPressed: isValid
                 ? () {
@@ -141,26 +143,26 @@ class BookingFlowScreen extends ConsumerWidget {
     );
   }
 
-  String _modeLabel(BookingMode mode) {
+  String _modeLabel(BookingMode mode, PassengerLocalizations strings) {
     switch (mode) {
       case BookingMode.now:
-        return 'Now';
+        return strings.bookingModeNow;
       case BookingMode.scheduled:
-        return 'Schedule later';
+        return strings.bookingModeSchedule;
       case BookingMode.repeatPrevious:
-        return 'Repeat trip';
+        return strings.bookingModeRepeat;
       case BookingMode.forSomeoneElse:
-        return 'For someone else';
+        return strings.bookingModeSomeoneElse;
       case BookingMode.shared:
-        return 'Shared ride';
+        return strings.bookingModeShared;
       case BookingMode.corporate:
-        return 'Corporate';
+        return strings.bookingModeCorporate;
       case BookingMode.rental:
-        return 'Rental';
+        return strings.bookingModeRental;
       case BookingMode.airport:
-        return 'Airport';
+        return strings.bookingModeAirport;
       case BookingMode.intercity:
-        return 'Intercity';
+        return strings.bookingModeIntercity;
     }
   }
 

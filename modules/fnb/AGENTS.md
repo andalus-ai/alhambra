@@ -701,3 +701,11 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Bind each adapter to a host-authorized endpoint, trusted scope and fresh host-supplied headers. Reject scope mismatch and credential-bearing URLs; never accept tenant scope from SSE data.
 - Keep the network adapter optional and outside `ky_kitchen`'s core dependency graph.
 - The existing `SseClient` is an abstraction, not a concrete production HTTP implementation. Host supplies that implementation and owns token refresh, reconnect/backoff, connectivity scheduling and revocation. See [M18 SSE wake-up integration](../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).
+
+
+## Canonical SSE parsing (M19)
+
+- Reuse `alhambra_network`'s public `SseFrameParser`; do not add a Kitchen-specific SSE parser or parse raw SSE frames in UI/application code.
+- The parser handles frame fields only. Concrete HTTP streaming, byte decoding, response validation, auth refresh, cancellation, reconnect/backoff and connectivity remain network-adapter/host responsibilities.
+- Kitchen SSE payloads remain wake-up-only; authoritative ticket state comes from the scoped durable journal and checkpoint recovery.
+- See `Docs/ALHAMBRA_NETWORK_SSE_M19.md`.

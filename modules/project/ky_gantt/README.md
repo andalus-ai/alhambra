@@ -164,3 +164,7 @@ Paginated activity readers declare either snapshot-consistent or best-effort beh
 ### Activity-feed concurrency and deterministic ordering M28
 
 Paginated host activity now has a precise total order: `occurredAt DESC`, then immutable `eventId DESC` using stable ordinal/bytewise comparison. The reusable conformance fixture checks ties within and across pages. Best-effort readers use keyset cursors over the complete ordering tuple; snapshot-consistent readers keep pages on one immutable snapshot until expiry. Hosts must test concurrent inserts/deletes, snapshot retention, cursor replay/tampering, and authorization revocation against their real adapters. See [M28 activity-feed concurrency](Docs/GANTT_ACTIVITY_FEED_CONCURRENCY_M28.md).
+
+### Host activity-reader integration M29
+
+The plugin-host starter accepts an optional host-owned `GanttScheduleActivityReader` and scopes it into contributed views. Implementing `GanttScheduleActivityPageReader` additionally enables cursor pagination. The starter's example reader is a test fake; the repository currently has no production activity storage/query adapter. Production hosts must enforce trusted tenant/workspace/principal authorization on every request and page, cursor scope binding, M28 ordering and concurrency/snapshot semantics. See [M29 host activity-reader audit](../../../Docs/GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md).
