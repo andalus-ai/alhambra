@@ -73,3 +73,17 @@ This accounting check runs after the ZIP library has decoded the archive into
 memory. It does not prevent allocations made by that decoder; use a quarantined
 worker/server boundary for untrusted archives until a streaming/preflight
 decoder is introduced.
+
+
+## ZIP central-directory preflight (M15b)
+
+Before invoking the archive decoder, the adapter parses ZIP32 end-of-central-
+directory and central-directory records. It rejects ZIP64 and multi-disk
+archives, encrypted or unsupported compression entries, duplicate names,
+invalid local-header references, overlapping compressed-data ranges, oversized
+declared expanded entries/totals, excessive entry counts and configured
+compression-ratio violations.
+
+This is metadata preflight, not a streaming decoder. The ZIP library still
+materializes accepted entries in memory. ZIP64 support requires equivalent
+checked 64-bit arithmetic and dedicated fixtures before it is enabled.

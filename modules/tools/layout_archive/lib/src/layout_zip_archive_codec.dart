@@ -16,6 +16,7 @@ final class LayoutArchiveLimits {
     this.maxTotalExpandedBytes = 128 * 1024 * 1024,
     this.maxAssetCount = 512,
     this.maxEntryCount = 513,
+    this.maxCompressionRatio = 200,
   });
 
   final int maxArchiveBytes;
@@ -24,6 +25,7 @@ final class LayoutArchiveLimits {
   final int maxTotalExpandedBytes;
   final int maxAssetCount;
   final int maxEntryCount;
+  final double maxCompressionRatio;
 
   void validate() {
     if (maxArchiveBytes <= 0 ||
@@ -31,7 +33,9 @@ final class LayoutArchiveLimits {
         maxAssetBytes <= 0 ||
         maxTotalExpandedBytes <= 0 ||
         maxAssetCount <= 0 ||
-        maxEntryCount <= 0) {
+        maxEntryCount <= 0 ||
+        !maxCompressionRatio.isFinite ||
+        maxCompressionRatio < 1) {
       throw ArgumentError('All archive limits must be positive.');
     }
   }
@@ -125,6 +129,8 @@ final class LayoutZipArchiveCodec {
       throw FormatException('Archive exceeds the configured compressed size limit.');
     }
 
+    _preflightZipDirectory(archiveBytes, limits);
+
     final archive = ZipDecoder().decodeBytes(
       archiveBytes,
       verify: true,
@@ -217,6 +223,96 @@ final class LayoutZipArchiveCodec {
       assetCount: assetBytes.length,
     );
   }
+}
+
+
+void _preflightZipDirectory(List<int> bytes, LayoutArchiveLimits limits) {
+  const eocdSignature = 0x06054b50, centralSignature = 0x02014b50;
+  const localSignature = 0x04034b50, eocdLength = 22, maxCommentLength = 0xffff;
+  int u16(int o) {
+    if (o < 0 || o + 2 > bytes.length) throw const FormatException('Truncated ZIP structure.');
+    return bytes[o] | (bytes[o + 1] << 8);
+  }
+  int u32(int o) {
+    if (o < 0 || o + 4 > bytes.length) throw const FormatException('Truncated ZIP structure.');
+    return bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16) | (bytes[o + 3] << 24);
+  }
+  final minimum = bytes.length - eocdLength - maxCommentLength;
+  var eocd = -1;
+  for (var o = bytes.length - eocdLength; o >= minimum && o >= 0; o--) {
+    if (u32(o) == eocdSignature && o + eocdLength + u16(o + 20) == bytes.length) {
+      eocd = o; break;
+    }
+  }
+  if (eocd < 0) throw const FormatException('ZIP end-of-central-directory record is missing.');
+  final disk = u16(eocd + 4), cdDisk = u16(eocd + 6);
+  final diskCount = u16(eocd + 8), count = u16(eocd + 10);
+  final cdSize = u32(eocd + 12), cdOffset = u32(eocd + 16);
+  if (disk != 0 || cdDisk != 0 || diskCount != count || count == 0xffff ||
+      cdSize == 0xffffffff || cdOffset == 0xffffffff) {
+    throw const FormatException('Multi-disk and ZIP64 archives are not supported.');
+  }
+  if (count > limits.maxEntryCount) throw const FormatException('Archive contains too many entries.');
+  if (cdOffset + cdSize != eocd) throw const FormatException('ZIP central directory bounds are invalid.');
+  final ranges = <({int start, int end})>[];
+  final names = <String>{};
+  var cursor = cdOffset, expandedTotal = 0;
+  for (var i = 0; i < count; i++) {
+    if (cursor + 46 > eocd || u32(cursor) != centralSignature) {
+      throw const FormatException('Malformed ZIP central directory entry.');
+    }
+    final flags = u16(cursor + 8), method = u16(cursor + 10);
+    final compressed = u32(cursor + 20), expanded = u32(cursor + 24);
+    final nameLen = u16(cursor + 28), extraLen = u16(cursor + 30);
+    final commentLen = u16(cursor + 32), startDisk = u16(cursor + 34);
+    final localOffset = u32(cursor + 42);
+    final recordEnd = cursor + 46 + nameLen + extraLen + commentLen;
+    if (recordEnd > eocd || startDisk != 0 || compressed == 0xffffffff ||
+        expanded == 0xffffffff || localOffset == 0xffffffff) {
+      throw const FormatException('Unsupported or truncated ZIP directory entry.');
+    }
+    if ((flags & 0x0001) != 0 || (flags & 0x0040) != 0) {
+      throw const FormatException('Encrypted ZIP entries are not supported.');
+    }
+    if (method != 0 && method != 8) throw const FormatException('Unsupported ZIP compression method.');
+    final nameBytes = bytes.sublist(cursor + 46, cursor + 46 + nameLen);
+    final name = utf8.decode(nameBytes, allowMalformed: false);
+    if (!names.add(name)) throw FormatException('Duplicate ZIP entry: $name');
+    if (name == layoutPackageIndexEntry) {
+      if (expanded > limits.maxIndexBytes) throw const FormatException('Package index exceeds the configured size limit.');
+    } else if (expanded > limits.maxAssetBytes) {
+      throw FormatException('ZIP entry exceeds the configured asset size limit: $name');
+    }
+    expandedTotal += expanded;
+    if (expandedTotal > limits.maxTotalExpandedBytes) throw const FormatException('Archive exceeds the configured expanded size limit.');
+    if (expanded > 0 && (compressed == 0 || expanded / compressed > limits.maxCompressionRatio)) {
+      throw FormatException('ZIP entry exceeds the configured compression ratio: $name');
+    }
+    if (localOffset + 30 > cdOffset || u32(localOffset) != localSignature) {
+      throw const FormatException('ZIP local file header is invalid.');
+    }
+    final localFlags = u16(localOffset + 6), localMethod = u16(localOffset + 8);
+    final localNameLen = u16(localOffset + 26), localExtraLen = u16(localOffset + 28);
+    final dataEnd = localOffset + 30 + localNameLen + localExtraLen + compressed;
+    if (dataEnd > cdOffset || localFlags != flags || localMethod != method ||
+        localNameLen != nameLen || !_zipBytesEqual(bytes, localOffset + 30, nameBytes)) {
+      throw const FormatException('ZIP local and central headers do not match.');
+    }
+    ranges.add((start: localOffset, end: dataEnd));
+    cursor = recordEnd;
+  }
+  if (cursor != cdOffset + cdSize) throw const FormatException('ZIP central directory size does not match its entries.');
+  ranges.sort((a, b) => a.start.compareTo(b.start));
+  for (var i = 1; i < ranges.length; i++) {
+    if (ranges[i].start < ranges[i - 1].end) throw const FormatException('ZIP entries have overlapping local data ranges.');
+  }
+}
+bool _zipBytesEqual(List<int> source, int offset, List<int> expected) {
+  if (offset < 0 || offset + expected.length > source.length) return false;
+  for (var i = 0; i < expected.length; i++) {
+    if (source[offset + i] != expected[i]) return false;
+  }
+  return true;
 }
 
 String _assetEntryName(String assetId) {
