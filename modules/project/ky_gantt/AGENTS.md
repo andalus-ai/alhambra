@@ -300,4 +300,4 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Do not infer that Project Management's JSON `ProjectSnapshotStore` is a schedule database; it currently stores portfolio and preference snapshots and has no transactional command/event semantics.
 - Keep Gantt host ports storage-neutral. A production adapter must be implemented by the owner of the authoritative schedule aggregate and injected by the host.
 - Do not emit activity from UI callbacks or local state changes. The authoritative host mutation must persist its audit/outbox event atomically with the schedule change.
-- See `../../../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md` for the traced legacy paths and M32 gates.
+- See `../../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md` for the traced legacy paths and M32 gates.
