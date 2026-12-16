@@ -20,3 +20,4 @@ export 'src/layout_asset_import_policy.dart';
 
 export 'src/layout_shape_definition.dart';
 export 'src/layout_image_presentation.dart';
+export 'src/layout_transform.dart';
