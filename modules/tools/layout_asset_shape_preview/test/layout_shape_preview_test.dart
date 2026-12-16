@@ -66,6 +66,17 @@ void main() {
     expect(decoded.height, 128);
   });
 
+  test('rejects unbounded canvas and curve settings', () {
+    final shape = pathShape('chair', 1);
+    final catalog = LayoutShapeCatalogSnapshot(shapes: [shape]);
+    expect(() => const LayoutShapePreviewRenderer().render(
+      shape: shape, catalog: catalog, size: 5000,
+    ), throwsArgumentError);
+    expect(() => const LayoutShapePreviewRenderer(curveSegments: 100).render(
+      shape: shape, catalog: catalog,
+    ), throwsArgumentError);
+  });
+
   test('renders composite shape parts with exact version references', () {
     final chair = pathShape('chair', 1);
     final group = composite();
@@ -116,6 +127,23 @@ void main() {
     await expectLater(processor.process(
       source: const LayoutAssetVersionRef(assetId: 'chair-group', version: 1),
       profile: profile(),
+      isCancellationRequested: () => false,
+    ), throwsArgumentError);
+  });
+
+  test('rejects preview profiles below minimum render dimension', () async {
+    final shape = pathShape('chair', 1);
+    final input = Uint8List.fromList(utf8.encode(LayoutShapeAssetCodec.encode(shape)));
+    final processor = LayoutShapePreviewProcessor(
+      readSource: (_) async => input,
+      resolveCatalog: (root) async => LayoutShapeCatalogSnapshot(shapes: [root]),
+      publishRenditions: (_) async {},
+      sha256: (_) async => digest,
+      createRenditionId: () => 'too-small',
+    );
+    await expectLater(processor.process(
+      source: const LayoutAssetVersionRef(assetId: 'chair', version: 1),
+      profile: profile(maxDimension: 32),
       isCancellationRequested: () => false,
     ), throwsArgumentError);
   });
