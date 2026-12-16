@@ -114,6 +114,10 @@ void main() {
       expect(find.text('Gantt Dashboard'), findsOneWidget);
       expect(find.text('Schedule Focus'), findsOneWidget);
       expect(find.text('Schedule data is unavailable'), findsNothing);
+      final scope = ProviderScope.containerOf(
+        tester.element(find.text('Gantt Dashboard')),
+      );
+      expect(scope.read(ganttScheduleActivityReaderProvider), isNull);
 
       await manager.deactivate(GanttPlugin.pluginId);
       await tester.pumpWidget(const SizedBox.shrink());
