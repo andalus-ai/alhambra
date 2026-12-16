@@ -196,11 +196,11 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 ## Raster processing adapter (M25)
 
 - Use optional package modules/tools/layout_asset_raster (alhambra_layout_asset_raster) for concrete raster thumbnail, preview and optimized PNG generation. It depends on layout_core, layout_asset_processing and the image codec package; never add image codecs to layout_core.
-- The adapter accepts an exact LayoutAssetVersionRef and host-provided source reader, rendition writer, SHA-256 function and rendition ID factory. The host reader is responsible for tenant authorization and source-version resolution.
+- The adapter accepts an exact LayoutAssetVersionRef and host-provided source reader, atomic rendition-batch publisher, SHA-256 function and rendition ID factory. The host reader is responsible for tenant authorization and exact source-version resolution; the publisher must commit all renditions or none.
 - Supported signatures: PNG, JPEG, GIF, WebP, BMP and TIFF. Animated inputs are reduced to the decoder's first frame; do not imply animation preservation.
 - Output is PNG, aspect-ratio preserving and never upscaled: thumbnail max side 320, preview max side 1280, optimized image max side from profile.
 - Enforce source-byte, decoded-pixel, profile-dimension and output-byte limits. The decoded-pixel check is post-decode; hosts must run decoders in bounded workers/isolates with process-level CPU/memory limits and bounded concurrency.
-- Store output bytes and verify digest before atomically publishing rendition metadata. Never mutate source asset bytes or reuse an old rendition identity for new output.
+- Stage output bytes and verified metadata, then atomically publish the complete rendition batch. Never expose partial output batches, mutate source asset bytes or reuse an old rendition identity for new output.
 - This adapter does not sanitize SVG, process vector shapes, or decode 3D models. Keep those in separate optional adapters.
 ## Image calibration and precision transforms (M14i)
 
