@@ -211,9 +211,10 @@ void main() {
         final current = await firstStore.load(scope);
         expect(current, isNotNull);
         expect(updateConflicts.single.current?.revision, current!.revision);
+        expect(current.preference.sectionIds, hasLength(1));
         expect(
-          current.preference.sectionIds,
-          anyOf(['left-update'], ['right-update']),
+          ['left-update', 'right-update'],
+          contains(current.preference.sectionIds.single),
         );
         expect(
           updateConflicts.single.current?.preference.sectionIds,
