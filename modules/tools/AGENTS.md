@@ -161,3 +161,21 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Host owns document persistence, undo grouping, authorization, calibration
   metadata and conflict handling. Keep image calibration distinct from canvas
   scale and Restaurant millimetre geometry.
+
+
+## Image calibration and precision transforms (M14i)
+
+- Store image calibration as optional image-placement metadata tied to the
+  placement's immutable asset ID/version. Preserve backward decoding when the
+  calibration field is absent.
+- Calibration endpoints are normalized against the original source image;
+  pixel dimensions must come from trusted inspection of the exact rendition.
+- Convert only between source pixels and physical millimetres. Never derive
+  scale from viewport zoom, crop overlay dimensions or Restaurant floor scale.
+- Recalibrate or invalidate when the asset version/rendition changes. Do not
+  silently reuse stale source dimensions.
+- Precision rotation and physical-size inspectors are callback-driven. Hosts
+  apply a submitted node size/rotation as one atomic geometry/history update.
+- Do not let image calibration resize the Restaurant area, floor or other
+  unrelated objects. Persistence, permission checks and revision conflicts
+  remain host responsibilities.
