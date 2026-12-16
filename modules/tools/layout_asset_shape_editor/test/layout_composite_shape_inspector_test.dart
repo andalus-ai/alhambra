@@ -46,6 +46,7 @@ void main() {
           catalog: catalog,
           onChanged: (value) => changed = value,
           onChangeEnd: (value) => committed = value,
+          createPartId: () => 'part-chair-copy',
         ),
       ),
     )));
