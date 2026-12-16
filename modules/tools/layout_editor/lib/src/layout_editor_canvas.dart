@@ -1024,19 +1024,33 @@ class _LayoutCanvasPainter extends CustomPainter {
   void _paintSelectionBounds(Canvas canvas) {
     final bounds = EditorSelection(selectedNodeIds).boundsIn(document);
     if (bounds == null) return;
-    final rect = Rect.fromLTWH(
-      bounds.left, bounds.top, bounds.width, bounds.height,
-    );
     final outline = Paint()
       ..color = selectionColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2 / viewport.scale;
-    canvas.drawRect(rect, outline);
     final handleSize = 8 / viewport.scale;
     final handlePaint = Paint()..color = selectionColor;
-    for (final corner in [
-      rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight,
-    ]) {
+    List<Offset> corners;
+    if (selectedNodeIds.length == 1) {
+      final node = document.nodeById(selectedNodeIds.single);
+      if (node == null) return;
+      corners = node.transformedCorners
+          .map((point) => Offset(point.x, point.y))
+          .toList(growable: false);
+      final path = Path()..moveTo(corners.first.dx, corners.first.dy);
+      for (final corner in corners.skip(1)) {
+        path.lineTo(corner.dx, corner.dy);
+      }
+      path.close();
+      canvas.drawPath(path, outline);
+    } else {
+      final rect = Rect.fromLTWH(
+        bounds.left, bounds.top, bounds.width, bounds.height,
+      );
+      canvas.drawRect(rect, outline);
+      corners = [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
+    }
+    for (final corner in corners) {
       canvas.drawRect(
         Rect.fromCenter(center: corner, width: handleSize, height: handleSize),
         handlePaint,
