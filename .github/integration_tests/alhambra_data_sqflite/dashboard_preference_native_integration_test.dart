@@ -144,6 +144,9 @@ void main() {
       SqfliteDatabase openConnection() => SqfliteDatabase(
             path: path,
             singleInstance: false,
+            onConfigure: (database) async {
+              await database.execute('PRAGMA busy_timeout = 10000');
+            },
           );
       SqliteDashboardPreferenceStore storeFor(SqfliteDatabase database) =>
           SqliteDashboardPreferenceStore(
@@ -223,5 +226,4 @@ void main() {
       }
     },
   );
-
 }
