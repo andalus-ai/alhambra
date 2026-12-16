@@ -1,16 +1,16 @@
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_core/layout_core.dart' show LayoutMetadataAssetReference;
 import 'package:alhambra_layout_asset_shape_editor/layout_asset_shape_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 LayoutCompositeShapeDefinition fixture() => LayoutCompositeShapeDefinition(
-  reference: const LayoutAssetReference(assetId: 'table-set', version: 4),
+  reference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 4),
   displayName: 'Table set',
   parts: const [
-    LayoutShapePart(shape: LayoutAssetReference(assetId: 'chair', version: 2),
+    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.1, top: 0.1, width: 0.2, height: 0.2),
-    LayoutShapePart(shape: LayoutAssetReference(assetId: 'chair', version: 2),
+    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.4, top: 0.2, width: 0.2, height: 0.2),
-    LayoutShapePart(shape: LayoutAssetReference(assetId: 'table', version: 7),
+    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'table', version: 7),
       left: 0.7, top: 0.3, width: 0.2, height: 0.2),
   ],
 );
@@ -40,10 +40,10 @@ void main() {
 
   test('prevents removing the final part and out-of-bounds edits', () {
     final source = LayoutCompositeShapeDefinition(
-      reference: const LayoutAssetReference(assetId: 'single', version: 1),
+      reference: const LayoutMetadataAssetReference(assetId: 'single', version: 1),
       displayName: 'Single',
       parts: const [LayoutShapePart(
-        shape: LayoutAssetReference(assetId: 'chair', version: 1),
+        shape: LayoutMetadataAssetReference(assetId: 'chair', version: 1),
         left: 0, top: 0, width: 1, height: 1,
       )],
     );
