@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:flutter/material.dart';
 
@@ -81,8 +79,8 @@ class _LayoutImageCropEditorState extends State<LayoutImageCropEditor> {
       width = height * normalizedAspect;
     }
     final next = LayoutNormalizedCrop(
-      left: (_crop.left + (_crop.width - width) / 2).clamp(0, 1 - width),
-      top: (_crop.top + (_crop.height - height) / 2).clamp(0, 1 - height),
+      left: (_crop.left + (_crop.width - width) / 2).clamp(0, 1 - width).toDouble(),
+      top: (_crop.top + (_crop.height - height) / 2).clamp(0, 1 - height).toDouble(),
       width: width,
       height: height,
     ).validated();
@@ -137,22 +135,22 @@ class _LayoutImageCropEditorState extends State<LayoutImageCropEditor> {
     var right = start.left + start.width;
     var bottom = start.top + start.height;
     if (_moveCrop) {
-      left = (left + delta.dx / size.width).clamp(0, 1 - start.width);
-      top = (top + delta.dy / size.height).clamp(0, 1 - start.height);
+      left = (left + delta.dx / size.width).clamp(0, 1 - start.width).toDouble();
+      top = (top + delta.dy / size.height).clamp(0, 1 - start.height).toDouble();
     } else {
       switch (_activeHandle) {
         case _CropHandle.topLeft:
-          left = (left + delta.dx / size.width).clamp(0, right - 0.02);
-          top = (top + delta.dy / size.height).clamp(0, bottom - 0.02);
+          left = (left + delta.dx / size.width).clamp(0, right - 0.02).toDouble();
+          top = (top + delta.dy / size.height).clamp(0, bottom - 0.02).toDouble();
         case _CropHandle.topRight:
-          right = (right + delta.dx / size.width).clamp(left + 0.02, 1);
-          top = (top + delta.dy / size.height).clamp(0, bottom - 0.02);
+          right = (right + delta.dx / size.width).clamp(left + 0.02, 1).toDouble();
+          top = (top + delta.dy / size.height).clamp(0, bottom - 0.02).toDouble();
         case _CropHandle.bottomLeft:
-          left = (left + delta.dx / size.width).clamp(0, right - 0.02);
-          bottom = (bottom + delta.dy / size.height).clamp(top + 0.02, 1);
+          left = (left + delta.dx / size.width).clamp(0, right - 0.02).toDouble();
+          bottom = (bottom + delta.dy / size.height).clamp(top + 0.02, 1).toDouble();
         case _CropHandle.bottomRight:
-          right = (right + delta.dx / size.width).clamp(left + 0.02, 1);
-          bottom = (bottom + delta.dy / size.height).clamp(top + 0.02, 1);
+          right = (right + delta.dx / size.width).clamp(left + 0.02, 1).toDouble();
+          bottom = (bottom + delta.dy / size.height).clamp(top + 0.02, 1).toDouble();
         case null:
           break;
       }
@@ -238,6 +236,7 @@ class _CropOverlayPainter extends CustomPainter {
     );
     final shade = Paint()..color = Colors.black.withValues(alpha: 0.48);
     final cutout = Path()
+      ..fillType = PathFillType.evenOdd
       ..addRect(bounds)
       ..addRect(rect);
     canvas.drawPath(
