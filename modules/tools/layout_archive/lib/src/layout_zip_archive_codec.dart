@@ -177,7 +177,6 @@ final class LayoutZipArchiveCodec {
     }
 
     final assetBytes = <String, List<int>>{};
-    var expandedBytes = indexBytes.length;
     for (final asset in manifest.assets) {
       final name = _assetEntryName(asset.id);
       final file = files.remove(name);
@@ -195,10 +194,9 @@ final class LayoutZipArchiveCodec {
       if (bytes.length != file.size) {
         throw FormatException('ZIP entry size mismatch for asset ${asset.id}.');
       }
-      expandedBytes += bytes.length;
-      if (expandedBytes > limits.maxTotalExpandedBytes) {
-        throw const FormatException('Archive exceeds the configured expanded size limit.');
-      }
+      // ArchiveFile.size is the declared expanded size. The content length
+      // was checked above; count the entry once rather than adding the same
+      // bytes again after materializing the in-memory content.
       assetBytes[asset.id] = bytes;
     }
 

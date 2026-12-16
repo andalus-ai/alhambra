@@ -376,3 +376,26 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Publishing any changed composite creates a new immutable asset version. Never mutate a published definition in place.
 - Hosts own adding parts from authorized catalogs, persistence, tenant authorization, version allocation, undo/redo, audit and conflict resolution.
 - A missing exact child version must remain visible as a broken reference; never silently substitute the latest version.
+
+
+## Composite part gestures on the shared canvas (M33)
+
+- Keep pointer routing in `alhambra_layout_editor`. Extension-specific gestures must use its custom gesture capture callbacks; never add a competing GestureDetector/canvas or second gesture arena.
+- `LayoutCompositePartCanvasInteraction` may capture only a pointer that hits an editable part in the selected composite node. If it declines capture, normal shared-canvas selection, node movement, resize, pan and zoom continue unchanged.
+- Convert pointer coordinates through the shared viewport and node transform before interpreting normalized composite coordinates. Respect the node's transform pivot and each part's rotation during hit testing and resize.
+- Use immutable transient definitions during pointer movement and commit one completed definition per gesture. Cancel an active part edit when a multi-pointer pinch takes over.
+- The handle overlay is paint-only and must ignore pointer input; the shared canvas remains the sole pointer router.
+- Preserve exact child asset ID/version references. Hosts own publishing a new composite version, persistence, undo/redo, authorization and audit.
+## Portable ZIP expanded-size accounting (M15a)
+
+- Count the package index and each asset entry exactly once in
+  `LayoutArchiveImportPreview.expandedByteLength`.
+- Compare each decoded `ArchiveFile.content.length` with its declared
+  `ArchiveFile.size` before accepting the entry; do not add the same entry
+  twice to the aggregate.
+- Treat `maxTotalExpandedBytes` as an inclusive upper bound: equality is
+  valid; only values above the configured limit are rejected.
+- The current ZIP decoder materializes the archive in memory before these
+  aggregate checks. Do not describe this as pre-allocation decompression-bomb
+  protection or streaming-safe import. Untrusted archives require host
+  quarantine/worker or server-side inspection.

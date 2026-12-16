@@ -68,6 +68,43 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Layout editor canvas')), findsOneWidget);
   });
 
+  testWidgets('routes captured extension gestures through shared canvas', (tester) async {
+    final updates = <LayoutPoint>[];
+    var started = false;
+    var finished = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 400,
+          height: 300,
+          child: LayoutEditorCanvas(
+            document: floorPlan(),
+            onDocumentChanged: (_) {},
+            onCustomGestureStart: (document, selected, point) {
+              started = selected == ['table-1'] && point == const LayoutPoint(50, 40);
+              return started;
+            },
+            onCustomGestureUpdate: updates.add,
+            onCustomGestureEnd: () => finished = true,
+          ),
+        ),
+      ),
+    ));
+
+    await tapCanvasAt(tester, const Offset(50, 40));
+    await tester.pump();
+    await tester.dragFrom(
+      tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40),
+      const Offset(20, 10),
+    );
+    await tester.pumpAndSettle();
+
+    expect(started, isTrue);
+    expect(updates, isNotEmpty);
+    expect(updates.last, const LayoutPoint(70, 50));
+    expect(finished, isTrue);
+  });
+
   testWidgets('hit testing follows rotated node geometry', (tester) async {
     final document = LayoutDocument(id: 'rotated-hit-test', nodes: [
       LayoutNode(
