@@ -128,6 +128,21 @@ void main() {
       );
     });
 
+    test('rejects non-finite rotation and invalid normalized pivots', () {
+      expect(
+        () => node('bad-angle').copyWith(
+          transform: const LayoutTransform(rotationDegrees: double.infinity),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => node('bad-pivot').copyWith(
+          transform: const LayoutTransform(pivotX: -0.1),
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('rejects duplicate IDs and unknown node operations', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
       expect(() => initial.addNode(node('a')), throwsArgumentError);
