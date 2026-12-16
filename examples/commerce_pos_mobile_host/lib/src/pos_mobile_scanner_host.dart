@@ -315,17 +315,17 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         onPressed: _starting || _requiresReopen
             ? null
             : _scanning
-            ? _stopFromUserAction
-            : _startFromUserAction,
+                ? _stopFromUserAction
+                : _startFromUserAction,
         icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
         label: Text(
           _requiresReopen
               ? 'Close and reopen scanner'
               : _starting
-              ? 'Starting…'
-              : _scanning
-              ? 'Stop scanning'
-              : 'Start scanning',
+                  ? 'Starting…'
+                  : _scanning
+                      ? 'Stop scanning'
+                      : 'Start scanning',
         ),
       ),
       const SizedBox(height: 8),

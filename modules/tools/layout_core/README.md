@@ -152,3 +152,19 @@ canonical document schema v1. Hosts must validate asset references against the
 manifest and provide explicit package usage entries. The canvas painter remains
 synchronous; asset resolution and decoded-image lifecycle belong to host/editor
 adapters. No bytes, URLs, paths, ImageProvider or ui.Image are persisted.
+
+
+## Image physical-scale calibration (M14i)
+
+`LayoutImageCalibration` records two normalized endpoints on the original
+source image, their known separation in millimetres, and the trusted pixel
+dimensions for that exact asset rendition. It derives millimetres per source
+pixel and converts between pixel distances and physical millimetres. The
+optional calibration is stored inside `LayoutImagePlacement`; older placement
+JSON without the calibration key continues to decode unchanged.
+
+Calibration coordinates are source-image coordinates, not crop-window,
+viewport, node-bound or Restaurant floor coordinates. Hosts must invalidate or
+recalibrate when the immutable asset version or its inspected source rendition
+changes. Pixel dimensions must come from trusted host-side inspection, never
+user-supplied filenames or metadata.

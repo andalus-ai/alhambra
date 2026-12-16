@@ -173,7 +173,7 @@ void main() {
       expect((await db.query('SELECT COUNT(*) AS n FROM inventory_lot')).single['n'], 3);
     });
 
-    test('upgrades the version 1 receipt and lot schema to version 3', () async {
+    test('upgrades the version 1 receipt and lot schema to version 4', () async {
       final legacyDirectory = await Directory.systemTemp.createTemp('inventory-v1-');
       final legacyDb = Sqlite3Database('${legacyDirectory.path}/inventory.db');
       await legacyDb.open();
@@ -228,7 +228,7 @@ void main() {
       final legacyStore = SqliteInventoryReceivingStore(legacyDb);
       await legacyStore.initialize();
       final version = await legacyDb.query('PRAGMA user_version');
-      expect(version.single.values.first, 3);
+      expect(version.single.values.first, 4);
       final columns = await legacyDb.query('PRAGMA table_info(inventory_receipt)');
       expect(columns.map((row) => row['name']), containsAll(['source_type', 'source_id', 'source_line_id']));
       await legacyDb.execute("UPDATE inventory_lot SET status = 'released', reserved_coefficient = 250, revision = 1 WHERE lot_id = 'legacy-lot'");
@@ -318,7 +318,7 @@ void main() {
       expect((await db.query('SELECT COUNT(*) AS n FROM inventory_outbox')).single['n'], 1);
     });
 
-    test('upgrades the M24 version 2 schema without losing typed receipt sources', () async {
+    test('upgrades the M24 version 2 schema to version 4 without losing typed receipt sources', () async {
       final legacyDirectory = await Directory.systemTemp.createTemp('inventory-v2-');
       final legacyDb = Sqlite3Database('${legacyDirectory.path}/inventory.db');
       await legacyDb.open();
@@ -377,7 +377,7 @@ void main() {
       await legacyDb.execute('PRAGMA user_version = 2');
       await SqliteInventoryReceivingStore(legacyDb).initialize();
       final version = await legacyDb.query('PRAGMA user_version');
-      expect(version.single.values.first, 3);
+      expect(version.single.values.first, 4);
       final receipt = await legacyDb.query(
         "SELECT source_type, source_id, source_line_id FROM inventory_receipt WHERE receipt_id = 'receipt-old'",
       );

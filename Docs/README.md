@@ -250,3 +250,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Dashboard preference native integration M20](DASHBOARD_PREFERENCE_NATIVE_INTEGRATION_M20.md) — verifies the existing dashboard preference store against native sqflite on Android/iOS emulators and simulators.
 - [Dashboard preference process restart recovery M21](DASHBOARD_PREFERENCE_PROCESS_RESTART_M21.md) — externally terminates and relaunches the native integration app to verify committed preference recovery across distinct processes.
+- [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
+- [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
