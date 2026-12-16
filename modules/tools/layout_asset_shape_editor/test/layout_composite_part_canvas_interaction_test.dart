@@ -12,6 +12,7 @@ void main() {
       displayName: 'Set',
       parts: const [
         LayoutShapePart(
+          partId: 'part-chair',
           shape: chair, left: 0.2, top: 0.2, width: 0.3, height: 0.3,
         ),
       ],
