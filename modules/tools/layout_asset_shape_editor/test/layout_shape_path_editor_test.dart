@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 LayoutShapeDefinition shape() => LayoutShapeDefinition(
-  reference: const LayoutAssetReference(assetId: 'shape', version: 1),
+  reference: const LayoutMetadataAssetReference(assetId: 'shape', version: 1),
   displayName: 'Test shape',
   commands: const [
     LayoutPathCommand(operation: LayoutPathOperation.moveTo, x1: 0.5, y1: 0.5),
