@@ -7,11 +7,11 @@ LayoutCompositeShapeDefinition fixture() => LayoutCompositeShapeDefinition(
   reference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 4),
   displayName: 'Table set',
   parts: const [
-    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
+    LayoutShapePart(partId: 'part-chair-a', shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.1, top: 0.1, width: 0.2, height: 0.2),
-    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
+    LayoutShapePart(partId: 'part-chair-b', shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.4, top: 0.2, width: 0.2, height: 0.2),
-    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'table', version: 7),
+    LayoutShapePart(partId: 'part-table', shape: LayoutMetadataAssetReference(assetId: 'table', version: 7),
       left: 0.7, top: 0.3, width: 0.2, height: 0.2),
   ],
 );
@@ -31,7 +31,7 @@ void main() {
 
   test('duplicates and removes parts without changing source definition', () {
     final source = fixture();
-    final duplicated = LayoutCompositeShapeEditing.duplicatePart(source, partIndex: 0);
+    final duplicated = LayoutCompositeShapeEditing.duplicatePart(source, partIndex: 0, newPartId: 'part-chair-copy');
     expect(source.parts, hasLength(3));
     expect(duplicated.parts, hasLength(4));
     expect(duplicated.parts.last.shape.version, 2);
