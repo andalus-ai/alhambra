@@ -392,6 +392,17 @@ final class LayoutDocumentHistory {
     return _current;
   }
 
+  /// Commits a multi-node transform as one undoable history entry.
+  ///
+  /// No-op patches do not create an empty history entry.
+  LayoutDocument commitTransforms(
+    Map<String, LayoutNodeTransformPatch> patches,
+  ) {
+    final next = _current.transformNodes(patches);
+    if (identical(next, _current)) return _current;
+    return commit(next);
+  }
+
   LayoutDocument undo() {
     if (!canUndo) return _current;
     _redo.add(_current);
