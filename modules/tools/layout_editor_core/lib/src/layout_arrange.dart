@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:alhambra_layout_core/layout_core.dart';
 
 /// Alignment edge/axis used by editor arrange commands.
