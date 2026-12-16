@@ -370,6 +370,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (origin == null || startViewport == null) return;
 
     if (details.pointerCount > 1) {
+      if (_activeCustomGesture) {
+        widget.onCustomGestureCancel?.call();
+        _activeCustomGesture = false;
+      }
       setState(() {
         _viewport = startViewport.zoomAt(
           startViewport.scale * details.scale,
