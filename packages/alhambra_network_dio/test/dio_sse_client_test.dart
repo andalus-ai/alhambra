@@ -50,13 +50,13 @@ void main() {
       dio.close(force: true);
     });
 
-    test('rejects credential-bearing and non-http URLs', () {
+    test('rejects credential-bearing and non-http URLs', () async {
       final client = DioSseClient();
-      expectLater(
+      await expectLater(
         client.connect('ftp://api.example.test/events'),
         emitsError(isA<ArgumentError>()),
       );
-      expectLater(
+      await expectLater(
         client.connect('https://user:pass@api.example.test/events'),
         emitsError(isA<ArgumentError>()),
       );
