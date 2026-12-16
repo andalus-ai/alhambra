@@ -123,6 +123,31 @@ void main() {
     expect(aligned.parts.map((part) => part.partId).toSet(), ids);
   });
 
+
+  test('duplicate and paste reject reused or incomplete host IDs', () {
+    final source = fixture();
+    expect(
+      () => LayoutCompositeShapeEditing.duplicatePart(
+        source, partIndex: 0, newPartId: 'part-chair-a',
+      ),
+      throwsArgumentError,
+    );
+    final selection = LayoutCompositePartSelection.single(source, 0);
+    final clipboard = LayoutCompositePartWorkflow.copy(source, selection);
+    expect(
+      () => LayoutCompositePartWorkflow.paste(
+        source, clipboard, newPartIds: const [],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => LayoutCompositePartWorkflow.paste(
+        source, clipboard, newPartIds: const ['part-chair-a'],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('keyboard commands support fine nudges and rotation', () {
     final source = fixture();
     final selection = LayoutCompositePartSelection.single(source, 1);
