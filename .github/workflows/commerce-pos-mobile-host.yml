@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.50.1'
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.50.1'
           cache: true
       - name: Generate temporary Android host
         run: flutter create --platforms=android --org com.andalus.alhambra --project-name pos_mobile_smoke "$RUNNER_TEMP/pos_mobile_smoke"
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.50.1'
           cache: true
       - name: Generate temporary iOS host
         run: flutter create --platforms=ios --org com.andalus.alhambra --project-name pos_mobile_smoke "$RUNNER_TEMP/pos_mobile_smoke"

@@ -4,36 +4,50 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 
 ## Ownership
 
-- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views and the in-memory layout editing contract.
+- `modules/tools/layout_core` owns pure-Dart geometry, legacy JSON preservation, read-only compatibility views, immutable editing contracts, canonical document persistence, provider-neutral asset metadata and portable package/index validation.
 - `modules/tools/layout_editor_core` owns framework-neutral viewport, selection, snapping, arrange commands, group resize and gesture-draft primitives; it depends on `layout_core` and remains pure Dart.
 - `modules/tools/layout_editor` is the optional Flutter canvas/presentation package; it owns pointer/touch routing, hit testing, accessibility, rendering and the editor-instance-scoped `LayoutComponentRegistry`. It may depend on both pure-Dart packages but must not move Flutter dependencies into either core.
+- `modules/tools/layout_archive` is an optional pure-Dart ZIP container adapter. It depends on `layout_core` and the `archive` package; it owns ZIP entry naming, encoding/decoding, archive structure checks, size limits and import-preview creation. It must not add archive dependencies to `layout_core`.
 - POS, Dashboard and Restaurant own separate component catalogs, property schemas, renderers, inspectors, data adapters and domain policies.
-- Do not add POS product/cart, Dashboard KPI/query, or Restaurant floor/table/seat semantics to shared core or editor UI.
 
 ## Reuse and dependency direction
 
 - Search both existing layout-builder trees and their consumers before creating another model, provider, widget or adapter.
-- Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; `modules/tools/layout_editor` -> editor interaction core and layout core; host -> selected extensions and persistence adapters.
-- The generic Flutter canvas is a fallback renderer only. Vertical modules contribute scoped renderers through `LayoutComponentRegistry`, plus their own tools/inspectors, rather than adding vertical branches to the shared canvas.
+- Dependency direction: domain extension -> layout core/contracts; editor interaction core -> layout core; Flutter editor -> both pure-Dart packages; archive adapter -> layout core + archive codec; host -> selected extensions, archive adapter and persistence adapters.
 - Shared core must remain pure Dart with no Flutter, Riverpod or vertical-domain dependencies.
 - Use open namespaced component-kind strings; never add a universal component enum or global renderer switch.
 - Editor-node IDs are distinct from domain entity IDs. Duplicate/move/resize/reorder must not mutate domain records.
-- Keep viewport transforms, selection, snapping, arrange commands and gesture drafts domain-neutral. `modules/tools/layout_editor` owns pointer/touch routing, hit testing, accessibility, keyboard controls and rendering; convert screen-space deltas to world-space deltas before invoking core gestures.
+- Keep viewport transforms, selection, snapping, arrange commands and gesture drafts domain-neutral.
 - Update gesture drafts during pointer movement and commit once on gesture completion; never persist or add undo history per pointer frame.
-- Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class; do not assume mouse/keyboard-only interaction. Resize handles need generous screen-space hit targets; arrange commands must remain reachable through visible buttons as well as keyboard shortcuts. Provide meaningful canvas semantics and progressively add per-node accessibility actions.
-- Grid and smart alignment snapping are editor-only geometry aids. Alignment targets exclude selected nodes and use a configurable world-unit threshold; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
+- Keep the editor mobile-first: touch targets and pointer gesture arbitration are first-class. Arrange commands must remain reachable through visible buttons as well as keyboard shortcuts.
+- Grid and smart alignment snapping are editor-only geometry aids; never treat them as physical clearance, circulation, accessibility or Restaurant placement validation.
 - Keep persistence, authorization, tenant scope, server concurrency, routing and realtime transport in host/domain adapters.
 - Layer visibility and locking are generic editor-node metadata; hidden nodes are not painted or hit-tested, and locked nodes are painted but excluded from direct selection/geometry gestures. Layer reordering changes document draw order in one revision. Do not interpret these flags as domain authorization or operational state.
-- Keep layer labels generic until a deliberate node-name schema is added. Background images/assets, opacity, folders/groups and asset lifecycle belong to later explicit contracts; do not store ad hoc URLs in node properties as a substitute.
+- Object names are optional editor labels; component kind remains the extension dispatch key. Flat group IDs are editor-only visual metadata, not nested domain aggregates. Group/ungroup, multi-duplicate and multi-delete must be atomic document operations.
+- Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
+- Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
+- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Asset palette/inspector previews use the M14d host-resolved resolver contract.\n- M14e defines pure-Dart image placement and canvas background contracts. Store immutable asset ID/version references, normalized crop, fit, opacity, rotation/flips and export inclusion; backgrounds support solid, gradient, pattern and image variants. Do not store URLs or bytes.\n- Image/background contracts remain extension metadata until an explicit document/floor envelope migration is approved. Hosts must include explicit node-to-asset usage in portable packages.\n- The canvas painter remains synchronous. Resolve exact asset versions before rendering; never initiate I/O or decode images inside LayoutNodePainter. Folders/hierarchical groups and durable asset lifecycle remain separate concerns.
+- Canonical persistence uses `CanonicalLayoutCodec` with schema `alhambra.layout.document` version 1. It round-trips ordered nodes, editor names/groups, visibility/locking, geometry, optional domain references and opaque JSON extension properties. It excludes local revisions, selection, viewport and history.
+- Keep `LegacyLayoutCodec` as the lossless legacy compatibility path; never silently rewrite legacy consumer payloads through the canonical mapper. Production migration requires real saved-layout exports and serializer characterization from every consumer.
+- Asset metadata uses `LayoutAssetReference` and `LayoutAssetManifest` (schema `alhambra.layout.assets` v1). References use stable IDs, not URLs or paths; the manifest is unique by asset ID and separate from node draw order. Hosts validate node asset references against the manifest.
+- Asset upload/download, MIME sniffing, malware scanning, hashing/verification, tenant authorization, storage, signed URLs, offline caching, retention and garbage collection belong to host adapters. Never put bytes, credentials, signed URLs or absolute paths in layout core.
+- Portable package/index uses `LayoutPortablePackage`, schema `alhambra.layout.package` v1. The JSON index contains the canonical document, asset manifest and explicit node-to-asset usage index; binary payloads are separate and keyed by asset ID.
+- Do not infer asset usage by parsing generic node properties. Extension/host adapters must supply the explicit usage index and validate extension-specific references.
+- Package validation requires document/manifest identity match, exact manifest/binary membership, known node and asset IDs, unique usages and no unreferenced packaged assets. Validate byte lengths and declared SHA-256 digests before import activation.
+- The host supplies the SHA-256 digest function. Core must not introduce platform APIs, storage/network access, credentials, URLs or absolute paths.
+- `layout_archive` is an optional ZIP adapter. It uses `layout/package.json` plus base64url-encoded stable asset-ID entries under `layout/assets/`; never use display filenames or raw asset IDs as paths.
+- Archive import must reject unexpected/duplicate entries, directories, unsupported package versions and integrity mismatches. Apply compressed, index, per-asset, expanded-size, asset-count and entry-count limits before presenting an import preview.
+- Archive decoding is in-memory today; post-decode expanded-size limits do not fully prevent decompression bombs. Hosts must quarantine/inspect hostile files away from latency-sensitive UI isolates and enforce upload limits. Do not claim streaming-safe import.
+- Import preview is not activation. Hosts own file pickers, storage, tenant/user authorization, MIME sniffing, malware scanning, durable staging, conflict handling, transactional activation and cleanup.
+- Dashboard charts reuse existing Tenun integration.
+- Restaurant capacity, clearance, walls, doors and access routes belong to Restaurant spatial services, not generic geometry.
 
 ## Document and history invariants
 
-- `LayoutDocument` and `LayoutNode` are immutable editing contracts. Operations return new snapshots; never mutate an existing document or node.
-- Node IDs are stable editor identities and unique within a document. Never derive them from business entity IDs.
-- A duplicate receives a new editor ID and no domain entity binding by default.
+- `LayoutDocument` and `LayoutNode` are immutable. Operations return new snapshots.
+- Node IDs are unique within a document and never derived from business entity IDs.
 - Component kinds and extension properties remain open/opaque to core.
-- Local document revisions are monotonic operation counters only; do not treat them as durable audit IDs or server concurrency tokens.
-- `LayoutDocumentHistory` is local undo/redo, not collaboration or durable history. New commits after undo discard redo snapshots.
+- Local revisions are monotonic operation counters only; never treat them as durable audit IDs or server concurrency tokens.
 - Never serialize a semantic view or local history as a replacement for the M5 lossless legacy payload.
 - Do not invent defaults for missing legacy geometry; preserve raw payload and surface diagnostics.
 
@@ -43,7 +57,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Renderer/inspector contributions belong to optional Flutter extensions, not pure-Dart core.
 - Registration is host/editor-instance scoped; reject duplicate extension IDs and kinds deterministically. `LayoutComponentRegistry` is immutable and must never become a global mutable singleton.
 - Renderer callbacks are synchronous paint-only functions. They receive a node, world-space bounds, selected state and scale; they must not perform I/O, mutate documents or retain the canvas.
-- Dashboard charts reuse existing Tenun integration.
+- `layout_archive` is an optional ZIP adapter. It uses `layout/package.json` plus base64url-encoded stable asset-ID entries under `layout/assets/`; never use display filenames or raw asset IDs as paths.\n- Archive import must reject unexpected/duplicate entries, directories, unsupported package versions and integrity mismatches. Apply compressed, index, per-asset, expanded-size, asset-count and entry-count limits before presenting an import preview.\n- Archive metadata is decoded in-memory today. Check declared uncompressed entry sizes and cumulative expanded-size budget before reading/decompressing each entry. This bounds declared output but is not a complete hostile-file defense; hosts must quarantine/inspect hostile files away from latency-sensitive UI isolates and enforce upload limits. Do not claim streaming-safe import.\n- Import preview is not activation. Hosts own file pickers, storage, tenant/user authorization, MIME sniffing, malware scanning, durable staging, conflict handling, transactional activation and cleanup.\n- Dashboard charts reuse existing Tenun integration.
 - Restaurant capacity, clearance, walls, doors and access routes belong to Restaurant spatial services, not generic geometry.
 
 ## Migration and validation
@@ -51,7 +65,7 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Do not move/delete legacy builder trees until imports, routes, providers, persistence formats and downstream consumers are traced and characterization tests pass.
 - Require real saved-layout exports and serializer comparisons before consumer migration; characterization fixtures are not production evidence.
 - Run formatter, analyzer and tests in the owning package/workspace. Report checks not executed explicitly.
-- M4-M16 tests are authored but must not be described as runtime-verified until run in the actual checkout.
+- M4-M21 tests are authored but must not be described as runtime-verified until run in the actual checkout.
 - Validate layout_editor with Flutter tooling as well as both pure-Dart dependencies; report unavailable runtime checks explicitly.
 - Validate both layout_core and layout_editor_core packages in the owning checkout, including path dependency resolution, formatting, analysis and tests.
 
@@ -63,5 +77,69 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep unknown component kinds visible and diagnosable; never coerce them into a different kind.
 - Renderer builders receive the opaque `LayoutNode`; extension packages own interpretation of their namespaced properties.
 - Canvas selection and gesture history are local UI state. Hosts must persist resulting documents and perform domain validation.
-- The current canvas supports tap and Shift+tap multi-selection, atomic group movement, empty-space pan, pinch zoom, grid and smart alignment snapping, extension renderer dispatch, single-node corner resize, multi-selection group corner resize, six alignment commands, horizontal/vertical distribution, and a layer panel for visibility, locking and z-order. Arrange commands are available through a visible toolbar and Ctrl/Cmd+Shift keyboard shortcuts. Layer visibility/locking are editor metadata, not domain authorization; group transforms and arrange operations remain editor geometry only. Restaurant physical constraints remain domain-owned.
+- The current canvas supports tap and Shift+tap multi-selection, atomic group movement, empty-space pan, pinch zoom, grid and smart alignment snapping, extension renderer dispatch, single-node corner resize, multi-selection group corner resize, six alignment commands, horizontal/vertical distribution, and a layer panel for visibility, locking and z-order, plus object rename, duplicate, delete, flat grouping and undo/redo. Arrange commands are available through a visible toolbar and Ctrl/Cmd+Shift keyboard shortcuts. Layer visibility/locking are editor metadata, not domain authorization; group transforms and arrange operations remain editor geometry only. Restaurant physical constraints remain domain-owned.
 - Do not commit history or emit durable persistence writes per pointer frame; commit one completed gesture as one history operation.
+
+## Asset preview integration (M14d)
+
+- Resolve assets through host-injected LayoutAssetPreviewResolver; require an
+  immutable asset ID/version and explicit rendition ID.
+- Resolvers enforce tenant/workspace authorization and must never trust URLs
+  or local paths embedded in LayoutNode properties.
+- Keep preview provider caches bounded and version/rendition keyed. Invalidate
+  on permission changes; clear on logout and tenant/workspace changes.
+- Cache provider futures only; let Flutter ImageCache own decoded image
+  lifecycle. Do not retain or manually dispose ui.Image objects in the shared
+  editor cache.
+- Keep LayoutNodePainter and CustomPainter synchronous and side-effect free.
+  Never perform network/storage I/O or await asset resolution from a painter.
+- Use LayoutAssetPreview in Flutter palettes/inspectors for loading/error
+  states. Do not claim canvas image/background nodes until snapshot,
+  invalidation, hit-testing, crop/rotation and lifecycle contracts exist.
+
+
+## Import staging (M22)
+
+- Reuse optional package modules/tools/layout_import (alhambra_layout_import) for portable package import orchestration; do not add staging logic to layout_core or layout_archive.
+- The dependency direction is layout_import -> layout_archive -> layout_core. Keep all three framework-neutral and free of filesystem/network/database/Flutter/provider dependencies.
+- LayoutZipArchiveCodec creates a validated in-memory preview only. LayoutImportSession then coordinates inspect -> stage -> resolve -> validate -> commit, or cancel/rollback.
+- Host adapters own quarantine storage, authentication, tenant/workspace authorization, MIME sniffing, malware scanning, deduplication, extension-aware reference rewriting, domain validation, transactions, idempotency, audit and cleanup.
+- Resolve every host-reported conflict explicitly. keepExisting requires compatible verified content; replaceExisting must update references in the same activation transaction; keepBoth requires a distinct stable asset ID and host/extension rewriting of opaque node properties. Never infer semantic references from generic properties or filenames.
+- Host activation must atomically activate the document and assets and be idempotent by stable session ID. Reconcile uncertain outcomes before retrying. Cancellation only applies before activation.
+- Stage tokens and activation receipts are opaque host values; never expose storage keys, credentials, signed URLs, absolute paths or tenant identifiers.
+- Import previews, validation reports and staging sessions are not persisted domain records. No consumer migration or automatic legacy conversion until real saved-layout fixtures and characterization tests exist.
+
+
+## Synchronous image rendering (M14f)
+
+- `layout_editor` exposes `LayoutResolvedImageSnapshot`, an immutable
+  exact-version lookup of already-decoded Flutter images. Hosts retain
+  ownership of decoded `ui.Image` instances and own disposal/invalidation.
+- Pass `canvasBackground` and `resolvedImages` together to
+  `LayoutEditorCanvas` to paint solid, gradient, pattern or resolved image
+  backgrounds synchronously before grid and nodes.
+- Register `LayoutImageNodeRenderer.create(snapshot: ...)` for
+  `layout.image`. Placement JSON is read only from the namespaced
+  `layoutImage` extension property. Invalid/unresolved references render a
+  placeholder.
+- No resolver, Future, decode, network/storage access or `ui.Image`
+  construction is permitted inside `LayoutNodePainter` or
+  `CustomPainter`. The snapshot is a frame input, not an asset cache.
+- Hosts rebuild snapshots when resolved versions change and must not paint
+  images after disposal. Preserve existing renderer callback signatures.
+
+
+## Image/background inspector ownership (M14g)
+
+- Use shared `LayoutImageInspector` and
+  `LayoutCanvasBackgroundInspector` for generic image/background presentation
+  fields. Do not create parallel inspector widgets in Restaurant/POS/Dashboard.
+- Inspectors are callback-driven and emit validated immutable contract values;
+  they do not persist documents, mutate domain entities or create durable audit
+  records. The host owns atomic document/floor-envelope updates and undo entry
+  boundaries.
+- Asset identity/version selection belongs to the host asset library. The
+  background inspector preserves gradient stops and image references; a host
+  picker/gradient-stop editor may be composed alongside it.
+- On mobile, place inspectors in a scrollable bottom sheet or side sheet; on
+  wider screens use a persistent inspector pane. Keep touch controls usable.

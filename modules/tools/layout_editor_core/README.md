@@ -9,11 +9,28 @@ any vertical domain.
 - LayoutViewport: world/screen coordinate conversion, pan and anchor-preserving
   zoom with configurable scale bounds.
 - EditorSelection: single/multi-selection state and selected-node bounds.
-- LayoutSnapSettings: optional grid snapping for points and rectangle origins.
-- LayoutAlignmentSnapper: threshold-based alignment of selected bounds to unselected node edges/centers, returning transient world-space guides.
-- LayoutArrange: six alignment modes, equal edge-gap distribution on either axis, and atomic affine group resize with minimum-size enforcement.
+- LayoutSnapSettings and LayoutAlignmentSnapper: grid snapping plus threshold-
+  based alignment of selected bounds to unselected node edges/centers.
+- LayoutArrange: pure document commands for six alignment modes, equal edge-gap
+  distribution on either axis, and atomic affine group resize with minimum-size
+  enforcement.
 - LayoutGesture: transient move/resize drafts, cancellation and one-shot
   completion suitable for a single LayoutDocumentHistory.commit.
+
+## Arrange semantics
+
+Alignment preserves each node's dimensions. Equal distribution preserves node
+sizes and fixes the outermost nodes in spatial order; the free space between
+their outer edges is split into equal gaps. Distribution requires at least
+three nodes. Group resize maps the selected group's original bounding box to a
+target rectangle and applies the same X/Y scale to every node. It rejects
+non-positive target bounds and any result below configured per-node minimum
+dimensions. Each successful command creates exactly one document revision.
+
+These operations alter editor-node geometry only. Domain entity IDs and
+properties are preserved; hosts remain responsible for domain validation and
+persistence. Restaurant capacity, clearance, circulation and accessibility
+are not generic arrange constraints.
 
 ## UI adapter responsibilities
 

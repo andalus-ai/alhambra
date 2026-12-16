@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'layout_component_registry.dart';
+import 'layout_resolved_image_snapshot.dart';
 
 /// A domain-neutral, touch-friendly 2D layout canvas.
 class LayoutEditorCanvas extends StatefulWidget {
@@ -18,11 +19,14 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.nodeColor = const Color(0xFFE2E8F0),
     this.selectionColor = const Color(0xFF2563EB),
     this.registry,
+    this.canvasBackground,
+    this.resolvedImages,
     this.initialScale = 1,
     this.minScale = 0.1,
     this.initialTranslation = Offset.zero,
     this.enableAlignmentSnapping = true,
     this.alignmentSnapThreshold = 8,
+    this.createEditorId,
     super.key,
   });
 
@@ -36,11 +40,17 @@ class LayoutEditorCanvas extends StatefulWidget {
   final Color nodeColor;
   final Color selectionColor;
   final LayoutComponentRegistry? registry;
+  /// Optional floor/canvas background, painted synchronously before nodes.
+  final LayoutCanvasBackground? canvasBackground;
+  /// Host-owned decoded images for exact immutable asset versions.
+  final LayoutResolvedImageSnapshot? resolvedImages;
   final double initialScale;
   final double minScale;
   final Offset initialTranslation;
   final bool enableAlignmentSnapping;
   final double alignmentSnapThreshold;
+  /// Host-supplied stable ID factory for duplicate nodes and editor groups.
+  final String Function(String prefix)? createEditorId;
 
   @override
   State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
@@ -61,6 +71,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   bool _groupResizeInProgress = false;
   List<LayoutAlignmentGuide> _alignmentGuides = const [];
   static const _alignmentSnapper = LayoutAlignmentSnapper();
+  int _generatedIdCounter = 0;
+
+  String _newEditorId(String prefix) => widget.createEditorId?.call(prefix) ??
+      '${prefix}_${DateTime.now().microsecondsSinceEpoch}_${_generatedIdCounter++}';
 
   @override
   void initState() {
@@ -75,7 +89,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         oldWidget.document != widget.document ||
         oldWidget.document.revision != widget.document.revision ||
         oldWidget.document.id != widget.document.id;
-    if (documentChanged) {
+    if (documentChanged && !identical(widget.document, _document)) {
       _resetFromWidget();
     } else if (oldWidget.initialScale != widget.initialScale ||
         oldWidget.minScale != widget.minScale ||
@@ -361,44 +375,219 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        !(HardwareKeyboard.instance.isControlPressed ||
-            HardwareKeyboard.instance.isMetaPressed) ||
-        !HardwareKeyboard.instance.isShiftPressed ||
-        !_selection.isMultiple) {
-      return KeyEventResult.ignored;
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final command = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    if (command) {
+      if (event.logicalKey == LogicalKeyboardKey.keyZ) {
+        _undo();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyY) {
+        _redo();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyD) {
+        _duplicateSelection();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyG &&
+          HardwareKeyboard.instance.isShiftPressed) {
+        _ungroupSelection();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyG) {
+        _groupSelection();
+        return KeyEventResult.handled;
+      }
+      if (HardwareKeyboard.instance.isShiftPressed && _selection.isMultiple) {
+        switch (event.logicalKey) {
+          case LogicalKeyboardKey.keyL:
+            _align(LayoutAlignmentCommand.left);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyC:
+            _align(LayoutAlignmentCommand.horizontalCenter);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyR:
+            _align(LayoutAlignmentCommand.right);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyT:
+            _align(LayoutAlignmentCommand.top);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyM:
+            _align(LayoutAlignmentCommand.verticalCenter);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyB:
+            _align(LayoutAlignmentCommand.bottom);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyH:
+            _distribute(LayoutDistributionAxis.horizontal);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyV:
+            _distribute(LayoutDistributionAxis.vertical);
+            return KeyEventResult.handled;
+          default:
+            break;
+        }
+      }
     }
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.keyL:
-        _align(LayoutAlignmentCommand.left);
-        break;
-      case LogicalKeyboardKey.keyC:
-        _align(LayoutAlignmentCommand.horizontalCenter);
-        break;
-      case LogicalKeyboardKey.keyR:
-        _align(LayoutAlignmentCommand.right);
-        break;
-      case LogicalKeyboardKey.keyT:
-        _align(LayoutAlignmentCommand.top);
-        break;
-      case LogicalKeyboardKey.keyM:
-        _align(LayoutAlignmentCommand.verticalCenter);
-        break;
-      case LogicalKeyboardKey.keyB:
-        _align(LayoutAlignmentCommand.bottom);
-        break;
-      case LogicalKeyboardKey.keyH:
-        _distribute(LayoutDistributionAxis.horizontal);
-        break;
-      case LogicalKeyboardKey.keyV:
-        _distribute(LayoutDistributionAxis.vertical);
-        break;
-      default:
-        return KeyEventResult.ignored;
+    if (!_selection.isEmpty &&
+        (event.logicalKey == LogicalKeyboardKey.delete ||
+            event.logicalKey == LogicalKeyboardKey.backspace)) {
+      _deleteSelection();
+      return KeyEventResult.handled;
     }
-    return KeyEventResult.handled;
+    return KeyEventResult.ignored;
   }
 
+  void _undo() {
+    if (!_history.canUndo) return;
+    setState(() {
+      _document = _history.undo();
+      _selection = EditorSelection(_selection.nodeIds.where(
+        (id) => _document.nodeById(id) != null,
+      ));
+    });
+    widget.onDocumentChanged(_document);
+    widget.onSelectionChanged?.call(_selection.nodeIds);
+  }
+
+  void _redo() {
+    if (!_history.canRedo) return;
+    setState(() {
+      _document = _history.redo();
+      _selection = EditorSelection(_selection.nodeIds.where(
+        (id) => _document.nodeById(id) != null,
+      ));
+    });
+    widget.onDocumentChanged(_document);
+    widget.onSelectionChanged?.call(_selection.nodeIds);
+  }
+
+  void _deleteSelection() {
+    if (_selection.isEmpty) return;
+    final ids = [..._selection.nodeIds];
+    _commitDocumentOperation(_document.removeNodes(ids));
+    setState(() => _selection = EditorSelection.empty());
+    widget.onSelectionChanged?.call(const []);
+  }
+
+  void _duplicateSelection() {
+    if (_selection.isEmpty) return;
+    final ids = <String, String>{
+      for (final id in _selection.nodeIds) id: _newEditorId('node'),
+    };
+    final next = _document.duplicateNodes(ids);
+    _commitDocumentOperation(next);
+    setState(() => _selection = EditorSelection(ids.values));
+    widget.onSelectionChanged?.call(_selection.nodeIds);
+  }
+
+  void _groupSelection() {
+    if (!_selection.isMultiple) return;
+    final next = _document.groupNodes(
+      _selection.nodeIds,
+      groupId: _newEditorId('group'),
+    );
+    _commitDocumentOperation(next);
+  }
+
+  void _ungroupSelection() {
+    final groupIds = _document.nodes
+        .where((node) => _selection.contains(node.id) && node.groupId != null)
+        .map((node) => node.groupId!)
+        .toSet();
+    if (groupIds.isEmpty) return;
+    final next = _document.ungroupGroups(groupIds);
+    _commitDocumentOperation(next);
+  }
+
+  Future<void> _renameSelected() async {
+    if (_selection.nodeIds.length != 1) return;
+    final node = _document.nodeById(_selection.nodeIds.single);
+    if (node == null) return;
+    final controller = TextEditingController(text: node.name ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename object'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Object name'),
+          onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty) return;
+    _commitDocumentOperation(_document.renameNode(node.id, name.trim()));
+  }
+
+  Widget _buildObjectToolbar() {
+    final selectedGroupIds = _document.nodes
+        .where((node) => _selection.contains(node.id) && node.groupId != null)
+        .map((node) => node.groupId!)
+        .toSet();
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Undo',
+            onPressed: _history.canUndo ? _undo : null,
+            icon: const Icon(Icons.undo),
+          ),
+          IconButton(
+            tooltip: 'Redo',
+            onPressed: _history.canRedo ? _redo : null,
+            icon: const Icon(Icons.redo),
+          ),
+          const VerticalDivider(width: 1),
+          IconButton(
+            tooltip: 'Rename object',
+            onPressed: _selection.nodeIds.length == 1 ? _renameSelected : null,
+            icon: const Icon(Icons.drive_file_rename_outline),
+          ),
+          IconButton(
+            tooltip: 'Duplicate object',
+            onPressed: _selection.isEmpty ? null : _duplicateSelection,
+            icon: const Icon(Icons.copy_outlined),
+          ),
+          IconButton(
+            tooltip: 'Delete object',
+            onPressed: _selection.isEmpty ? null : _deleteSelection,
+            icon: const Icon(Icons.delete_outline),
+          ),
+          IconButton(
+            tooltip: 'Group objects',
+            onPressed: _selection.isMultiple ? _groupSelection : null,
+            icon: const Icon(Icons.folder_outlined),
+          ),
+          IconButton(
+            tooltip: 'Ungroup objects',
+            onPressed: selectedGroupIds.isEmpty ? null : _ungroupSelection,
+            icon: const Icon(Icons.folder_off_outlined),
+          ),
+          if (!_selection.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text('${_selection.nodeIds.length} selected'),
+            ),
+        ],
+      ),
+    );
+  }
 
   void _toggleVisibility(String nodeId) {
     final node = _document.nodeById(nodeId);
@@ -416,7 +605,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (node == null) return;
     final next = _document.updateNode(node.copyWith(isLocked: !node.isLocked));
     if (!node.isLocked && _selection.contains(nodeId)) {
-      setState(() => _selection = _selection.remove(nodeId));
+      setState(() => _selection = EditorSelection(_selection.nodeIds.where((id) => id != nodeId)));
       widget.onSelectionChanged?.call(_selection.nodeIds);
     }
     _commitDocumentOperation(next);
@@ -459,8 +648,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
                     key: ValueKey(node.id),
                     dense: true,
                     selected: selected,
-                    title: Text(node.kind, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(node.id, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    title: Text(node.name ?? node.kind, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(node.groupId == null ? node.id : '${node.id} · Grouped', maxLines: 1, overflow: TextOverflow.ellipsis),
                     leading: Icon(
                       node.isLocked ? Icons.lock_outline : Icons.drag_indicator,
                       size: 18,
@@ -542,6 +731,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       onKeyEvent: _handleKeyEvent,
       child: Column(
         children: [
+          _buildObjectToolbar(),
           if (_selection.isMultiple) _buildArrangeToolbar(),
           Expanded(
             child: Row(
@@ -574,6 +764,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
                           selectionColor: widget.selectionColor,
                           gridSize: widget.showGrid ? widget.gridSize : null,
                           registry: widget.registry,
+                          canvasBackground: widget.canvasBackground,
+                          resolvedImages: widget.resolvedImages,
                           alignmentGuides: _alignmentGuides,
                         ),
                         child: const SizedBox.expand(),
@@ -602,6 +794,8 @@ class _LayoutCanvasPainter extends CustomPainter {
     required this.selectionColor,
     required this.gridSize,
     required this.registry,
+    required this.canvasBackground,
+    required this.resolvedImages,
     required this.alignmentGuides,
   });
 
@@ -613,11 +807,18 @@ class _LayoutCanvasPainter extends CustomPainter {
   final Color selectionColor;
   final double? gridSize;
   final LayoutComponentRegistry? registry;
+  final LayoutCanvasBackground? canvasBackground;
+  final LayoutResolvedImageSnapshot? resolvedImages;
   final List<LayoutAlignmentGuide> alignmentGuides;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawColor(backgroundColor, BlendMode.src);
+    if (canvasBackground != null && resolvedImages != null) {
+      LayoutCanvasBackgroundPainter.paint(
+        canvas, Offset.zero & size, canvasBackground!, resolvedImages!,
+      );
+    }
     if (gridSize != null && gridSize! > 0) _paintGrid(canvas, size);
     canvas.save();
     canvas.translate(viewport.translation.x, viewport.translation.y);
@@ -747,5 +948,7 @@ class _LayoutCanvasPainter extends CustomPainter {
       oldDelegate.selectionColor != selectionColor ||
       oldDelegate.gridSize != gridSize ||
       oldDelegate.registry != registry ||
+      oldDelegate.canvasBackground != canvasBackground ||
+      oldDelegate.resolvedImages != resolvedImages ||
       oldDelegate.alignmentGuides != alignmentGuides;
 }

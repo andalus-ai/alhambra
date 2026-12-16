@@ -84,3 +84,91 @@ repository-level `AGENTS.md`.
 - Provisioning/migration of the existing LocalDB key is host-owned and must remain gated on verified database migration and backup behavior.
 - The secure-store adapter protects key material only; it does not encrypt SQLite files or snapshots by itself.
 - See [POS secure-store key adapter M23](../../../Docs/COMMERCE_POS_SECURE_STORE_KEY_ADAPTER_M23.md).
+
+## POS storage adapter package boundaries (M25)
+
+- Keep the snapshot-store contract in `alhambra_commerce_pos_storage`, an
+  engine-neutral package with no Flutter or database dependency. Re-export it
+  from the existing host repository while downstream imports migrate.
+- Keep optional concrete implementations in separate adapter packages such as
+  `alhambra_commerce_pos_sembast`; never import a database engine from the POS
+  domain package.
+- The Sembast adapter accepts a host-owned database handle. The host owns path,
+  open/close lifecycle, platform integration, encryption, backup/restore and
+  migration.
+- The Sembast spike uses one record replacement in a transaction and validates
+  JSON compatibility before opening the transaction. Do not claim that this
+  proves cross-process locking, encrypted storage, mobile crash durability or
+  backup consistency.
+- Do not add the Sembast adapter to the standalone host's default runtime
+  dependencies until encryption and Android/iOS device integration gates pass.
+- See [POS Sembast snapshot adapter M25](../../../Docs/COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md).
+
+## POS durable backend selection (M24)
+
+- Before selecting a POS snapshot backend, inspect the existing shared data
+  adapters and the standalone host dependency graph. Do not add another
+  database engine because a package happens to be available in pubspec.
+- `alhambra_data_sembast` is the first candidate for a focused adapter spike,
+  not an approved production POS backend. Its existing in-memory tests do not
+  prove file-backed Android/iOS persistence, process-kill recovery, encryption
+  or backup/restore.
+- Do not couple POS domain/application packages directly to Sembast, ObjectBox,
+  Hive or SQLite. Keep concrete engines behind a host-owned implementation of
+  `POSOrderSaveOutboxSnapshotStore`.
+- The generic `LocalStore` CRUD API does not itself promise transactional
+  replacement, cross-process serialization, crash durability or encryption.
+  State those guarantees only when verified against the selected engine.
+- Keep missing adapter/key behavior fail-closed. Never persist an outbox as
+  plaintext while describing it as encrypted, and never migrate/re-key legacy
+  LocalDB data without a verified backup, read-back and rollback procedure.
+- Follow the Android/iOS file-backed integration, restart, corruption,
+  concurrency, backup/restore and encryption acceptance gates in
+  [POS storage backend readiness M24](../../../Docs/COMMERCE_POS_STORAGE_BACKEND_READINESS_M24.md).
+
+
+## POS outbox encryption design and activation gate (M26)
+
+- The Sembast POS snapshot adapter stores plaintext JSON and is not approved
+  for production sales/customer data.
+- The SecureStore key resolver protects key material only; it does not encrypt
+  snapshots or database files.
+- Do not treat transitive `crypto` / `pointycastle` lockfile entries or the
+  legacy `ky_security` module as an approved POS authenticated-encryption
+  implementation.
+- Keep key resolution, authenticated encryption, envelope encoding, storage
+  and host composition as separate responsibilities.
+- Any implementation must use a reviewed maintained authenticated-encryption
+  library, explicit nonce policy, versioned envelope, trusted-scope AAD,
+  fail-closed tamper/wrong-key handling and preservation of the prior record.
+- Never silently generate a replacement key for an existing database. Key
+  rotation and storage migration require backup, read-back, rollback and
+  old-key compatibility evidence.
+- Do not activate the Sembast adapter in the standalone host runtime until
+  package tests, plaintext-leakage regression, Android/iOS integration,
+  backup/restore and restart/recovery gates pass.
+- Follow the design and M27 acceptance plan in
+  [POS outbox encryption design M26](../../../Docs/COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md).
+
+
+## POS cryptography dependency gate (M27)
+
+- Do not add `cryptography`, `cryptography_plus`, `pointycastle` or any
+  other package to POS runtime dependencies solely because it exposes an
+  AES-GCM API. Follow the exact-version security review in
+  [POS cryptography dependency evaluation M27](../../../Docs/COMMERCE_POS_CRYPTO_DEPENDENCY_EVALUATION_M27.md).
+- M27 did not approve a cryptographic dependency. The Sembast adapter remains
+  plaintext and must not be used for production sales/customer data.
+- Do not use legacy `ky_security` / `ky_face` encryption helpers for POS.
+  Their current implementations do not meet the POS key, nonce, AEAD or
+  fail-closed requirements.
+- Never substitute AES-CBC/CTR plus a home-grown HMAC composition for an
+  approved AEAD provider. Never silently fall back to an unreviewed provider
+  or plaintext on any platform.
+- A future provider must have exact pinned versions, source review, relevant
+  security-report resolution/regression evidence, authenticated AAD and tag
+  failure tests, nonce policy, platform-selection tests and mobile integration
+  evidence before it can be composed into POS.
+- Keep the crypto provider separate from the key resolver, envelope codec,
+  Sembast adapter and host lifecycle. SecureStore stores key material; it
+  does not encrypt snapshots.

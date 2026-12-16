@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kaysir/features/finance/accounting/widgets/trx/trx_table.dart';
 
 import '../accounting_path.dart';
 import '../models/ledger_filter.dart';
 import '../models/ledger_trx.dart';
+import '../models/financial_report_export.dart';
+import '../services/ledger_report_export_service.dart';
 import '../states/accounting_core_provider.dart';
 import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
@@ -24,6 +28,7 @@ class GLScreen extends ConsumerStatefulWidget {
 }
 
 class _GLScreenState extends ConsumerState<GLScreen> {
+  bool _isExporting = false;
   @override
   Widget build(BuildContext context) {
     final ledgerReady =
@@ -47,7 +52,9 @@ class _GLScreenState extends ConsumerState<GLScreen> {
           IconButton(
             icon: const Icon(Icons.download_rounded),
             tooltip: 'Export Data',
-            onPressed: ledgerReady ? () => _showExportDialog(context) : null,
+            onPressed: ledgerReady && !_isExporting
+                ? () => _showExportDialog(context)
+                : null,
           ),
         ],
       ),
@@ -812,110 +819,119 @@ class _GLScreenState extends ConsumerState<GLScreen> {
   }
 
   void _showExportDialog(BuildContext context) {
-    final theme = Theme.of(context);
-
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Row(
-            children: [
-              Icon(
-                Icons.download_rounded,
-                color: theme.colorScheme.primary,
-                size: 24,
-              ),
-              const SizedBox(width: 8),
-              const Text('Export Ledger Data'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Choose a format to export your ledger data:',
-                style: theme.textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 16),
-              _buildExportOption(
-                context,
-                'Excel Spreadsheet (.xlsx)',
-                Icons.table_chart_rounded,
-                Colors.green,
-              ),
-              const SizedBox(height: 8),
-              _buildExportOption(
-                context,
-                'CSV File (.csv)',
-                Icons.insert_drive_file_rounded,
-                Colors.blue,
-              ),
-              const SizedBox(height: 8),
-              _buildExportOption(
-                context,
-                'PDF Document (.pdf)',
-                Icons.picture_as_pdf_rounded,
-                Colors.red,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              child: const Text('Cancel'),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildExportOption(
-    BuildContext context,
-    String title,
-    IconData icon,
-    Color color,
-  ) {
-    final theme = Theme.of(context);
-
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Exporting ledger data as $title'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        child: Row(
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Export General Ledger'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, color: color),
+            ListTile(
+              leading: const Icon(Icons.table_chart_rounded),
+              title: const Text('CSV file'),
+              subtitle: const Text('Spreadsheet-compatible data'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _exportLedger(FinancialReportExportFormat.csv);
+              },
             ),
-            const SizedBox(width: 16),
-            Text(
-              title,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 16,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_rounded),
+              title: const Text('PDF document'),
+              subtitle: const Text('Printable ledger report'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _exportLedger(FinancialReportExportFormat.pdf);
+              },
             ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportLedger(FinancialReportExportFormat format) async {
+    if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+      _showExportMessage('Posted ledger is not ready. Retry hydration first.');
+      return;
+    }
+
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+
+    final currentFilter = ref.read(ledgerFilterProvider);
+    final transactions = ref.read(filteredLedgerProvider(currentFilter));
+    final generatedAt = DateTime.now();
+    final service = const LedgerReportExportService();
+
+    try {
+      final artifact = switch (format) {
+        FinancialReportExportFormat.csv => service.buildLedgerCsv(
+          transactions: transactions,
+          generatedAt: generatedAt,
+        ),
+        FinancialReportExportFormat.pdf => await service.buildLedgerPdf(
+          transactions: transactions,
+          generatedAt: generatedAt,
+        ),
+      };
+
+      if (!mounted) return;
+      if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+        _showExportMessage(
+          'Posted ledger readiness changed. Export was cancelled.',
+        );
+        return;
+      }
+
+      switch (artifact.format) {
+        case FinancialReportExportFormat.pdf:
+          await Printing.sharePdf(
+            bytes: artifact.bytes,
+            filename: artifact.fileName,
+          );
+          break;
+        case FinancialReportExportFormat.csv:
+          await SharePlus.instance.share(
+            ShareParams(
+              files: [
+                XFile.fromData(
+                  artifact.bytes,
+                  name: artifact.fileName,
+                  mimeType: artifact.mimeType,
+                ),
+              ],
+              fileNameOverrides: [artifact.fileName],
+              subject: artifact.fileName,
+            ),
+          );
+          break;
+      }
+      if (mounted) {
+        _showExportMessage('${artifact.fileName} is ready to share.');
+      }
+    } catch (error) {
+      if (mounted) {
+        _showExportMessage('Ledger export failed: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+  void _showExportMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }

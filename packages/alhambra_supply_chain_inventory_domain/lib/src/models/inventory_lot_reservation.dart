@@ -25,6 +25,9 @@ final class InventoryLotAllocation {
   final DateTime? expiryAt;
 }
 
+/// Current lifecycle of a reservation.
+enum InventoryLotReservationStatus { active, released }
+
 /// Authoritative result returned after Inventory commits a reservation.
 final class InventoryLotReservation {
   InventoryLotReservation({
@@ -36,6 +39,9 @@ final class InventoryLotReservation {
     required this.quantity,
     required List<InventoryLotAllocation> allocations,
     required this.createdAt,
+    this.status = InventoryLotReservationStatus.active,
+    this.releasedAt,
+    this.releaseReason,
   }) : allocations = List<InventoryLotAllocation>.unmodifiable(allocations) {
     _requireText(id, 'id');
     _requireText(idempotencyKey, 'idempotencyKey');
@@ -44,6 +50,16 @@ final class InventoryLotReservation {
     _requireText(unitCode, 'unitCode');
     if (quantity.isZero) {
       throw ArgumentError.value(quantity, 'quantity', 'Must be positive.');
+    }
+    if (status == InventoryLotReservationStatus.active &&
+        (releasedAt != null || releaseReason != null)) {
+      throw ArgumentError('An active reservation cannot have release metadata.');
+    }
+    if (status == InventoryLotReservationStatus.released && releasedAt == null) {
+      throw ArgumentError('A released reservation requires releasedAt.');
+    }
+    if (releaseReason != null && releaseReason!.trim().isEmpty) {
+      throw ArgumentError.value(releaseReason, 'releaseReason', 'Must not be empty.');
     }
     if (allocations.isEmpty) {
       throw ArgumentError.value(
@@ -72,6 +88,9 @@ final class InventoryLotReservation {
   final InventoryQuantity quantity;
   final List<InventoryLotAllocation> allocations;
   final DateTime createdAt;
+  final InventoryLotReservationStatus status;
+  final DateTime? releasedAt;
+  final String? releaseReason;
 
   static void _requireText(String value, String field) {
     if (value.trim().isEmpty) {
