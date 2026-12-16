@@ -11,6 +11,7 @@ on:
     paths:
       - "modules/finance/ky_money/**"
       - "modules/finance/ky_billing_domain/**"
+      - "modules/finance/ky_billing_application/**"
       - ".github/workflows/finance-exact-money.yml"
   workflow_dispatch:
 
