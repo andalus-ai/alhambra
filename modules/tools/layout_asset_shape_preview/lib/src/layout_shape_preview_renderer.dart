@@ -29,7 +29,7 @@ final class LayoutShapePreviewRenderer {
   }) {
     catalog.validate();
     if (size <= 0 || padding < 0 || padding * 2 >= size ||
-        strokeWidth <= 0 || curveSegments < 2 ||
+        size > 4096 || strokeWidth <= 0 || curveSegments < 2 || curveSegments > 64 ||
         background.length != 3 || stroke.length != 3 ||
         [...background, ...stroke].any((value) => value < 0 || value > 255)) {
       throw ArgumentError('Invalid shape preview render settings.');
@@ -38,6 +38,10 @@ final class LayoutShapePreviewRenderer {
     final byReference = <String, LayoutShapeAssetDefinition>{
       for (final item in catalog.shapes) _shapeKey(item.reference): item,
     };
+    var totalSegments = 0;
+    var visitedParts = 0;
+    const maxSegments = 100000;
+    const maxVisitedParts = 10000;
     final canvas = img.Image(width: size, height: size);
     img.fill(canvas, color: img.ColorRgb8(background[0], background[1], background[2]));
     final color = img.ColorRgb8(stroke[0], stroke[1], stroke[2]);
@@ -54,8 +58,12 @@ final class LayoutShapePreviewRenderer {
     ) {
       if (depth > 32) throw ArgumentError('Shape preview dependency depth exceeded.');
       switch (definition) {
-        case LayoutPathShapeAsset(:final definition):
-          final segments = _flatten(definition.commands);
+        case LayoutPathShapeAsset(definition: final pathDefinition):
+          final segments = _flatten(pathDefinition.commands);
+          totalSegments += segments.length;
+          if (totalSegments > maxSegments) {
+            throw ArgumentError('Shape preview segment budget exceeded.');
+          }
           for (final segment in segments) {
             final start = scalePoint(transform(segment.$1));
             final end = scalePoint(transform(segment.$2));
@@ -70,8 +78,12 @@ final class LayoutShapePreviewRenderer {
               thickness: strokeWidth,
             );
           }
-        case LayoutCompositeShapeAsset(:final definition):
-          for (final part in definition.parts) {
+        case LayoutCompositeShapeAsset(definition: final compositeDefinition):
+          for (final part in compositeDefinition.parts) {
+            visitedParts++;
+            if (visitedParts > maxVisitedParts) {
+              throw ArgumentError('Shape preview composite-part budget exceeded.');
+            }
             final childKey = _shapeKey(part.shape);
             final child = byReference[childKey];
             if (child == null) {
