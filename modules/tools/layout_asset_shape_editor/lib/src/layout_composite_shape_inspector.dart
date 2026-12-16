@@ -122,7 +122,7 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text('$label: ${value.toStringAsFixed(3)}'),
-      Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged),
+      Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged, onChangeEnd: (_) => widget.onChangeEnd(_current)),
     ],
   );
 
