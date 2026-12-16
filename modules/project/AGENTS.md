@@ -266,3 +266,20 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - No pagination, RLS, encryption, sync, migration of legacy LocalDB or device
   durability claim is implied. See
   `Docs/PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md`.
+
+
+## Project portfolio page reads (M2.25)
+
+- Keep `ProjectPortfolioReadPort` stable; pagination is an optional, separately
+  versioned capability, not a breaking change to the legacy full-list contract.
+- Treat cursors as continuation hints, never as authorization. Authorize every
+  page request and apply tenant/workspace predicates in the backend query.
+- Bind cursors to scope, normalized filters, sort version, complete ordering
+  key and expiry. Reject mismatches; never silently restart.
+- Use bounded keyset pagination with deterministic unique ordering. Do not
+  accept raw SQL, arbitrary client sort columns or unbounded page sizes.
+- Base64 encoding is not cursor integrity protection. Use host-managed signing
+  when tamper resistance is required; never embed secrets or records.
+- Document live-dataset consistency honestly. Do not claim snapshot semantics
+  without a backend snapshot/version mechanism.
+- See `Docs/PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md`.

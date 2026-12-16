@@ -54,6 +54,8 @@ Use immutable read models and narrow host-injected ports. Never treat a tenant/w
 
 ### Persistence adapter
 
+- [M2.25 filtering and cursor pagination contract](../../PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md)
+
 - [M2.24 optional SQLite portfolio adapter](../../PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md)
 
 ## Current readiness caveat
