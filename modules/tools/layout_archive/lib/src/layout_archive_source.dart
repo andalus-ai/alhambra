@@ -21,7 +21,7 @@ abstract interface class LayoutArchiveRandomAccessSource {
 final class LayoutMemoryArchiveSource
     implements LayoutArchiveRandomAccessSource {
   LayoutMemoryArchiveSource(List<int> bytes)
-      : _bytes = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
+      : _bytes = Uint8List.fromList(bytes);
 
   final Uint8List _bytes;
 
