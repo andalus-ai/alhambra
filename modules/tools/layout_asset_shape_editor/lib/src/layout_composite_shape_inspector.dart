@@ -32,6 +32,12 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
   LayoutCompositeShapeDefinition? _draft;
   LayoutCompositeShapeDefinition get _current => _draft ?? widget.definition;
 
+  @override
+  void initState() {
+    super.initState();
+    _selectedPartId = widget.definition.parts[_selected].partId;
+  }
+
   static int _initialIndex(LayoutCompositeShapeDefinition definition, String? partId, int fallback) {
     if (partId != null) {
       final index = definition.parts.indexWhere((part) => part.partId == partId);
@@ -44,7 +50,6 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
   void didUpdateWidget(covariant LayoutCompositeShapeInspector oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.definition, widget.definition)) {
-      final accepted = identical(widget.definition, _draft);
       _draft = null;
       final retained = _selectedPartId == null
           ? -1
