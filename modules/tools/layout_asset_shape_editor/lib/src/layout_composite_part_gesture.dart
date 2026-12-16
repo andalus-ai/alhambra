@@ -42,6 +42,7 @@ class LayoutCompositePartGesture {
   final LayoutShapePart _original;
   final int? snapDivisions;
   late final double _startAngle;
+  late final LayoutPoint _startResizePointer = _toPartLocal(_startPointer, _original);
   LayoutCompositeShapeDefinition _draft;
   bool _finished = false;
 
@@ -120,25 +121,33 @@ class LayoutCompositePartGesture {
     return _draft;
   }
 
-  LayoutShapePart _resize(LayoutPoint current) {
-    final p = _original;
-    final radians = -p.rotationDegrees * math.pi / 180;
-    final cx = p.left + p.width / 2;
-    final cy = p.top + p.height / 2;
-    final dx = current.x - cx;
-    final dy = current.y - cy;
-    current = LayoutPoint(
+  static LayoutPoint _toPartLocal(LayoutPoint point, LayoutShapePart part) {
+    final radians = -part.rotationDegrees * math.pi / 180;
+    final cx = part.left + part.width / 2;
+    final cy = part.top + part.height / 2;
+    final dx = point.x - cx;
+    final dy = point.y - cy;
+    return LayoutPoint(
       cx + dx * math.cos(radians) - dy * math.sin(radians),
       cy + dx * math.sin(radians) + dy * math.cos(radians),
     );
+  }
+
+  LayoutShapePart _resize(LayoutPoint current) {
+    final p = _original;
+    final local = _toPartLocal(current, p);
+    final deltaX = local.x - _startResizePointer.x;
+    final deltaY = local.y - _startResizePointer.y;
     final movesLeft = _handle == LayoutCompositePartHandle.topLeft ||
         _handle == LayoutCompositePartHandle.bottomLeft;
     final movesTop = _handle == LayoutCompositePartHandle.topLeft ||
         _handle == LayoutCompositePartHandle.topRight;
+    final originalMovingX = movesLeft ? p.left : p.left + p.width;
+    final originalMovingY = movesTop ? p.top : p.top + p.height;
     final fixedX = movesLeft ? p.left + p.width : p.left;
     final fixedY = movesTop ? p.top + p.height : p.top;
-    final movingX = _snap(current.x);
-    final movingY = _snap(current.y);
+    final movingX = _snap(originalMovingX + deltaX);
+    final movingY = _snap(originalMovingY + deltaY);
     final left = math.min(fixedX, movingX);
     final top = math.min(fixedY, movingY);
     final width = (fixedX - movingX).abs();
