@@ -182,17 +182,29 @@ abstract final class LayoutCompositePartWorkflow {
   static LayoutCompositeShapeDefinition paste(
     LayoutCompositeShapeDefinition source,
     LayoutCompositePartClipboard clipboard, {
+    required List<String> newPartIds,
     double offset = 0.025,
   }) {
     source.validated();
     if (!offset.isFinite || offset < 0) {
       throw ArgumentError.value(offset, 'offset');
     }
+    if (newPartIds.length != clipboard.parts.length ||
+        newPartIds.any((id) => id.trim().isEmpty) ||
+        newPartIds.toSet().length != newPartIds.length) {
+      throw ArgumentError('Paste requires one unique nonblank part ID per clipboard item.');
+    }
+    final existingIds = source.parts.map((part) => part.partId).whereType<String>().toSet();
+    if (newPartIds.any(existingIds.contains)) {
+      throw ArgumentError('Pasted part IDs must not collide with existing parts.');
+    }
     var result = source;
-    for (final part in clipboard.parts) {
+    for (var index = 0; index < clipboard.parts.length; index++) {
+      final part = clipboard.parts[index];
       result = LayoutCompositeShapeEditing.addPart(
         result,
         LayoutShapePart(
+          partId: newPartIds[index],
           shape: part.shape,
           left: part.left + offset,
           top: part.top + offset,
