@@ -63,8 +63,8 @@ flutter test integration_test/dashboard_preference_process_restart_test.dart \
 # Terminate the app process externally. The next Flutter test invocation
 # relaunches the same application identity and must retain its app data.
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  PROJECT_FILE="$HOST_DIR/ios/Runner.xcodeproj/project.pbxproj"
-  APP_ID="$(sed -nE 's/.*PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);.*/\1/p' "$PROJECT_FILE" | head -n 1)"
+  PROJECT_FILE="$HOST_DIR/ios/Runner.xcodeproj"
+  APP_ID="$(xcodebuild -showBuildSettings -project "$PROJECT_FILE" -scheme Runner -configuration Debug -sdk iphonesimulator | sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = //p' | head -n 1 | tr -d '[:space:]')"
   if [[ -z "$APP_ID" ]]; then
     echo "Could not determine generated iOS bundle identifier." >&2
     exit 1
