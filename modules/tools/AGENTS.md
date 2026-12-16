@@ -376,3 +376,18 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Publishing any changed composite creates a new immutable asset version. Never mutate a published definition in place.
 - Hosts own adding parts from authorized catalogs, persistence, tenant authorization, version allocation, undo/redo, audit and conflict resolution.
 - A missing exact child version must remain visible as a broken reference; never silently substitute the latest version.
+
+
+## Portable ZIP expanded-size accounting (M15a)
+
+- Count the package index and each asset entry exactly once in
+  `LayoutArchiveImportPreview.expandedByteLength`.
+- Compare each decoded `ArchiveFile.content.length` with its declared
+  `ArchiveFile.size` before accepting the entry; do not add the same entry
+  twice to the aggregate.
+- Treat `maxTotalExpandedBytes` as an inclusive upper bound: equality is
+  valid; only values above the configured limit are rejected.
+- The current ZIP decoder materializes the archive in memory before these
+  aggregate checks. Do not describe this as pre-allocation decompression-bomb
+  protection or streaming-safe import. Untrusted archives require host
+  quarantine/worker or server-side inspection.
