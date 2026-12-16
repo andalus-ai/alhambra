@@ -48,6 +48,45 @@ PY
 mkdir -p "$HOST_DIR/integration_test"
 cp "$TEST_DIR/sqflite_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_native_integration_test.dart" "$HOST_DIR/integration_test/"
+cp "$TEST_DIR/dashboard_preference_process_restart_test.dart" "$HOST_DIR/integration_test/"
 cd "$HOST_DIR"
 flutter pub get
-flutter test integration_test --reporter expanded -d "$DEVICE_ID"
+
+# Retain the M20 low-level and preference-store conformance checks.
+flutter test integration_test/sqflite_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
+flutter test integration_test/dashboard_preference_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
+
+# Phase one writes and commits data using the real native SQLite plugin.
+flutter test integration_test/dashboard_preference_process_restart_test.dart \
+  --dart-define=M21_PHASE=write --reporter expanded -d "$DEVICE_ID"
+
+# Terminate the app process externally. The next Flutter test invocation
+# relaunches the same application identity and must retain its app data.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  PROJECT_FILE="$HOST_DIR/ios/Runner.xcodeproj"
+  APP_ID="$(xcodebuild -showBuildSettings -project "$PROJECT_FILE" -scheme Runner -configuration Debug -sdk iphonesimulator | sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = //p' | head -n 1 | tr -d '[:space:]')"
+  if [[ -z "$APP_ID" ]]; then
+    echo "Could not determine generated iOS bundle identifier." >&2
+    exit 1
+  fi
+  xcrun simctl terminate "$DEVICE_ID" "$APP_ID" || true
+else
+  GRADLE_FILE="$HOST_DIR/android/app/build.gradle"
+  if [[ ! -f "$GRADLE_FILE" ]]; then
+    GRADLE_FILE="$HOST_DIR/android/app/build.gradle.kts"
+  fi
+  APP_ID="$(grep -Eho 'applicationId[[:space:]]*=?[[:space:]]*"[^"]+"' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
+  if [[ -z "$APP_ID" ]]; then
+    echo "Could not determine generated Android application ID." >&2
+    exit 1
+  fi
+  adb -s "$DEVICE_ID" shell am force-stop "$APP_ID"
+  if adb -s "$DEVICE_ID" shell pidof "$APP_ID" >/dev/null 2>&1; then
+    echo "Android application process remained alive after force-stop." >&2
+    exit 1
+  fi
+fi
+
+# Phase two starts a fresh app process and reads the same on-disk preference.
+flutter test integration_test/dashboard_preference_process_restart_test.dart \
+  --dart-define=M21_PHASE=verify --reporter expanded -d "$DEVICE_ID"
