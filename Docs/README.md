@@ -247,3 +247,6 @@ navigation layer; do not add another long inventory to this file.
 - [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
 
 - [Restaurant layout image and background contracts M14e](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_BACKGROUND_M14E.md) — immutable image placement, crop/fit/opacity/transforms and solid/gradient/pattern/image backgrounds, with synchronous-rendering boundaries.
+
+- [Dashboard preference native integration M20](DASHBOARD_PREFERENCE_NATIVE_INTEGRATION_M20.md) — verifies the existing dashboard preference store against native sqflite on Android/iOS emulators and simulators.
+- [Dashboard preference process restart recovery M21](DASHBOARD_PREFERENCE_PROCESS_RESTART_M21.md) — externally terminates and relaunches the native integration app to verify committed preference recovery across distinct processes.
