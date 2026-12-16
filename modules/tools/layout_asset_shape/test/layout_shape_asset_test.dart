@@ -83,6 +83,17 @@ void main() {
     final a = composite('a', 1, 'b', 1);
     final b = composite('b', 1, 'a', 1);
     expect(() => LayoutShapeCatalogSnapshot(shapes: [a, b]), throwsArgumentError);
+    final duplicate = pathShape('duplicate', 1);
+    expect(() => LayoutShapeCatalogSnapshot(shapes: [duplicate, duplicate]), throwsArgumentError);
+    final nested = [
+      composite('level-1', 1, 'level-2', 1),
+      composite('level-2', 1, 'level-3', 1),
+      pathShape('level-3', 1),
+    ];
+    expect(() => LayoutShapeCatalogSnapshot(
+      shapes: nested,
+      limits: const LayoutShapeCatalogLimits(maxDependencyDepth: 2),
+    ), throwsArgumentError);
   });
 
   test('catalog enforces command, part and dependency depth budgets', () {
@@ -105,6 +116,7 @@ void main() {
       publishRenditions: (items) async => published = items,
       sha256: (_) async => digest,
       createRenditionId: () => 'shape-rendition-1',
+      clock: () => DateTime.utc(2026, 1, 1),
     );
     final outputs = await processor.process(
       source: source,
