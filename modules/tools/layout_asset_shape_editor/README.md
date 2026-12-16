@@ -103,11 +103,36 @@ cancels an active part gesture before the canvas zoom takes over.
 
 ## Composite part workflow (M34)
 
-`LayoutCompositePartSelection` is an ephemeral selection bound to the exact immutable definition instance. Toggle/select-all/clear are supported. Because the current persisted shape-part schema has no stable part identifier, index selections must be discarded or rebuilt after a definition replacement or draw-order change; do not persist indices as part identity.
+`LayoutCompositePartSelection` uses stable `partId` values and survives immutable definition replacement and draw-order changes within the same composite asset ID/version. Selection is invalidated when the owning composite version changes or a selected part is removed.
 
 `LayoutCompositePartWorkflow` provides immutable multi-part move, copy, paste and delete operations. The in-memory clipboard preserves exact child asset ID/version references and contains no binary bytes or authorization claims. Paste validates normalized bounds and fails rather than clipping or silently substituting asset versions.
 
 `LayoutCompositePartKeyboard` maps platform-neutral key intent to nudge and rotation operations. Hosts own focus, physical-key mapping, modifier handling, accessible toolbar equivalents, snapping policy, and history. Fine movement uses a reduced increment; all commands return a candidate definition and must be committed once through the host's existing immutable-version and undo boundary.
 
 
-Embed `LayoutCompositePartHierarchy` beside the shared canvas to provide accessible multi-part selection. It reports ephemeral part indices for the exact definition revision and displays an unavailable-version state when a child reference cannot be resolved from the supplied catalog.
+Embed `LayoutCompositePartHierarchy` beside the shared canvas to provide accessible multi-part selection. It reports stable part IDs and displays an unavailable-version state when a child reference cannot be resolved from the supplied catalog.
+
+
+## Stable composite part identity (M35)
+
+Every persisted composite part now has a stable `partId`. Shape asset schema
+v2 writes that ID alongside the version-pinned child reference. The decoder
+continues to accept schema v1 and deterministically migrates each old part to
+`legacy:<compositeAssetId>@<compositeVersion>:<originalIndex>`. Re-encoding
+writes schema v2; subsequent reorder and edits preserve the assigned IDs.
+
+Newly authored composites should assign host-generated globally unique IDs
+(UUID/ULID or an equivalent collision-resistant identifier) before publication.
+`withStablePartIds` is the explicit normalization boundary; its deterministic
+fallback is intended for legacy migration/local compatibility, not as a
+distributed ID generator.
+
+Selection and the hierarchy now use part IDs, so reorder does not change which
+part is selected. The inspector and shared-canvas interaction expose selected
+part IDs while retaining index callbacks for compatibility. All geometry
+operations and direct manipulation must preserve part IDs. Clipboard paste and
+duplicate create fresh local IDs; hosts should replace those with globally
+unique IDs before publishing shared assets.
+
+Part IDs are scoped to one immutable composite asset version. They are not
+domain entity IDs, child asset IDs, or authorization identifiers.

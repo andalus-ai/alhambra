@@ -7,9 +7,9 @@ geometry model.
 
 ## Included capabilities
 
-- Versioned JSON codec: `alhambra.layout.shape` schema v1.
+- Versioned JSON codec: `alhambra.layout.shape` schema v2; decodes v1 with deterministic composite part-ID migration.
 - Strict validation of normalized path commands and composite placements.
-- Immutable catalog snapshots with exact version-pinned references.
+- Immutable catalog snapshots with exact version-pinned references and required stable part IDs for every published composite.
 - Composite dependency validation, missing-reference detection, cycle
   detection and bounded dependency depth.
 - M24 processing adapter that validates and canonicalizes a shape definition
@@ -21,3 +21,14 @@ This package validates and normalizes shape data; it does not render Flutter
 Paths, raster previews, edit shapes or persist catalog records. Hosts own
 authorized source reads, tenant-scoped catalog storage, rendition publication,
 hashing, search and audit. Preview rendering is a separate optional adapter.
+
+
+## Composite part identity (M35)
+
+Composite parts have stable `partId` values. Schema v2 requires unique,
+nonblank IDs; schema v1 remains readable and is migrated deterministically
+from the owning composite asset ID/version and original serialized part index.
+The codec always writes v2. Hosts should assign UUID/ULID-style IDs when
+authoring new parts and normalize in-memory legacy definitions before
+publishing them into a catalog. The deterministic legacy fallback is not a
+distributed ID generator.

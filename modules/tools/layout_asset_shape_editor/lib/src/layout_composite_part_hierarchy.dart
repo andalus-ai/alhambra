@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 
 /// Accessible, callback-driven part hierarchy for one composite definition.
 ///
-/// Selection is reported as indices and is therefore valid only for the
-/// supplied immutable definition revision.
+/// Selection is reported by stable part ID and survives reordering within the
+/// same immutable composite asset version.
 class LayoutCompositePartHierarchy extends StatelessWidget {
   const LayoutCompositePartHierarchy({
     required this.definition,
     required this.catalog,
-    required this.selectedIndices,
+    required this.selectedPartIds,
     required this.onSelectionChanged,
     super.key,
   });
 
   final LayoutCompositeShapeDefinition definition;
   final LayoutShapeCatalogSnapshot catalog;
-  final Set<int> selectedIndices;
-  final ValueChanged<Set<int>> onSelectionChanged;
+  final Set<String> selectedPartIds;
+  final ValueChanged<Set<String>> onSelectionChanged;
 
   String? _resolvedName(LayoutShapePart part) {
     for (final asset in catalog.shapes) {
@@ -33,10 +33,12 @@ class LayoutCompositePartHierarchy extends StatelessWidget {
   Widget build(BuildContext context) {
     definition.validated();
     catalog.validate();
-    for (final index in selectedIndices) {
-      if (index < 0 || index >= definition.parts.length) {
-        throw RangeError.index(index, definition.parts, 'selectedIndex');
-      }
+    if (definition.parts.any((part) => part.partId == null)) {
+      throw StateError('Normalize legacy composite parts before rendering the hierarchy.');
+    }
+    final availableIds = definition.parts.map((part) => part.partId!).toSet();
+    if (!availableIds.containsAll(selectedPartIds)) {
+      throw StateError('Hierarchy selection contains unknown part IDs.');
     }
     return Semantics(
       container: true,
@@ -46,18 +48,19 @@ class LayoutCompositePartHierarchy extends StatelessWidget {
         itemBuilder: (context, index) {
           final part = definition.parts[index];
           final name = _resolvedName(part);
-          final selected = selectedIndices.contains(index);
+          final partId = part.partId!;
+          final selected = selectedPartIds.contains(partId);
           return ListTile(
-            key: ValueKey('composite-part-$index'),
+            key: ValueKey('composite-part-$partId'),
             selected: selected,
             leading: Checkbox(
               value: selected,
               onChanged: (checked) {
-                final next = {...selectedIndices};
+                final next = {...selectedPartIds};
                 if (checked ?? false) {
-                  next.add(index);
+                  next.add(partId);
                 } else {
-                  next.remove(index);
+                  next.remove(partId);
                 }
                 onSelectionChanged(Set.unmodifiable(next));
               },
@@ -75,8 +78,8 @@ class LayoutCompositePartHierarchy extends StatelessWidget {
                   )
                 : null,
             onTap: () {
-              final next = {...selectedIndices};
-              if (!next.add(index)) next.remove(index);
+              final next = {...selectedPartIds};
+              if (!next.add(partId)) next.remove(partId);
               onSelectionChanged(Set.unmodifiable(next));
             },
           );

@@ -20,6 +20,7 @@ abstract final class LayoutCompositeShapeEditing {
     final old = source.parts[partIndex];
     final parts = [...source.parts];
     parts[partIndex] = LayoutShapePart(
+      partId: old.partId,
       shape: old.shape,
       left: left ?? old.left,
       top: top ?? old.top,
@@ -76,6 +77,9 @@ abstract final class LayoutCompositeShapeEditing {
   ) {
     source.validated();
     part.validate();
+    if (part.partId == null) {
+      throw ArgumentError('New composite parts require a host-generated partId.');
+    }
     return _copy(source, [...source.parts, part]);
   }
 
@@ -95,8 +99,12 @@ abstract final class LayoutCompositeShapeEditing {
   static LayoutCompositeShapeDefinition duplicatePart(
     LayoutCompositeShapeDefinition source, {
     required int partIndex,
+    required String newPartId,
     double offset = 0.025,
   }) {
+    if (newPartId.trim().isEmpty) {
+      throw ArgumentError.value(newPartId, 'newPartId');
+    }
     if (!offset.isFinite || offset < 0) {
       throw ArgumentError.value(offset, 'offset');
     }
@@ -107,6 +115,7 @@ abstract final class LayoutCompositeShapeEditing {
       throw ArgumentError('Duplicated part would exceed composite bounds.');
     }
     return addPart(source, LayoutShapePart(
+      partId: newPartId,
       shape: part.shape,
       left: left,
       top: top,
@@ -136,6 +145,7 @@ abstract final class LayoutCompositeShapeEditing {
     source.validated();
     final edge = source.parts.map((part) => part.left).reduce(_min);
     return _mapParts(source, (part) => LayoutShapePart(
+      partId: part.partId,
       shape: part.shape, left: edge, top: part.top,
       width: part.width, height: part.height,
       rotationDegrees: part.rotationDegrees,
@@ -148,6 +158,7 @@ abstract final class LayoutCompositeShapeEditing {
     source.validated();
     final edge = source.parts.map((part) => part.top).reduce(_min);
     return _mapParts(source, (part) => LayoutShapePart(
+      partId: part.partId,
       shape: part.shape, left: part.left, top: edge,
       width: part.width, height: part.height,
       rotationDegrees: part.rotationDegrees,
@@ -193,6 +204,7 @@ abstract final class LayoutCompositeShapeEditing {
     for (final entry in indexed) {
       final old = entry.$2;
       parts[entry.$1] = LayoutShapePart(
+        partId: old.partId,
         shape: old.shape,
         left: horizontal ? cursor : old.left,
         top: horizontal ? old.top : cursor,
@@ -213,12 +225,27 @@ abstract final class LayoutCompositeShapeEditing {
   static LayoutCompositeShapeDefinition _copy(
     LayoutCompositeShapeDefinition source,
     Iterable<LayoutShapePart> parts,
-  ) => LayoutCompositeShapeDefinition(
-    reference: source.reference,
-    displayName: source.displayName,
-    description: source.description,
-    parts: parts,
-  ).validated();
+  ) {
+    final candidate = LayoutCompositeShapeDefinition(
+      reference: source.reference,
+      displayName: source.displayName,
+      description: source.description,
+      parts: parts,
+    );
+    final used = <String>{
+      for (final part in candidate.parts)
+        if (part.partId != null) part.partId!,
+    };
+    return candidate.withStablePartIds(idFactory: (index, part) {
+      var id = source.legacyPartId(index);
+      var suffix = 1;
+      while (used.contains(id)) {
+        id = '${source.legacyPartId(index)}:generated:${suffix++}';
+      }
+      used.add(id);
+      return id;
+    });
+  }
 
   static LayoutShapePart _part(
     LayoutCompositeShapeDefinition source,

@@ -29,7 +29,7 @@ final class LayoutCompositeShapeAsset extends LayoutShapeAssetDefinition {
 /// Versioned, strict JSON codec for existing core shape definitions.
 abstract final class LayoutShapeAssetCodec {
   static const schema = 'alhambra.layout.shape';
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   static String encode(LayoutShapeAssetDefinition asset) {
     final body = switch (asset) {
@@ -46,12 +46,13 @@ abstract final class LayoutShapeAssetCodec {
   static LayoutShapeAssetDefinition decode(String source) {
     final decoded = jsonDecode(source);
     final root = _map(decoded, 'root');
-    if (root['schema'] != schema || root['schemaVersion'] != schemaVersion) {
+    final version = root['schemaVersion'];
+    if (root['schema'] != schema || version is! int || (version != 1 && version != 2)) {
       throw const FormatException('Unsupported layout shape schema or version.');
     }
     return switch (root['kind']) {
       'path' => LayoutPathShapeAsset(_decodePath(root)),
-      'composite' => LayoutCompositeShapeAsset(_decodeComposite(root)),
+      'composite' => LayoutCompositeShapeAsset(_decodeComposite(root, schemaVersion: version)),
       _ => throw const FormatException('Unknown layout shape definition kind.'),
     };
   }
@@ -79,13 +80,27 @@ abstract final class LayoutShapeAssetCodec {
 
   static Map<String, Object?> _encodeComposite(LayoutCompositeShapeDefinition value) {
     value.validated();
+    final used = <String>{
+      for (final part in value.parts)
+        if (part.partId != null) part.partId!,
+    };
+    final stable = value.withStablePartIds(idFactory: (index, part) {
+      var id = value.legacyPartId(index);
+      var suffix = 1;
+      while (used.contains(id)) {
+        id = '${value.legacyPartId(index)}:generated:${suffix++}';
+      }
+      used.add(id);
+      return id;
+    });
     return {
       'kind': 'composite',
       'reference': value.reference.toJson(),
       'displayName': value.displayName,
       if (value.description != null) 'description': value.description,
       'parts': [
-        for (final part in value.parts) {
+        for (final part in stable.parts) {
+          'partId': part.partId,
           'shape': part.shape.toJson(),
           'left': part.left,
           'top': part.top,
@@ -122,16 +137,25 @@ abstract final class LayoutShapeAssetCodec {
     ).validated();
   }
 
-  static LayoutCompositeShapeDefinition _decodeComposite(Map<String, Object?> root) {
+  static LayoutCompositeShapeDefinition _decodeComposite(
+    Map<String, Object?> root, {
+    required int schemaVersion,
+  }) {
     final parts = root['parts'];
     if (parts is! List) throw const FormatException('Composite shape parts must be an array.');
     return LayoutCompositeShapeDefinition(
       reference: LayoutMetadataAssetReference.fromJson(_map(root['reference'], 'reference')),
       displayName: _requiredString(root, 'displayName'),
       description: _optionalString(root, 'description'),
-      parts: parts.map((raw) {
-        final item = _map(raw, 'part');
+      parts: parts.indexed.map((entry) {
+        final index = entry.$1;
+        final item = _map(entry.$2, 'part');
+        final partId = schemaVersion == 1
+            ? 'legacy:${_requiredString(_map(root['reference'], 'reference'), 'assetId')}@'
+                '${_requiredNumber(_map(root['reference'], 'reference'), 'version').toInt()}:$index'
+            : _requiredString(item, 'partId');
         return LayoutShapePart(
+          partId: partId,
           shape: LayoutMetadataAssetReference.fromJson(_map(item['shape'], 'part shape')),
           left: _requiredNumber(item, 'left'),
           top: _requiredNumber(item, 'top'),

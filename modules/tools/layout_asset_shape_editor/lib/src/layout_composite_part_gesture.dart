@@ -89,6 +89,7 @@ class LayoutCompositePartGesture {
     switch (_handle) {
       case LayoutCompositePartHandle.move:
         next = LayoutShapePart(
+          partId: _original.partId,
           shape: _original.shape,
           left: _snap(_original.left + dx),
           top: _snap(_original.top + dy),
@@ -100,6 +101,7 @@ class LayoutCompositePartGesture {
         final angle = _angle(_original, current);
         final delta = (angle - _startAngle) * 180 / math.pi;
         next = LayoutShapePart(
+          partId: _original.partId,
           shape: _original.shape,
           left: _original.left,
           top: _original.top,
@@ -156,6 +158,7 @@ class LayoutCompositePartGesture {
     final width = (fixedX - movingX).abs();
     final height = (fixedY - movingY).abs();
     return LayoutShapePart(
+      partId: p.partId,
       shape: p.shape,
       left: left,
       top: top,

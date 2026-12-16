@@ -74,14 +74,21 @@ class LayoutShapePart {
     required this.width,
     required this.height,
     this.rotationDegrees = 0,
+    this.partId,
   });
 
+  /// Stable identity within the owning composite. Null is accepted only for
+  /// pre-M35 in-memory/legacy definitions until normalized or encoded.
+  final String? partId;
   final LayoutAssetReference shape;
   final double left, top, width, height;
   final double rotationDegrees;
 
   void validate() {
     shape.validate();
+    if (partId != null && partId!.trim().isEmpty) {
+      throw ArgumentError('Part IDs must be nonblank when supplied.');
+    }
     if (![left, top, width, height, rotationDegrees].every((v) => v.isFinite) ||
         left < 0 || top < 0 || width <= 0 || height <= 0 ||
         left + width > 1 || top + height > 1) {
@@ -109,9 +116,52 @@ class LayoutCompositeShapeDefinition {
     if (displayName.trim().isEmpty || parts.isEmpty) {
       throw ArgumentError('A composite shape needs a name and at least one part.');
     }
+    final partIds = <String>{};
     for (final part in parts) {
       part.validate();
+      final id = part.partId;
+      if (id != null && !partIds.add(id)) {
+        throw ArgumentError('Composite part IDs must be unique.');
+      }
     }
     return this;
   }
+
+  /// Returns a definition where every part has a stable ID.
+  ///
+  /// Hosts should provide globally unique IDs (for example UUID/ULID). This
+  /// callback is also used by legacy migrations and must be deterministic there.
+  LayoutCompositeShapeDefinition withStablePartIds({
+    required String Function(int index, LayoutShapePart part) idFactory,
+  }) {
+    validated();
+    final used = <String>{};
+    final normalized = <LayoutShapePart>[];
+    for (var index = 0; index < parts.length; index++) {
+      final part = parts[index];
+      final id = part.partId ?? idFactory(index, part);
+      if (id.trim().isEmpty || !used.add(id)) {
+        throw ArgumentError('Part ID factory must return unique nonblank IDs.');
+      }
+      normalized.add(LayoutShapePart(
+        partId: id,
+        shape: part.shape,
+        left: part.left,
+        top: part.top,
+        width: part.width,
+        height: part.height,
+        rotationDegrees: part.rotationDegrees,
+      ));
+    }
+    return LayoutCompositeShapeDefinition(
+      reference: reference,
+      displayName: displayName,
+      description: description,
+      parts: normalized,
+    ).validated();
+  }
+
+  /// Deterministic fallback used only when migrating a legacy part by position.
+  String legacyPartId(int index) =>
+      'legacy:${reference.assetId}@${reference.version}:$index';
 }

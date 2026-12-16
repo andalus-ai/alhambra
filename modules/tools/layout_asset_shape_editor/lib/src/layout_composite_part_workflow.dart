@@ -1,40 +1,59 @@
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'layout_composite_shape_editing.dart';
 
-/// Ephemeral selection of part positions in one immutable composite revision.
-///
-/// Indices are deliberately scoped to the exact [definition] instance. Any
-/// operation that changes draw order must reconcile or clear this selection.
+/// Selection by durable part IDs. It survives reorder and immutable definition
+/// replacement as long as the owning composite asset version is unchanged.
 final class LayoutCompositePartSelection {
-  LayoutCompositePartSelection._(this.indices, this.definitionIdentity);
+  LayoutCompositePartSelection._(this.partIds, this.definitionIdentity);
 
   factory LayoutCompositePartSelection.empty(
     LayoutCompositeShapeDefinition definition,
-  ) => LayoutCompositePartSelection._(const <int>{}, definition);
+  ) {
+    definition.validated();
+    _requireStableIds(definition);
+    return LayoutCompositePartSelection._(const <String>{}, definition);
+  }
 
   factory LayoutCompositePartSelection.single(
     LayoutCompositeShapeDefinition definition,
     int index,
-  ) => LayoutCompositePartSelection._(<int>{index}, definition)..validate(definition);
+  ) {
+    definition.validated();
+    _requireStableIds(definition);
+    if (index < 0 || index >= definition.parts.length) {
+      throw RangeError.index(index, definition.parts, 'selectedPart');
+    }
+    return LayoutCompositePartSelection._(
+      Set.unmodifiable({definition.parts[index].partId!}),
+      definition,
+    );
+  }
 
-  final Set<int> indices;
+  final Set<String> partIds;
   final LayoutCompositeShapeDefinition definitionIdentity;
 
-  bool get isEmpty => indices.isEmpty;
-  bool get isNotEmpty => indices.isNotEmpty;
-  int get length => indices.length;
+  /// Compatibility view for callers that still render index-based highlights.
+  /// Indices are always resolved against the original definition snapshot.
+  Set<int> get indices => {
+    for (var i = 0; i < definitionIdentity.parts.length; i++)
+      if (partIds.contains(definitionIdentity.parts[i].partId)) i,
+  };
+
+  bool get isEmpty => partIds.isEmpty;
+  bool get isNotEmpty => partIds.isNotEmpty;
+  int get length => partIds.length;
 
   LayoutCompositePartSelection validate(
     LayoutCompositeShapeDefinition definition,
   ) {
     definition.validated();
-    if (!identical(definitionIdentity, definition)) {
-      throw StateError('Part selection belongs to a different definition revision.');
+    _requireStableIds(definition);
+    if (!_sameCompositeVersion(definitionIdentity, definition)) {
+      throw StateError('Part selection belongs to a different composite asset version.');
     }
-    for (final index in indices) {
-      if (index < 0 || index >= definition.parts.length) {
-        throw RangeError.index(index, definition.parts, 'selectedPart');
-      }
+    final available = definition.parts.map((part) => part.partId!).toSet();
+    if (!available.containsAll(partIds)) {
+      throw StateError('One or more selected part IDs no longer exist.');
     }
     return this;
   }
@@ -47,8 +66,9 @@ final class LayoutCompositePartSelection {
     if (index < 0 || index >= definition.parts.length) {
       throw RangeError.index(index, definition.parts, 'index');
     }
-    final next = {...indices};
-    if (!next.add(index)) next.remove(index);
+    final next = {...partIds};
+    final id = definition.parts[index].partId!;
+    if (!next.add(id)) next.remove(id);
     return LayoutCompositePartSelection._(Set.unmodifiable(next), definition);
   }
 
@@ -57,7 +77,7 @@ final class LayoutCompositePartSelection {
   ) {
     validate(definition);
     return LayoutCompositePartSelection._(
-      Set.unmodifiable(List<int>.generate(definition.parts.length, (i) => i).toSet()),
+      Set.unmodifiable(definition.parts.map((part) => part.partId!).toSet()),
       definition,
     );
   }
@@ -65,6 +85,21 @@ final class LayoutCompositePartSelection {
   LayoutCompositePartSelection clear(
     LayoutCompositeShapeDefinition definition,
   ) => LayoutCompositePartSelection.empty(definition);
+
+  static void _requireStableIds(LayoutCompositeShapeDefinition definition) {
+    if (definition.parts.any((part) => part.partId == null)) {
+      throw StateError(
+        'Normalize legacy parts with withStablePartIds before selecting them.',
+      );
+    }
+  }
+
+  static bool _sameCompositeVersion(
+    LayoutCompositeShapeDefinition a,
+    LayoutCompositeShapeDefinition b,
+  ) =>
+      a.reference.assetId == b.reference.assetId &&
+      a.reference.version == b.reference.version;
 }
 
 /// Immutable, in-memory clipboard payload. It contains references only; asset
@@ -96,7 +131,8 @@ abstract final class LayoutCompositePartWorkflow {
       throw ArgumentError('Movement must be finite.');
     }
     var result = source;
-    for (final index in selection.indices.toList()..sort()) {
+    for (final id in selection.partIds) {
+      final index = result.parts.indexWhere((part) => part.partId == id);
       final part = result.parts[index];
       result = LayoutCompositeShapeEditing.updatePart(
         result,
@@ -118,7 +154,8 @@ abstract final class LayoutCompositePartWorkflow {
       throw ArgumentError.value(deltaDegrees, 'deltaDegrees');
     }
     var result = source;
-    for (final index in selection.indices.toList()..sort()) {
+    for (final id in selection.partIds) {
+      final index = result.parts.indexWhere((part) => part.partId == id);
       final part = result.parts[index];
       result = LayoutCompositeShapeEditing.rotatePart(
         result,
@@ -137,26 +174,37 @@ abstract final class LayoutCompositePartWorkflow {
     if (selection.isEmpty) {
       throw StateError('Select at least one part before copying.');
     }
-    final ordered = selection.indices.toList()..sort();
     return LayoutCompositePartClipboard(
-      ordered.map((index) => source.parts[index]),
+      source.parts.where((part) => selection.partIds.contains(part.partId)),
     );
   }
 
   static LayoutCompositeShapeDefinition paste(
     LayoutCompositeShapeDefinition source,
     LayoutCompositePartClipboard clipboard, {
+    required List<String> newPartIds,
     double offset = 0.025,
   }) {
     source.validated();
     if (!offset.isFinite || offset < 0) {
       throw ArgumentError.value(offset, 'offset');
     }
+    if (newPartIds.length != clipboard.parts.length ||
+        newPartIds.any((id) => id.trim().isEmpty) ||
+        newPartIds.toSet().length != newPartIds.length) {
+      throw ArgumentError('Paste requires one unique nonblank part ID per clipboard item.');
+    }
+    final existingIds = source.parts.map((part) => part.partId).whereType<String>().toSet();
+    if (newPartIds.any(existingIds.contains)) {
+      throw ArgumentError('Pasted part IDs must not collide with existing parts.');
+    }
     var result = source;
-    for (final part in clipboard.parts) {
+    for (var index = 0; index < clipboard.parts.length; index++) {
+      final part = clipboard.parts[index];
       result = LayoutCompositeShapeEditing.addPart(
         result,
         LayoutShapePart(
+          partId: newPartIds[index],
           shape: part.shape,
           left: part.left + offset,
           top: part.top + offset,
@@ -180,10 +228,9 @@ abstract final class LayoutCompositePartWorkflow {
     if (selection.length >= source.parts.length) {
       throw StateError('A composite must retain at least one part.');
     }
-    final retained = [
-      for (var index = 0; index < source.parts.length; index++)
-        if (!selection.indices.contains(index)) source.parts[index],
-    ];
+    final retained = source.parts
+        .where((part) => !selection.partIds.contains(part.partId))
+        .toList();
     return LayoutCompositeShapeDefinition(
       reference: source.reference,
       displayName: source.displayName,

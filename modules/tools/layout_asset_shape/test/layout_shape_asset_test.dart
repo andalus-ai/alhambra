@@ -28,6 +28,7 @@ LayoutCompositeShapeAsset composite(String id, int version, String child, int ch
         displayName: id,
         parts: [
           LayoutShapePart(
+            partId: 'part-$id',
             shape: LayoutAssetReference(assetId: child, version: childVersion),
             left: 0, top: 0, width: 1, height: 1,
           ),
@@ -60,6 +61,89 @@ void main() {
     ) as LayoutCompositeShapeAsset;
     expect(decoded.definition.parts.single.shape.version, 2);
     expect(decoded.definition.parts.single.width, 1);
+    expect(decoded.definition.parts.single.partId, isNotEmpty);
+    expect(jsonDecode(LayoutShapeAssetCodec.encode(decoded))['schemaVersion'], 2);
+  });
+
+
+  test('migrates v1 composite parts to deterministic stable IDs', () {
+    final legacy = jsonEncode({
+      'schema': 'alhambra.layout.shape',
+      'schemaVersion': 1,
+      'kind': 'composite',
+      'reference': {'assetId': 'legacy-set', 'version': 3},
+      'displayName': 'Legacy set',
+      'parts': [
+        {
+          'shape': {'assetId': 'chair', 'version': 2},
+          'left': 0, 'top': 0, 'width': 0.4, 'height': 0.4,
+        },
+        {
+          'shape': {'assetId': 'table', 'version': 5},
+          'left': 0.5, 'top': 0.5, 'width': 0.4, 'height': 0.4,
+        },
+      ],
+    });
+    final first = (LayoutShapeAssetCodec.decode(legacy) as LayoutCompositeShapeAsset)
+        .definition;
+    final second = (LayoutShapeAssetCodec.decode(legacy) as LayoutCompositeShapeAsset)
+        .definition;
+    expect(first.parts.map((part) => part.partId).toList(),
+        ['legacy:legacy-set@3:0', 'legacy:legacy-set@3:1']);
+    expect(first.parts.map((part) => part.partId),
+        second.parts.map((part) => part.partId));
+    final canonical = LayoutShapeAssetCodec.encode(
+      LayoutCompositeShapeAsset(first),
+    );
+    final decoded = (LayoutShapeAssetCodec.decode(canonical)
+        as LayoutCompositeShapeAsset).definition;
+    expect(decoded.parts.map((part) => part.partId),
+        first.parts.map((part) => part.partId));
+    final reordered = LayoutCompositeShapeDefinition(
+      reference: decoded.reference,
+      displayName: decoded.displayName,
+      parts: decoded.parts.reversed,
+    );
+    final reorderedRoundTrip = (LayoutShapeAssetCodec.decode(
+      LayoutShapeAssetCodec.encode(LayoutCompositeShapeAsset(reordered)),
+    ) as LayoutCompositeShapeAsset).definition;
+    expect(
+      reorderedRoundTrip.parts.map((part) => part.partId).toList(),
+      first.parts.map((part) => part.partId).toList().reversed.toList(),
+    );
+  });
+
+  test('v2 composite codec rejects missing or duplicate part IDs', () {
+    final root = {
+      'schema': 'alhambra.layout.shape',
+      'schemaVersion': 2,
+      'kind': 'composite',
+      'reference': {'assetId': 'stable-set', 'version': 1},
+      'displayName': 'Stable set',
+      'parts': [
+        {
+          'partId': 'same',
+          'shape': {'assetId': 'chair', 'version': 1},
+          'left': 0, 'top': 0, 'width': 0.4, 'height': 0.4,
+        },
+        {
+          'partId': 'same',
+          'shape': {'assetId': 'table', 'version': 1},
+          'left': 0.5, 'top': 0.5, 'width': 0.4, 'height': 0.4,
+        },
+      ],
+    };
+    expect(() => LayoutShapeAssetCodec.decode(jsonEncode(root)),
+        throwsArgumentError);
+    final missing = Map<String, Object?>.from(root);
+    missing['parts'] = [
+      {
+        'shape': {'assetId': 'chair', 'version': 1},
+        'left': 0, 'top': 0, 'width': 1, 'height': 1,
+      },
+    ];
+    expect(() => LayoutShapeAssetCodec.decode(jsonEncode(missing)),
+        throwsFormatException);
   });
 
   test('rejects invalid path coordinates and malformed schema', () {
@@ -94,6 +178,24 @@ void main() {
       shapes: nested,
       limits: const LayoutShapeCatalogLimits(maxDependencyDepth: 2),
     ), throwsArgumentError);
+  });
+
+
+  test('published composite catalog rejects parts without stable IDs', () {
+    final unnormalized = LayoutCompositeShapeAsset(
+      LayoutCompositeShapeDefinition(
+        reference: const LayoutAssetReference(assetId: 'unnormalized', version: 1),
+        displayName: 'Unnormalized',
+        parts: const [
+          LayoutShapePart(
+            shape: LayoutAssetReference(assetId: 'chair', version: 1),
+            left: 0, top: 0, width: 1, height: 1,
+          ),
+        ],
+      ),
+    );
+    expect(() => LayoutShapeCatalogSnapshot(shapes: [unnormalized]),
+        throwsArgumentError);
   });
 
   test('catalog enforces command, part and dependency depth budgets', () {
