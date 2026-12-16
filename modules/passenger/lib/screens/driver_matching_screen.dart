@@ -40,10 +40,10 @@ class DriverMatchingScreen extends ConsumerWidget {
           Positioned.fill(
             child: MapViewWidget(
               markers: [
-                const MapMarkerData(label: strings.rideMapPickup, position: Alignment(-0.3, 0.2), type: MapMarkerType.pickup),
+                MapMarkerData(label: strings.rideMapPickup, position: Alignment(-0.3, 0.2), type: MapMarkerType.pickup),
                 if (match.driver != null)
                   MapMarkerData(
-                    label: strings.rideMapDriver,
+                    label: match.driver!.name.split(' ').first,
                     position: Alignment.lerp(
                       const Alignment(0.8, -0.7),
                       const Alignment(-0.3, 0.2),
@@ -190,7 +190,7 @@ class _SearchingPanel extends StatelessWidget {
           const SizedBox(height: 14),
           Text(strings.rideStatusSearching, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             strings.rideMatchingDescription,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
