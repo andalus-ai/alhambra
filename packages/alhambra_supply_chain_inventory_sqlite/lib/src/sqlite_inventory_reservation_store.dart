@@ -413,10 +413,26 @@ final class SqliteInventoryReservationStore
         expiryAt: expiry == null ? null : DateTime.parse(expiry),
       );
     }).toList();
+    // A complete fulfillment is the authoritative terminal state. Keep
+    // the legacy reservation row's stored state unchanged for schema-v5
+    // compatibility; project the lifecycle from the fulfillment ledger.
+    final completedRows = await tx.query('''
+      SELECT recorded_at
+      FROM inventory_reservation_fulfillment
+      WHERE scope_id = :scope AND reservation_id = :reservation
+        AND is_complete = 1
+      ORDER BY recorded_at DESC
+      LIMIT 1
+    ''', parameters: {'scope': scopeId, 'reservation': reservationId});
+    final fulfilledAt = completedRows.isEmpty
+        ? null
+        : DateTime.parse(completedRows.single['recorded_at'] as String);
+    final releasedAt = row['released_at'] as String?;
     final status = row['state'] == 'released'
         ? InventoryLotReservationStatus.released
-        : InventoryLotReservationStatus.active;
-    final releasedAt = row['released_at'] as String?;
+        : fulfilledAt != null
+            ? InventoryLotReservationStatus.fulfilled
+            : InventoryLotReservationStatus.active;
     return InventoryLotReservation(
       id: row['reservation_id'] as String,
       idempotencyKey: row['idempotency_key'] as String,
@@ -430,6 +446,7 @@ final class SqliteInventoryReservationStore
       allocations: allocations,
       createdAt: DateTime.parse(row['created_at'] as String),
       status: status,
+      fulfilledAt: status == InventoryLotReservationStatus.fulfilled ? fulfilledAt : null,
       releasedAt: releasedAt == null ? null : DateTime.parse(releasedAt),
       releaseReason: row['release_reason'] as String?,
     );
