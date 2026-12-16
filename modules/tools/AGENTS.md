@@ -391,3 +391,18 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   aggregate checks. Do not describe this as pre-allocation decompression-bomb
   protection or streaming-safe import. Untrusted archives require host
   quarantine/worker or server-side inspection.
+
+
+## ZIP central-directory preflight (M15b)
+
+- Parse ZIP32 EOCD and central-directory metadata before calling the archive
+  decoder; reject ZIP64 and multi-disk archives until checked ZIP64 support is
+  implemented and tested.
+- Enforce entry count, per-index/per-asset declared expanded size, aggregate
+  expanded size and configurable compression ratio before inflation.
+- Validate local-header signatures, flags, compression method, filename and
+  compressed-data bounds against central-directory metadata.
+- Reject duplicate entry names and overlapping compressed-data ranges.
+- The downstream archive decoder still materializes accepted entries in
+  memory; do not describe this as streaming or complete hostile-archive
+  isolation.

@@ -659,3 +659,21 @@ checkout before merge.
 **Exit:** the archive codec package tests cover exact-boundary acceptance,
 over-limit rejection, round-trip, unexpected entries and digest mismatch;
 CI must run Dart format, analyze and tests before merge.
+
+
+### M15b — ZIP central-directory preflight
+
+- Parse ZIP32 end-of-central-directory and central-directory metadata before
+  invoking the existing archive decoder.
+- Reject ZIP64 and multi-disk archives until checked 64-bit support and
+  dedicated fixtures exist.
+- Enforce declared entry count, index/asset size, aggregate expanded bytes and
+  configurable compression ratio before inflation.
+- Validate local-header references, names, flags, compression methods, bounds
+  and non-overlapping compressed-data ranges.
+- Preserve the M20 package index and portable package API.
+- Accepted entries are still materialized by the existing in-memory decoder.
+
+**Exit:** fixtures cover normal stored/deflated archives, truncation, duplicates,
+oversized declarations, ratio limits, invalid local headers and overlap; CI
+must run format, analysis and tests.
