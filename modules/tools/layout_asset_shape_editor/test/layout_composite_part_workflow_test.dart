@@ -8,10 +8,10 @@ LayoutCompositeShapeDefinition fixture() => LayoutCompositeShapeDefinition(
   displayName: 'Table set',
   parts: const [
     LayoutShapePart(partId: 'part-chair-a',
-      partId: 'part-chair-b',
       shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.1, top: 0.1, width: 0.2, height: 0.2),
-    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
+    LayoutShapePart(partId: 'part-chair-b',
+      shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
       left: 0.4, top: 0.2, width: 0.2, height: 0.2),
     LayoutShapePart(partId: 'part-table',
       shape: LayoutMetadataAssetReference(assetId: 'table', version: 7),
