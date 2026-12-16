@@ -216,24 +216,30 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
   LayoutResizeHandle? _resizeHandleAt(Offset screenPosition) {
     if (_selection.isEmpty) return null;
-    final bounds = _selection.boundsIn(_document);
-    if (bounds == null) return null;
-    final rect = Rect.fromLTWH(
-      bounds.left, bounds.top, bounds.width, bounds.height,
-    );
-    final corners = <LayoutResizeHandle, Offset>{
-      LayoutResizeHandle.topLeft: rect.topLeft,
-      LayoutResizeHandle.topRight: rect.topRight,
-      LayoutResizeHandle.bottomLeft: rect.bottomLeft,
-      LayoutResizeHandle.bottomRight: rect.bottomRight,
-    };
     final world = _viewport.screenToWorld(
       LayoutPoint(screenPosition.dx, screenPosition.dy),
     );
     final radius = _resizeHitRadius / _viewport.scale;
+    final corners = <LayoutResizeHandle, LayoutPoint>{};
+    if (_selection.nodeIds.length == 1) {
+      final node = _document.nodeById(_selection.nodeIds.single);
+      if (node == null) return null;
+      final points = node.transformedCorners;
+      corners[LayoutResizeHandle.topLeft] = points[0];
+      corners[LayoutResizeHandle.topRight] = points[1];
+      corners[LayoutResizeHandle.bottomRight] = points[2];
+      corners[LayoutResizeHandle.bottomLeft] = points[3];
+    } else {
+      final bounds = _selection.boundsIn(_document);
+      if (bounds == null) return null;
+      corners[LayoutResizeHandle.topLeft] = LayoutPoint(bounds.left, bounds.top);
+      corners[LayoutResizeHandle.topRight] = LayoutPoint(bounds.right, bounds.top);
+      corners[LayoutResizeHandle.bottomRight] = LayoutPoint(bounds.right, bounds.bottom);
+      corners[LayoutResizeHandle.bottomLeft] = LayoutPoint(bounds.left, bounds.bottom);
+    }
     for (final entry in corners.entries) {
-      if ((world.x - entry.value.dx).abs() <= radius &&
-          (world.y - entry.value.dy).abs() <= radius) {
+      if ((world.x - entry.value.x).abs() <= radius &&
+          (world.y - entry.value.y).abs() <= radius) {
         return entry.key;
       }
     }
@@ -393,11 +399,17 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       } else {
         final nodeId = gesture.nodeIds.single;
         final original = gesture.base.nodeById(nodeId)!.geometry;
+        final node = gesture.base.nodeById(nodeId)!;
+        final radians = -node.transform.rotationDegrees * math.pi / 180;
+        final worldDx = dx / startViewport.scale;
+        final worldDy = dy / startViewport.scale;
+        final localDx = worldDx * math.cos(radians) - worldDy * math.sin(radians);
+        final localDy = worldDx * math.sin(radians) + worldDy * math.cos(radians);
         final resized = resizeLayoutRect(
           original: original,
           handle: _activeResizeHandle!,
-          deltaX: dx / startViewport.scale,
-          deltaY: dy / startViewport.scale,
+          deltaX: localDx,
+          deltaY: localDy,
           snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
         );
         final draft = gesture.updateResize(nodeId, resized);
