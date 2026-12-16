@@ -50,3 +50,24 @@ browser, import pipeline or physical-layout validator. It does not add a
 second gesture engine, node geometry model or shape codec. The host should
 rebuild the authorized catalog and editor registry when asset availability
 changes. Restaurant owns physical clearance, capacity and table/seat semantics.
+
+
+## Composite shape editing (M32)
+
+Use `LayoutCompositeShapeEditing` for immutable part-level transforms,
+add/remove/duplicate/reorder, edge alignment and equal-gap distribution.
+Every edit preserves the child part's exact asset ID and version. Operations
+validate normalized bounds and reject invalid edits rather than silently
+clamping or changing the referenced asset.
+
+Embed `LayoutCompositeShapeInspector` for part selection and transform
+controls. It resolves labels only from the supplied catalog snapshot and
+shows a missing-version state when an exact child reference is unavailable.
+Slider movement emits transient candidates; the completion callback is the
+host's history-commit boundary. Toolbar operations emit one candidate and one
+completion callback.
+
+The host owns composite asset version allocation, persistence, authorization,
+undo/redo, audit and conflict handling. Publishing a changed composite must
+create a new immutable version. Existing published layouts and composites
+continue to resolve their exact pinned child versions.
