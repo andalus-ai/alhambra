@@ -24,7 +24,7 @@ credentials and bytes do not enter shared layout contracts.
 - Check cancellation before decoding and between output renditions.
 - Write bytes through the host adapter before returning rendition metadata.
 - Pin each rendition to the exact source version and processing profile.
-- Animated inputs use the decoder's first frame; animation is not preserved.
+- Animated inputs explicitly decode only frame zero; later frames are not decoded or preserved.
 
 ## Security and operational limits
 
