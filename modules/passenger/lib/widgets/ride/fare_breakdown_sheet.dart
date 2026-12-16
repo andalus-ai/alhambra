@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
+import '../../localization/passenger_localizations.dart';
 import '../../models/ride_option_model.dart';
 
 final _currencyFmt = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -15,27 +16,28 @@ class FareBreakdownView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = PassengerLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showTitle) ...[
-          const Text('Fare breakdown', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(strings.fareBreakdownTitle, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 14),
         ],
-        _row('Base fare', fare.baseFare),
-        _row('Distance charge', fare.distanceCharge),
-        _row('Time charge', fare.timeCharge),
-        if (fare.tollEstimate > 0) _row('Toll estimate', fare.tollEstimate),
-        if (fare.waitingFee > 0) _row('Waiting fee', fare.waitingFee),
+        _row(strings.fareBase, fare.baseFare),
+        _row(strings.fareDistance, fare.distanceCharge),
+        _row(strings.fareTime, fare.timeCharge),
+        if (fare.tollEstimate > 0) _row(strings.fareToll, fare.tollEstimate),
+        if (fare.waitingFee > 0) _row(strings.fareWaiting, fare.waitingFee),
         if (fare.surgeMultiplier > 1.0)
-          _row('Surge (${fare.surgeMultiplier.toStringAsFixed(2)}x)', null, valueText: 'applied'),
-        if (fare.discount > 0) _row('Discount', -fare.discount, color: AppColors.success),
-        _row('Tax', fare.tax),
+          _row('Surge (${fare.surgeMultiplier.toStringAsFixed(2)}x)', null, valueText: strings.fareSurgeApplied),
+        if (fare.discount > 0) _row(strings.fareDiscount, -fare.discount, color: AppColors.success),
+        _row(strings.fareTax, fare.tax),
         const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider()),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Total estimated fare', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            Text(strings.fareTotalEstimated, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             Text(_currencyFmt.format(fare.total),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.primary)),
           ],
