@@ -37,6 +37,12 @@ void main() {
         expect(strings.rideFinalFareNote('Standar'), contains('Standar'));
         expect(strings.rideBookSelected('Standar'), 'Pesan Standar');
         expect(strings.historyTitle, 'Riwayat perjalanan');
+        expect(strings.bookingConfirm, 'Konfirmasi pemesanan');
+        expect(strings.bookingModeSchedule, 'Jadwalkan nanti');
+        expect(strings.bookingConfirmFindDriver, 'Konfirmasi & cari pengemudi');
+        expect(strings.fareBreakdownTitle, 'Rincian tarif');
+        expect(strings.fareDistance, 'Biaya jarak');
+        expect(strings.fareTotalEstimated, 'Total estimasi tarif');
         expect(strings.historySearchHint, contains('Cari berdasarkan'));
       },
     );
