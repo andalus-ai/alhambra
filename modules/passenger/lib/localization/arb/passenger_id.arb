@@ -401,5 +401,187 @@
         "example": "1.15"
       }
     }
+  },
+  "bookingScheduledBanner": "Dijadwalkan pukul {time}",
+  "@bookingScheduledBanner": {
+    "description": "Passenger booking interaction message: bookingScheduledBanner.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "09:30"
+      }
+    }
+  },
+  "bookingRiderBanner": "Perjalanan untuk {name} · {phone}",
+  "@bookingRiderBanner": {
+    "description": "Passenger booking interaction message: bookingRiderBanner.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alex"
+      },
+      "phone": {
+        "type": "String",
+        "example": "+628123456789"
+      }
+    }
+  },
+  "bookingCorporateBanner": "Dibebankan ke proyek {projectCode}",
+  "@bookingCorporateBanner": {
+    "description": "Passenger booking interaction message: bookingCorporateBanner.",
+    "placeholders": {
+      "projectCode": {
+        "type": "String",
+        "example": "PRJ-2026-01"
+      }
+    }
+  },
+  "bookingRentalBanner": "Sewa dipesan selama {hours, plural, other{# jam}}",
+  "@bookingRentalBanner": {
+    "description": "Passenger booking interaction message: bookingRentalBanner.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "bookingAirportBanner": "Memantau penerbangan {flightNumber} untuk waktu penjemputan",
+  "@bookingAirportBanner": {
+    "description": "Passenger booking interaction message: bookingAirportBanner.",
+    "placeholders": {
+      "flightNumber": {
+        "type": "String",
+        "example": "GA402"
+      }
+    }
+  },
+  "bookingIntercityBanner": "Perjalanan antarkota ke {city}",
+  "@bookingIntercityBanner": {
+    "description": "Passenger booking interaction message: bookingIntercityBanner.",
+    "placeholders": {
+      "city": {
+        "type": "String",
+        "example": "Bandung"
+      }
+    }
+  },
+  "bookingRiderSheetTitle": "Untuk siapa perjalanan ini?",
+  "@bookingRiderSheetTitle": {
+    "description": "Passenger booking interaction message: bookingRiderSheetTitle."
+  },
+  "bookingRiderNameHint": "Nama lengkap",
+  "@bookingRiderNameHint": {
+    "description": "Passenger booking interaction message: bookingRiderNameHint."
+  },
+  "bookingRiderPhoneHint": "Nomor telepon",
+  "@bookingRiderPhoneHint": {
+    "description": "Passenger booking interaction message: bookingRiderPhoneHint."
+  },
+  "bookingSaveRider": "Simpan penumpang",
+  "@bookingSaveRider": {
+    "description": "Passenger booking interaction message: bookingSaveRider."
+  },
+  "bookingCorporateSheetTitle": "Pemesanan korporat",
+  "@bookingCorporateSheetTitle": {
+    "description": "Passenger booking interaction message: bookingCorporateSheetTitle."
+  },
+  "bookingProjectCodeHint": "Kode proyek atau pusat biaya",
+  "@bookingProjectCodeHint": {
+    "description": "Passenger booking interaction message: bookingProjectCodeHint."
+  },
+  "bookingSaveCorporate": "Simpan & tagihkan ke akun perusahaan",
+  "@bookingSaveCorporate": {
+    "description": "Passenger booking interaction message: bookingSaveCorporate."
+  },
+  "bookingAirportSheetTitle": "Penjemputan bandara",
+  "@bookingAirportSheetTitle": {
+    "description": "Passenger booking interaction message: bookingAirportSheetTitle."
+  },
+  "bookingFlightNumberHint": "Nomor penerbangan (mis. GA402)",
+  "@bookingFlightNumberHint": {
+    "description": "Passenger booking interaction message: bookingFlightNumberHint."
+  },
+  "bookingSaveFlight": "Simpan detail penerbangan",
+  "@bookingSaveFlight": {
+    "description": "Passenger booking interaction message: bookingSaveFlight."
+  },
+  "bookingIntercitySheetTitle": "Perjalanan antarkota",
+  "@bookingIntercitySheetTitle": {
+    "description": "Passenger booking interaction message: bookingIntercitySheetTitle."
+  },
+  "bookingDestinationCityHint": "Kota tujuan",
+  "@bookingDestinationCityHint": {
+    "description": "Passenger booking interaction message: bookingDestinationCityHint."
+  },
+  "bookingSaveDestination": "Simpan kota tujuan",
+  "@bookingSaveDestination": {
+    "description": "Passenger booking interaction message: bookingSaveDestination."
+  },
+  "bookingRentalSheetTitle": "Pemesanan sewa",
+  "@bookingRentalSheetTitle": {
+    "description": "Passenger booking interaction message: bookingRentalSheetTitle."
+  },
+  "bookingRentalDescription": "Gunakan pengemudi dan kendaraan selama beberapa jam",
+  "@bookingRentalDescription": {
+    "description": "Passenger booking interaction message: bookingRentalDescription."
+  },
+  "bookingDuration": "Durasi",
+  "@bookingDuration": {
+    "description": "Passenger booking interaction message: bookingDuration."
+  },
+  "bookingRentalDuration": "{hours, plural, other{# jam}}",
+  "@bookingRentalDuration": {
+    "description": "Passenger booking interaction message: bookingRentalDuration.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "bookingConfirmRental": "Konfirmasi durasi sewa",
+  "@bookingConfirmRental": {
+    "description": "Passenger booking interaction message: bookingConfirmRental."
+  },
+  "bookingPromoHint": "Masukkan kode promo",
+  "@bookingPromoHint": {
+    "description": "Passenger booking interaction message: bookingPromoHint."
+  },
+  "bookingPromoApply": "Terapkan",
+  "@bookingPromoApply": {
+    "description": "Passenger booking interaction message: bookingPromoApply."
+  },
+  "bookingPaymentCash": "Tunai",
+  "@bookingPaymentCash": {
+    "description": "Passenger booking interaction message: bookingPaymentCash."
+  },
+  "bookingPaymentCard": "Kartu kredit / debit",
+  "@bookingPaymentCard": {
+    "description": "Passenger booking interaction message: bookingPaymentCard."
+  },
+  "bookingPaymentWallet": "Dompet",
+  "@bookingPaymentWallet": {
+    "description": "Passenger booking interaction message: bookingPaymentWallet."
+  },
+  "bookingPaymentCorporate": "Akun perusahaan",
+  "@bookingPaymentCorporate": {
+    "description": "Passenger booking interaction message: bookingPaymentCorporate."
+  },
+  "bookingValidationPickup": "Lokasi penjemputan dalam area layanan",
+  "@bookingValidationPickup": {
+    "description": "Passenger booking interaction message: bookingValidationPickup."
+  },
+  "bookingValidationDestination": "Tujuan dalam area layanan",
+  "@bookingValidationDestination": {
+    "description": "Passenger booking interaction message: bookingValidationDestination."
+  },
+  "bookingValidationDrivers": "Pengemudi tersedia di sekitar",
+  "@bookingValidationDrivers": {
+    "description": "Passenger booking interaction message: bookingValidationDrivers."
+  },
+  "bookingValidationPayment": "Metode pembayaran terverifikasi",
+  "@bookingValidationPayment": {
+    "description": "Passenger booking interaction message: bookingValidationPayment."
   }
 }

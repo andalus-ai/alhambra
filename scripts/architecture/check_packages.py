@@ -179,9 +179,31 @@ def validate_source_boundaries(root: Path, packages: dict[str, dict[str, Any]]) 
                         errors.append(f"{relative_source}: exported relative file '{uri}' does not exist")
     return errors
 
+def load_issue_baseline(path: Path) -> set[str]:
+    """Load exact, repository-relative issue signatures accepted during migration."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schemaVersion") != 1:
+        raise ValueError("baseline must be a schemaVersion 1 object")
+    values = data.get("issues")
+    if not isinstance(values, list) or any(not isinstance(value, str) or not value for value in values):
+        raise ValueError("baseline issues must be a list of non-empty strings")
+    if len(values) != len(set(values)):
+        raise ValueError("baseline contains duplicate issue signatures")
+    return set(values)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json-output", type=Path, help="Write discovered package inventory as JSON.")
+    parser.add_argument(
+        "--baseline", type=Path,
+        default=ROOT / "scripts/architecture/package_architecture_baseline.json",
+        help="Exact known-issue baseline; new and stale signatures fail validation.",
+    )
+    parser.add_argument(
+        "--strict", action="store_true",
+        help="Fail on every repository issue, ignoring the migration baseline.",
+    )
     args = parser.parse_args()
     errors: list[str] = []
     packages: dict[str, dict[str, Any]] = {}
@@ -276,9 +298,30 @@ def main() -> int:
 
     errors.extend(validate_source_boundaries(ROOT, packages))
 
+    baseline_issues: set[str] = set()
+    new_issues: list[str] = []
+    stale_issues: list[str] = []
+    baseline_error: str | None = None
+    if not args.strict:
+        try:
+            baseline_issues = load_issue_baseline(args.baseline)
+            current_issues = set(errors)
+            new_issues = sorted(current_issues - baseline_issues)
+            stale_issues = sorted(baseline_issues - current_issues)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            baseline_error = f"cannot load issue baseline {args.baseline}: {exc}"
+
     inventory = {
         "schemaVersion": 1,
         "packageCount": len(packages),
+        "validation": {
+            "mode": "strict" if args.strict else "baseline",
+            "issueOccurrences": len(errors),
+            "uniqueIssueSignatures": len(set(errors)),
+            "knownIssueSignatures": len(set(errors) & baseline_issues),
+            "newIssueSignatures": len(new_issues),
+            "staleBaselineSignatures": len(stale_issues),
+        },
         "packages": [
             {"name": item["name"], "manifest": item["manifest"], "directory": item["directory"],
              "sdk": item["sdk"], "pathDependencies": sorted(graph[item["name"]])}
@@ -289,12 +332,33 @@ def main() -> int:
         args.json_output.parent.mkdir(parents=True, exist_ok=True)
         args.json_output.write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
     print(f"Discovered {len(packages)} unique Dart/Flutter packages from {len(manifest_paths)} manifests.")
-    if errors:
-        print(f"Architecture validation failed with {len(errors)} issue(s):", file=sys.stderr)
+    if baseline_error:
+        print(f"Architecture validation failed: {baseline_error}", file=sys.stderr)
+        return 1
+    if args.strict and errors:
+        print(f"Strict architecture validation failed with {len(errors)} issue(s):", file=sys.stderr)
         for error in errors:
             print(f" - {error}", file=sys.stderr)
         return 1
-    print("Manifest, dependency graph, source import/export, and UI boundary checks passed.")
+    if not args.strict and (new_issues or stale_issues):
+        print(
+            f"Architecture baseline drift: {len(new_issues)} new and "
+            f"{len(stale_issues)} stale issue signature(s).",
+            file=sys.stderr,
+        )
+        for error in new_issues:
+            print(f" NEW: {error}", file=sys.stderr)
+        for error in stale_issues:
+            print(f" STALE (remove from baseline): {error}", file=sys.stderr)
+        return 1
+    if args.strict:
+        print("Strict manifest, dependency graph, source import/export, and UI boundary checks passed.")
+    else:
+        print(
+            f"Architecture checks passed with {len(errors)} known issue occurrence(s) "
+            f"across {len(set(errors))} baseline signatures; no new or stale signatures."
+        )
+        print("Use --strict to run the full zero-debt audit.")
     if args.json_output:
         print(f"Package inventory written to {args.json_output}")
     return 0

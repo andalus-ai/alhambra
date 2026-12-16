@@ -244,3 +244,25 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
   changes. Preserve backend failures as errors, not empty portfolios.
 - See `Docs/PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md`; M2.24 must implement
   the adapter against a verified host backend or explicitly remain blocked.
+
+
+## Project SQLite portfolio adapter (M2.24)
+
+- `ky_project_sqlite` is an optional adapter over the existing
+  `alhambra_data.Database` contract. Do not add a second database abstraction.
+- The host owns database open/close, file path, encryption, backup/restore and
+  database-global migration orchestration. The adapter creates only its
+  namespaced Project table and indexes.
+- Every read must constrain both tenant and workspace in SQL. Returned scope
+  identity must come from persisted columns, not copied request values.
+- Use the composite tenant/workspace/project key; never assume project IDs are
+  globally unique.
+- Keep this adapter optional. Remote/API hosts should implement the existing
+  read port without depending on SQLite packages.
+- `saveRecord` and `deleteProject` are persistence primitives, not domain
+  commands or authorization. Host code must authorize writes and preserve
+  validation, revision, audit and outbox behavior.
+- Do not wire the demo portfolio repository into the authenticated plugin.
+- No pagination, RLS, encryption, sync, migration of legacy LocalDB or device
+  durability claim is implied. See
+  `Docs/PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md`.

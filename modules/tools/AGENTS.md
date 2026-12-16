@@ -280,3 +280,20 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Fill, stroke, stroke width and rotation are placement-level node properties. They must not mutate shared shape definitions or physical Restaurant geometry.
 - Inspector callbacks are proposals; the host owns document/history commit boundaries and conflict handling. Restaurant retains physical table/seat/clearance/capacity validation.
 - Pointer-driven path handles and composite-part transforms must build on the shared editor interaction/history boundary in a later milestone.
+## Shared rotation interaction (M14l)
+
+- Reuse `LayoutRotationHandle` for rotation input; do not add a second canvas,
+  viewport, pointer router or transform engine.
+- The host positions the handle relative to the existing selection overlay and
+  supplies its center in global screen coordinates. Keep pointer math
+  center-relative and independent of viewport zoom.
+- Reuse `LayoutRotationSnapSettings` for configurable angular increments and
+  thresholds. Normalize angles to [0, 360) and use shortest signed deltas across
+  the zero-degree boundary.
+- Pointer frames are transient previews only; commit one completed rotation as
+  one host-owned document/history operation. Semantic increase/decrease actions
+  provide an accessible precision adjustment path.
+- Do not add a generic persisted rotation field or alter canonical document
+  schema without a separate compatibility/migration review. Preserve all
+  unrelated image placement fields, including crop, calibration and immutable
+  asset ID/version.
