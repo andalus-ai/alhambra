@@ -470,3 +470,13 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep ZIP32-only M15b checks intact. The EOCD tail read is bounded to 65,557 bytes; central/local headers and names are read by range.
 - A future async browser source requires a separate async contract; do not force async File/Blob reads into this synchronous interface.
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md`.
+
+## Direct composite gesture identity validation (M37)
+
+- LayoutCompositePartGesture is public and must enforce the same stable-ID
+  precondition as catalog-backed composite editing. Reject missing, blank or
+  duplicate partId values at construction; do not rely solely on a host
+  catalog having validated the definition.
+- Hosts explicitly normalize schema-v1 legacy definitions before creating
+  direct gestures. Move, resize and rotation preserve existing part IDs;
+  new-part identity remains host-generated through the existing workflow APIs.

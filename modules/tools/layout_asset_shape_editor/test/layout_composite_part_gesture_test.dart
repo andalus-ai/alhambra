@@ -75,6 +75,61 @@ void main() {
     expect(draft.parts.single.partId, 'part-chair');
   });
 
+  test('rejects legacy parts without stable IDs', () {
+    final legacy = LayoutCompositeShapeDefinition(
+      reference: const LayoutMetadataAssetReference(assetId: 'set', version: 1),
+      displayName: 'Legacy set',
+      parts: const [
+        LayoutShapePart(
+          shape: LayoutMetadataAssetReference(assetId: 'chair', version: 4),
+          left: 0.2, top: 0.2, width: 0.3, height: 0.3,
+        ),
+      ],
+    );
+    expect(
+      () => LayoutCompositePartGesture(
+        definition: legacy,
+        partIndex: 0,
+        nodeGeometry: node,
+        handle: LayoutCompositePartHandle.move,
+        startWorldPointer: const LayoutPoint(180, 110),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects blank and duplicate stable part IDs', () {
+    LayoutCompositeShapeDefinition withParts(List<LayoutShapePart> parts) =>
+        LayoutCompositeShapeDefinition(
+          reference: const LayoutMetadataAssetReference(assetId: 'set', version: 1),
+          displayName: 'Invalid set',
+          parts: parts,
+        );
+    LayoutCompositePartGesture create(LayoutCompositeShapeDefinition definition) =>
+        LayoutCompositePartGesture(
+          definition: definition,
+          partIndex: 0,
+          nodeGeometry: node,
+          handle: LayoutCompositePartHandle.move,
+          startWorldPointer: const LayoutPoint(180, 110),
+        );
+    final part = fixture().parts.single;
+    expect(
+      () => create(withParts([LayoutShapePart(
+        partId: ' ', shape: part.shape, left: part.left, top: part.top,
+        width: part.width, height: part.height,
+      )])),
+      throwsArgumentError,
+    );
+    expect(
+      () => create(withParts([part, LayoutShapePart(
+        partId: part.partId, shape: part.shape, left: 0.6, top: 0.6,
+        width: 0.2, height: 0.2,
+      )])),
+      throwsArgumentError,
+    );
+  });
+
   test('cancel closes gesture without changing source', () {
     final source = fixture();
     final gesture = LayoutCompositePartGesture(

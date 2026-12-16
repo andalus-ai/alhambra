@@ -160,3 +160,13 @@ existing persistence transaction for immutable version storage. Hosts own
 revision allocation, authorization, tenant scope, ID generation, catalog
 validation, audit, durable undo/redo and recovery. Do not write preview frames
 to storage or mutate an already-published version.
+
+## Direct composite gesture identity validation (M37)
+
+LayoutCompositePartGesture is a public editing primitive and validates stable
+part identity itself, not only when created through the catalog-backed canvas
+adapter. Construction rejects missing, blank or duplicate partId values.
+Normalize schema-v1 legacy definitions explicitly before creating a gesture;
+never let a direct gesture path edit an unnormalized definition.
+Existing IDs are preserved by move, resize and rotation. The host supplies
+fresh IDs for newly authored parts through the existing workflow APIs.
