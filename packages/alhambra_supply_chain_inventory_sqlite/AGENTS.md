@@ -1,16 +1,32 @@
 # Supply Chain Inventory SQLite Adapter Rules
 
-- Depend on the shared `alhambra_data.Database` contract; never create a parallel database or unit-of-work abstraction.
-- The host owns the connection and trusted scope. Never derive tenant, workspace or principal authority from command DTO fields.
-- Keep receipt, lot, reservation, lifecycle, movement, idempotency, audit and outbox writes inside one `Database.transaction` callback.
+- Depend on the shared `alhambra_data.Database` contract; never create a
+  parallel database or unit-of-work abstraction.
+- The host owns the connection and trusted scope. Never derive tenant,
+  workspace or principal authority from command DTO fields.
+- Keep receipt, lot, reservation, lifecycle, idempotency, audit and outbox
+  writes inside one `Database.transaction` callback.
 - Use parameterized SQL and exact integer coefficient/scale quantities.
-- Reservation eligibility requires released status, matching product, warehouse, unit and scale, and a non-expired lot. Revalidate inside the transaction; allocate FEFO and never return partial success.
-- Lifecycle updates must use the scoped lot identity and expected revision; replay/conflict checks, lot update, audit and outbox must be atomic.
-- Every stock movement rechecks expected revision, warehouse scope, lot status, exact scale and available quantity inside the transaction.
-- Unreserved issue/waste/disposal/adjustments may consume only available quantity; never reduce on-hand below reserved quantity.
-- A zero balance transitions to depleted or disposed in the same transaction. A lot with outstanding reservations cannot reach zero.
-- Keep movement rows append-only; corrections use compensating movements, never edits/deletes.
-- Outbox delivery is at-least-once; this adapter only persists events.
+- Reservation eligibility requires released status, matching product,
+  warehouse, unit and scale, and a non-expired lot. Revalidate inside the
+  transaction; allocate FEFO and never return partial success.
+- Lifecycle updates must use the scoped lot identity and expected revision;
+  replay/conflict checks, lot update, audit and outbox must be atomic.
+- Quality release requires evidence and rejects hard-expired lots. Recall
+  prevents new reservations but must not silently rewrite existing balances.
 - Keep migrations versioned and reject newer unsupported schema versions.
-- Add file-backed migration, restart, rollback injection, idempotency replay and conflict, and independent-connection concurrency tests.
-- Do not add Flutter or sqflite dependencies here. The host selects FFI or mobile database adapters.
+- Outbox delivery is at-least-once; this adapter only persists events.
+- Add file-backed migration, restart, rollback injection, idempotency replay
+  and conflict, and independent-connection over-reservation tests.
+- Do not add Flutter or sqflite dependencies here. The host selects FFI or
+  mobile database adapters.
+
+
+- Keep movement writes in the same transaction as lot balance/status,
+  idempotency, audit and outbox effects.
+- Every movement rechecks expected revision, warehouse scope, lot status,
+  exact quantity scale and available quantity (on-hand minus reserved).
+- Unreserved issue/waste/disposal/adjustments must never reduce on-hand below
+  reserved. Zero balance becomes depleted or disposed in that transaction.
+- Movement history is append-only; corrections are compensating movements.
+- Add migration, restart, rollback, idempotency and competing-writer tests.
