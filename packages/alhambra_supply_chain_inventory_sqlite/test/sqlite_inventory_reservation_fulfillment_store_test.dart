@@ -82,6 +82,26 @@ void main() {
       expect((await db.query("SELECT quantity_coefficient FROM inventory_lot")).single['quantity_coefficient'],8000);
     });
 
+    test('complete fulfillment is projected as terminal and cannot be released',() async {
+      await reserve();
+      final result=await fulfill(quantity:5000);
+      expect(result.isComplete,true);
+      final replay=await reserve();
+      expect(replay.status,InventoryLotReservationStatus.fulfilled);
+      expect(replay.fulfilledAt,isNotNull);
+      await expectLater(
+        reservations.release(scope:scope,actorId:'operator-1',
+          command:InventoryLotReservationReleaseCommand(
+            idempotencyKey:'release-completed',reservationId:'reservation-1',
+            occurredAt:DateTime.utc(2026,12,16,3),reasonCode:'cancelled'),
+          payloadFingerprint:'sha256:v1:release-completed',auditId:'audit-release-completed',
+          eventId:'event-release-completed',recordedAt:DateTime.utc(2026,12,16,3,1)),
+        throwsA(isA<InventoryReservationStateConflict>()),
+      );
+      expect((await db.query('SELECT COUNT(*) AS n FROM inventory_reservation_idempotency WHERE operation = \'release\'')).single['n'],0);
+      expect((await db.query('SELECT reserved_coefficient FROM inventory_lot')).single['reserved_coefficient'],0);
+    });
+
     test('releasing after partial fulfillment releases only the remainder',() async {
       final reservation=await reserve();
       await fulfill();
