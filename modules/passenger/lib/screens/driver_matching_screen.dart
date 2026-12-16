@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
 import '../models/driver_model.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/driver_matching_provider.dart';
 import '../widgets/common/app_primary_button.dart';
 import '../widgets/common/status_pill.dart';
@@ -19,6 +20,7 @@ class DriverMatchingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final match = ref.watch(rideMatchProvider);
     final notifier = ref.read(rideMatchProvider.notifier);
 
@@ -26,7 +28,7 @@ class DriverMatchingScreen extends ConsumerWidget {
       if (next.status == RideStatus.driverWaiting && previous?.status != RideStatus.driverWaiting) {
         // Driver has arrived — surface a snackbar as a lightweight notification.
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Your driver has arrived at the pickup point')),
+          SnackBar(content: Text(strings.rideDriverArrivedPickup)),
         );
       }
     });
@@ -38,10 +40,10 @@ class DriverMatchingScreen extends ConsumerWidget {
           Positioned.fill(
             child: MapViewWidget(
               markers: [
-                const MapMarkerData(label: 'Pickup', position: Alignment(-0.3, 0.2), type: MapMarkerType.pickup),
+                const MapMarkerData(label: strings.rideMapPickup, position: Alignment(-0.3, 0.2), type: MapMarkerType.pickup),
                 if (match.driver != null)
                   MapMarkerData(
-                    label: match.driver!.name.split(' ').first,
+                    label: strings.rideMapDriver,
                     position: Alignment.lerp(
                       const Alignment(0.8, -0.7),
                       const Alignment(-0.3, 0.2),
@@ -73,7 +75,7 @@ class DriverMatchingScreen extends ConsumerWidget {
                   ),
                   const Spacer(),
                   if (match.status != RideStatus.searching)
-                    StatusPill(label: match.status.label, color: AppColors.primary, icon: Icons.info_rounded),
+                    StatusPill(label: _rideStatusLabel(match.status, strings), color: AppColors.primary, icon: Icons.info_rounded),
                 ],
               ),
             ),
@@ -84,7 +86,7 @@ class DriverMatchingScreen extends ConsumerWidget {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: _buildBottomPanel(context, ref, match, notifier),
+                child: _buildBottomPanel(context, ref, match, notifier, strings),
               ),
             ),
           ),
@@ -93,12 +95,12 @@ class DriverMatchingScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBottomPanel(BuildContext context, WidgetRef ref, RideMatchState match, RideMatchNotifier notifier) {
+  Widget _buildBottomPanel(BuildContext context, WidgetRef ref, RideMatchState match, RideMatchNotifier notifier, PassengerLocalizations strings) {
     switch (match.status) {
       case RideStatus.searching:
-        return _SearchingPanel(progress: match.searchProgress, onCancel: notifier.cancelSearch);
+        return _SearchingPanel(progress: match.searchProgress, onCancel: notifier.cancelSearch, strings: strings);
       case RideStatus.cancelled:
-        return _CancelledPanel(onRetry: notifier.restart, onExit: () => Navigator.of(context).pop());
+        return _CancelledPanel(onRetry: notifier.restart, onExit: () => Navigator.of(context).pop(), strings: strings);
       case RideStatus.driverAssigned:
       case RideStatus.driverArriving:
       case RideStatus.driverWaiting:
@@ -107,6 +109,7 @@ class DriverMatchingScreen extends ConsumerWidget {
           children: [
             DriverInfoCard(
               driver: match.driver!,
+              strings: strings,
               onChat: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => ChatScreen(driverName: match.driver!.name)),
               ),
@@ -122,14 +125,14 @@ class DriverMatchingScreen extends ConsumerWidget {
                   child: OutlinedButton(
                     onPressed: notifier.cancelSearch,
                     style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                    child: const Text('Cancel ride'),
+                    child: Text(strings.rideCancelRide),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 2,
                   child: AppPrimaryButton(
-                    label: match.status == RideStatus.driverWaiting ? 'Start trip' : 'Waiting for pickup',
+                    label: match.status == RideStatus.driverWaiting ? strings.rideStartTrip : strings.rideWaitingPickup,
                     icon: Icons.play_arrow_rounded,
                     onPressed: match.status == RideStatus.driverWaiting
                         ? () {
@@ -153,7 +156,8 @@ class DriverMatchingScreen extends ConsumerWidget {
 class _SearchingPanel extends StatelessWidget {
   final double progress;
   final VoidCallback onCancel;
-  const _SearchingPanel({required this.progress, required this.onCancel});
+  final PassengerLocalizations strings;
+  const _SearchingPanel({required this.progress, required this.onCancel, required this.strings});
 
   @override
   Widget build(BuildContext context) {
@@ -184,10 +188,10 @@ class _SearchingPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Text('Finding your driver…', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(strings.rideStatusSearching, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 4),
           const Text(
-            'Matching you with nearby drivers based on your route',
+            strings.rideMatchingDescription,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
@@ -197,7 +201,7 @@ class _SearchingPanel extends StatelessWidget {
             child: OutlinedButton(
               onPressed: onCancel,
               style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-              child: const Text('Cancel'),
+              child: Text(strings.rideCancel),
             ),
           ),
         ],
@@ -209,7 +213,8 @@ class _SearchingPanel extends StatelessWidget {
 class _CancelledPanel extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onExit;
-  const _CancelledPanel({required this.onRetry, required this.onExit});
+  final PassengerLocalizations strings;
+  const _CancelledPanel({required this.onRetry, required this.onExit, required this.strings});
 
   @override
   Widget build(BuildContext context) {
@@ -221,13 +226,13 @@ class _CancelledPanel extends StatelessWidget {
         children: [
           const Icon(Icons.cancel_rounded, color: AppColors.danger, size: 36),
           const SizedBox(height: 10),
-          const Text('Ride cancelled', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(strings.rideStatusCancelled, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: OutlinedButton(onPressed: onExit, child: const Text('Exit'))),
+              Expanded(child: OutlinedButton(onPressed: onExit, child: Text(strings.rideExit))),
               const SizedBox(width: 12),
-              Expanded(child: AppPrimaryButton(label: 'Search again', onPressed: onRetry)),
+              Expanded(child: AppPrimaryButton(label: strings.rideSearchAgain, onPressed: onRetry)),
             ],
           ),
         ],
@@ -235,3 +240,14 @@ class _CancelledPanel extends StatelessWidget {
     );
   }
 }
+
+String _rideStatusLabel(RideStatus status, PassengerLocalizations strings) => switch (status) {
+  RideStatus.searching => strings.rideStatusSearching,
+  RideStatus.driverAssigned => strings.rideStatusDriverAssigned,
+  RideStatus.driverArriving => strings.rideStatusDriverArriving,
+  RideStatus.driverWaiting => strings.rideStatusDriverWaiting,
+  RideStatus.pickedUp => strings.rideStatusPickedUp,
+  RideStatus.enRoute => strings.rideStatusEnRoute,
+  RideStatus.arrived => strings.rideStatusArrived,
+  RideStatus.cancelled => strings.rideStatusCancelled,
+};
