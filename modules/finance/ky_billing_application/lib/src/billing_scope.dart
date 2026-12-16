@@ -1,5 +1,4 @@
 /// Trusted identity and tenant boundary resolved by the host.
- ///
  /// Values must come from the authenticated host context, never from route
  /// parameters, invoice payloads, local selection state or navigation metadata.
 final class BillingScope {
