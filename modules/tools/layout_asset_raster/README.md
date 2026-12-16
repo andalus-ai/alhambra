@@ -5,7 +5,7 @@ Optional concrete raster adapter for the Layout Builder asset-processing contrac
 ## Behavior
 
 - Recognizes PNG, JPEG, GIF, WebP, BMP and TIFF signatures.
-- Decodes the first frame for animated formats; animation preservation is not provided.
+- Decodes only the first frame for animated formats; animation preservation is not provided.
 - Generates PNG thumbnails (maximum side 320), previews (maximum side 1280) and optimized outputs (maximum side from the processing profile).
 - Never upscales. Preserves aspect ratio.
 - Enforces source-byte, decoded-pixel, profile-dimension and output-byte limits.
