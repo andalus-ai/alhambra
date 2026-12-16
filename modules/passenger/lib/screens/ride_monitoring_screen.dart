@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
 import '../models/driver_model.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/driver_matching_provider.dart';
 import '../providers/observability_provider.dart';
 import '../providers/ride_options_provider.dart';
@@ -20,13 +21,14 @@ class RideMonitoringScreen extends ConsumerWidget {
   const RideMonitoringScreen({super.key});
 
   static final _steps = [
-    (RideStatus.pickedUp, Icons.person_pin_circle_rounded, 'Picked up'),
-    (RideStatus.enRoute, Icons.alt_route_rounded, 'En route'),
-    (RideStatus.arrived, Icons.flag_rounded, 'Arrived'),
+    (RideStatus.pickedUp, Icons.person_pin_circle_rounded, 'rideMonitoringStepPickedUp'),
+    (RideStatus.enRoute, Icons.alt_route_rounded, 'rideMonitoringStepEnRoute'),
+    (RideStatus.arrived, Icons.flag_rounded, 'rideMonitoringStepArrived'),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final match = ref.watch(rideMatchProvider);
     final driver = match.driver;
 
@@ -39,7 +41,7 @@ class RideMonitoringScreen extends ConsumerWidget {
               showRoute: true,
               markers: [
                 MapMarkerData(
-                  label: driver?.name.split(' ').first ?? 'Driver',
+                  label: driver?.name.split(' ').first ?? strings.rideMapDriver,
                   position: Alignment.lerp(
                     const Alignment(-0.6, -0.4),
                     const Alignment(0.7, 0.6),
@@ -47,7 +49,7 @@ class RideMonitoringScreen extends ConsumerWidget {
                   )!,
                   type: MapMarkerType.driver,
                 ),
-                const MapMarkerData(label: 'Destination', position: Alignment(0.7, 0.6), type: MapMarkerType.destination),
+                const MapMarkerData(label: strings.rideMapDestination, position: Alignment(0.7, 0.6), type: MapMarkerType.destination),
               ],
               overlayTopRight: Row(
                 children: [
@@ -56,7 +58,7 @@ class RideMonitoringScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                    child: const Text('Live', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    child: Text(strings.rideMonitoringLive, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ),
@@ -100,11 +102,11 @@ class RideMonitoringScreen extends ConsumerWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(match.status.label,
+                            child: Text(_rideStatusLabel(match.status, strings),
                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                           ),
                           StatusPill(
-                            label: match.status == RideStatus.arrived ? 'Complete' : 'In progress',
+                            label: match.status == RideStatus.arrived ? strings.rideMonitoringComplete : strings.rideMonitoringInProgress,
                             color: match.status == RideStatus.arrived ? AppColors.success : AppColors.primary,
                           ),
                         ],
@@ -123,7 +125,7 @@ class RideMonitoringScreen extends ConsumerWidget {
                                   context,
                                   onSelect: (action) {
                                     ScaffoldMessenger.of(context)
-                                        .showSnackBar(SnackBar(content: Text('${action.label} selected')));
+                                        .showSnackBar(SnackBar(content: Text(strings.rideMonitoringActionSelected(action.label))));
                                   },
                                 ),
                                 icon: const Icon(Icons.tune_rounded, size: 16),
@@ -143,8 +145,8 @@ class RideMonitoringScreen extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 match.status == RideStatus.arrived
-                                    ? 'You have arrived at your destination'
-                                    : 'Moderate traffic ahead · ETA updates automatically',
+                                    ? strings.rideMonitoringArrivedMessage
+                                    : strings.rideMonitoringTrafficMessage,
                                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                               ),
                             ),
@@ -154,7 +156,7 @@ class RideMonitoringScreen extends ConsumerWidget {
                       if (match.status == RideStatus.arrived) ...[
                         const SizedBox(height: 14),
                         AppPrimaryButton(
-                          label: 'View trip summary',
+                          label: strings.rideMonitoringViewSummary,
                           icon: Icons.receipt_long_rounded,
                           onPressed: () {
                             final option = ref.read(selectedRideOptionProvider);
@@ -214,7 +216,11 @@ class _TripProgressBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  RideMonitoringScreen._steps[i].$3,
+                  switch (RideMonitoringScreen._steps[i].$3) {
+                    'rideMonitoringStepPickedUp' => PassengerLocalizations.of(context).rideMonitoringStepPickedUp,
+                    'rideMonitoringStepEnRoute' => PassengerLocalizations.of(context).rideMonitoringStepEnRoute,
+                    _ => PassengerLocalizations.of(context).rideMonitoringStepArrived,
+                  },
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -285,3 +291,14 @@ class _DriverStrip extends StatelessWidget {
     );
   }
 }
+
+String _rideStatusLabel(RideStatus status, PassengerLocalizations strings) => switch (status) {
+  RideStatus.searching => strings.rideStatusSearching,
+  RideStatus.driverAssigned => strings.rideStatusDriverAssigned,
+  RideStatus.driverArriving => strings.rideStatusDriverArriving,
+  RideStatus.driverWaiting => strings.rideStatusDriverWaiting,
+  RideStatus.pickedUp => strings.rideStatusPickedUp,
+  RideStatus.enRoute => strings.rideStatusEnRoute,
+  RideStatus.arrived => strings.rideStatusArrived,
+  RideStatus.cancelled => strings.rideStatusCancelled,
+};
