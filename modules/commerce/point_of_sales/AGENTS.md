@@ -172,3 +172,13 @@ repository-level `AGENTS.md`.
 - Keep the crypto provider separate from the key resolver, envelope codec,
   Sembast adapter and host lifecycle. SecureStore stores key material; it
   does not encrypt snapshots.
+
+## POS native AES-GCM feasibility gate (M28)
+
+- M28 reviewed the upstream `cryptography_flutter_plus` 3.2.0 AES-GCM source and rejected it for POS production use because the public API can route small payloads and unsupported/plugin-error paths to a background/Dart fallback.
+- Do not infer native-only execution from the `FlutterAesGcm` class name or from Android/iOS support claims. The default channel policy has a 2,000-byte minimum; the default fallback is `BackgroundAesGcm`.
+- Android excludes 192-bit keys from its native support predicate. Windows/Linux use a background fallback; web does not use the native plugin path. No platform is approved for POS in M28.
+- Upstream issues #12/#13/#14 remain open, but their reported tests were against 2.7.1. Do not claim they prove the same defects in 3.0.0 or in the native provider; require exact-version regression and native-provider evidence.
+- Never copy upstream crypto/plugin internals, create custom cryptographic primitives, or silently accept fallback for POS. A future provider must prove native selection and fail-closed behavior for small payloads, unsupported algorithms/key sizes, missing plugins and channel failures.
+- Keep the Sembast adapter plaintext-only and prohibited for production sales/customer data. No runtime crypto dependency, native bridge, key operation, persisted format or host activation was introduced in M28.
+- Follow [POS native AES-GCM feasibility M28](../../../Docs/COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) for source references, platform disposition and next evidence gates.

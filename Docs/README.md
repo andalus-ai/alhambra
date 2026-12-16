@@ -248,4 +248,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Restaurant layout image and background contracts M14e](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_BACKGROUND_M14E.md) — immutable image placement, crop/fit/opacity/transforms and solid/gradient/pattern/image backgrounds, with synchronous-rendering boundaries.
 
+- [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
 - [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
