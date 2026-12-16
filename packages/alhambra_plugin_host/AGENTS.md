@@ -51,3 +51,12 @@ These rules supplement the repository root `AGENTS.md`.
 - Exercise the existing `SqliteDashboardPreferenceStore` through a test-only `Database` decorator that throws after a successful SQL mutation inside the real native transaction.
 - Assert the failed write leaves no partial preference after rollback and after opening a new database adapter instance; then verify a subsequent valid write succeeds.
 - Keep this distinct from M21 committed-data process restart recovery. Neither test alone proves power-loss, physical-device, cross-process-writer or universal durability guarantees.
+
+
+## Independent SQLite preference writers M23
+
+- Verify compare-and-set using at least two distinct database adapter instances opened against the same file with connection sharing disabled; same-instance concurrency only exercises the adapter's local operation queue.
+- Test concurrent create-only writes and concurrent updates from the same previously loaded revision. Exactly one writer may succeed; every losing writer must receive the authoritative current snapshot.
+- Keep the winner nondeterministic in tests. Assert exactly one success, one conflict, and that the stored value/revision match the winner without partial or mixed state.
+- SQLite transaction isolation and the conditional revision predicate are the concurrency boundary. Do not add a process-wide Dart mutex as a substitute for database-level correctness.
+- Keep FFI file-backed evidence separate from native Android/iOS evidence and from cross-process/distributed-locking claims.
