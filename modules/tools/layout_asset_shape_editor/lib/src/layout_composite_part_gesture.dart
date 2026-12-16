@@ -26,7 +26,8 @@ class LayoutCompositePartGesture {
        _startPointer = _toNormalized(startWorldPointer, nodeGeometry),
        _nodeGeometry = nodeGeometry.validated(),
        _original = _partAt(definition, partIndex),
-       _handle = handle {
+       _handle = handle,
+       _draft = definition {
     if (snapDivisions != null && snapDivisions! < 1) {
       throw ArgumentError.value(snapDivisions, 'snapDivisions');
     }
@@ -121,6 +122,15 @@ class LayoutCompositePartGesture {
 
   LayoutShapePart _resize(LayoutPoint current) {
     final p = _original;
+    final radians = -p.rotationDegrees * math.pi / 180;
+    final cx = p.left + p.width / 2;
+    final cy = p.top + p.height / 2;
+    final dx = current.x - cx;
+    final dy = current.y - cy;
+    current = LayoutPoint(
+      cx + dx * math.cos(radians) - dy * math.sin(radians),
+      cy + dx * math.sin(radians) + dy * math.cos(radians),
+    );
     final movesLeft = _handle == LayoutCompositePartHandle.topLeft ||
         _handle == LayoutCompositePartHandle.bottomLeft;
     final movesTop = _handle == LayoutCompositePartHandle.topLeft ||
