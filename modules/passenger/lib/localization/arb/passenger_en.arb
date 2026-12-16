@@ -391,5 +391,15 @@
   "fareTotalEstimated": "Total estimated fare",
   "@fareTotalEstimated": {
     "description": "Passenger fareTotalEstimated booking and fare presentation message."
+  },
+  "fareSurgeLabel": "Surge ({multiplier}x)",
+  "@fareSurgeLabel": {
+    "description": "Passenger fare surge multiplier label.",
+    "placeholders": {
+      "multiplier": {
+        "type": "String",
+        "example": "1.15"
+      }
+    }
   }
 }
