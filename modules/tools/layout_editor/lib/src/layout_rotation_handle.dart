@@ -162,9 +162,8 @@ class _LayoutRotationHandleState extends State<LayoutRotationHandle> {
 
   void _adjust(double delta) {
     if (!widget.enabled) return;
-    final next = widget.snapSettings.validated().apply(
-      widget.valueDegrees + delta,
-    );
+    // Semantic precision adjustments intentionally bypass pointer snapping.
+    final next = normalizeLayoutRotation(widget.valueDegrees + delta);
     setState(() => _previewDegrees = next);
     widget.onPreviewChanged(next);
     widget.onCommitted(next);
