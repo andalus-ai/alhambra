@@ -14,7 +14,7 @@ final class SqliteInventoryReceivingStore
   SqliteInventoryReceivingStore(this.database);
 
   final Database database;
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   Future<void> initialize() async {
     // Configure lock waiting on this connection; host still owns its lifecycle.
@@ -261,6 +261,46 @@ final class SqliteInventoryReceivingStore
         CREATE INDEX IF NOT EXISTS inventory_outbox_pending
         ON inventory_outbox(state, occurred_at)
       ''');
+
+      if (version < 5) {
+        await tx.execute('''
+          CREATE TABLE IF NOT EXISTS inventory_reservation_fulfillment (
+            scope_id TEXT NOT NULL, fulfillment_id TEXT NOT NULL,
+            reservation_id TEXT NOT NULL, idempotency_key TEXT NOT NULL,
+            quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
+            quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+            occurred_at TEXT NOT NULL, recorded_at TEXT NOT NULL,
+            remaining_coefficient INTEGER NOT NULL CHECK (remaining_coefficient >= 0),
+            is_complete INTEGER NOT NULL CHECK (is_complete IN (0, 1)),
+            PRIMARY KEY (scope_id, fulfillment_id)
+          )
+        ''');
+        await tx.execute('''
+          CREATE TABLE IF NOT EXISTS inventory_reservation_fulfillment_allocation (
+            scope_id TEXT NOT NULL, fulfillment_id TEXT NOT NULL,
+            allocation_index INTEGER NOT NULL CHECK (allocation_index >= 0),
+            reservation_id TEXT NOT NULL, lot_id TEXT NOT NULL,
+            movement_id TEXT NOT NULL,
+            quantity_coefficient INTEGER NOT NULL CHECK (quantity_coefficient > 0),
+            quantity_scale INTEGER NOT NULL CHECK (quantity_scale BETWEEN 0 AND 9),
+            lot_revision INTEGER NOT NULL CHECK (lot_revision >= 0),
+            PRIMARY KEY (scope_id, fulfillment_id, allocation_index),
+            UNIQUE (scope_id, movement_id)
+          )
+        ''');
+        await tx.execute('''
+          CREATE TABLE IF NOT EXISTS inventory_reservation_fulfillment_idempotency (
+            scope_id TEXT NOT NULL, idempotency_key TEXT NOT NULL,
+            fingerprint TEXT NOT NULL, fulfillment_id TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (scope_id, idempotency_key)
+          )
+        ''');
+        await tx.execute('''
+          CREATE INDEX IF NOT EXISTS inventory_fulfillment_reservation_history
+          ON inventory_reservation_fulfillment(scope_id, reservation_id, recorded_at)
+        ''');
+      }
       await tx.execute('PRAGMA user_version = $schemaVersion');
     });
   }
