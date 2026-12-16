@@ -49,7 +49,7 @@ class RideMonitoringScreen extends ConsumerWidget {
                   )!,
                   type: MapMarkerType.driver,
                 ),
-                const MapMarkerData(label: strings.rideMapDestination, position: Alignment(0.7, 0.6), type: MapMarkerType.destination),
+                MapMarkerData(label: strings.rideMapDestination, position: Alignment(0.7, 0.6), type: MapMarkerType.destination),
               ],
               overlayTopRight: Row(
                 children: [
@@ -129,7 +129,7 @@ class RideMonitoringScreen extends ConsumerWidget {
                                   },
                                 ),
                                 icon: const Icon(Icons.tune_rounded, size: 16),
-                                label: const Text('Trip actions'),
+                                label: Text(strings.rideMonitoringTripActions),
                               ),
                             ),
                           ],
