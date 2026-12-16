@@ -73,8 +73,9 @@ void main() {
     final source = fixture();
     final selection = LayoutCompositePartSelection.empty(source)
         .toggle(source, 0).toggle(source, 1);
-    expect(LayoutCompositePartWorkflow.deleteSelected(source, selection).parts,
-        hasLength(1));
+    final remaining = LayoutCompositePartWorkflow.deleteSelected(source, selection);
+    expect(remaining.parts, hasLength(1));
+    expect(selection.clear(remaining).isEmpty, isTrue);
     final all = selection.toggle(source, 2);
     expect(() => LayoutCompositePartWorkflow.deleteSelected(source, all),
         throwsStateError);
