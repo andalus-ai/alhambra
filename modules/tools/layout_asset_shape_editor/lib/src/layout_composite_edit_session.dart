@@ -15,8 +15,8 @@ final class LayoutCompositeEditConflict implements Exception {
     required this.actualRevision,
   });
 
-  final LayoutAssetReference expectedReference;
-  final LayoutAssetReference actualReference;
+  final LayoutMetadataAssetReference expectedReference;
+  final LayoutMetadataAssetReference actualReference;
   final int expectedRevision;
   final int actualRevision;
 
@@ -37,8 +37,8 @@ final class LayoutCompositeVersionLineage {
     required this.sourceRevision,
   });
 
-  final LayoutAssetReference asset;
-  final LayoutAssetReference parent;
+  final LayoutMetadataAssetReference asset;
+  final LayoutMetadataAssetReference parent;
   final int sourceRevision;
 
   LayoutCompositeVersionLineage validated() {
@@ -120,9 +120,9 @@ final class LayoutCompositeEditSession {
   /// The supplied [nextReference] must be the immediate next version of the
   /// same asset; version-number allocation remains host-controlled.
   LayoutCompositeEditCommit commit({
-    required LayoutAssetReference currentReference,
+    required LayoutMetadataAssetReference currentReference,
     required int currentRevision,
-    required LayoutAssetReference nextReference,
+    required LayoutMetadataAssetReference nextReference,
   }) {
     _requireOpen();
     currentReference.validate();
@@ -185,6 +185,6 @@ final class LayoutCompositeEditSession {
     }
   }
 
-  static bool _sameReference(LayoutAssetReference a, LayoutAssetReference b) =>
+  static bool _sameReference(LayoutMetadataAssetReference a, LayoutMetadataAssetReference b) =>
       a.assetId == b.assetId && a.version == b.version;
 }
