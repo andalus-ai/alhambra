@@ -8,9 +8,7 @@ final class LayoutTransform {
     this.rotationDegrees = 0,
     this.pivotX = 0.5,
     this.pivotY = 0.5,
-  }) : assert(rotationDegrees >= -360000 && rotationDegrees <= 360000),
-       assert(pivotX >= 0 && pivotX <= 1),
-       assert(pivotY >= 0 && pivotY <= 1);
+  });
 
   final double rotationDegrees;
   final double pivotX;
