@@ -92,7 +92,7 @@ void main() {
   });
 
   test('summary retains exact Money totals without double conversion', () {
-    expect(summary().totals.total, Money.parse(currency: CurrencyCode('IDR'), value: '100.00'));
+    expect(\n      summary().totals.total,\n      Money.parse(currency: CurrencyCode('IDR'), value: '100.00'),\n    );
     expect(summary().totals.currency, CurrencyCode('IDR'));
   });
 }
