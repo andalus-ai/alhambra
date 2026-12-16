@@ -196,6 +196,9 @@ void main() {
       path: '${directory.path}/preferences.sqlite',
       factory: databaseFactoryFfi,
       singleInstance: false,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA busy_timeout = 10000');
+      },
     );
     await peerDatabase.open();
     final peerStore = SqliteDashboardPreferenceStore(
