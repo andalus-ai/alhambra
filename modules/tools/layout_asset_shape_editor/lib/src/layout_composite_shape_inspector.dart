@@ -1,4 +1,4 @@
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_layout_core/layout_core.dart' show LayoutMetadataAssetReference;
 import 'package:alhambra_layout_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
 import 'layout_composite_shape_editing.dart';
@@ -47,7 +47,7 @@ class _LayoutCompositeShapeInspectorState extends State<LayoutCompositeShapeInsp
     widget.onSelectedPartChanged?.call(index);
   }
 
-  LayoutShapeAssetDefinition? _resolve(LayoutAssetReference reference) {
+  LayoutShapeAssetDefinition? _resolve(LayoutMetadataAssetReference reference) {
     for (final shape in widget.catalog.shapes) {
       if (shape.reference.assetId == reference.assetId &&
           shape.reference.version == reference.version) return shape;
