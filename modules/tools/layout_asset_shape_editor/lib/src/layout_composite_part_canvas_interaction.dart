@@ -42,6 +42,8 @@ class LayoutCompositePartCanvasInteraction {
   int? _partIndex;
   LayoutRect? _nodeGeometry;
   double _nodeRotation = 0;
+  double _pivotX = 0.5;
+  double _pivotY = 0.5;
 
   int? get selectedPartIndex => _partIndex;
   bool get isActive => _gesture != null;
@@ -80,6 +82,8 @@ class LayoutCompositePartCanvasInteraction {
     _partIndex = hit.$1;
     _nodeGeometry = node.geometry;
     _nodeRotation = node.transform.rotationDegrees;
+    _pivotX = node.transform.pivotX;
+    _pivotY = node.transform.pivotY;
     _gesture = LayoutCompositePartGesture(
       definition: definition,
       partIndex: hit.$1,
@@ -96,7 +100,8 @@ class LayoutCompositePartCanvasInteraction {
     final gesture = _gesture;
     final node = _nodeGeometry;
     if (gesture == null || node == null) return;
-    final local = _rotatePointer(worldPointer, node, -_nodeRotation);
+    final local = _rotatePointer(worldPointer, node, -_nodeRotation,
+        pivotX: _pivotX, pivotY: _pivotY);
     onPreviewChanged(gesture.update(local));
   }
 
@@ -157,16 +162,19 @@ class LayoutCompositePartCanvasInteraction {
   }
 
   static LayoutPoint _toNodeLocal(LayoutPoint point, LayoutNode node) =>
-      _rotatePointer(point, node.geometry, -node.transform.rotationDegrees);
+      _rotatePointer(point, node.geometry, -node.transform.rotationDegrees,
+          pivotX: node.transform.pivotX, pivotY: node.transform.pivotY);
 
   static LayoutPoint _rotatePointer(
     LayoutPoint point,
     LayoutRect rect,
-    double degrees,
-  ) {
+    double degrees, {
+    double pivotX = 0.5,
+    double pivotY = 0.5,
+  }) {
     final pivot = LayoutPoint(
-      rect.left + rect.width * 0.5,
-      rect.top + rect.height * 0.5,
+      rect.left + rect.width * pivotX,
+      rect.top + rect.height * pivotY,
     );
     final radians = degrees * math.pi / 180;
     final dx = point.x - pivot.x;
@@ -182,5 +190,7 @@ class LayoutCompositePartCanvasInteraction {
     _source = null;
     _nodeGeometry = null;
     _nodeRotation = 0;
+    _pivotX = 0.5;
+    _pivotY = 0.5;
   }
 }
