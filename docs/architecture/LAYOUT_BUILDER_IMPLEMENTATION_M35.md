@@ -46,8 +46,8 @@ asset publication/transaction boundary.
 - The shared-canvas adapter emits both legacy index and stable-ID selection
   callbacks.
 - Update, move, resize, rotate, reorder, align, distribute and direct pointer
-  gestures preserve IDs. Duplicate/paste create new local IDs and retain exact
-  child asset ID/version references.
+  gestures preserve IDs. Duplicate/paste require host-generated fresh IDs and
+  retain exact child asset ID/version references.
 - Catalog snapshots reject composites that have not been normalized to stable
   part IDs. This prevents unstable in-memory definitions from entering the
   published renderer/editor catalog.
