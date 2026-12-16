@@ -412,6 +412,19 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     }
   }
 
+  void _adjustRotationBy(double delta) {
+    if (widget.onRotationCommitted == null || _selection.isEmpty) return;
+    final next = normalizeLayoutRotation(widget.rotationDegrees + delta);
+    final change = LayoutRotationChange(
+      nodeIds: _selection.nodeIds,
+      baseRevision: _document.revision,
+      startDegrees: widget.rotationDegrees,
+      endDegrees: next,
+      isPreview: false,
+    );
+    if (!change.isNoOp) widget.onRotationCommitted!(change);
+  }
+
   void _finishGesture(ScaleEndDetails details) {
     if (_activeRotation) {
       final change = LayoutRotationChange(
@@ -843,23 +856,44 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
                       onScaleStart: _startGesture,
                       onScaleUpdate: _updateGesture,
                       onScaleEnd: _finishGesture,
-                      child: CustomPaint(
-                        painter: _LayoutCanvasPainter(
-                          document: _document,
-                          viewport: _viewport,
-                          selectedNodeIds: _selection.nodeIds.toSet(),
-                          backgroundColor: widget.backgroundColor,
-                          nodeColor: widget.nodeColor,
-                          selectionColor: widget.selectionColor,
-                          gridSize: widget.showGrid ? widget.gridSize : null,
-                          registry: widget.registry,
-                          canvasBackground: widget.canvasBackground,
-                          resolvedImages: widget.resolvedImages,
-                          alignmentGuides: _alignmentGuides,
-                          rotationHandleCenter: _rotationHandleCenter(),
-                          rotationPreviewDegrees: _rotationPreviewDegrees,
-                        ),
-                        child: const SizedBox.expand(),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CustomPaint(
+                            painter: _LayoutCanvasPainter(
+                              document: _document,
+                              viewport: _viewport,
+                              selectedNodeIds: _selection.nodeIds.toSet(),
+                              backgroundColor: widget.backgroundColor,
+                              nodeColor: widget.nodeColor,
+                              selectionColor: widget.selectionColor,
+                              gridSize: widget.showGrid ? widget.gridSize : null,
+                              registry: widget.registry,
+                              canvasBackground: widget.canvasBackground,
+                              resolvedImages: widget.resolvedImages,
+                              alignmentGuides: _alignmentGuides,
+                              rotationHandleCenter: _rotationHandleCenter(),
+                              rotationPreviewDegrees: _rotationPreviewDegrees,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                          if (_rotationHandleCenter() case final center?)
+                            Positioned(
+                              left: center.dx - 22,
+                              top: center.dy - 22,
+                              child: Semantics(
+                                container: true,
+                                button: true,
+                                label: 'Rotate selection',
+                                value: '${widget.rotationDegrees.toStringAsFixed(1)} degrees',
+                                increasedValue: '${(widget.rotationDegrees + 1).toStringAsFixed(1)} degrees',
+                                decreasedValue: '${(widget.rotationDegrees - 1).toStringAsFixed(1)} degrees',
+                                onIncrease: () => _adjustRotationBy(1),
+                                onDecrease: () => _adjustRotationBy(-1),
+                                child: const SizedBox(width: 44, height: 44),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
