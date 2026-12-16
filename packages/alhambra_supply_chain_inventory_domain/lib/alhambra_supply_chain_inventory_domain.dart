@@ -15,3 +15,5 @@ export 'src/commands/inventory_lot_reservation_command.dart';
 export 'src/commands/inventory_lot_reservation_release_command.dart';
 export 'src/commands/inventory_stock_movement_command.dart';
 export 'src/ports/inventory_lot_command_port.dart';
+export 'src/commands/inventory_lot_reservation_fulfillment_command.dart';
+export 'src/models/inventory_lot_reservation_fulfillment.dart';
