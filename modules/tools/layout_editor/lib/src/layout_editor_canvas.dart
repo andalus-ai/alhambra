@@ -158,7 +158,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         node.geometry.left + node.geometry.width * node.transform.pivotX,
         node.geometry.top + node.geometry.height * node.transform.pivotY,
       );
-      final radians = -node.transform.rotationDegrees * math.pi / 180;
+      final radians = -(node.transform.rotationDegrees % 360) * math.pi / 180;
       final dx = world.x - pivot.dx;
       final dy = world.y - pivot.dy;
       final local = LayoutPoint(
@@ -216,24 +216,30 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
   LayoutResizeHandle? _resizeHandleAt(Offset screenPosition) {
     if (_selection.isEmpty) return null;
-    final bounds = _selection.boundsIn(_document);
-    if (bounds == null) return null;
-    final rect = Rect.fromLTWH(
-      bounds.left, bounds.top, bounds.width, bounds.height,
-    );
-    final corners = <LayoutResizeHandle, Offset>{
-      LayoutResizeHandle.topLeft: rect.topLeft,
-      LayoutResizeHandle.topRight: rect.topRight,
-      LayoutResizeHandle.bottomLeft: rect.bottomLeft,
-      LayoutResizeHandle.bottomRight: rect.bottomRight,
-    };
     final world = _viewport.screenToWorld(
       LayoutPoint(screenPosition.dx, screenPosition.dy),
     );
     final radius = _resizeHitRadius / _viewport.scale;
+    final corners = <LayoutResizeHandle, LayoutPoint>{};
+    if (_selection.nodeIds.length == 1) {
+      final node = _document.nodeById(_selection.nodeIds.single);
+      if (node == null) return null;
+      final points = node.transformedCorners;
+      corners[LayoutResizeHandle.topLeft] = points[0];
+      corners[LayoutResizeHandle.topRight] = points[1];
+      corners[LayoutResizeHandle.bottomRight] = points[2];
+      corners[LayoutResizeHandle.bottomLeft] = points[3];
+    } else {
+      final bounds = _selection.boundsIn(_document);
+      if (bounds == null) return null;
+      corners[LayoutResizeHandle.topLeft] = LayoutPoint(bounds.left, bounds.top);
+      corners[LayoutResizeHandle.topRight] = LayoutPoint(bounds.right, bounds.top);
+      corners[LayoutResizeHandle.bottomRight] = LayoutPoint(bounds.right, bounds.bottom);
+      corners[LayoutResizeHandle.bottomLeft] = LayoutPoint(bounds.left, bounds.bottom);
+    }
     for (final entry in corners.entries) {
-      if ((world.x - entry.value.dx).abs() <= radius &&
-          (world.y - entry.value.dy).abs() <= radius) {
+      if ((world.x - entry.value.x).abs() <= radius &&
+          (world.y - entry.value.y).abs() <= radius) {
         return entry.key;
       }
     }
@@ -393,11 +399,17 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       } else {
         final nodeId = gesture.nodeIds.single;
         final original = gesture.base.nodeById(nodeId)!.geometry;
+        final node = gesture.base.nodeById(nodeId)!;
+        final radians = -node.transform.rotationDegrees * math.pi / 180;
+        final worldDx = dx / startViewport.scale;
+        final worldDy = dy / startViewport.scale;
+        final localDx = worldDx * math.cos(radians) - worldDy * math.sin(radians);
+        final localDy = worldDx * math.sin(radians) + worldDy * math.cos(radians);
         final resized = resizeLayoutRect(
           original: original,
           handle: _activeResizeHandle!,
-          deltaX: dx / startViewport.scale,
-          deltaY: dy / startViewport.scale,
+          deltaX: localDx,
+          deltaY: localDy,
           snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
         );
         final draft = gesture.updateResize(nodeId, resized);
@@ -985,7 +997,7 @@ class _LayoutCanvasPainter extends CustomPainter {
       final previewDelta = selectedNodeIds.contains(node.id)
           ? rotationPreviewDegrees - rotationBaseDegrees
           : 0.0;
-      final rotation = (node.transform.rotationDegrees + previewDelta) *
+      final rotation = ((node.transform.rotationDegrees + previewDelta) % 360) *
           math.pi / 180;
       final pivot = Offset(
         rect.left + rect.width * node.transform.pivotX,
@@ -1012,19 +1024,33 @@ class _LayoutCanvasPainter extends CustomPainter {
   void _paintSelectionBounds(Canvas canvas) {
     final bounds = EditorSelection(selectedNodeIds).boundsIn(document);
     if (bounds == null) return;
-    final rect = Rect.fromLTWH(
-      bounds.left, bounds.top, bounds.width, bounds.height,
-    );
     final outline = Paint()
       ..color = selectionColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2 / viewport.scale;
-    canvas.drawRect(rect, outline);
     final handleSize = 8 / viewport.scale;
     final handlePaint = Paint()..color = selectionColor;
-    for (final corner in [
-      rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight,
-    ]) {
+    List<Offset> corners;
+    if (selectedNodeIds.length == 1) {
+      final node = document.nodeById(selectedNodeIds.single);
+      if (node == null) return;
+      corners = node.transformedCorners
+          .map((point) => Offset(point.x, point.y))
+          .toList(growable: false);
+      final path = Path()..moveTo(corners.first.dx, corners.first.dy);
+      for (final corner in corners.skip(1)) {
+        path.lineTo(corner.dx, corner.dy);
+      }
+      path.close();
+      canvas.drawPath(path, outline);
+    } else {
+      final rect = Rect.fromLTWH(
+        bounds.left, bounds.top, bounds.width, bounds.height,
+      );
+      canvas.drawRect(rect, outline);
+      corners = [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
+    }
+    for (final corner in corners) {
       canvas.drawRect(
         Rect.fromCenter(center: corner, width: handleSize, height: handleSize),
         handlePaint,

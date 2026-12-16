@@ -200,3 +200,22 @@ extension-owned image placement metadata in `properties`.
 The core transform is presentation geometry only. It does not represent
 Restaurant floor scale, physical image calibration, business entity state or
 3D transforms.
+
+## Rotation-aware visual geometry and group rotation (M14o)
+
+Each `LayoutNode` exposes `transformedCorners` and `visualBounds`, derived
+from its rectangle, rotation and normalized local pivot. These are computed
+world-space values; canonical geometry remains the unrotated local rectangle.
+
+`LayoutDocument.rotateNodes` rotates a selected set around a shared world
+pivot (by default, the center of the selection's visual bounds). Each node's
+own local pivot is preserved: its pivot position orbits the shared pivot and
+its rotation receives the same delta. The complete operation creates one
+document revision. `LayoutDocumentHistory.commitRotation` makes it one
+undo/redo entry.
+
+Consumers should use visual bounds for selection framing, alignment,
+distribution, snapping and group resize. Use the unrotated `geometry` only
+for local shape dimensions and operations explicitly defined in node-local
+axes. Rotation remains 2D presentation state; this does not define 3D or
+Restaurant physical-clearance semantics.

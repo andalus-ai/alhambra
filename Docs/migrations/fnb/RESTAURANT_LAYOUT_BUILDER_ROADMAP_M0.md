@@ -618,3 +618,23 @@ and widget tests remain unverified until CI or a Flutter-enabled checkout.
 **Validation:** pure-Dart tests authored for transform validation, schema
 compatibility, atomic multi-node changes and undo/redo. Tests and format/analyze
 remain unverified locally; CI is required before merge.
+
+### M14o — Rotation-aware selection and group geometry
+
+- Adds computed world-space `LayoutNode.transformedCorners` and
+  `LayoutNode.visualBounds`; canonical local geometry remains unchanged.
+- Selection bounds and outlines now reflect rotated geometry. Single-node
+  resize handles follow the rotated corners and pointer deltas are converted
+  into local axes.
+- Group resize, align, distribute and smart alignment snapping use visual
+  bounds and preserve each node's rotation.
+- Adds `LayoutDocument.rotateNodes` for shared-pivot group rotation and
+  `LayoutDocumentHistory.commitRotation` for one atomic undo/redo step.
+- Default group pivot is the selected visual-bounds center; hosts can supply
+  an explicit world-space pivot. Each node's normalized local pivot is kept.
+- Tests cover rotated visual bounds, group rotation, selection bounds,
+  alignment, group resize transform preservation and rotated canvas hit tests.
+
+**Validation:** tests are authored but not run locally. Dart/Flutter format,
+analysis, pure-Dart tests and widget tests require CI or a Flutter-enabled
+checkout before merge.

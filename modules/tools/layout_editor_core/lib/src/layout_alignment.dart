@@ -53,7 +53,7 @@ final class LayoutAlignmentSnapper {
     final selectedIds = selection.nodeIds.toSet();
     final targets = document.nodes
         .where((node) => !selectedIds.contains(node.id))
-        .map((node) => node.geometry)
+        .map((node) => node.visualBounds)
         .toList(growable: false);
 
     final x = _bestAxisMatch(

@@ -68,6 +68,33 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Layout editor canvas')), findsOneWidget);
   });
 
+  testWidgets('hit testing follows rotated node geometry', (tester) async {
+    final document = LayoutDocument(id: 'rotated-hit-test', nodes: [
+      LayoutNode(
+        id: 'rotated',
+        kind: 'restaurant.table',
+        geometry: const LayoutRect(left: 0, top: 0, width: 100, height: 50),
+        transform: const LayoutTransform(rotationDegrees: 90),
+      ),
+    ]);
+    List<String>? selected;
+    await tester.pumpWidget(editorHost(
+      document: document,
+      onChanged: (_) {},
+      onSelectionChanged: (ids) => selected = ids,
+    ));
+
+    // This point is inside the unrotated rectangle but outside the rotated one.
+    await tapCanvasAt(tester, const Offset(1, 1));
+    await tester.pump();
+    expect(selected, isEmpty);
+
+    // This point lies inside the rotated rectangle.
+    await tapCanvasAt(tester, const Offset(50, 0));
+    await tester.pump();
+    expect(selected, ['rotated']);
+  });
+
   testWidgets('commits a completed node drag as one document update',
       (tester) async {
     LayoutDocument? committed;

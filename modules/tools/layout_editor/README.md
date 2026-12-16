@@ -233,3 +233,18 @@ Hosts apply a completed `LayoutRotationChange` by constructing one
 for the selected set. The host validates the callback's base revision and
 selected IDs before committing. Preserve extension-owned image placement
 properties and immutable asset references.
+
+## Rotation-aware selection and group operations (M14o)
+
+Selection bounds now enclose the rotated visual corners of every selected
+node. A single rotated node receives a rotated outline and corner handles;
+multi-selection retains an axis-aligned group frame around all visual bounds.
+Single-node resize hit testing follows the rotated corners and converts pointer
+deltas into node-local axes. Group resize, alignment, distribution and smart
+alignment snapping use visual bounds while preserving each node's rotation.
+
+The host can apply a completed `LayoutRotationChange` using
+`LayoutDocumentHistory.commitRotation(nodeIds, deltaDegrees)`. This rotates
+all selected nodes around one shared visual-bounds center and commits one
+undoable document operation. Supply an explicit world pivot when a different
+group anchor is required.

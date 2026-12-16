@@ -27,10 +27,11 @@ final class EditorSelection {
   LayoutRect? boundsIn(LayoutDocument document) {
     final selected = document.nodes.where((node) => contains(node.id)).toList();
     if (selected.isEmpty) return null;
-    final left = selected.map((node) => node.geometry.left).reduce(_min);
-    final top = selected.map((node) => node.geometry.top).reduce(_min);
-    final right = selected.map((node) => node.geometry.right).reduce(_max);
-    final bottom = selected.map((node) => node.geometry.bottom).reduce(_max);
+    final bounds = selected.map((node) => node.visualBounds).toList();
+    final left = bounds.map((rect) => rect.left).reduce(_min);
+    final top = bounds.map((rect) => rect.top).reduce(_min);
+    final right = bounds.map((rect) => rect.right).reduce(_max);
+    final bottom = bounds.map((rect) => rect.bottom).reduce(_max);
     return LayoutRect(
       left: left,
       top: top,
