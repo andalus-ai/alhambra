@@ -35,6 +35,14 @@ authorization, asset lifecycle and migration behavior.
 
 The host commits inspector callbacks through its document/history boundary and owns durable persistence, authorization, asset versioning, audit and conflict handling. Restaurant retains physical layout validation and domain semantics.
 
+## Pointer-driven path editing
+
+Embed `LayoutShapePathEditor` for anchor and curve control-point manipulation.
+It renders visible handles and control guides, supports optional normalized
+grid snapping, and emits transient drafts during drag plus one completion
+callback. The host should commit only the completed definition as one undo
+step and publish it as a new immutable asset version.
+
 ## Boundaries
 
 This is an interactive-editor renderer adapter, not a storage resolver, asset
