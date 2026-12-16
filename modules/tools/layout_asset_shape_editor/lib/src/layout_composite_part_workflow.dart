@@ -84,10 +84,7 @@ final class LayoutCompositePartSelection {
 
   LayoutCompositePartSelection clear(
     LayoutCompositeShapeDefinition definition,
-  ) {
-    validate(definition);
-    return LayoutCompositePartSelection._(const <String>{}, definition);
-  }
+  ) => LayoutCompositePartSelection.empty(definition);
 
   static void _requireStableIds(LayoutCompositeShapeDefinition definition) {
     if (definition.parts.any((part) => part.partId == null)) {
