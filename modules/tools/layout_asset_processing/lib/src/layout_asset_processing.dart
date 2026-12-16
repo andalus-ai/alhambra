@@ -55,7 +55,7 @@ final class LayoutAssetRendition {
   });
 
   final String id;
-  final LayoutAssetVersionRef source;
+  final LayoutAssetReference source;
   final LayoutAssetProcessingPurpose purpose;
   final String mimeType;
   final int byteLength;
@@ -67,7 +67,7 @@ final class LayoutAssetRendition {
   final int? height;
 
   void validate({required LayoutAssetProcessingProfile profile}) {
-    source.validated();
+    source.validate();
     if (id.trim().isEmpty || mimeType.trim().isEmpty || byteLength < 0 ||
         byteLength > profile.maxOutputBytes ||
         !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(sha256) ||
@@ -107,7 +107,7 @@ final class LayoutAssetProcessingJob {
   }
 
   final String id;
-  final LayoutAssetVersionRef source;
+  final LayoutAssetReference source;
   final LayoutAssetProcessingProfile profile;
   final String idempotencyKey;
   final LayoutAssetProcessingStatus status;
@@ -126,7 +126,7 @@ final class LayoutAssetProcessingJob {
       retryableFailure && attempt < maxAttempts;
 
   LayoutAssetProcessingJob validate() {
-    source.validated();
+    source.validate();
     profile.validate();
     if (id.trim().isEmpty || idempotencyKey.trim().isEmpty ||
         attempt < 0 || maxAttempts <= 0 || attempt > maxAttempts) {
@@ -262,7 +262,7 @@ final class LayoutAssetProcessingJob {
 /// Host adapter contract. Implementations must safely decode and store output.
 abstract interface class LayoutAssetProcessor {
   Future<List<LayoutAssetRendition>> process({
-    required LayoutAssetVersionRef source,
+    required LayoutAssetReference source,
     required LayoutAssetProcessingProfile profile,
     required bool Function() isCancellationRequested,
   });

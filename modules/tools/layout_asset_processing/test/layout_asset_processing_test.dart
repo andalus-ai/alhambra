@@ -2,7 +2,7 @@ import 'package:alhambra_layout_asset_processing/layout_asset_processing.dart';
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:test/test.dart';
 
-const source = LayoutAssetVersionRef(assetId: 'floor-plan', version: 4);
+const source = LayoutAssetReference(assetId: 'floor-plan', version: 4);
 const digest = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 LayoutAssetProcessingProfile profile() => const LayoutAssetProcessingProfile(
@@ -34,7 +34,7 @@ void main() {
 
   test('rejects rendition from another source version', () {
     final wrongSource = LayoutAssetRendition(
-      id: 'bad', source: const LayoutAssetVersionRef(assetId: 'floor-plan', version: 3),
+      id: 'bad', source: const LayoutAssetReference(assetId: 'floor-plan', version: 3),
       purpose: LayoutAssetProcessingPurpose.thumbnail, mimeType: 'image/webp',
       byteLength: 10, sha256: digest, profileId: 'image-standard',
       profileVersion: 2, createdAtUtc: DateTime.utc(2026),
