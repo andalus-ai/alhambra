@@ -195,3 +195,19 @@ repository-level `AGENTS.md`.
 - Windows, Linux, macOS and Web remain unsupported until separately reviewed.
 - Keep Sembast plaintext adapter disabled for production sales/customer data. No key migration, runtime dependency, native source, host activation or persisted format change is authorized by M29.
 - Follow [POS native AES-GCM architecture feasibility M29](../../../Docs/COMMERCE_POS_NATIVE_AES_GCM_ARCHITECTURE_M29.md) for the proposed contract, key lifecycle and M30 evidence gates.
+
+
+## POS native key provisioning and activation gate (M30)
+
+- Never provision a native POS outbox key because a file is absent, a read returns null, a SecureStore item is missing, or an inspection throws. Only an authoritative backend result under an exclusive create/initialization lock can establish a genuinely new store.
+- Treat permission, I/O, lock, backup, restore, schema and existence-check uncertainty as `unknown`; fail closed and do not create a key.
+- Require a host-only, short-lived, single-use new-store authorization bound to the canonical store identity, authenticated tenant/store scope, random store UUID and exact bootstrap intent. A UI boolean or persisted caller-supplied flag is not authorization.
+- Persist a durable pending bootstrap journal before native key creation. Resume only the exact same intent after interruption; a conflicting alias/item, missing manifest or ambiguous journal requires recovery, not replacement-key generation.
+- Existing databases, legacy POS outboxes, restored backups and existing manifests must resolve an existing compatible key or enter a separately reviewed migration/recovery flow. Never treat them as new.
+- Native key references are opaque identifiers, not key bytes or authorization. Do not pass the M23 Dart password string to the native plugin or reinterpret it as a Keystore/Keychain handle.
+- Persist only key ID/version and envelope metadata. Bind encryption AAD to trusted host scope and stable record identity; do not trust scope copied from an envelope.
+- If key creation succeeds but manifest commit fails, block POS writes and resume only the exact pending intent. Do not silently delete an orphaned key or create another.
+- Android minSdk remains unresolved because the host uses `flutter.minSdkVersion`; resolve it with the supported Flutter SDK before implementation. iOS Runner currently targets 13.0, which still requires build/device verification.
+- Define and test database/key backup, restore, reinstall and key-loss behavior before production. Never infer that a restored database has its Keystore key.
+- The M30 document is a lifecycle contract only. No native provider, key operation, encrypted adapter or production activation is approved.
+- Follow [POS native key provisioning and activation gate M30](../../../Docs/COMMERCE_POS_NATIVE_KEY_PROVISIONING_M30.md).
