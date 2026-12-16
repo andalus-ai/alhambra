@@ -500,3 +500,28 @@ format/analyze/test CI evidence before merge.
 image calibration against known physical dimensions, and end-to-end integration
 with a selected image node's host transaction. Calibration must remain separate
 from Restaurant floor scale and world geometry.
+
+
+### M14i — Image calibration and precision transforms
+
+- Adds pure-Dart `LayoutImageCalibration`: two normalized source-image
+  reference points, known physical separation (mm), and trusted source pixel
+  dimensions for the exact immutable asset rendition.
+- Derives mm/source-pixel and converts pixel distances to/from physical mm.
+- Adds optional calibration metadata to `LayoutImagePlacement`; legacy
+  placement JSON without the calibration field remains compatible.
+- Adds Flutter calibration and physical-size inspectors plus a high-precision
+  rotation input. Host callbacks own mapping to selected-node geometry and
+  grouping each completed edit into one history operation.
+- Calibration is independent of crop viewport, editor zoom, node bounds and
+  Restaurant floor scale. Asset-version changes require reinspection and
+  recalibration/invalidation.
+- Tests cover horizontal/diagonal scale conversion, JSON compatibility,
+  invalid reference points, calibration inspector updates and physical size.
+- Flutter formatting, analysis and tests remain unverified until run in CI or
+  a Flutter-enabled checkout.
+
+**Deferred:** visual two-point marker placement directly on the crop/image
+preview, aspect-ratio-locked physical resize, rotation handle on-canvas,
+selected-node geometry transaction wiring, and explicit source-rendition
+calibration invalidation hooks.
