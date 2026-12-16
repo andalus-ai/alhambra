@@ -12,6 +12,7 @@ typedef LayoutShapeRenditionIdFactory = String Function();
 typedef LayoutShapeRenditionPublisher = Future<void> Function(
   List<LayoutShapeRenditionPayload> outputs,
 );
+typedef LayoutShapeClock = DateTime Function();
 
 final class LayoutShapeRenditionPayload {
   LayoutShapeRenditionPayload({required this.rendition, required Uint8List bytes})
@@ -28,15 +29,19 @@ final class LayoutShapeAssetProcessor implements LayoutAssetProcessor {
     required this.publishRenditions,
     required this.sha256,
     required this.createRenditionId,
+    this.clock = _utcNow,
     this.maxSourceBytes = 2 * 1024 * 1024,
   }) {
     if (maxSourceBytes <= 0) throw ArgumentError('Shape source byte limit must be positive.');
   }
 
+  static DateTime _utcNow() => DateTime.now().toUtc();
+
   final LayoutShapeSourceReader readSource;
   final LayoutShapeRenditionPublisher publishRenditions;
   final LayoutShapeDigest sha256;
   final LayoutShapeRenditionIdFactory createRenditionId;
+  final LayoutShapeClock clock;
   final int maxSourceBytes;
 
   @override
@@ -79,7 +84,7 @@ final class LayoutShapeAssetProcessor implements LayoutAssetProcessor {
       sha256: digest,
       profileId: profile.id,
       profileVersion: profile.version,
-      createdAtUtc: DateTime.now().toUtc(),
+      createdAtUtc: clock().toUtc(),
     );
     rendition.validate(profile: profile);
     if (isCancellationRequested()) return const [];
