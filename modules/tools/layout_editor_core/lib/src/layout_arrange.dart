@@ -54,18 +54,19 @@ final class LayoutArrange {
     final replacements = <String, LayoutNode>{};
     for (final node in nodes) {
       final rect = node.geometry;
+      final visual = node.visualBounds;
       final left = switch (command) {
-        LayoutAlignmentCommand.left => bounds.left,
-        LayoutAlignmentCommand.horizontalCenter =>
-          bounds.left + (bounds.width - rect.width) / 2,
-        LayoutAlignmentCommand.right => bounds.right - rect.width,
+        LayoutAlignmentCommand.left => rect.left + bounds.left - visual.left,
+        LayoutAlignmentCommand.horizontalCenter => rect.left +
+            (bounds.left + (bounds.width - visual.width) / 2 - visual.left),
+        LayoutAlignmentCommand.right => rect.left + bounds.right - visual.right,
         _ => rect.left,
       };
       final top = switch (command) {
-        LayoutAlignmentCommand.top => bounds.top,
-        LayoutAlignmentCommand.verticalCenter =>
-          bounds.top + (bounds.height - rect.height) / 2,
-        LayoutAlignmentCommand.bottom => bounds.bottom - rect.height,
+        LayoutAlignmentCommand.top => rect.top + bounds.top - visual.top,
+        LayoutAlignmentCommand.verticalCenter => rect.top +
+            (bounds.top + (bounds.height - visual.height) / 2 - visual.top),
+        LayoutAlignmentCommand.bottom => rect.top + bounds.bottom - visual.bottom,
         _ => rect.top,
       };
       replacements[node.id] = node.copyWith(
@@ -93,19 +94,19 @@ final class LayoutArrange {
     if (nodes.length < 3) return document;
     final ordered = [...nodes]..sort((a, b) {
         final aStart = axis == LayoutDistributionAxis.horizontal
-            ? a.geometry.left
-            : a.geometry.top;
+            ? a.visualBounds.left
+            : a.visualBounds.top;
         final bStart = axis == LayoutDistributionAxis.horizontal
-            ? b.geometry.left
-            : b.geometry.top;
+            ? b.visualBounds.left
+            : b.visualBounds.top;
         final byStart = aStart.compareTo(bStart);
         return byStart != 0 ? byStart : a.id.compareTo(b.id);
       });
-    final start = _axisStart(ordered.first.geometry, axis);
-    final end = _axisEnd(ordered.last.geometry, axis);
+    final start = _axisStart(ordered.first.visualBounds, axis);
+    final end = _axisEnd(ordered.last.visualBounds, axis);
     final occupied = ordered.fold<double>(
       0,
-      (sum, node) => sum + _axisExtent(node.geometry, axis),
+      (sum, node) => sum + _axisExtent(node.visualBounds, axis),
     );
     final gap = (end - start - occupied) / (ordered.length - 1);
     if (!gap.isFinite || gap < 0) {
@@ -117,21 +118,22 @@ final class LayoutArrange {
     for (var index = 0; index < ordered.length; index++) {
       final node = ordered[index];
       final rect = node.geometry;
+      final visual = node.visualBounds;
       final nextRect = axis == LayoutDistributionAxis.horizontal
           ? LayoutRect(
-              left: cursor,
+              left: rect.left + cursor - visual.left,
               top: rect.top,
               width: rect.width,
               height: rect.height,
             )
           : LayoutRect(
               left: rect.left,
-              top: cursor,
+              top: rect.top + cursor - visual.top,
               width: rect.width,
               height: rect.height,
             );
       replacements[node.id] = node.copyWith(geometry: nextRect.validated());
-      cursor += _axisExtent(rect, axis) + gap;
+      cursor += _axisExtent(visual, axis) + gap;
     }
     return _replace(document, replacements);
   }
@@ -169,6 +171,7 @@ final class LayoutArrange {
     final replacements = <String, LayoutNode>{};
     for (final node in nodes) {
       final rect = node.geometry;
+      final visual = node.visualBounds;
       final width = rect.width * scaleX;
       final height = rect.height * scaleY;
       if (width < constraints.minNodeWidth ||
@@ -176,8 +179,10 @@ final class LayoutArrange {
         throw ArgumentError('Group resize would violate a node minimum size.');
       }
       final next = LayoutRect(
-        left: targetBounds.left + (rect.left - source.left) * scaleX,
-        top: targetBounds.top + (rect.top - source.top) * scaleY,
+        left: targetBounds.left + (visual.left - source.left) * scaleX +
+            (rect.left - visual.left) * scaleX,
+        top: targetBounds.top + (visual.top - source.top) * scaleY +
+            (rect.top - visual.top) * scaleY,
         width: width,
         height: height,
       ).validated();
@@ -196,10 +201,10 @@ List<LayoutNode> _selectedNodes(
 }
 
 LayoutRect _bounds(List<LayoutNode> nodes) {
-  final left = nodes.map((node) => node.geometry.left).reduce(_min);
-  final top = nodes.map((node) => node.geometry.top).reduce(math.min);
-  final right = nodes.map((node) => node.geometry.right).reduce(_max);
-  final bottom = nodes.map((node) => node.geometry.bottom).reduce(math.max);
+  final left = nodes.map((node) => node.visualBounds.left).reduce(_min);
+  final top = nodes.map((node) => node.visualBounds.top).reduce(math.min);
+  final right = nodes.map((node) => node.visualBounds.right).reduce(_max);
+  final bottom = nodes.map((node) => node.visualBounds.bottom).reduce(math.max);
   return LayoutRect(
     left: left,
     top: top,
