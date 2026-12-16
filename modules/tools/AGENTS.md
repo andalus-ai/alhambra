@@ -445,3 +445,12 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Streaming preview returns metadata and opaque staging receipts, never storage paths, URLs, credentials or binary payload maps. Preview is not activation; host owns authorization, conflict resolution, transactions, audit and activation.
 - Do not claim bounded-memory import until tests demonstrate peak buffering is independent of total expanded package size. Test web and file-backed adapters separately; `InputFileStream` is not a browser API.
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md` for the decision, API boundaries and acceptance gates.
+
+
+## Composite part ID enforcement (M36)
+
+- Schema v1 decoding may assign deterministic compatibility IDs from the original serialized index; this is a one-time legacy migration rule only.
+- Schema v2 encoding must reject any composite part without a stable, unique, nonblank `partId`. Never synthesize IDs from array positions during encoding.
+- Editor transforms must preserve existing part IDs and reject unnormalized legacy definitions. Hosts explicitly call `withStablePartIds` with a suitable ID factory before editing/publishing legacy data.
+- Add, duplicate and paste operations require caller-supplied fresh host-generated IDs. Do not generate local positional IDs in shared packages or replace IDs after publication.
+- Keep host ID generation separate from child asset IDs, editor node IDs and Restaurant/business entity IDs.
