@@ -204,9 +204,9 @@ List<LayoutNode> _selectedNodes(
 
 LayoutRect _bounds(List<LayoutNode> nodes) {
   final left = nodes.map((node) => node.visualBounds.left).reduce(_min);
-  final top = nodes.map((node) => node.visualBounds.top).reduce(math.min);
+  final top = nodes.map((node) => node.visualBounds.top).reduce(_min);
   final right = nodes.map((node) => node.visualBounds.right).reduce(_max);
-  final bottom = nodes.map((node) => node.visualBounds.bottom).reduce(math.max);
+  final bottom = nodes.map((node) => node.visualBounds.bottom).reduce(_max);
   return LayoutRect(
     left: left,
     top: top,
