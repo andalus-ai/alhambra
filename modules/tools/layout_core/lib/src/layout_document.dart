@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'geometry/layout_rect.dart';
 import 'layout_transform.dart';
@@ -51,6 +52,46 @@ final class LayoutNode {
   final LayoutRect geometry;
   /// Rotation and normalized pivot; position/size remain in [geometry].
   final LayoutTransform transform;
+
+  /// Four world-space corners after applying this node's rotation and pivot.
+  List<LayoutPoint> get transformedCorners {
+    final pivot = LayoutPoint(
+      geometry.left + geometry.width * transform.pivotX,
+      geometry.top + geometry.height * transform.pivotY,
+    );
+    final radians = transform.rotationDegrees * math.pi / 180;
+    final cosine = math.cos(radians);
+    final sine = math.sin(radians);
+    return List.unmodifiable([
+      LayoutPoint(geometry.left, geometry.top),
+      LayoutPoint(geometry.right, geometry.top),
+      LayoutPoint(geometry.right, geometry.bottom),
+      LayoutPoint(geometry.left, geometry.bottom),
+    ].map((point) {
+      final dx = point.x - pivot.x;
+      final dy = point.y - pivot.y;
+      return LayoutPoint(
+        pivot.x + dx * cosine - dy * sine,
+        pivot.y + dx * sine + dy * cosine,
+      );
+    }));
+  }
+
+  /// Axis-aligned world-space bounds enclosing the rotated node.
+  LayoutRect get visualBounds {
+    final corners = transformedCorners;
+    final left = corners.map((point) => point.x).reduce(math.min);
+    final top = corners.map((point) => point.y).reduce(math.min);
+    final right = corners.map((point) => point.x).reduce(math.max);
+    final bottom = corners.map((point) => point.y).reduce(math.max);
+    return LayoutRect(
+      left: left,
+      top: top,
+      width: right - left,
+      height: bottom - top,
+    );
+  }
+
   final Map<String, Object?> _properties;
 
   /// Opaque extension-owned properties, returned as a defensive copy.
@@ -208,6 +249,62 @@ final class LayoutDocument {
       return node.copyWith(geometry: geometry, transform: transform);
     }).toList(growable: false);
     return changed ? _next(next) : this;
+  }
+
+  /// Rotates nodes around one shared world-space pivot as one revision.
+  ///
+  /// When [pivot] is omitted, the center of the selected nodes' visual bounds
+  /// is used. Each node keeps its own normalized local pivot and receives the
+  /// same angular delta; node pivot positions orbit the shared group pivot.
+  LayoutDocument rotateNodes(
+    Iterable<String> nodeIds,
+    double deltaDegrees, {
+    LayoutPoint? pivot,
+  }) {
+    if (!deltaDegrees.isFinite) {
+      throw ArgumentError.value(deltaDegrees, 'deltaDegrees');
+    }
+    final ids = nodeIds.toSet();
+    if (ids.isEmpty || deltaDegrees == 0) return this;
+    final selected = nodes.where((node) => ids.contains(node.id)).toList();
+    if (selected.length != ids.length) {
+      throw ArgumentError('All rotated node IDs must belong to this document.');
+    }
+    final bounds = _visualBounds(selected);
+    final center = pivot ?? LayoutPoint(
+      bounds.left + bounds.width / 2,
+      bounds.top + bounds.height / 2,
+    );
+    center.validated();
+    final radians = deltaDegrees * math.pi / 180;
+    final cosine = math.cos(radians);
+    final sine = math.sin(radians);
+    final patches = <String, LayoutNodeTransformPatch>{};
+    for (final node in selected) {
+      final rect = node.geometry;
+      final localPivot = LayoutPoint(
+        rect.left + rect.width * node.transform.pivotX,
+        rect.top + rect.height * node.transform.pivotY,
+      );
+      final dx = localPivot.x - center.x;
+      final dy = localPivot.y - center.y;
+      final rotatedPivot = LayoutPoint(
+        center.x + dx * cosine - dy * sine,
+        center.y + dx * sine + dy * cosine,
+      );
+      patches[node.id] = LayoutNodeTransformPatch(
+        geometry: LayoutRect(
+          left: rotatedPivot.x - rect.width * node.transform.pivotX,
+          top: rotatedPivot.y - rect.height * node.transform.pivotY,
+          width: rect.width,
+          height: rect.height,
+        ).validated(),
+        transform: node.transform.copyWith(
+          rotationDegrees: node.transform.rotationDegrees + deltaDegrees,
+        ).validated(),
+      );
+    }
+    return transformNodes(patches);
   }
 
   LayoutDocument updateNode(LayoutNode node) {
@@ -416,6 +513,20 @@ final class LayoutDocumentHistory {
     _current = _redo.removeLast()._restoredAt(_current.revision + 1);
     return _current;
   }
+}
+
+LayoutRect _visualBounds(List<LayoutNode> nodes) {
+  final bounds = nodes.map((node) => node.visualBounds).toList();
+  final left = bounds.map((rect) => rect.left).reduce(math.min);
+  final top = bounds.map((rect) => rect.top).reduce(math.min);
+  final right = bounds.map((rect) => rect.right).reduce(math.max);
+  final bottom = bounds.map((rect) => rect.bottom).reduce(math.max);
+  return LayoutRect(
+    left: left,
+    top: top,
+    width: right - left,
+    height: bottom - top,
+  );
 }
 
 void _validateUniqueIds(List<LayoutNode> nodes) {
