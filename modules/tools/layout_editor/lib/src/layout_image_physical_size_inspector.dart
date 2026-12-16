@@ -1,4 +1,3 @@
-import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:flutter/material.dart';
 
 /// Precise physical dimensions for the selected image node.
