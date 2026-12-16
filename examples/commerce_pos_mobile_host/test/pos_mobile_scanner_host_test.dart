@@ -185,7 +185,6 @@ void main() {
     },
   );
 
-
   testWidgets('locks scanner after stream error when camera stop fails', (
     tester,
   ) async {

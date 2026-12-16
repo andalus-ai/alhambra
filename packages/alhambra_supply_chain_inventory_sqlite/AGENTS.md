@@ -20,3 +20,13 @@
   and conflict, and independent-connection over-reservation tests.
 - Do not add Flutter or sqflite dependencies here. The host selects FFI or
   mobile database adapters.
+
+
+- Keep movement writes in the same transaction as lot balance/status,
+  idempotency, audit and outbox effects.
+- Every movement rechecks expected revision, warehouse scope, lot status,
+  exact quantity scale and available quantity (on-hand minus reserved).
+- Unreserved issue/waste/disposal/adjustments must never reduce on-hand below
+  reserved. Zero balance becomes depleted or disposed in that transaction.
+- Movement history is append-only; corrections are compensating movements.
+- Add migration, restart, rollback, idempotency and competing-writer tests.
