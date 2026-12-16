@@ -26,7 +26,10 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Object names are optional editor labels; component kind remains the extension dispatch key. Flat group IDs are editor-only visual metadata, not nested domain aggregates. Group/ungroup, multi-duplicate and multi-delete must be atomic document operations.
 - Duplicate nodes receive new editor IDs, preserve visual properties and labels, reset to visible/unlocked, and clear domain entity and group references. Never duplicate business records from the shared editor.
 - Undo/redo is local snapshot history. Preserve it when the host echoes the exact document snapshot emitted by the editor; reset only when an external document snapshot replaces the editor's current state. Hosts still own durable persistence and concurrency.
-- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Asset palette/inspector previews use the M14d host-resolved resolver contract.\n- M14e defines pure-Dart image placement and canvas background contracts. Store immutable asset ID/version references, normalized crop, fit, opacity, rotation/flips and export inclusion; backgrounds support solid, gradient, pattern and image variants. Do not store URLs or bytes.\n- Image/background contracts remain extension metadata until an explicit document/floor envelope migration is approved. Hosts must include explicit node-to-asset usage in portable packages.\n- The canvas painter remains synchronous. Resolve exact asset versions before rendering; never initiate I/O or decode images inside LayoutNodePainter. Folders/hierarchical groups and durable asset lifecycle remain separate concerns.
+- Names and group metadata are in-memory until a versioned canonical persistence schema and migration are defined. Asset palette/inspector previews use the M14d host-resolved resolver contract.
+- M14e defines pure-Dart image placement and canvas background contracts. Store immutable asset ID/version references, normalized crop, fit, opacity, rotation/flips and export inclusion; backgrounds support solid, gradient, pattern and image variants. Do not store URLs or bytes.
+- Image/background contracts remain extension metadata until an explicit document/floor envelope migration is approved. Hosts must include explicit node-to-asset usage in portable packages.
+- The canvas painter remains synchronous. Resolve exact asset versions before rendering; never initiate I/O or decode images inside LayoutNodePainter. Folders/hierarchical groups and durable asset lifecycle remain separate concerns.
 - Canonical persistence uses `CanonicalLayoutCodec` with schema `alhambra.layout.document` version 1. It round-trips ordered nodes, editor names/groups, visibility/locking, geometry, optional domain references and opaque JSON extension properties. It excludes local revisions, selection, viewport and history.
 - Keep `LegacyLayoutCodec` as the lossless legacy compatibility path; never silently rewrite legacy consumer payloads through the canonical mapper. Production migration requires real saved-layout exports and serializer characterization from every consumer.
 - Asset metadata uses `LayoutAssetReference` and `LayoutAssetManifest` (schema `alhambra.layout.assets` v1). References use stable IDs, not URLs or paths; the manifest is unique by asset ID and separate from node draw order. Hosts validate node asset references against the manifest.
@@ -57,7 +60,11 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Renderer/inspector contributions belong to optional Flutter extensions, not pure-Dart core.
 - Registration is host/editor-instance scoped; reject duplicate extension IDs and kinds deterministically. `LayoutComponentRegistry` is immutable and must never become a global mutable singleton.
 - Renderer callbacks are synchronous paint-only functions. They receive a node, world-space bounds, selected state and scale; they must not perform I/O, mutate documents or retain the canvas.
-- `layout_archive` is an optional ZIP adapter. It uses `layout/package.json` plus base64url-encoded stable asset-ID entries under `layout/assets/`; never use display filenames or raw asset IDs as paths.\n- Archive import must reject unexpected/duplicate entries, directories, unsupported package versions and integrity mismatches. Apply compressed, index, per-asset, expanded-size, asset-count and entry-count limits before presenting an import preview.\n- Archive metadata is decoded in-memory today. Check declared uncompressed entry sizes and cumulative expanded-size budget before reading/decompressing each entry. This bounds declared output but is not a complete hostile-file defense; hosts must quarantine/inspect hostile files away from latency-sensitive UI isolates and enforce upload limits. Do not claim streaming-safe import.\n- Import preview is not activation. Hosts own file pickers, storage, tenant/user authorization, MIME sniffing, malware scanning, durable staging, conflict handling, transactional activation and cleanup.\n- Dashboard charts reuse existing Tenun integration.
+- `layout_archive` is an optional ZIP adapter. It uses `layout/package.json` plus base64url-encoded stable asset-ID entries under `layout/assets/`; never use display filenames or raw asset IDs as paths.
+- Archive import must reject unexpected/duplicate entries, directories, unsupported package versions and integrity mismatches. Apply compressed, index, per-asset, expanded-size, asset-count and entry-count limits before presenting an import preview.
+- Archive metadata is decoded in-memory today. Check declared uncompressed entry sizes and cumulative expanded-size budget before reading/decompressing each entry. This bounds declared output but is not a complete hostile-file defense; hosts must quarantine/inspect hostile files away from latency-sensitive UI isolates and enforce upload limits. Do not claim streaming-safe import.
+- Import preview is not activation. Hosts own file pickers, storage, tenant/user authorization, MIME sniffing, malware scanning, durable staging, conflict handling, transactional activation and cleanup.
+- Dashboard charts reuse existing Tenun integration.
 - Restaurant capacity, clearance, walls, doors and access routes belong to Restaurant spatial services, not generic geometry.
 
 ## Migration and validation
@@ -143,3 +150,71 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
   picker/gradient-stop editor may be composed alongside it.
 - On mobile, place inspectors in a scrollable bottom sheet or side sheet; on
   wider screens use a persistent inspector pane. Keep touch controls usable.
+
+
+## Asset library (M23)
+
+- Reuse existing core LayoutAssetMetadata/Codec, LayoutAssetVersionRef, LayoutAssetImportPolicy, LayoutAssetPreviewSpec/Presets and LayoutAssetManifest; do not create parallel metadata, licensing, provenance or preview schemas.
+- Use optional pure-Dart package modules/tools/layout_asset_library (alhambra_layout_asset_library) for catalog snapshots, hierarchical collections, immutable version sequencing, explicit reference indexes and garbage-collection proposals.
+- Asset IDs remain stable across immutable versions. Never mutate content behind a published version or silently retarget existing layout references.
+- Collection membership pins an exact version. Parent collection links must be acyclic; folders are organizational metadata, not authorization boundaries.
+- External usage must come from authoritative consumer adapters. Do not infer usage by parsing opaque extension properties or filenames.
+- Hash equality is only a deduplication signal; never merge or expose assets across owner scopes/tenants without host authorization and policy.
+- Garbage-collection planning never deletes bytes. Hosts recheck references, legal holds, retention, tenant authorization and concurrent writes in the same transaction as deletion.
+- Hosts own persistence, search, upload/download, MIME/signature inspection, hashing, malware scanning, previews, audit, retention and storage-provider integration. Keep credentials, URLs, paths and bytes out of shared core contracts.
+- No production consumer migration until authoritative reference-index adapters and real saved-layout fixtures are characterized.
+## Interactive image editing (M14h)
+
+- Reuse the shared editor and `LayoutImageCropEditor`; do not introduce a
+  second canvas, viewport or gesture engine.
+- Crop values are normalized source-image coordinates. Never apply crop deltas
+  to Restaurant world geometry, floor dimensions or node bounds.
+- Hosts may pass a pre-resolved preview widget. The crop editor must not resolve
+  assets, decode bytes, read URLs/paths or perform I/O.
+- Treat pointer movement as transient preview only. Commit one immutable crop
+  update/history entry after a completed gesture; preset selection is one
+  atomic update. Never persist every pointer frame.
+- Aspect-ratio presets must account for source pixel dimensions; preserve the
+  source asset ID/version and all unrelated image presentation properties.
+- Host owns document persistence, undo grouping, authorization, calibration
+  metadata and conflict handling. Keep image calibration distinct from canvas
+  scale and Restaurant millimetre geometry.
+
+
+## Asset processing (M24)
+
+- Use optional pure-Dart package modules/tools/layout_asset_processing (alhambra_layout_asset_processing) for processing profiles, immutable rendition metadata and job lifecycle contracts. It depends on layout_core only; do not put codecs or worker runtimes in layout_core.
+- Every job pins an exact source asset ID/version and a versioned processing profile. Renditions must retain that exact source pin and profile version; reprocessing creates new rendition identities and never overwrites published outputs.
+- Reuse LayoutAssetVersionRef and existing asset metadata/preview contracts. Do not introduce a parallel asset identity or preview schema.
+- Jobs expose queued/running/succeeded/failed/cancelled states, bounded attempt counts, retryable failure classification and cooperative cancellation. Durable queueing, leases, backoff, dead-letter handling and idempotency-key uniqueness belong to the host.
+- Rendition metadata contains MIME type, byte length, SHA-256, optional dimensions, purpose and profile version only. Never store bytes, URLs, paths, credentials or storage keys in shared contracts.
+- Host adapters own signature/MIME verification, malware scanning, safe image decoding/resizing, SVG sanitization, custom shape validation/rendering, texture processing and 3D parsing/preview/LOD generation. Run untrusted decoders in bounded workers or isolated processes; enforce CPU, memory, pixel, decompression, parser and output-size limits.
+- Verify generated bytes and digest before atomically publishing rendition metadata. Hash equality is not an authorization grant or cross-tenant deduplication rule.
+- Keep processing asynchronous and off UI isolates. The package defines contracts only; it does not schedule work, access storage/network, or choose codec/3D engines.
+
+
+## Raster processing adapter (M25)
+
+- Use optional package modules/tools/layout_asset_raster (alhambra_layout_asset_raster) for concrete raster thumbnail, preview and optimized PNG generation. It depends on layout_core, layout_asset_processing and the image codec package; never add image codecs to layout_core.
+- The adapter accepts an exact LayoutAssetVersionRef and host-provided source reader, rendition writer, SHA-256 function and rendition ID factory. The host reader is responsible for tenant authorization and source-version resolution.
+- Supported signatures: PNG, JPEG, GIF, WebP, BMP and TIFF. Animated inputs are reduced to the decoder's first frame; do not imply animation preservation.
+- Output is PNG, aspect-ratio preserving and never upscaled: thumbnail max side 320, preview max side 1280, optimized image max side from profile.
+- Enforce source-byte, decoded-pixel, profile-dimension and output-byte limits. The decoded-pixel check is post-decode; hosts must run decoders in bounded workers/isolates with process-level CPU/memory limits and bounded concurrency.
+- Store output bytes and verify digest before atomically publishing rendition metadata. Never mutate source asset bytes or reuse an old rendition identity for new output.
+- This adapter does not sanitize SVG, process vector shapes, or decode 3D models. Keep those in separate optional adapters.
+## Image calibration and precision transforms (M14i)
+
+- Store image calibration as optional image-placement metadata tied to the
+  placement's immutable asset ID/version. Preserve backward decoding when the
+  calibration field is absent.
+- Calibration endpoints are normalized against the original source image;
+  pixel dimensions must come from trusted inspection of the exact rendition.
+- Convert only between source pixels and physical millimetres. Never derive
+  scale from viewport zoom, crop overlay dimensions or Restaurant floor scale.
+- Recalibrate or invalidate when the asset version/rendition changes. Do not
+  silently reuse stale source dimensions.
+- Precision rotation and physical-size inspectors are callback-driven. Hosts
+  apply a submitted node size/rotation as one atomic geometry/history update.
+- Do not let image calibration resize the Restaurant area, floor or other
+  unrelated objects. Persistence, permission checks and revision conflicts
+  remain host responsibilities.

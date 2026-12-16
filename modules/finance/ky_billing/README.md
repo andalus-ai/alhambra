@@ -47,3 +47,20 @@ until the package dependencies and stable public API are reviewed.
 
 See [Billing M2-D host/plugin integration audit](../../../Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md)
 for ownership, migration gates and known limitations.
+
+
+## M2-D4 read adapter source gate
+
+The current `BillingInvoice` model contains `tenantId` but no legal-entity
+identity, currency or exact-money totals. The supplied create repository is
+demo-only, and the issue outbox implementation is process-local memory with a
+tenant-only filter. Neither is a production invoice read source.
+
+Do not implement `BillingInvoiceReader` by wrapping these legacy repositories,
+and do not infer legal entity or exact Money from legacy DTOs. The separate
+Accounting SQLite adapter is not a Billing invoice store. Keep the host reader
+and plugin integration deferred until a durable, authorized, tenant-and-legal-
+entity-scoped Billing source with exact monetary provenance is identified.
+
+See [Billing M2-D4 host reader source audit](../../../Docs/capabilities/finance/BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md)
+for source evidence and the next acceptance gate.
