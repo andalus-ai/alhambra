@@ -37,3 +37,6 @@
 - Fulfillment commands use exact coefficient/scale quantities and stable idempotency keys.
 - Fulfillment results preserve the original reservation allocation identity and reconcile fulfilled plus remaining quantities.
 - Reserved fulfillment is distinct from unreserved stock issue; never consume arbitrary lots.
+
+- Reservation lifecycle includes `active`, `fulfilled` and `released`. A complete fulfillment is terminal; do not allow a later release or additional consumption.
+- Preserve exact fulfillment completion time when projecting a reservation as fulfilled; fulfillment history remains the source of truth.
