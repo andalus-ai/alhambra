@@ -38,7 +38,6 @@ class LayoutCompositePartCanvasInteraction {
   final int? snapDivisions;
 
   LayoutCompositePartGesture? _gesture;
-  LayoutCompositeShapeDefinition? _source;
   int? _partIndex;
   LayoutRect? _nodeGeometry;
   double _nodeRotation = 0;
@@ -78,7 +77,6 @@ class LayoutCompositePartCanvasInteraction {
     );
     final hit = _hitPart(definition, normalized);
     if (hit == null) return false;
-    _source = definition;
     _partIndex = hit.$1;
     _nodeGeometry = node.geometry;
     _nodeRotation = node.transform.rotationDegrees;
@@ -187,7 +185,6 @@ class LayoutCompositePartCanvasInteraction {
 
   void _clear() {
     _gesture = null;
-    _source = null;
     _nodeGeometry = null;
     _nodeRotation = 0;
     _pivotX = 0.5;
