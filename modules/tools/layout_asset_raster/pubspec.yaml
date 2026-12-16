@@ -1,0 +1,15 @@
+name: alhambra_layout_asset_raster
+description: Optional raster image processing adapter for Alhambra Layout Builder.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.12.2
+dependencies:
+  alhambra_layout_core:
+    path: ../layout_core
+  alhambra_layout_asset_processing:
+    path: ../layout_asset_processing
+  image: ^4.5.4
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0
