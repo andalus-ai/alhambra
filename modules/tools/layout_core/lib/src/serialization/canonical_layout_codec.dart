@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../geometry/layout_rect.dart';
 import '../layout_document.dart';
+import '../layout_transform.dart';
 
 /// Canonical Alhambra layout document envelope identifier.
 const canonicalLayoutSchema = 'alhambra.layout.document';
