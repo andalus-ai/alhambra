@@ -431,6 +431,6 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - `LayoutShapePart.partId` is a stable identifier scoped to its owning composite asset version. It is not a child asset ID, editor node ID, or business/domain entity ID.
 - Composite shape codec schema v2 requires unique nonblank `partId` values. Continue decoding schema v1 and derive deterministic migration IDs from composite asset ID/version and original part index. Re-encoding upgrades to v2.
 - Use `LayoutCompositeShapeDefinition.withStablePartIds` to normalize legacy/in-memory definitions. Hosts should provide globally unique UUID/ULID-style IDs for newly authored parts; deterministic legacy fallback IDs are not a distributed ID generator.
-- Every transform, reorder, align, distribute, duplicate, copy/paste and direct pointer gesture must preserve existing part IDs. New parts receive fresh IDs; validate uniqueness within the composite.
+- Every transform, reorder, align, distribute, copy/paste and direct pointer gesture must preserve existing part IDs. New-part APIs require caller-supplied host-generated IDs and validate uniqueness; never silently generate reusable positional IDs for newly authored parts.
 - Selection is by stable part ID and survives reorder/immutable edits within the same composite asset version. Clear selection when the composite version changes or a selected part is deleted.
 - Inspector and canvas integrations may retain index callbacks for compatibility, but new integrations should synchronize on part IDs. Never persist selection state itself.
