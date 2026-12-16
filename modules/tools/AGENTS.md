@@ -447,6 +447,14 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md` for the decision, API boundaries and acceptance gates.
 
 
+## Composite edit transactions and lineage (M36)
+
+- Use `LayoutCompositeEditSession` for isolated in-memory composite drafts. The source definition and published versions remain immutable.
+- Open a session with the exact base composite asset reference and a host-provided optimistic revision. Every preview candidate must retain that base reference and validated stable part IDs.
+- Commit only once, after comparing both the current asset ID/version and host revision with the session base. A mismatch is a conflict; reload and explicitly rebase/retry. Never silently apply a stale draft.
+- The host supplies the immediate next asset version reference. The commit result carries a single-parent `LayoutCompositeVersionLineage` edge and a new immutable definition; use the existing `LayoutLibraryAsset.addVersion` flow rather than inventing a second version store.
+- Cancel discards only the in-memory draft. Preview frames are not persistence writes or undo entries. Hosts own durable undo/redo, revision allocation, persistence transactions, authorization, tenant scope, audit, recovery and publication.
+- Do not claim conflict-free multi-editor collaboration. This contract detects stale-base commits; merge/rebase policy is explicitly host-owned.
 ## Composite part ID enforcement (M36)
 
 - Schema v1 decoding may assign deterministic compatibility IDs from the original serialized index; this is a one-time legacy migration rule only.

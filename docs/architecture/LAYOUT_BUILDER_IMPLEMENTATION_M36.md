@@ -1,50 +1,85 @@
-# Layout Builder M36 — Enforce Explicit Composite Part Identity
+# Layout Builder M36 — Composite edit transactions and version lineage
 
-## Finding
+## Goal
 
-M35 introduced stable composite part IDs and correctly required them in
-published catalog snapshots and schema v2 decoding. Two implicit fallback
-paths nevertheless remained:
+Make editing a published composite safe and predictable before adding multi-user
+collaboration or consumer integration. M36 adds a small, framework-neutral
+transaction contract to the existing optional shape editor package.
 
-- `LayoutShapeAssetCodec.encode` generated deterministic IDs from current
-  array positions for definitions that had no IDs.
-- `LayoutCompositeShapeEditing._copy` silently normalized missing IDs from
-  the current part positions during transforms.
+## Existing ownership reused
 
-These paths could make newly authored parts appear stable without a
-host-generated identity and could assign identity as a side effect of editing
-or serialization.
+- Composite definitions and stable part IDs remain owned by
+  `alhambra_layout_shape`.
+- Immutable asset version sequencing remains owned by
+  `alhambra_layout_asset_library` and `LayoutLibraryAsset.addVersion`.
+- The shared Flutter canvas and part workflow remain in
+  `alhambra_layout_shape_editor`.
+- M36 adds no database, network, provider, storage, collaboration or second
+  version repository.
 
-## Changes
+## Transaction lifecycle
 
-- Schema v2 encoding now rejects composite definitions containing a part
-  without a stable ID.
-- Composite editor transforms reject unnormalized definitions instead of
-  synthesizing positional IDs.
-- Legacy schema v1 decoding remains the sole automatic compatibility
-  migration path and continues assigning deterministic IDs from original
-  serialized order.
-- Hosts explicitly normalize legacy in-memory definitions through
-  `withStablePartIds`, using a host-appropriate ID factory.
-- Duplicate and paste APIs continue requiring caller-supplied IDs.
-- Tests cover rejection of implicit ID creation and successful explicit
-  normalization.
+1. **Open** with an immutable base definition and host optimistic revision.
+   Stable part IDs are mandatory.
+2. **Preview** by replacing the session's transient immutable candidate.
+   Candidate references must still identify the exact base version.
+3. **Commit** after the host checks current asset reference and revision.
+   The host supplies the immediate next version reference.
+4. **Cancel** to discard the transient draft without changing the source.
 
-## Ownership
+The session can commit or cancel only once. Preview updates do not increment
+durable revision counters and must not create persistence writes or undo steps.
 
-The host generates UUID/ULID-style IDs for newly authored parts and owns
-version allocation, persistence, authorization, tenant scope, undo/redo and
-audit. Shared shape packages preserve and validate identity; they do not
-generate distributed IDs.
+## Conflict model
 
-## Compatibility
+A commit is rejected when either:
+- the current asset ID/version differs from the session base; or
+- the host optimistic revision differs from the session base revision.
 
-Existing schema v1 payloads remain readable. Decoding performs the documented
-deterministic migration in memory. Re-encoding that decoded definition writes
-schema v2 with those migrated IDs. Unnormalized newly constructed definitions
-must be explicitly normalized before editing or encoding.
+The conflict includes expected and actual references/revisions. M36 does not
+attempt automatic merge. The host reloads current state and chooses whether to
+rebase, discard or ask the user to resolve the conflict.
 
-## Validation status
+## Version lineage
 
-Tests have been added but must be executed in the owning Flutter/Dart
-workspace. No local formatter, analyzer or test execution is claimed.
+A successful result contains:
+- the immutable candidate definition pinned to the host-provided next version;
+- a single-parent lineage edge from the exact source version;
+- the source host revision used by the transaction.
+
+The edge requires the same asset ID and the immediately preceding version.
+This is a lightweight lineage contract, not a persisted version graph. The
+existing asset library remains the version store and host persistence remains
+authoritative.
+
+## Identity and validation
+
+- Existing stable composite part IDs must survive transforms, reorder and
+  candidate replacement.
+- Child shape references remain exact immutable asset ID/version pins.
+- Candidate definitions are validated before becoming the preview.
+- The session never generates part IDs or asset version numbers.
+- A draft cannot change its asset reference before commit.
+
+## Host responsibilities
+
+Hosts own globally unique IDs, optimistic revision allocation, persistence
+transactions, authorization, tenant/workspace scope, catalog/dependency
+validation, audit, durable undo/redo, recovery, publication and retention.
+Hosts must serialize concurrent publication against the same asset/revision.
+
+## Explicit non-goals
+
+- No automatic merge/rebase or CRDT.
+- No multi-user presence, locks or collaborative editing transport.
+- No durable draft storage or crash recovery implementation.
+- No duplicate asset-library version store.
+- No change to the canonical layout document or shape codec schema.
+
+## Verification
+
+The package test suite covers isolated preview, immutable source preservation,
+successful next-version commit, stale asset/revision conflicts, invalid
+publication references, cancellation and lineage validation. These tests are
+authored in this milestone; they must be run with the repository's pinned
+Flutter/Dart toolchain before treating the implementation as verified.
