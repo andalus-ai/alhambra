@@ -96,6 +96,38 @@ void main() {
       expect(allUngrouped.nodes.every((node) => node.groupId == null), isTrue);
     });
 
+    test('applies multi-node geometry and rotation as one revision', () {
+      final initial = LayoutDocument(id: 'floor-transform', nodes: [
+        node('a', properties: {'image': {'asset': 'immutable-v2'}}),
+        node('b', x: 100),
+      ]);
+      final next = initial.transformNodes({
+        'a': LayoutNodeTransformPatch(
+          geometry: const LayoutRect(left: 20, top: 30, width: 90, height: 70),
+          transform: const LayoutTransform(rotationDegrees: 45, pivotX: 0.25, pivotY: 0.75),
+        ),
+        'b': LayoutNodeTransformPatch(
+          transform: const LayoutTransform(rotationDegrees: 90),
+        ),
+      });
+      expect(next.revision, 1);
+      expect(next.nodeById('a')!.geometry.left, 20);
+      expect(next.nodeById('a')!.transform.rotationDegrees, 45);
+      expect(next.nodeById('a')!.transform.pivotX, 0.25);
+      expect(next.nodeById('b')!.transform.rotationDegrees, 90);
+      expect(next.nodeById('a')!.properties, {'image': {'asset': 'immutable-v2'}});
+      expect(initial.nodeById('a')!.transform.rotationDegrees, 0);
+      expect(initial.transformNodes({}), same(initial));
+      expect(
+        () => initial.transformNodes({
+          'missing': const LayoutNodeTransformPatch(
+            transform: LayoutTransform(rotationDegrees: 1),
+          ),
+        }),
+        throwsArgumentError,
+      );
+    });
+
     test('rejects duplicate IDs and unknown node operations', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a')]);
       expect(() => initial.addNode(node('a')), throwsArgumentError);
