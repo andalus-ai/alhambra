@@ -113,6 +113,33 @@ void main() {
     );
   });
 
+  test('encoding requires explicit stable IDs for every composite part', () {
+    final unnormalized = LayoutCompositeShapeDefinition(
+      reference: const LayoutAssetReference(assetId: 'draft-set', version: 1),
+      displayName: 'Draft set',
+      parts: const [
+        LayoutShapePart(
+          shape: LayoutAssetReference(assetId: 'chair', version: 1),
+          left: 0, top: 0, width: 1, height: 1,
+        ),
+      ],
+    );
+    expect(
+      () => LayoutShapeAssetCodec.encode(
+        LayoutCompositeShapeAsset(unnormalized),
+      ),
+      throwsArgumentError,
+    );
+
+    final normalized = unnormalized.withStablePartIds(
+      idFactory: (index, part) => 'host-part-$index',
+    );
+    final encoded = jsonDecode(LayoutShapeAssetCodec.encode(
+      LayoutCompositeShapeAsset(normalized),
+    )) as Map<String, Object?>;
+    expect((encoded['parts'] as List).single['partId'], 'host-part-0');
+  });
+
   test('v2 composite codec rejects missing or duplicate part IDs', () {
     final root = {
       'schema': 'alhambra.layout.shape',

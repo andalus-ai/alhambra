@@ -32,3 +32,13 @@ The codec always writes v2. Hosts should assign UUID/ULID-style IDs when
 authoring new parts and normalize in-memory legacy definitions before
 publishing them into a catalog. The deterministic legacy fallback is not a
 distributed ID generator.
+
+
+## Stable part identity enforcement (M36)
+
+Composite schema v2 encoding requires every part to already have a unique,
+nonblank `partId`. Schema v1 decoding remains the only automatic legacy-ID
+migration path. Encoding and editor transforms do not invent IDs from array
+positions. Hosts must explicitly normalize legacy in-memory definitions with
+`withStablePartIds`, supplying an appropriate ID factory, before editing or
+encoding them. Newly authored parts must receive host-generated IDs.
