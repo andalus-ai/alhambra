@@ -168,6 +168,24 @@ void main() {
     ), throwsArgumentError);
   });
 
+
+  test('published composite catalog rejects parts without stable IDs', () {
+    final unnormalized = LayoutCompositeShapeAsset(
+      LayoutCompositeShapeDefinition(
+        reference: const LayoutAssetReference(assetId: 'unnormalized', version: 1),
+        displayName: 'Unnormalized',
+        parts: const [
+          LayoutShapePart(
+            shape: LayoutAssetReference(assetId: 'chair', version: 1),
+            left: 0, top: 0, width: 1, height: 1,
+          ),
+        ],
+      ),
+    );
+    expect(() => LayoutShapeCatalogSnapshot(shapes: [unnormalized]),
+        throwsArgumentError);
+  });
+
   test('catalog enforces command, part and dependency depth budgets', () {
     expect(() => LayoutShapeCatalogSnapshot(
       shapes: [pathShape('base', 1)],
