@@ -3,6 +3,8 @@ library;
 export 'src/layout_composite_part_canvas_interaction.dart';
 export 'src/layout_composite_part_gesture.dart';
 export 'src/layout_composite_part_handle_overlay.dart';
+export 'src/layout_composite_part_hierarchy.dart';
+export 'src/layout_composite_part_workflow.dart';
 export 'src/layout_composite_shape_editing.dart';
 export 'src/layout_composite_shape_inspector.dart';
 export 'src/layout_shape_editor_extension.dart';

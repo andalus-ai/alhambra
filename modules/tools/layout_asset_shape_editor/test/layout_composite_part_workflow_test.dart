@@ -1,0 +1,85 @@
+import 'package:alhambra_layout_core/layout_core.dart' show LayoutMetadataAssetReference;
+import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape_editor/layout_asset_shape_editor.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+LayoutCompositeShapeDefinition fixture() => LayoutCompositeShapeDefinition(
+  reference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 4),
+  displayName: 'Table set',
+  parts: const [
+    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
+      left: 0.1, top: 0.1, width: 0.2, height: 0.2),
+    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'chair', version: 2),
+      left: 0.4, top: 0.2, width: 0.2, height: 0.2),
+    LayoutShapePart(shape: LayoutMetadataAssetReference(assetId: 'table', version: 7),
+      left: 0.7, top: 0.3, width: 0.2, height: 0.2),
+  ],
+);
+
+void main() {
+  test('selection toggles and is bound to its exact definition revision', () {
+    final source = fixture();
+    final selection = LayoutCompositePartSelection.single(source, 0)
+        .toggle(source, 2);
+    expect(selection.indices, {0, 2});
+    expect(() => selection.validate(fixture()), throwsStateError);
+    expect(selection.selectAll(source).length, 3);
+  });
+
+  test('copies and pastes selected parts with exact pinned references', () {
+    final source = fixture();
+    final selection = LayoutCompositePartSelection.empty(source)
+        .toggle(source, 0).toggle(source, 2);
+    final clipboard = LayoutCompositePartWorkflow.copy(source, selection);
+    final pasted = LayoutCompositePartWorkflow.paste(source, clipboard);
+    expect(pasted.parts, hasLength(5));
+    expect(pasted.parts[3].shape.assetId, 'chair');
+    expect(pasted.parts[3].shape.version, 2);
+    expect(pasted.parts[4].shape.assetId, 'table');
+    expect(pasted.parts[4].shape.version, 7);
+    expect(source.parts, hasLength(3));
+  });
+
+  test('moves and rotates all selected parts immutably', () {
+    final source = fixture();
+    final selection = LayoutCompositePartSelection.empty(source)
+        .toggle(source, 0).toggle(source, 1);
+    final moved = LayoutCompositePartWorkflow.moveSelected(
+      source, selection, dx: 0.01, dy: 0.02,
+    );
+    expect(moved.parts[0].left, closeTo(0.11, 1e-10));
+    expect(moved.parts[1].top, closeTo(0.22, 1e-10));
+    final movedSelection = LayoutCompositePartSelection.empty(moved)
+        .toggle(moved, 0).toggle(moved, 1);
+    final rotated = LayoutCompositePartWorkflow.rotateSelected(
+      moved, movedSelection, deltaDegrees: 15,
+    );
+    expect(rotated.parts[0].rotationDegrees, 15);
+    expect(rotated.parts[1].rotationDegrees, 15);
+    expect(source.parts[0].rotationDegrees, 0);
+  });
+
+  test('deletes selection but retains at least one part', () {
+    final source = fixture();
+    final selection = LayoutCompositePartSelection.empty(source)
+        .toggle(source, 0).toggle(source, 1);
+    expect(LayoutCompositePartWorkflow.deleteSelected(source, selection).parts,
+        hasLength(1));
+    final all = selection.toggle(source, 2);
+    expect(() => LayoutCompositePartWorkflow.deleteSelected(source, all),
+        throwsStateError);
+  });
+
+  test('keyboard commands support fine nudges and rotation', () {
+    final source = fixture();
+    final selection = LayoutCompositePartSelection.single(source, 1);
+    final nudged = LayoutCompositePartKeyboard.apply(
+      source, selection, LayoutCompositePartKeyCommand.nudgeRight, fine: true,
+    );
+    expect(nudged.parts[1].left, closeTo(0.401, 1e-10));
+    final rotated = LayoutCompositePartKeyboard.apply(
+      source, selection, LayoutCompositePartKeyCommand.rotateClockwise,
+    );
+    expect(rotated.parts[1].rotationDegrees, 1);
+  });
+}

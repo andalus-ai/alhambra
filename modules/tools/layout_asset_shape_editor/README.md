@@ -99,3 +99,15 @@ The interaction emits immutable preview definitions and one final committed
 definition. The host remains responsible for applying the composite asset
 version change, persistence, undo/redo, authorization and audit. A pinch zoom
 cancels an active part gesture before the canvas zoom takes over.
+
+
+## Composite part workflow (M34)
+
+`LayoutCompositePartSelection` is an ephemeral selection bound to the exact immutable definition instance. Toggle/select-all/clear are supported. Because the current persisted shape-part schema has no stable part identifier, index selections must be discarded or rebuilt after a definition replacement or draw-order change; do not persist indices as part identity.
+
+`LayoutCompositePartWorkflow` provides immutable multi-part move, copy, paste and delete operations. The in-memory clipboard preserves exact child asset ID/version references and contains no binary bytes or authorization claims. Paste validates normalized bounds and fails rather than clipping or silently substituting asset versions.
+
+`LayoutCompositePartKeyboard` maps platform-neutral key intent to nudge and rotation operations. Hosts own focus, physical-key mapping, modifier handling, accessible toolbar equivalents, snapping policy, and history. Fine movement uses a reduced increment; all commands return a candidate definition and must be committed once through the host's existing immutable-version and undo boundary.
+
+
+Embed `LayoutCompositePartHierarchy` beside the shared canvas to provide accessible multi-part selection. It reports ephemeral part indices for the exact definition revision and displays an unavailable-version state when a child reference cannot be resolved from the supplied catalog.

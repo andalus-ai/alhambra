@@ -386,6 +386,16 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Use immutable transient definitions during pointer movement and commit one completed definition per gesture. Cancel an active part edit when a multi-pointer pinch takes over.
 - The handle overlay is paint-only and must ignore pointer input; the shared canvas remains the sole pointer router.
 - Preserve exact child asset ID/version references. Hosts own publishing a new composite version, persistence, undo/redo, authorization and audit.
+
+
+## Composite shape part workflow (M34)
+
+- `layout_composite_part_workflow.dart` owns ephemeral multi-part selection, immutable copy/paste/delete/move/rotate operations and platform-neutral keyboard command intent.
+- Part selection currently uses indices because `LayoutShapePart` has no stable part ID. Bind selection to the exact definition instance and clear/reconcile it whenever a new definition is accepted or draw order changes. Never persist indices as identity.
+- Clipboard payloads contain immutable part metadata and exact child asset ID/version references only; never embed bytes, URLs, credentials or authorization state.
+- Hosts own clipboard integration, keyboard focus/physical key mapping, accessible toolbar actions, command history, immutable asset version publishing and persistence.
+- Multi-part commands must be atomic from the host's perspective: one candidate definition and one history/version commit per user command. Validate normalized bounds; reject invalid paste/move rather than clipping or replacing child versions.
+- `LayoutCompositePartHierarchy` is a presentation-only, accessible multi-selection tree. Keep it synchronized with the exact definition revision; never persist its index-based selection.
 ## Portable ZIP expanded-size accounting (M15a)
 
 - Count the package index and each asset entry exactly once in
