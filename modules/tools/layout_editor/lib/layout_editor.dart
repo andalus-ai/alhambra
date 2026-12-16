@@ -9,3 +9,4 @@ export 'src/layout_image_crop_editor.dart';
 export 'src/layout_image_calibration_inspector.dart';
 export 'src/layout_image_physical_size_inspector.dart';
 export 'src/layout_image_calibration_editor.dart';
+export 'src/layout_rotation_handle.dart';

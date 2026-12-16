@@ -556,3 +556,23 @@ calibration invalidation hooks.
 
 **Validation:** tests authored but not run locally; Flutter format, analyze and
 tests remain unverified until CI or a Flutter-enabled checkout.
+
+### M14l — Shared rotation handle and precision transforms
+
+- Adds a reusable host-positioned `LayoutRotationHandle` in the shared Flutter
+  editor package; it reuses the existing selection overlay and gesture
+  lifecycle rather than creating a second canvas or transform engine.
+- Adds center-relative pointer-angle calculation, normalized [0, 360) angles,
+  shortest signed wraparound deltas, configurable angular snap increments and
+  snap thresholds.
+- Pointer movement is transient preview; pointer-up emits one committed angle.
+  Semantic increase/decrease actions provide accessible 1-degree adjustments.
+- Host owns selection/revision validation, mapping to node or extension-owned
+  rotation properties, document mutation and one undo/history operation.
+- No generic persisted rotation field or canonical document schema change is
+  introduced in this slice.
+- Tests cover angle normalization, wraparound, snapping, pointer math,
+  preview/commit lifecycle and semantic adjustment.
+
+**Validation:** tests are authored but not run locally; Flutter format, analyze
+and widget tests remain unverified until CI or a Flutter-enabled checkout.

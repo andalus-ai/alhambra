@@ -101,7 +101,7 @@ abstract final class LayoutShapeAssetCodec {
     final commands = root['commands'];
     if (commands is! List) throw const FormatException('Path commands must be an array.');
     return LayoutShapeDefinition(
-      reference: LayoutAssetReference.fromJson(_map(root['reference'], 'reference')),
+      reference: LayoutMetadataAssetReference.fromJson(_map(root['reference'], 'reference')),
       displayName: _requiredString(root, 'displayName'),
       description: _optionalString(root, 'description'),
       commands: commands.map((raw) {
@@ -126,13 +126,13 @@ abstract final class LayoutShapeAssetCodec {
     final parts = root['parts'];
     if (parts is! List) throw const FormatException('Composite shape parts must be an array.');
     return LayoutCompositeShapeDefinition(
-      reference: LayoutAssetReference.fromJson(_map(root['reference'], 'reference')),
+      reference: LayoutMetadataAssetReference.fromJson(_map(root['reference'], 'reference')),
       displayName: _requiredString(root, 'displayName'),
       description: _optionalString(root, 'description'),
       parts: parts.map((raw) {
         final item = _map(raw, 'part');
         return LayoutShapePart(
-          shape: LayoutAssetReference.fromJson(_map(item['shape'], 'part shape')),
+          shape: LayoutMetadataAssetReference.fromJson(_map(item['shape'], 'part shape')),
           left: _requiredNumber(item, 'left'),
           top: _requiredNumber(item, 'top'),
           width: _requiredNumber(item, 'width'),
