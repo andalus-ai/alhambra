@@ -16,3 +16,11 @@
 - Do not implement disposal/depletion as a status-only shortcut: those
   operations must reconcile physical quantity through Inventory movements.
 - Do not put authorization claims or trusted tenant IDs into client commands.
+
+
+- Stock movement authorization is host-owned. Every movement has an expected
+  lot revision, exact quantity, reason and source reference.
+- Physical issues, waste, disposal and adjustments must update the canonical
+  lot balance and append movement, audit and outbox records atomically.
+- Never change stock through legacy Commerce callbacks or by mutating a read
+  model. Do not model reserved-stock fulfillment as an unreserved issue.

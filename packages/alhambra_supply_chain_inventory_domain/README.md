@@ -99,3 +99,13 @@ F&B production should use productionBatchOutput for finished output receipts onl
 ## Reservation contract
 
 The domain exports exact-quantity FEFO reservation commands, immutable per-lot allocations and a reservation result with active/released state. Allocation quantities must reconcile exactly to the requested quantity. Concrete adapters must revalidate released status, hard expiry, matching unit/scale and available balance inside the reservation transaction; best-before is advisory. Partial reservation must never be returned.
+
+
+## Stock movements
+
+`InventoryStockMovementCommand` describes an exact-quantity, revision-checked
+movement against one lot. `InventoryStockMovement` is an immutable ledger
+entry with before/after quantities, source reference, reason and timestamps.
+Commands are framework independent; host authorization and atomic persistence
+belong to the application and adapter packages. Reserved-stock fulfillment is
+a separate future command and must not be represented as an unreserved issue.

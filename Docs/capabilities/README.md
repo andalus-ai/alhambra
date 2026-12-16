@@ -27,6 +27,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Typed receipt source identity M24](../SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md)
 - [Reservation and concurrency M25](../SUPPLY_CHAIN_INVENTORY_RESERVATIONS_M25.md)
 - [Lot lifecycle and quality release M26](../SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M26.md)
+- [Stock movements M27](../SUPPLY_CHAIN_INVENTORY_MOVEMENTS_M27.md)
 
 - [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
 - [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)
@@ -42,6 +43,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 
 - [Passenger localization M10 — ride discovery and history catalog expansion](../architecture/ALHAMBRA_LOCALIZATION_M10_RIDE_DISCOVERY_HISTORY.md)
 - [Passenger localization M11 — ride discovery and history UI migration](../architecture/ALHAMBRA_LOCALIZATION_M11_RIDE_DISCOVERY_HISTORY_UI.md)
+- [Passenger localization M12 — booking confirmation and fare breakdown](../architecture/ALHAMBRA_LOCALIZATION_M12_BOOKING_FARE_BREAKDOWN.md)
 
 ## Finance and Accounting
 

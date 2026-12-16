@@ -381,3 +381,13 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Before implementing a host reader, prove durable schema and migration ownership, stable invoice identity, tenant plus legal-entity query predicates, actor authorization, exact-money persistence/provenance, versioned status handling, observable failures, backup/restore and cross-scope tests.
 - Keep `ky_billing_plugin` deferred until the host can inject a real reader; when ready, use only the existing `AlhambraPlugin` / `PluginContext` contribution runtime.
 - See `Docs/capabilities/finance/BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md`.
+## Billing application read boundary (M2-D3)
+
+- Use `ky_billing_application` for the first host-facing, Flutter-independent Billing read contracts. It depends on `ky_billing_domain` and the shared `ky_money`; do not import legacy `ky_billing` models into this package.
+- `BillingScope` must be resolved by the authenticated host and include tenant, legal entity and actor identity. Never construct it from navigation parameters, invoice payloads, local selection state or untrusted request fields.
+- Implementations of `BillingInvoiceReader` must enforce actor authorization and constrain every query by both tenant and legal entity. A scope value is context, not a permission grant.
+- Invoice read models carry `BillingInvoiceMoneyTotals`; do not map legacy `double` amounts into exact Money without a separately approved currency/scale/rounding migration.
+- Keep status codes opaque until legacy status persistence, unknown values and lifecycle compatibility are mapped through an explicit versioned contract. Do not silently map unknown status to pending.
+- The current application package is read-only and defines no persistence, pagination, issuance, tax, AR or payment behavior. Do not add demo/in-memory default readers.
+- Verify every returned invoice belongs to the requested tenant and legal entity; fail closed on mismatches.
+- See `Docs/capabilities/finance/BILLING_APPLICATION_READ_CONTRACT_M2D3.md`.

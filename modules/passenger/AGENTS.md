@@ -11,9 +11,9 @@ This file supplements `modules/AGENTS.md` for the standalone Passenger Flutter a
 - The old `app_strings.dart`, `AppLocale`, `locale_provider.dart` and `WidgetRef.tr(key)` compatibility API has been removed; do not reintroduce it.
 - Keep locale preference persistence in `AppSettings.language`, normalized to the supported BCP 47 language code. The host derives `MaterialApp.locale` directly from this setting; do not add a parallel locale provider.
 - Add every message to all Passenger ARB locales and validate key parity. Use ICU placeholders/plural/select for dynamic text.
-- Keep ride discovery and ride history copy in the `ride*` and `history*` namespaces. Dynamic ride labels must use typed ICU placeholders; never concatenate translated fragments.
+- Keep ride discovery and ride history copy in the `ride*` and `history*` namespaces. Booking confirmation uses the `booking*` namespace and fare breakdown uses `fare*`. Dynamic ride labels must use typed ICU placeholders; never concatenate translated fragments.
 - Catalog expansion is not proof of screen migration: migrate call sites to generated getters in a separate, focused change after `flutter gen-l10n` has regenerated the API.
-- Ride discovery and ride history screens must obtain strings from `PassengerLocalizations.of(context)`; pass localized values into reusable widgets rather than embedding screen copy in those widgets.
+- Ride discovery, ride history, booking confirmation and fare breakdown presentation must obtain strings from `PassengerLocalizations.of(context)`; pass localized values into reusable widgets rather than embedding screen copy in those widgets.
 - Keep map marker labels, empty-state copy, search hints, tabs and action labels localized at the screen boundary. Never hand-edit `passenger_localizations.dart`; CI runs `flutter gen-l10n` before analysis and tests.
 - Do not infer timezone, currency, measurement, calendar or jurisdiction from the UI locale.
 - Test generated delegate loading, locale coverage, fallback behavior and persisted locale migration.
@@ -28,7 +28,7 @@ flutter gen-l10n
 python3 -m unittest discover -s scripts -p 'test_validate_arb_catalogs.py' -v
 python3 scripts/validate_arb_catalogs.py
 python3 scripts/check_localization_usage.py
-dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart test/localization_test.dart
+dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/screens/booking_flow_screen.dart lib/widgets/ride/fare_breakdown_sheet.dart test/localization_test.dart
 flutter test test/localization_test.dart --reporter expanded
 ```
 
