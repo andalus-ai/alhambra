@@ -35,7 +35,7 @@ void main() {
     final selection = LayoutCompositePartSelection.empty(source)
         .toggle(source, 0).toggle(source, 2);
     final clipboard = LayoutCompositePartWorkflow.copy(source, selection);
-    final pasted = LayoutCompositePartWorkflow.paste(source, clipboard);
+    final pasted = LayoutCompositePartWorkflow.paste(source, clipboard, newPartIds: ['pasted-chair', 'pasted-table']);
     expect(pasted.parts, hasLength(5));
     expect(pasted.parts[3].partId, isNotNull);
     expect(pasted.parts[3].shape.assetId, 'chair');
@@ -100,7 +100,7 @@ void main() {
   test('duplicate and align operations preserve unique stable identities', () {
     final source = fixture();
     final duplicated = LayoutCompositeShapeEditing.duplicatePart(
-      source, partIndex: 0,
+      source, partIndex: 0, newPartId: 'part-chair-copy',
     );
     final ids = duplicated.parts.map((part) => part.partId).toSet();
     expect(ids, hasLength(duplicated.parts.length));
