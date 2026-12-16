@@ -13,6 +13,7 @@ final class LayoutCompositeDraftCheckpoint {
   LayoutCompositeDraftCheckpoint({
     required this.baseReference,
     required this.baseRevision,
+    required this.baseDefinition,
     required this.candidate,
     required this.createdAtUtc,
   }) {
@@ -23,9 +24,13 @@ final class LayoutCompositeDraftCheckpoint {
     if (createdAtUtc.isUtc == false) {
       throw ArgumentError.value(createdAtUtc, 'createdAtUtc', 'Must be UTC.');
     }
+    baseDefinition.validated();
     candidate.validated();
-    if (candidate.reference.assetId != baseReference.assetId ||
+    if (baseDefinition.reference.assetId != baseReference.assetId ||
+        baseDefinition.reference.version != baseReference.version ||
+        candidate.reference.assetId != baseReference.assetId ||
         candidate.reference.version != baseReference.version ||
+        baseDefinition.parts.any((part) => part.partId == null) ||
         candidate.parts.any((part) => part.partId == null)) {
       throw ArgumentError(
         'Checkpoint candidate must retain the base reference and stable part IDs.',
@@ -35,6 +40,7 @@ final class LayoutCompositeDraftCheckpoint {
 
   final LayoutMetadataAssetReference baseReference;
   final int baseRevision;
+  final LayoutCompositeShapeDefinition baseDefinition;
   final LayoutCompositeShapeDefinition candidate;
   final DateTime createdAtUtc;
 
@@ -44,6 +50,7 @@ final class LayoutCompositeDraftCheckpoint {
   }) => LayoutCompositeDraftCheckpoint(
     baseReference: session.baseDefinition.reference,
     baseRevision: session.baseRevision,
+    baseDefinition: session.baseDefinition,
     candidate: session.preview,
     createdAtUtc: createdAtUtc.toUtc(),
   );
@@ -52,20 +59,14 @@ final class LayoutCompositeDraftCheckpoint {
   /// reference and revision before publication.
   LayoutCompositeEditSession restoreSession() {
     final session = LayoutCompositeEditSession(
-      baseDefinition: candidateFromBase(),
+      baseDefinition: baseDefinition,
       baseRevision: baseRevision,
     );
     session.update(candidate);
     return session;
   }
 
-  LayoutCompositeShapeDefinition candidateFromBase() =>
-      LayoutCompositeShapeDefinition(
-        reference: baseReference,
-        displayName: candidate.displayName,
-        description: candidate.description,
-        parts: candidate.parts,
-      ).validated();
+
 
   String encode() => jsonEncode({
     'schema': 'alhambra.layout.composite-draft',
@@ -73,6 +74,9 @@ final class LayoutCompositeDraftCheckpoint {
     'baseReference': baseReference.toJson(),
     'baseRevision': baseRevision,
     'createdAtUtc': createdAtUtc.toIso8601String(),
+    'baseDefinition': jsonDecode(
+      LayoutShapeAssetCodec.encode(LayoutCompositeShapeAsset(baseDefinition)),
+    ),
     'candidate': jsonDecode(
       LayoutShapeAssetCodec.encode(LayoutCompositeShapeAsset(candidate)),
     ),
@@ -98,16 +102,21 @@ final class LayoutCompositeDraftCheckpoint {
     if (createdAt == null || !createdAt.isUtc) {
       throw const FormatException('Checkpoint timestamp must be a UTC ISO-8601 value.');
     }
+    final baseAsset = LayoutShapeAssetCodec.decode(
+      jsonEncode(decoded['baseDefinition']),
+    );
     final candidateAsset = LayoutShapeAssetCodec.decode(
       jsonEncode(decoded['candidate']),
     );
-    if (candidateAsset is! LayoutCompositeShapeAsset) {
+    if (baseAsset is! LayoutCompositeShapeAsset ||
+        candidateAsset is! LayoutCompositeShapeAsset) {
       throw const FormatException('Checkpoint candidate must be a composite shape.');
     }
     try {
       return LayoutCompositeDraftCheckpoint(
         baseReference: reference,
         baseRevision: revision,
+        baseDefinition: baseAsset.definition,
         candidate: candidateAsset.definition,
         createdAtUtc: createdAt,
       );
