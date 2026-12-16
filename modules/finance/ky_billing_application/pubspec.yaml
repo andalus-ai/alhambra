@@ -9,6 +9,8 @@ environment:
 dependencies:
   ky_billing_domain:
     path: ../ky_billing_domain
+  ky_money:
+    path: ../ky_money
 
 dev_dependencies:
   lints: ^6.0.0
