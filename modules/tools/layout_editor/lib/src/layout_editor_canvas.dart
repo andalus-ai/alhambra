@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import 'layout_component_registry.dart';
 import 'layout_resolved_image_snapshot.dart';
+import 'layout_rotation_change.dart';
+import 'layout_rotation_handle.dart';
 
 /// A domain-neutral, touch-friendly 2D layout canvas.
 class LayoutEditorCanvas extends StatefulWidget {
@@ -27,6 +29,10 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.enableAlignmentSnapping = true,
     this.alignmentSnapThreshold = 8,
     this.createEditorId,
+    this.rotationDegrees = 0,
+    this.rotationSnapSettings = const LayoutRotationSnapSettings(),
+    this.onRotationPreviewChanged,
+    this.onRotationCommitted,
     super.key,
   });
 
@@ -51,6 +57,13 @@ class LayoutEditorCanvas extends StatefulWidget {
   final double alignmentSnapThreshold;
   /// Host-supplied stable ID factory for duplicate nodes and editor groups.
   final String Function(String prefix)? createEditorId;
+  /// Current shared rotation angle for the selected set, supplied by the host.
+  final double rotationDegrees;
+  final LayoutRotationSnapSettings rotationSnapSettings;
+  /// Receives transient rotation drafts; do not persist each preview frame.
+  final ValueChanged<LayoutRotationChange>? onRotationPreviewChanged;
+  /// Receives one completed rotation transaction; host owns persistence/history.
+  final ValueChanged<LayoutRotationChange>? onRotationCommitted;
 
   @override
   State<LayoutEditorCanvas> createState() => _LayoutEditorCanvasState();
@@ -65,6 +78,11 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   Offset? _gestureOrigin;
   LayoutViewport? _viewportAtGestureStart;
   LayoutResizeHandle? _activeResizeHandle;
+  bool _activeRotation = false;
+  Offset? _rotationCenter;
+  Offset? _rotationStartPointer;
+  double _rotationStartDegrees = 0;
+  double _rotationPreviewDegrees = 0;
   static const double _resizeHitRadius = 22;
   static const double _minimumGroupBounds = 16;
   bool _tapHandledByScale = false;
@@ -150,6 +168,34 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     widget.onSelectionChanged?.call(_selection.nodeIds);
   }
 
+  Offset? _rotationHandleCenter() {
+    if (_selection.isEmpty || widget.onRotationCommitted == null) return null;
+    final bounds = _selection.boundsIn(_document);
+    if (bounds == null) return null;
+    final worldX = bounds.right + 28 / _viewport.scale;
+    final worldY = bounds.top + bounds.height / 2;
+    return Offset(
+      _viewport.translation.x + worldX * _viewport.scale,
+      _viewport.translation.y + worldY * _viewport.scale,
+    );
+  }
+
+  Offset? _selectionCenterScreen() {
+    final bounds = _selection.boundsIn(_document);
+    if (bounds == null) return null;
+    final worldX = bounds.left + bounds.width / 2;
+    final worldY = bounds.top + bounds.height / 2;
+    return Offset(
+      _viewport.translation.x + worldX * _viewport.scale,
+      _viewport.translation.y + worldY * _viewport.scale,
+    );
+  }
+
+  bool _isRotationHandleHit(Offset position) {
+    final center = _rotationHandleCenter();
+    return center != null && (position - center).distance <= 22;
+  }
+
   LayoutResizeHandle? _resizeHandleAt(Offset screenPosition) {
     if (_selection.isEmpty) return null;
     final bounds = _selection.boundsIn(_document);
@@ -180,6 +226,17 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _alignmentGuides = const [];
     _gestureOrigin = details.localFocalPoint;
     _viewportAtGestureStart = _viewport;
+    _activeRotation = _isRotationHandleHit(details.localFocalPoint);
+    if (_activeRotation) {
+      _rotationCenter = _selectionCenterScreen();
+      _rotationStartPointer = details.localFocalPoint;
+      _rotationStartDegrees = widget.rotationDegrees;
+      _rotationPreviewDegrees = widget.rotationDegrees;
+      _gesture = null;
+      _activeResizeHandle = null;
+      _tapHandledByScale = true;
+      return;
+    }
     _activeResizeHandle = _resizeHandleAt(details.localFocalPoint);
     _groupResizeInProgress =
         _activeResizeHandle != null && _selection.isMultiple;
@@ -275,6 +332,25 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
     final dx = details.localFocalPoint.dx - origin.dx;
     final dy = details.localFocalPoint.dy - origin.dy;
+    if (_activeRotation && _rotationCenter != null && _rotationStartPointer != null) {
+      final next = layoutRotationFromPointer(
+        center: _rotationCenter!,
+        startPointer: _rotationStartPointer!,
+        currentPointer: details.localFocalPoint,
+        startDegrees: _rotationStartDegrees,
+        snapSettings: widget.rotationSnapSettings,
+      );
+      _rotationPreviewDegrees = next;
+      widget.onRotationPreviewChanged?.call(LayoutRotationChange(
+        nodeIds: _selection.nodeIds,
+        baseRevision: _document.revision,
+        startDegrees: _rotationStartDegrees,
+        endDegrees: next,
+        isPreview: true,
+      ));
+      setState(() {});
+      return;
+    }
     final gesture = _gesture;
     if (gesture != null && _activeResizeHandle != null) {
       if (_groupResizeInProgress) {
@@ -336,7 +412,30 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     }
   }
 
+  void _adjustRotationBy(double delta) {
+    if (widget.onRotationCommitted == null || _selection.isEmpty) return;
+    final next = normalizeLayoutRotation(widget.rotationDegrees + delta);
+    final change = LayoutRotationChange(
+      nodeIds: _selection.nodeIds,
+      baseRevision: _document.revision,
+      startDegrees: widget.rotationDegrees,
+      endDegrees: next,
+      isPreview: false,
+    );
+    if (!change.isNoOp) widget.onRotationCommitted!(change);
+  }
+
   void _finishGesture(ScaleEndDetails details) {
+    if (_activeRotation) {
+      final change = LayoutRotationChange(
+        nodeIds: _selection.nodeIds,
+        baseRevision: _document.revision,
+        startDegrees: _rotationStartDegrees,
+        endDegrees: _rotationPreviewDegrees,
+        isPreview: false,
+      );
+      if (!change.isNoOp) widget.onRotationCommitted?.call(change);
+    }
     final gesture = _gesture;
     if (gesture != null && !gesture.isFinished) {
       final gestureResult = gesture.finish();
@@ -352,6 +451,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       _gestureOrigin = null;
       _viewportAtGestureStart = null;
       _activeResizeHandle = null;
+      _activeRotation = false;
+      _rotationCenter = null;
+      _rotationStartPointer = null;
       _groupResizeInProgress = false;
       _alignmentGuides = const [];
     });
@@ -754,21 +856,44 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
                       onScaleStart: _startGesture,
                       onScaleUpdate: _updateGesture,
                       onScaleEnd: _finishGesture,
-                      child: CustomPaint(
-                        painter: _LayoutCanvasPainter(
-                          document: _document,
-                          viewport: _viewport,
-                          selectedNodeIds: _selection.nodeIds.toSet(),
-                          backgroundColor: widget.backgroundColor,
-                          nodeColor: widget.nodeColor,
-                          selectionColor: widget.selectionColor,
-                          gridSize: widget.showGrid ? widget.gridSize : null,
-                          registry: widget.registry,
-                          canvasBackground: widget.canvasBackground,
-                          resolvedImages: widget.resolvedImages,
-                          alignmentGuides: _alignmentGuides,
-                        ),
-                        child: const SizedBox.expand(),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CustomPaint(
+                            painter: _LayoutCanvasPainter(
+                              document: _document,
+                              viewport: _viewport,
+                              selectedNodeIds: _selection.nodeIds.toSet(),
+                              backgroundColor: widget.backgroundColor,
+                              nodeColor: widget.nodeColor,
+                              selectionColor: widget.selectionColor,
+                              gridSize: widget.showGrid ? widget.gridSize : null,
+                              registry: widget.registry,
+                              canvasBackground: widget.canvasBackground,
+                              resolvedImages: widget.resolvedImages,
+                              alignmentGuides: _alignmentGuides,
+                              rotationHandleCenter: _rotationHandleCenter(),
+                              rotationPreviewDegrees: _rotationPreviewDegrees,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                          if (_rotationHandleCenter() case final center?)
+                            Positioned(
+                              left: center.dx - 22,
+                              top: center.dy - 22,
+                              child: Semantics(
+                                container: true,
+                                button: true,
+                                label: 'Rotate selection',
+                                value: '${widget.rotationDegrees.toStringAsFixed(1)} degrees',
+                                increasedValue: '${(widget.rotationDegrees + 1).toStringAsFixed(1)} degrees',
+                                decreasedValue: '${(widget.rotationDegrees - 1).toStringAsFixed(1)} degrees',
+                                onIncrease: () => _adjustRotationBy(1),
+                                onDecrease: () => _adjustRotationBy(-1),
+                                child: const SizedBox(width: 44, height: 44),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -797,6 +922,8 @@ class _LayoutCanvasPainter extends CustomPainter {
     required this.canvasBackground,
     required this.resolvedImages,
     required this.alignmentGuides,
+    required this.rotationHandleCenter,
+    required this.rotationPreviewDegrees,
   });
 
   final LayoutDocument document;
@@ -810,6 +937,8 @@ class _LayoutCanvasPainter extends CustomPainter {
   final LayoutCanvasBackground? canvasBackground;
   final LayoutResolvedImageSnapshot? resolvedImages;
   final List<LayoutAlignmentGuide> alignmentGuides;
+  final Offset? rotationHandleCenter;
+  final double rotationPreviewDegrees;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -841,6 +970,7 @@ class _LayoutCanvasPainter extends CustomPainter {
     }
     _paintAlignmentGuides(canvas);
     if (selectedNodeIds.isNotEmpty) _paintSelectionBounds(canvas);
+    _paintRotationHandle(canvas);
     canvas.restore();
   }
 
@@ -865,6 +995,38 @@ class _LayoutCanvasPainter extends CustomPainter {
         handlePaint,
       );
     }
+  }
+
+  void _paintRotationHandle(Canvas canvas) {
+    final screenCenter = rotationHandleCenter;
+    if (screenCenter == null) return;
+    final worldCenter = Offset(
+      (screenCenter.dx - viewport.translation.x) / viewport.scale,
+      (screenCenter.dy - viewport.translation.y) / viewport.scale,
+    );
+    final bounds = EditorSelection(selectedNodeIds).boundsIn(document);
+    if (bounds == null) return;
+    final anchor = Offset(bounds.right, bounds.top + bounds.height / 2);
+    final linePaint = Paint()
+      ..color = selectionColor
+      ..strokeWidth = 1.5 / viewport.scale;
+    canvas.drawLine(anchor, worldCenter, linePaint);
+    canvas.drawCircle(worldCenter, 11 / viewport.scale,
+      Paint()..color = selectionColor);
+    canvas.drawCircle(worldCenter, 7 / viewport.scale,
+      Paint()..color = const Color(0xFFFFFFFF));
+    final icon = TextPainter(
+      text: TextSpan(
+        text: '↻',
+        style: TextStyle(
+          color: selectionColor,
+          fontSize: 15 / viewport.scale,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    icon.paint(canvas, worldCenter - Offset(icon.width / 2, icon.height / 2));
   }
 
   void _paintAlignmentGuides(Canvas canvas) {
@@ -950,5 +1112,7 @@ class _LayoutCanvasPainter extends CustomPainter {
       oldDelegate.registry != registry ||
       oldDelegate.canvasBackground != canvasBackground ||
       oldDelegate.resolvedImages != resolvedImages ||
-      oldDelegate.alignmentGuides != alignmentGuides;
+      oldDelegate.alignmentGuides != alignmentGuides ||
+      oldDelegate.rotationHandleCenter != rotationHandleCenter ||
+      oldDelegate.rotationPreviewDegrees != rotationPreviewDegrees;
 }
