@@ -51,6 +51,14 @@ For every nested package, maintain a deliberate public barrel, accurate descript
 
 Do not publish placeholder packages as production finance capabilities. Derive dependencies from imports and intended package boundaries.
 
+## Accounting UI boundary
+
+- Never repair missing `ky_accounting` UI imports by importing files from the transitional `alhambra/` host or copying host widgets into Finance.
+- Reuse the public `packages/alhambra_ui` API for generic presentation primitives; compare semantics and behavior before replacing legacy widgets. Add neutral primitives there only when no suitable reusable API exists.
+- Keep financial report/close/work-queue concepts in Accounting. Keep routing, host services and host composition outside the package boundary and inject callbacks/contracts where needed.
+- Do not recreate a catch-all `utils/helper.dart`. Shared icon-name parsing is presentation infrastructure; locate or establish one canonical resolver and define unknown-icon behavior before migration.
+- See `Docs/capabilities/finance/M1V_ACCOUNTING_UI_BOUNDARY_INVENTORY.md` for the refreshed 58-edge evidence and migration gate.
+
 ## Required review evidence
 
 For each milestone, record ownership/package boundaries, consumer evidence, duplicate classification, compatibility strategy, exact formatter/analyzer/test/CI outcomes, limitations and next gate.
