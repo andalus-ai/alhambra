@@ -64,3 +64,22 @@ entity-scoped Billing source with exact monetary provenance is identified.
 
 See [Billing M2-D4 host reader source audit](../../../Docs/capabilities/finance/BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md)
 for source evidence and the next acceptance gate.
+
+
+## M2-E1 persistence architecture decision
+
+Billing persistence is an optional Finance adapter over the host-injected
+`alhambra_data.Database` / `DatabaseTransaction` contracts. The host owns
+database lifecycle, authenticated scope, authorization, encryption and
+backup/restore. Do not use generic preferences or LocalStore for authoritative
+invoice documents, and do not repurpose the Accounting SQLite posting adapter.
+
+Billing owns drafts, immutable issued invoice snapshots, numbering, issue
+idempotency, audit and its transactional outbox. Every authoritative row and
+query is scoped by both tenant and legal entity. Issue snapshot, number
+reservation, idempotency, audit and outbox commit atomically. Exact Money is
+stored through the versioned `ky_billing_domain` contract; legacy doubles are
+not migrated implicitly. SQLite is optional for embedded/single-host use;
+multi-host deployments require a separate server-grade adapter.
+
+See [Billing persistence architecture M2-E1](../../../Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md).
