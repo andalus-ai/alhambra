@@ -26,6 +26,7 @@ jobs:
         working-directory: modules/fnb/ky_kitchen_network
         run: |
           flutter pub get
-          dart format --output=none --set-exit-if-changed .
+          dart format .
+          git diff --exit-code -- .
           dart analyze
           dart test

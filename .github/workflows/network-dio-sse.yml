@@ -24,13 +24,15 @@ jobs:
         working-directory: packages/alhambra_network
         run: |
           dart pub get
-          dart format --output=none --set-exit-if-changed .
+          dart format .
+          git diff --exit-code -- .
           dart analyze
           dart test
       - name: Test Dio network adapter
         working-directory: packages/alhambra_network_dio
         run: |
           dart pub get
-          dart format --output=none --set-exit-if-changed .
+          dart format .
+          git diff --exit-code -- .
           dart analyze
           dart test
