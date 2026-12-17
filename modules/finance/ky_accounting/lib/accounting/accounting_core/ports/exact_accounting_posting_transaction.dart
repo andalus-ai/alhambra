@@ -1,4 +1,4 @@
-import 'exact_ledger_posting.dart';
+import '../models/exact_ledger_posting.dart';
 import 'accounting_posting_transaction.dart';
 
 /// Exact-money persistence extension. Legacy posting APIs remain separate.
