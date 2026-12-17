@@ -160,3 +160,33 @@ existing persistence transaction for immutable version storage. Hosts own
 revision allocation, authorization, tenant scope, ID generation, catalog
 validation, audit, durable undo/redo and recovery. Do not write preview frames
 to storage or mutate an already-published version.
+
+
+## Draft recovery and atomic publication (M37)
+
+Use `LayoutCompositeDraftCheckpoint.capture` to create a portable JSON
+checkpoint containing both the immutable transaction base and the current
+candidate, the exact base asset reference, optimistic host revision and a UTC
+creation timestamp. Store checkpoints through the host's authorized draft
+storage; the package never writes files or assumes a tenant/workspace identity.
+Decode and call `restoreSession` to resume editing. A restored draft is not
+automatically current: publication must re-check the original asset reference
+and host revision. The host owns checkpoint retention, encryption, access
+control, recovery UX and cleanup.
+
+Before publication, call `LayoutCompositePublication.prepare` with the current
+authorized `LayoutShapeCatalogSnapshot`, source reference/revision and
+host-allocated next version. It validates a prospective catalog containing the
+new immutable composite version, including exact child-version availability,
+dependency cycles and configured resource limits. Invalid catalog state or
+stale source leaves the edit session open so the host can correct or discard
+the draft.
+
+The returned `LayoutCompositePublicationPlan` is a validated candidate, not a
+database transaction. The host must atomically re-check the expected source
+reference and revision, append metadata using the existing
+`LayoutLibraryAsset.addVersion`, persist the immutable shape payload, and
+publish the new catalog/version pointer. If any step fails, no partial version
+or catalog pointer may become visible. Hosts must serialize competing
+publications and use idempotency keys for retries. Keep old pinned versions
+available while referenced by layouts or composites.
