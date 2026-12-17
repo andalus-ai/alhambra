@@ -1,3 +1,0 @@
-class DatabaseService {
-  const DatabaseService();
-}
