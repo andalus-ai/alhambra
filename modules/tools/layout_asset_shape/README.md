@@ -42,3 +42,12 @@ migration path. Encoding and editor transforms do not invent IDs from array
 positions. Hosts must explicitly normalize legacy in-memory definitions with
 `withStablePartIds`, supplying an appropriate ID factory, before editing or
 encoding them. Newly authored parts must receive host-generated IDs.
+
+## Published catalog identity gate (M38)
+
+A published composite catalog snapshot rejects missing, blank and duplicate
+part IDs before dependency traversal. This is stricter than checking only for
+null IDs: stable identity must be unique within each owning composite. Normalize
+legacy schema-v1 definitions explicitly before constructing the published
+catalog snapshot. Child asset references remain exact asset/version pins and
+must resolve within the same supplied catalog snapshot.
