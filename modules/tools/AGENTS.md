@@ -484,3 +484,12 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Do not claim bounded-memory behavior until tests demonstrate fixed peak buffering for large assets and no retained decompressed entry content.
 - Browser/cloud asynchronous staging requires a separate reviewed async output/decompression adapter. Do not wrap synchronous writes in an async facade.
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md`.
+## Composite draft recovery and publication (M37)
+
+- A recoverable checkpoint must preserve both the original immutable base definition and the latest candidate, plus the exact base asset ID/version, host optimistic revision and UTC timestamp. Do not serialize credentials, storage paths, signed URLs, tenant claims or binary payloads.
+- Restoring a checkpoint resumes an editable draft; it does not make the draft current. Always re-check the original base reference and host revision before publication.
+- Use `LayoutCompositePublication.prepare` to validate the prospective catalog, including exact child asset versions, missing dependencies, cycles and catalog resource limits, before closing the edit session.
+- A failed prospective-catalog validation or stale revision must leave the session open. Do not consume/close a session before all local validation succeeds.
+- The returned publication plan is not itself atomic persistence. The host must atomically persist immutable shape payload and metadata through the existing `LayoutLibraryAsset.addVersion` lifecycle and publish the catalog pointer under optimistic concurrency control.
+- Hosts own checkpoint storage, encryption, authorization, tenant scope, retention, cleanup, idempotency, transaction isolation, retries and recovery UX. Never claim cross-store atomicity unless the host implementation demonstrates it.
+- Retain exact historical child asset versions while referenced. Never rewrite old composites or silently substitute latest child versions.
