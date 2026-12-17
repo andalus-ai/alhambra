@@ -107,7 +107,7 @@ void main() {
       currentRevision: 7,
       nextReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 2),
     );
-    expect(edit.status, LayoutCompositeEditStatus.committed);
+    expect(edit.status, LayoutCompositeEditStatus.prepared);
     expect(plan.commit.definition.reference.version, 2);
     expect(plan.expectedBaseRevision, 7);
     expect(plan.catalog.shapes, hasLength(3));
@@ -115,6 +115,50 @@ void main() {
       plan.catalog.shapes.where((shape) => shape.reference.assetId == 'table-set'),
       hasLength(2),
     );
+    expect(plan.complete(), same(plan.commit));
+    expect(edit.status, LayoutCompositeEditStatus.committed);
+  });
+
+  test('aborting a prepared publication preserves the draft for retry', () {
+    final edit = session();
+    final plan = LayoutCompositePublication.prepare(
+      session: edit,
+      currentCatalog: catalog(),
+      currentReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 1),
+      currentRevision: 7,
+      nextReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 2),
+    );
+    expect(edit.status, LayoutCompositeEditStatus.prepared);
+    expect(() => edit.update(composite(left: 0.8)), throwsStateError);
+    plan.abort();
+    expect(edit.status, LayoutCompositeEditStatus.open);
+    expect(edit.preview.parts.single.left, 0.25);
+
+    final retry = LayoutCompositePublication.prepare(
+      session: edit,
+      currentCatalog: catalog(),
+      currentReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 1),
+      currentRevision: 7,
+      nextReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 2),
+    );
+    expect(retry.commit.definition.parts.single.left, 0.25);
+    retry.complete();
+    expect(edit.status, LayoutCompositeEditStatus.committed);
+  });
+
+  test('prepared session cannot be cancelled or completed twice', () {
+    final edit = session();
+    final plan = LayoutCompositePublication.prepare(
+      session: edit,
+      currentCatalog: catalog(),
+      currentReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 1),
+      currentRevision: 7,
+      nextReference: const LayoutMetadataAssetReference(assetId: 'table-set', version: 2),
+    );
+    expect(edit.cancel, throwsStateError);
+    plan.complete();
+    expect(plan.complete, throwsStateError);
+    expect(plan.abort, throwsStateError);
   });
 
   test('invalid dependency leaves edit session open and source catalog unchanged', () {
