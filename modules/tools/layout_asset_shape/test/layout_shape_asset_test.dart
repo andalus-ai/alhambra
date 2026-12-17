@@ -225,6 +225,33 @@ void main() {
         throwsArgumentError);
   });
 
+  test('published catalog rejects blank and duplicate composite part IDs', () {
+    LayoutCompositeShapeAsset withParts(List<LayoutShapePart> parts) =>
+        LayoutCompositeShapeAsset(LayoutCompositeShapeDefinition(
+          reference: const LayoutAssetReference(assetId: 'catalog-composite', version: 1),
+          displayName: 'Catalog composite',
+          parts: parts,
+        ));
+    final validPart = composite('valid', 1, 'child', 1).definition.parts.single;
+    final blank = LayoutShapePart(
+      partId: '  ', shape: validPart.shape, left: 0, top: 0,
+      width: 1, height: 1,
+    );
+    expect(() => LayoutShapeCatalogSnapshot(shapes: [withParts([blank])]),
+        throwsArgumentError);
+    final duplicateA = LayoutShapePart(
+      partId: 'duplicate', shape: validPart.shape, left: 0, top: 0,
+      width: 0.4, height: 0.4,
+    );
+    final duplicateB = LayoutShapePart(
+      partId: 'duplicate', shape: validPart.shape, left: 0.5, top: 0.5,
+      width: 0.4, height: 0.4,
+    );
+    expect(() => LayoutShapeCatalogSnapshot(
+      shapes: [withParts([duplicateA, duplicateB]), pathShape('child', 1)],
+    ), throwsArgumentError);
+  });
+
   test('catalog enforces command, part and dependency depth budgets', () {
     expect(() => LayoutShapeCatalogSnapshot(
       shapes: [pathShape('base', 1)],

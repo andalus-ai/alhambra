@@ -470,3 +470,15 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Keep ZIP32-only M15b checks intact. The EOCD tail read is bounded to 65,557 bytes; central/local headers and names are read by range.
 - A future async browser source requires a separate async contract; do not force async File/Blob reads into this synchronous interface.
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md`.
+
+## Published composite catalog validation (M38)
+
+- A published `LayoutShapeCatalogSnapshot` must reject missing, blank and
+  duplicate part IDs within each composite before resolving dependencies.
+- Resolve every child shape reference by exact asset ID and version in the
+  supplied immutable snapshot; never silently substitute a latest version.
+- Keep cycle and maximum-depth checks in the same catalog validation path.
+  Do not add a second publication validator with divergent rules.
+- Hosts normalize legacy definitions and assemble a complete authorized
+  catalog snapshot before publication. The package does not own persistence,
+  tenant authorization or publication transactions.

@@ -52,9 +52,7 @@ final class LayoutShapeCatalogSnapshot {
           }
         case LayoutCompositeShapeAsset(:final definition):
           definition.validated();
-          if (definition.parts.any((part) => part.partId == null)) {
-            throw ArgumentError('Published composite parts must have stable part IDs.');
-          }
+          _validatePublishedPartIds(definition);
           if (definition.parts.length > limits.maxPartsPerComposite) {
             throw ArgumentError('Composite shape exceeds the part limit.');
           }
@@ -92,6 +90,18 @@ final class LayoutShapeCatalogSnapshot {
       if (!visited.contains(key)) visit(key, 1);
     }
     return this;
+  }
+}
+
+void _validatePublishedPartIds(LayoutCompositeShapeDefinition definition) {
+  final ids = <String>{};
+  for (final part in definition.parts) {
+    final id = part.partId;
+    if (id == null || id.trim().isEmpty || !ids.add(id)) {
+      throw ArgumentError(
+        'Published composite parts require unique, nonblank stable part IDs.',
+      );
+    }
   }
 }
 
