@@ -22,7 +22,7 @@ class LayoutCompositePartGesture {
     required this.handle,
     required LayoutPoint startWorldPointer,
     this.snapDivisions,
-  }) : _base = definition.validated(),
+  }) : _base = _validateStableDefinition(definition),
        _startPointer = _toNormalized(startWorldPointer, nodeGeometry),
        _nodeGeometry = nodeGeometry.validated(),
        _original = _partAt(definition, partIndex),
@@ -48,6 +48,22 @@ class LayoutCompositePartGesture {
 
   LayoutCompositeShapeDefinition get draft => _draft;
   bool get isFinished => _finished;
+
+  static LayoutCompositeShapeDefinition _validateStableDefinition(
+    LayoutCompositeShapeDefinition definition,
+  ) {
+    final validated = definition.validated();
+    final ids = <String>{};
+    for (final part in validated.parts) {
+      final id = part.partId;
+      if (id == null || id.trim().isEmpty || !ids.add(id)) {
+        throw ArgumentError(
+          'Composite gestures require unique, nonblank stable part IDs.',
+        );
+      }
+    }
+    return validated;
+  }
 
   static LayoutShapePart _partAt(
     LayoutCompositeShapeDefinition definition,
