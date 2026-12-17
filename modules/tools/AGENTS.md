@@ -513,3 +513,12 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - The returned publication plan is not itself atomic persistence. The host must atomically persist immutable shape payload and metadata through the existing `LayoutLibraryAsset.addVersion` lifecycle and publish the catalog pointer under optimistic concurrency control.
 - Hosts own checkpoint storage, encryption, authorization, tenant scope, retention, cleanup, idempotency, transaction isolation, retries and recovery UX. Never claim cross-store atomicity unless the host implementation demonstrates it.
 - Retain exact historical child asset versions while referenced. Never rewrite old composites or silently substitute latest child versions.
+
+
+## Seekable ZIP decoder input (M15f)
+
+- Use `LayoutArchiveInputStream` to adapt a caller-owned `LayoutArchiveRandomAccessSource` to `archive.InputStream`; it reads exact ranges and does not copy the complete compressed archive.
+- Run `LayoutZipArchiveCodec.preflightSource` against the same immutable source before `ZipDecoder.decodeStream`. The source must not change between preflight and decode.
+- Input stream subsets share the source but have independent bounded cursors. Closing the adapter must never close the caller-owned source.
+- `toUint8List` materializes the remaining window; never call it on a full archive view. Do not claim streaming-safe import from the input adapter alone.
+- The adapter only solves compressed-source access. Decompressed entry memory, CRC/SHA verification, bounded output staging, cancellation and rollback remain separate requirements.

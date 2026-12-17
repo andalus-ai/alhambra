@@ -710,3 +710,8 @@ The pinned `archive: ^4.7.1` API can write decompressed `ArchiveFile` content di
 The implementation must preserve exact-source M15d preflight, decode with CRC/error verification, hold only the bounded package index in memory, stream manifest assets through a fixed-buffer output adapter, enforce per-chunk/per-asset/aggregate quotas, hash incrementally, and expose an asset only after length and SHA-256 verification. Any failure rolls back the entire staging session. Keep `decode(List<int>)` unchanged.
 
 Do not use this synchronous API for Future-based browser/cloud storage. An async sink requires a separately reviewed async decompression adapter. See [M15e bounded synchronous staging](../../capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md).
+
+
+## M15f — Seekable archive decoder input
+
+Add `LayoutArchiveInputStream`, a pure-Dart adapter from the caller-owned M15d random-access source to `archive: ^4.7.1` `InputStream`. It provides bounded seek/read/subset behavior without copying the compressed archive and preserves source ownership. The host must preflight the exact immutable source before decoding. This is not yet bounded decompressed-asset staging; output sinks, incremental SHA-256, CRC verification and rollback remain gated follow-up work.

@@ -270,3 +270,5 @@ navigation layer; do not add another long inventory to this file.
 - [Layout archive seekable preflight M15d](capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md) — adds caller-owned random-access source preflight while preserving ZIP32 checks and the in-memory decoder.
 
 - [Layout archive bounded synchronous staging M15e](capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md) — records the pinned archive API's synchronous output limitation and gates a bounded worker/isolate staging implementation, incremental digest verification and rollback semantics.
+
+- [Layout archive seekable decoder input M15f](capabilities/tools/LAYOUT_ARCHIVE_INPUT_STREAM_M15F.md) — adapts the caller-owned random-access source to the pinned archive decoder without copying the compressed archive; preserves preflight and source ownership.
