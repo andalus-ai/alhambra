@@ -513,3 +513,13 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - The returned publication plan is not itself atomic persistence. The host must atomically persist immutable shape payload and metadata through the existing `LayoutLibraryAsset.addVersion` lifecycle and publish the catalog pointer under optimistic concurrency control.
 - Hosts own checkpoint storage, encryption, authorization, tenant scope, retention, cleanup, idempotency, transaction isolation, retries and recovery UX. Never claim cross-store atomicity unless the host implementation demonstrates it.
 - Retain exact historical child asset versions while referenced. Never rewrite old composites or silently substitute latest child versions.
+
+## Collaboration contracts (M38)
+
+- `modules/tools/layout_collaboration` is an optional pure-Dart package for ephemeral editor presence, asset-version-scoped edit leases, fencing-token semantics, change notifications and explicit conflict observations.
+- Keep collaboration transport-neutral. Do not add WebSocket clients, polling, timers, database/provider/auth dependencies or Flutter UI to this package.
+- Hosts own authenticated transport, tenant/workspace authorization, server time, atomic lease lifecycle, monotonic fencing-token allocation, event ordering/deduplication, privacy, rate limits, persistence and audit.
+- Presence and change notifications are hints only. Reload authoritative catalog/version state after reconnect, event gaps or version changes.
+- A lease is not authorization. Every publication must atomically validate the current lease fencing token together with the existing M36 optimistic source revision and M37 catalog publication checks.
+- Never silently rebase stale drafts or introduce a second version store. Use explicit conflict UX and the existing immutable asset-version lineage.
+- Use caller-supplied UTC timestamps for deterministic expiry classification; never read a local clock in pure-Dart collaboration contracts.
