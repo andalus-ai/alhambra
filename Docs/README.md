@@ -268,3 +268,5 @@ navigation layer; do not add another long inventory to this file.
 - [Layout archive streaming import M15c](capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md) — verifies the pinned archive stream APIs and defines bounded source/sink, mandatory ZIP preflight, incremental digest verification, cancellation and cleanup gates.
 
 - [Layout archive seekable preflight M15d](capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md) — adds caller-owned random-access source preflight while preserving ZIP32 checks and the in-memory decoder.
+
+- [Layout archive bounded synchronous staging M15e](capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md) — records the pinned archive API's synchronous output limitation and gates a bounded worker/isolate staging implementation, incremental digest verification and rollback semantics.
