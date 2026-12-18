@@ -8,6 +8,7 @@ This directory contains multiple independently evolving project-related packages
 |---|---|---|
 | `ky_project_core/` | Framework-neutral project identifiers and shared value contracts | Shared by project feature packages |
 | `ky_project_management/` | Project portfolio, lifecycle, governance and custom attributes | Optional host-composed capability |
+| `ky_project_schedule/` | Reserved owner of generic executable Project schedules (aggregate and command contracts); not yet implemented | Future optional capability; M33 design gate |
 | `ky_project_sqlite/` | Optional SQLite adapter over the shared `alhambra_data.Database` contract | Host-selected; never required by remote/API hosts |
 | `ky_project/` | Transitional project feature facade and legacy UI | Compatibility/feature facade; inspect public API before use |
 | `ky_gantt/` | Schedule timeline and planning interactions | Optional; requires host schedule ports |
@@ -17,7 +18,7 @@ This directory contains multiple independently evolving project-related packages
 | `ky_meeting/` | Meeting and collaboration | Optional adjacent capability |
 | `construction/` | Construction vertical application, BOQ and quantity workflows | Downstream vertical composition, not generic Project Core |
 
-This inventory describes intended ownership from the source audit; it does not assert that every package is independently buildable, plugin-ready or released.
+This inventory describes intended ownership from the source audit; it does not assert that every package is independently buildable, plugin-ready or released. `ky_project_schedule/` is a reserved future package boundary, not a directory or implemented package in the current tree.
 
 ## Documentation
 
@@ -38,3 +39,8 @@ This inventory describes intended ownership from the source audit; it does not a
 - Prefer explicit adapters and deprecation windows over breaking public APIs or silently rewriting persisted data.
 
 Run package checks from each package's own directory in the resolved Flutter workspace. See [repository module catalog](../README.md) and [repository-wide guidance](../../AGENTS.md).
+
+
+## Schedule capability ownership (M32)
+
+The generic Project Schedule domain is a separate optional capability reserved as `ky_project_schedule`; Project Management remains portfolio/lifecycle/governance, Construction retains vertical-specific schedule semantics, and Gantt remains a host-adapted visualization/intent consumer. Do not add task persistence to portfolio snapshots or make Gantt depend on either domain implementation. See [M32 ownership decision](../../Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
