@@ -9,6 +9,7 @@ Optional pure-Dart, transport-neutral collaboration contracts for layout hosts.
 - `classifyLayoutLease`: deterministic ownership/expiry/staleness classification using caller-supplied UTC time and highest observed fencing token.
 - `LayoutCollaborationChange`: small version-publication or lease-change notification envelope. Consumers reload authoritative state; events are not document replication.
 - `LayoutCollaborationConflict`: expected/actual asset references and host revisions for explicit conflict UX.
+- `LayoutCollaborationEventCursor`: validates host-assigned per-document event continuity against a checkpoint paired with an authoritative snapshot.
 
 ## Host responsibilities
 
@@ -18,17 +19,22 @@ A lease expiry alone is not sufficient to authorize a write. Every publication m
 
 Presence and change notifications are hints. On reconnect, gap detection or a version event, reload the authorized catalog and compare the immutable asset reference/revision. Do not replay notifications as authoritative document mutations or silently rebase a stale draft.
 
-The collaboration layer does not replace M36 edit transactions, M37 draft recovery/publication, the asset library version store or host persistence. It defines coordination data only.
-
 ## Runtime adapter (M40)
 
-Implement `LayoutCollaborationGateway` in the application/domain host using its authorized realtime transport and persistence APIs. Create one `LayoutCollaborationSession` per active document/editor session:
+Implement `LayoutCollaborationGateway` in the application/domain host using its authorized realtime transport and persistence APIs. Create one `LayoutCollaborationSession` per active document/editor session. The host schedules renewal and reconnect attempts and supplies server-authoritative UTC timestamps. No timers or local clock are hidden in this package.
 
-- `connect` subscribes to change notifications, publishes initial presence and loads the authoritative presence snapshot.
-- `publishPresence` and `refreshPresence` update/reload ephemeral participant state.
-- `acquireLease`, `renewLease` and `releaseLease` coordinate one exact immutable asset version. Renewal must preserve the fencing token and extend expiry.
-- `reconnect` subscribes before snapshot reload and revalidates all locally held leases against the authoritative gateway. A dropped lease means editing/publication must stop until ownership is reacquired.
-- `changes` emits deduplicated notifications. Consumers reload authoritative catalog/version state; they must not apply notifications as document patches.
-- `close` attempts to release tracked leases and then shuts down local streams.
+## Event continuity (M42)
 
-The host schedules renewal and reconnect attempts and supplies server-authoritative UTC timestamps. No timers or local clock are hidden in this package. A gateway must atomically enforce identity, tenant/workspace scope, permissions and fencing tokens on every lease operation and again in the durable publication transaction. Integrate that check with M36 optimistic revision validation and M37 catalog validation plus M39 prepare/complete/abort publication; a client-side lease is never sufficient authorization.
+The host must assign a monotonically increasing sequence per document (or an equivalent opaque, ordered cursor) and pair every authoritative snapshot with the exact stream checkpoint it represents. Use `LayoutCollaborationEventCursor.establishSnapshotCheckpoint` only after that snapshot/checkpoint pair is loaded consistently.
+
+For each event, pass its host-assigned sequence and stable change ID to `observe`:
+
+- `accepted`: exactly the next event; it is safe to advance the in-memory cursor.
+- `duplicate`: the same sequence and change ID already accepted; ignore it.
+- `gap`: one or more events are missing; do not advance or apply the notification. Stop incremental processing and request authoritative replay or a fresh snapshot from the host.
+- `outOfOrder`: stale or conflicting sequence; do not apply it and reconcile with the host.
+- `uninitialized`: no authoritative checkpoint has been established; do not process the event incrementally.
+
+A snapshot and its checkpoint must be atomic from the host's perspective. Subscribe-before-snapshot alone does not prove continuity: buffer events while obtaining the snapshot/checkpoint, discard buffered events at or below the checkpoint, then process only contiguous events above it. If the host cannot provide ordered cursors and replay/snapshot recovery, treat notifications only as invalidation hints and reload authoritative state on every notification/reconnect.
+
+Never infer order from `occurredAt`, local clocks, arrival order across reconnects, or locally generated counters. This cursor is a deterministic validation primitive, not persistence, a replay engine, automatic conflict resolution or document replication. Keep stale revision handling explicit; never silently merge or rebase drafts.

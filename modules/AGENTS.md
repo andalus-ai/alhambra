@@ -101,3 +101,11 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep locale persistence and supported-locale policy at the application host boundary. Module UI contributions should accept host-composed locale context rather than introduce global locale singletons.
 - Keep domain models, service errors and provider contracts locale-neutral. Localize stable codes/structured values at presentation boundaries.
 - Run `flutter gen-l10n` from the owning package after ARB changes and validate catalog key parity, placeholders, delegate coverage and fallback behavior.
+
+
+## Layout collaboration event continuity (M42)
+
+- Reuse `LayoutCollaborationEventCursor` in `alhambra_layout_collaboration`; do not create a second cursor/deduplication service in editor or host packages.
+- The host owns authoritative per-document sequence assignment, snapshot/checkpoint consistency, buffering, replay and persistence. Advance only on the exact next sequence.
+- A gap, stale event or uninitialized cursor requires authoritative reconciliation; never infer ordering from timestamps or local counters and never silently apply changes across revision gaps.
+- Keep notifications as invalidation hints, not document patches. Test duplicates, gaps, stale/out-of-order events, invalid checkpoints and monotonic checkpoint behavior.
