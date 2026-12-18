@@ -729,5 +729,7 @@
   "cancellationConfirm": "Konfirmasi pembatalan",
   "commonKeepRide": "Lanjutkan perjalanan",
   "cancellationCancelRide": "Batalkan perjalanan",
-  "cancellationSubmitted": "Permintaan pembatalan tercatat dalam demo ini."
+  "cancellationSubmitted": "Permintaan pembatalan tercatat dalam demo ini.",
+  "cancellationStatus": "Dibatalkan",
+  "cancellationStatusBody": "Perjalanan ini telah dibatalkan. Anda dapat kembali ke peta untuk memesan perjalanan lain."
 }
