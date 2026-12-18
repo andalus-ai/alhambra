@@ -292,3 +292,14 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Durable activity/outbox records must be created at the authoritative schedule mutation transaction boundary, never from UI callbacks, Riverpod state changes or Gantt presentation.
 - A host must provide trusted tenant/workspace/principal context, per-request authorization, revision checks, idempotency and transactional persistence before enabling Gantt schedule writes.
 - See [Project schedule write-path audit M31](../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) before adding schedule persistence or activity adapters.
+
+
+## Generic Project Schedule ownership (M32)
+
+- The generic Project schedule domain is reserved for a distinct optional `ky_project_schedule` capability; do not expand Project Management or Gantt into the canonical task store.
+- Project Management owns portfolio, lifecycle and governance. It may consume schedule projections but does not own executable task aggregates.
+- Construction owns construction-specific schedule semantics and commands. Any Gantt integration must use a host-owned adapter; never import Construction models into Gantt.
+- Gantt owns visualization and user intent only. The host selects and injects a schedule adapter; generic Project Schedule and Construction are independently optional.
+- Keep `ky_project_core` limited to neutral shared identifiers/references unless multiple capabilities prove a stable shared primitive is needed.
+- Do not implement persistence, an outbox, or a generic task store until the M33 aggregate/consumer design and the host's actual transaction boundary are verified.
+- See `Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md`.

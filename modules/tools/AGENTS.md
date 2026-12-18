@@ -514,6 +514,27 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Hosts own checkpoint storage, encryption, authorization, tenant scope, retention, cleanup, idempotency, transaction isolation, retries and recovery UX. Never claim cross-store atomicity unless the host implementation demonstrates it.
 - Retain exact historical child asset versions while referenced. Never rewrite old composites or silently substitute latest child versions.
 
+
+## Durable composite publication completion (M39)
+
+- `LayoutCompositePublication.prepare` validates the complete prospective
+  exact-version catalog, then moves the edit session from `open` to
+  `prepared`. The prepared session is locked: no update or cancel is allowed.
+- A prepared plan is not durable publication. The host transaction must
+  atomically re-check the base asset reference and optimistic revision, append
+  metadata through the existing `LayoutLibraryAsset.addVersion`, persist the
+  immutable shape payload, and publish the catalog/version pointer.
+- Call `plan.complete()` only after the host confirms the transaction committed.
+  Call `plan.abort()` after a failed/rolled-back transaction to reopen the same
+  unchanged draft for explicit retry. Never complete before durable commit.
+- Do not add a second asset-version store, catalog repository, transaction
+  manager or persistence adapter to the Flutter editor package.
+- The host must handle process crashes between durable commit and in-memory
+  completion by reloading authoritative state. Use host idempotency keys and
+  transaction isolation; do not blindly replay a prepared plan after restart.
+- The convenience `session.commit` is for in-memory-only consumers. Durable
+  integrations use the prepare/complete boundary and keep database atomicity,
+  authorization, tenant scope, retries and recovery host-owned.
 ## Collaboration contracts (M38)
 
 - `modules/tools/layout_collaboration` is an optional pure-Dart package for ephemeral editor presence, asset-version-scoped edit leases, fencing-token semantics, change notifications and explicit conflict observations.

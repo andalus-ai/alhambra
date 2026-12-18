@@ -301,3 +301,13 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Keep Gantt host ports storage-neutral. A production adapter must be implemented by the owner of the authoritative schedule aggregate and injected by the host.
 - Do not emit activity from UI callbacks or local state changes. The authoritative host mutation must persist its audit/outbox event atomically with the schedule change.
 - See `../../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md` for the traced legacy paths and M32 gates.
+
+
+## Generic schedule ownership M32
+
+- Do not make Gantt the canonical task store or add direct dependencies on Project Management or Construction.
+- The generic Project schedule domain is reserved for a separate optional `ky_project_schedule` capability. Gantt consumes it only through host-injected schedule ports.
+- Construction remains owner of construction-specific schedule semantics; host adapters map supported records/commands without leaking Construction models into Gantt.
+- Project Management remains portfolio/lifecycle/governance. Do not overload its JSON snapshot store for task commands or audit events.
+- Keep `ky_project_core` limited to neutral identifiers/references; do not add speculative task or event-store abstractions there.
+- See `Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md` before changing schedule ownership or adding persistence.

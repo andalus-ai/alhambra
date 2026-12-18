@@ -8,8 +8,10 @@ Project is an optional capability family, not a mandatory Alhambra subsystem. Ho
 
 - `ky_project_core`: framework-neutral project identifiers, references, lifecycle status, date ranges and host-principal references.
 - `ky_project_management`: project portfolio, lifecycle workflows, governance, custom attributes and project-specific policies.
+- `ky_project_schedule` (reserved, not yet implemented): generic executable Project schedule aggregate and command/read contracts. Keep it optional and independent from Project Management.
 - Project Dashboard: presentation and typed analytics read models; the host analytics capability owns queries, metric definitions and authorization.
-- Gantt: schedule visualization and schedule-edit intent; the host owns authoritative schedule data, persistence, authorization and durable writes.
+- Gantt: schedule visualization and schedule-edit intent; the host selects a generic Project Schedule or vertical-specific schedule source and injects adapters. Gantt owns no authoritative schedule data.
+- Construction: construction-specific schedule semantics and commands remain Construction-owned; host adapters expose only supported projections/intents to Gantt.
 - Scrumboard: board/sprint interaction and board-specific workflow; it does not become the canonical project-task store.
 - Proposal and Meeting: adjacent intake/collaboration capabilities linked through stable references.
 - Construction: vertical-specific BOQ, quantity and construction-budget behavior.
@@ -48,7 +50,7 @@ Workspace, tenant, identity, authorization, generic files, navigation and plugin
 
 ## Composition guidance
 
-Compose only the features the product needs. A project-only product should not acquire Finance or Gantt transitively. A Project + Finance product integrates through Finance-owned query/command contracts. A Project + Gantt product supplies Gantt's host schedule ports. A reporting product may compose the Dashboard with an authorized analytics provider and optional Tenun chart catalog.
+Compose only the features the product needs. A project-only product should not acquire Finance or Gantt transitively. A Project + Finance product integrates through Finance-owned query/command contracts. A Project Schedule + Gantt product supplies Gantt's host schedule ports. A Construction + Gantt product supplies a Construction-owned adapter. Products may compose either or both, without making Gantt depend on those implementations. A reporting product may compose the Dashboard with an authorized analytics provider and optional Tenun chart catalog.
 
 Use immutable read models and narrow host-injected ports. Never treat a tenant/workspace/principal scope value as authorization, a visible UI action as permission, or a local in-memory edit as a durable write.
 
@@ -63,3 +65,8 @@ Use immutable read models and narrow host-injected ports. Never treat a tenant/w
 The milestone documents record bounded progress, not blanket plugin readiness. Legacy application screens/providers and package dependency gaps remain in parts of the Project tree. Verify each package's public barrel, manifest, tests and host composition independently before calling it independently buildable or distributable.
 
 See [module source catalog](../../../modules/README.md) and [documentation structure](../../DOCUMENTATION_STRUCTURE.md).
+
+
+## Schedule ownership decision M32
+
+The generic executable Project Schedule domain is reserved for a distinct optional `ky_project_schedule` capability; it is not yet implemented. Project Management remains portfolio/lifecycle/governance, Construction retains vertical schedule semantics, and Gantt remains a host-adapted presentation/intent consumer. See [M32 ownership ADR](../../PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).

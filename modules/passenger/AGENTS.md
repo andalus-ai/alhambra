@@ -39,6 +39,7 @@ The focused contract does not replace full application checks. Also run `flutter
 - Passenger presentation code under `lib/screens` and `lib/widgets` must use `PassengerLocalizations.of(context)` and generated getters.
 - Add or update English and Indonesian ARB entries together for new Passenger-owned copy, then run `flutter gen-l10n`.
 - Driver matching and monitoring screens, driver cards, lifecycle status labels, map marker labels and ETA/trip-progress copy must use generated `PassengerLocalizations` getters. Keep ride status enums, driver identity, vehicle attributes, plate numbers, numeric ETA values and repository events locale-neutral; never store translated labels in state.
+- Ride completion and rating presentation must use generated localization getters. Persist rating tags as `FeedbackTag` identifiers, never translated strings; map identifiers to localized labels only in the UI. Keep star values, free-text comments and trip metrics locale-neutral.
 
 ## Settings restoration
 

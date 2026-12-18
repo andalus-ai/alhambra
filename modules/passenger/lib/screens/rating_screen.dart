@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/driver_matching_provider.dart';
 import '../providers/observability_provider.dart';
 import '../providers/rating_provider.dart';
@@ -16,6 +17,7 @@ class RatingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final draft = ref.watch(ratingProvider);
     final notifier = ref.read(ratingProvider.notifier);
     final driver = ref.watch(rideMatchProvider).driver;
@@ -23,6 +25,7 @@ class RatingScreen extends ConsumerWidget {
 
     if (draft.submitted) {
       return _ThankYouView(
+        strings: strings,
         onDone: () => Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const MapsLocationScreen()),
           (route) => false,
@@ -32,7 +35,7 @@ class RatingScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Rate your trip'), automaticallyImplyLeading: false),
+      appBar: AppBar(title: Text(strings.ratingTitle), automaticallyImplyLeading: false),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
@@ -46,7 +49,7 @@ class RatingScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Center(
-            child: Text('How was your trip with ${driver?.name ?? 'your driver'}?',
+            child: Text(strings.ratingPrompt(driver?.name ?? strings.rideMapDriver),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ),
@@ -77,7 +80,7 @@ class RatingScreen extends ConsumerWidget {
               children: tags.map((tag) {
                 final selected = draft.tags.contains(tag);
                 return ChoiceChip(
-                  label: Text(tag),
+                  label: Text(_feedbackTagLabel(tag, strings)),
                   selected: selected,
                   onSelected: (_) => notifier.toggleTag(tag),
                   selectedColor: AppColors.primary,
@@ -93,17 +96,17 @@ class RatingScreen extends ConsumerWidget {
             TextField(
               maxLines: 4,
               onChanged: notifier.setComment,
-              decoration: const InputDecoration(hintText: 'Tell us more about your experience (optional)'),
+              decoration: InputDecoration(hintText: strings.ratingCommentHint),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () {},
               icon: const Icon(Icons.camera_alt_rounded, size: 16),
-              label: const Text('Attach a photo'),
+              label: Text(strings.ratingAttachPhoto),
             ),
             const SizedBox(height: 24),
             AppPrimaryButton(
-              label: 'Submit rating',
+              label: strings.ratingSubmit,
               icon: Icons.check_rounded,
               onPressed: () {
                 ref.read(analyticsServiceProvider).logRatingSubmitted(draft.stars);
@@ -119,7 +122,8 @@ class RatingScreen extends ConsumerWidget {
 
 class _ThankYouView extends StatelessWidget {
   final VoidCallback onDone;
-  const _ThankYouView({required this.onDone});
+  final PassengerLocalizations strings;
+  const _ThankYouView({required this.onDone, required this.strings});
 
   @override
   Widget build(BuildContext context) {
@@ -133,15 +137,15 @@ class _ThankYouView extends StatelessWidget {
             children: [
               const Icon(Icons.favorite_rounded, color: AppColors.tertiary, size: 56),
               const SizedBox(height: 16),
-              const Text('Thanks for your feedback!', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              Text(strings.ratingThanksTitle, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
               const SizedBox(height: 6),
-              const Text(
-                'Your rating helps us keep every ride safe and comfortable.',
+              Text(
+                strings.ratingThanksBody,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 28),
-              AppPrimaryButton(label: 'Back to home', onPressed: onDone),
+              AppPrimaryButton(label: strings.ratingBackHome, onPressed: onDone),
             ],
           ),
         ),
@@ -149,3 +153,16 @@ class _ThankYouView extends StatelessWidget {
     );
   }
 }
+
+String _feedbackTagLabel(FeedbackTag tag, PassengerLocalizations strings) => switch (tag) {
+  FeedbackTag.greatDriving => strings.ratingTagGreatDriving,
+  FeedbackTag.cleanVehicle => strings.ratingTagCleanVehicle,
+  FeedbackTag.friendly => strings.ratingTagFriendly,
+  FeedbackTag.onTime => strings.ratingTagOnTime,
+  FeedbackTag.safeRide => strings.ratingTagSafeRide,
+  FeedbackTag.latePickup => strings.ratingTagLatePickup,
+  FeedbackTag.unsafeDriving => strings.ratingTagUnsafeDriving,
+  FeedbackTag.vehicleCleanliness => strings.ratingTagVehicleCleanliness,
+  FeedbackTag.rudeBehavior => strings.ratingTagRudeBehavior,
+  FeedbackTag.wrongRoute => strings.ratingTagWrongRoute,
+};
