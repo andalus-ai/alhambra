@@ -11,10 +11,19 @@ enum LayoutCollaborationCursorDisposition {
 ///
 /// The host supplies the sequence and establishes the cursor from an
 /// authoritative snapshot. This class never invents sequence numbers, infers
-/// ordering from timestamps, or advances across a gap.
+/// ordering from timestamps, or advances across a gap. It remembers a bounded
+/// window of accepted sequence/change-ID pairs so retries of older events can
+/// be distinguished from conflicting or stale events.
 final class LayoutCollaborationEventCursor {
+  LayoutCollaborationEventCursor({this.maxRememberedEvents = 512}) {
+    if (maxRememberedEvents <= 0) {
+      throw ArgumentError.value(maxRememberedEvents, 'maxRememberedEvents');
+    }
+  }
+
+  final int maxRememberedEvents;
   int? _lastSequence;
-  String? _lastChangeId;
+  final Map<int, String> _acceptedChangeIds = <int, String>{};
 
   int? get lastSequence => _lastSequence;
 
@@ -22,7 +31,8 @@ final class LayoutCollaborationEventCursor {
   ///
   /// Call only after the host has atomically loaded the snapshot and its
   /// corresponding stream checkpoint. Re-establishing a lower checkpoint is
-  /// rejected to prevent accidental rollback.
+  /// rejected. A new checkpoint resets duplicate history because the snapshot
+  /// supersedes the previously observed stream window.
   void establishSnapshotCheckpoint(int sequence) {
     if (sequence < 0) {
       throw ArgumentError.value(sequence, 'sequence');
@@ -32,7 +42,7 @@ final class LayoutCollaborationEventCursor {
       throw StateError('Snapshot checkpoint cannot move backwards.');
     }
     _lastSequence = sequence;
-    _lastChangeId = null;
+    _acceptedChangeIds.clear();
   }
 
   /// Observes a host-assigned event sequence without advancing on gaps.
@@ -47,17 +57,22 @@ final class LayoutCollaborationEventCursor {
     if (current == null) {
       return LayoutCollaborationCursorDisposition.uninitialized;
     }
-    if (sequence == current && changeId == _lastChangeId) {
-      return LayoutCollaborationCursorDisposition.duplicate;
-    }
     if (sequence <= current) {
+      final acceptedId = _acceptedChangeIds[sequence];
+      if (acceptedId != null && acceptedId == changeId) {
+        return LayoutCollaborationCursorDisposition.duplicate;
+      }
       return LayoutCollaborationCursorDisposition.outOfOrder;
     }
     if (sequence != current + 1) {
       return LayoutCollaborationCursorDisposition.gap;
     }
+
     _lastSequence = sequence;
-    _lastChangeId = changeId;
+    _acceptedChangeIds[sequence] = changeId;
+    while (_acceptedChangeIds.length > maxRememberedEvents) {
+      _acceptedChangeIds.remove(_acceptedChangeIds.keys.first);
+    }
     return LayoutCollaborationCursorDisposition.accepted;
   }
 }
