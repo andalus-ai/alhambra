@@ -166,7 +166,6 @@ void main() {
     );
   });
 
-
   test('failed queued operations do not poison the connection queue', () async {
     final database = createDatabase('queue_recovery');
     await database.open();
