@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:alhambra_data_sqflite/alhambra_data_sqflite.dart';
@@ -311,6 +312,75 @@ void main() {
       } finally {
         await peerDatabase.close();
       }
+    },
+  );
+
+  test(
+    'busy SQLite writer fails visibly and succeeds only after explicit retry',
+    () async {
+      final original = await store.save(
+        scope(),
+        preference: DashboardLayoutPreference(sectionIds: ['stable']),
+        expectedRevision: null,
+      ) as DashboardPreferenceWriteSuccess;
+
+      final blockerDatabase = SqfliteDatabase(
+        path: '${directory.path}/preferences.sqlite',
+        factory: databaseFactoryFfi,
+        singleInstance: false,
+        onConfigure: (db) async {
+          await db.execute('PRAGMA busy_timeout = 10000');
+        },
+      );
+      await blockerDatabase.open();
+
+      final lockAcquired = Completer<void>();
+      final releaseLock = Completer<void>();
+      final lockFuture = blockerDatabase.transaction((tx) async {
+        await tx.execute(
+          'UPDATE alhambra_dashboard_preferences '
+          'SET payload = payload WHERE product_id = :productId',
+          parameters: {'productId': 'erp'},
+        );
+        lockAcquired.complete();
+        await releaseLock.future;
+      });
+
+      try {
+        await lockAcquired.future;
+        await database.execute('PRAGMA busy_timeout = 50');
+
+        await expectLater(
+          store.save(
+            scope(),
+            preference: DashboardLayoutPreference(sectionIds: ['contended']),
+            expectedRevision: original.snapshot.revision,
+          ),
+          throwsA(isA<Exception>()),
+        );
+      } finally {
+        if (!releaseLock.isCompleted) releaseLock.complete();
+        await lockFuture;
+        await blockerDatabase.close();
+      }
+
+      final unchanged = await store.load(scope());
+      expect(unchanged, original.snapshot);
+      expect(unchanged!.preference.sectionIds, ['stable']);
+
+      final deliberateRetry = await store.save(
+        scope(),
+        preference: DashboardLayoutPreference(sectionIds: ['after-release']),
+        expectedRevision: original.snapshot.revision,
+      ) as DashboardPreferenceWriteSuccess;
+      expect(
+        deliberateRetry.snapshot.preference.sectionIds,
+        ['after-release'],
+      );
+      expect(
+        (await store.load(scope()))!.revision,
+        deliberateRetry.snapshot.revision,
+      );
     },
   );
 }

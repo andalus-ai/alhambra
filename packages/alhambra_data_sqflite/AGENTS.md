@@ -50,3 +50,15 @@ These rules supplement the repository root `AGENTS.md`.
 - Exercise two `SqfliteDatabase` instances against the same file with `singleInstance: false` when verifying independent connection behavior; one adapter instance's FIFO queue is not cross-connection coordination.
 - Verify competing create-only transactions and competing conditional updates from one observed revision. Assert exactly one success and one conflict, with the losing result reporting the persisted winner.
 - Do not infer cross-process, distributed, network-filesystem or power-loss guarantees from same-process independent-connection tests.
+
+
+## SQLite contention behavior M24
+
+- Keep lock contention visible to callers; do not introduce blanket retries
+  around database transactions or writes with an ambiguous commit outcome.
+- Verify a second independent connection can hold a write lock, the attempted
+  preference write fails without changing committed state, and an explicit
+  retry after lock release succeeds.
+- Do not claim native platform or cross-process lock behavior from FFI-only
+  contention coverage. Connection busy-timeout configuration remains host
+  owned.
