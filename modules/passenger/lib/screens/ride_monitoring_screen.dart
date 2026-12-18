@@ -107,8 +107,16 @@ class RideMonitoringScreen extends ConsumerWidget {
                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                           ),
                           StatusPill(
-                            label: match.status == RideStatus.arrived ? strings.rideMonitoringComplete : strings.rideMonitoringInProgress,
-                            color: match.status == RideStatus.arrived ? AppColors.success : AppColors.primary,
+                            label: match.status == RideStatus.arrived
+                                ? strings.rideMonitoringComplete
+                                : match.status == RideStatus.cancelled
+                                    ? strings.cancellationStatus
+                                    : strings.rideMonitoringInProgress,
+                            color: match.status == RideStatus.arrived
+                                ? AppColors.success
+                                : match.status == RideStatus.cancelled
+                                    ? AppColors.textSecondary
+                                    : AppColors.primary,
                           ),
                         ],
                       ),
@@ -165,7 +173,9 @@ class RideMonitoringScreen extends ConsumerWidget {
                               child: Text(
                                 match.status == RideStatus.arrived
                                     ? strings.rideMonitoringArrivedMessage
-                                    : strings.rideMonitoringTrafficMessage,
+                                    : match.status == RideStatus.cancelled
+                                        ? strings.cancellationStatusBody
+                                        : strings.rideMonitoringTrafficMessage,
                                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                               ),
                             ),
