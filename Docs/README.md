@@ -272,3 +272,6 @@ navigation layer; do not add another long inventory to this file.
 - [Layout archive bounded synchronous staging M15e](capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md) — records the pinned archive API's synchronous output limitation and gates a bounded worker/isolate staging implementation, incremental digest verification and rollback semantics.
 
 - [Layout archive seekable decoder input M15f](capabilities/tools/LAYOUT_ARCHIVE_INPUT_STREAM_M15F.md) — adapts the caller-owned random-access source to the pinned archive decoder without copying the compressed archive; preserves preflight and source ownership.
+
+
+- [Project schedule ownership decision M32](PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) — reserves generic executable schedules for a distinct optional capability, keeps Project Management focused on portfolio/governance, preserves Construction schedule ownership, and keeps Gantt host-adapted and storage-neutral.
