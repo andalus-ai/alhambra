@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../models/driver_model.dart';
+import '../models/ride_cancellation_model.dart';
 
 /// Abstracts "find me a driver and track the trip" away from the UI layer.
 /// [InMemoryRideMatchRepository] simulates dispatch with timers and emits
@@ -15,7 +16,10 @@ abstract class RideMatchRepository {
   /// the same stream through to "arrived".
   void confirmPickup();
 
-  /// Cancels the in-progress search or trip.
+  /// Cancels the in-progress search or trip with a stable reason contract.
+  void cancelRide(RideCancellation cancellation);
+
+  /// Compatibility entry point for older search-only callers.
   void cancelSearch();
 
   void dispose();
@@ -29,6 +33,7 @@ class RideMatchState {
   final double searchProgress;
   final double driverArrivalProgress;
   final double tripProgress;
+  final RideCancellation? cancellation;
 
   const RideMatchState({
     this.status = RideStatus.searching,
@@ -36,6 +41,7 @@ class RideMatchState {
     this.searchProgress = 0,
     this.driverArrivalProgress = 0,
     this.tripProgress = 0,
+    this.cancellation,
   });
 
   RideMatchState copyWith({
@@ -44,6 +50,7 @@ class RideMatchState {
     double? searchProgress,
     double? driverArrivalProgress,
     double? tripProgress,
+    RideCancellation? cancellation,
   }) {
     return RideMatchState(
       status: status ?? this.status,
@@ -51,6 +58,7 @@ class RideMatchState {
       searchProgress: searchProgress ?? this.searchProgress,
       driverArrivalProgress: driverArrivalProgress ?? this.driverArrivalProgress,
       tripProgress: tripProgress ?? this.tripProgress,
+      cancellation: cancellation ?? this.cancellation,
     );
   }
 }
@@ -132,10 +140,18 @@ class InMemoryRideMatchRepository implements RideMatchRepository {
   }
 
   @override
-  void cancelSearch() {
+  void cancelRide(RideCancellation cancellation) {
+    if (_state.status == RideStatus.cancelled || _state.status == RideStatus.arrived) return;
     _ticker?.cancel();
-    _emit(_state.copyWith(status: RideStatus.cancelled));
+    _emit(_state.copyWith(status: RideStatus.cancelled, cancellation: cancellation));
   }
+
+  @override
+  void cancelSearch() => cancelRide(RideCancellation(
+        reason: RideCancellationReason.other,
+        initiator: RideCancellationInitiator.passenger,
+        requestedAt: DateTime.now().toUtc(),
+      ));
 
   @override
   void dispose() {
