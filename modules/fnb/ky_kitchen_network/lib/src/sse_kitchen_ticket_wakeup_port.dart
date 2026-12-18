@@ -57,12 +57,14 @@ final class SseKitchenTicketWakeupPort implements KitchenTicketSyncWakeupPort {
         'SSE Kitchen transport is bound to another trusted scope.',
       );
     }
-    return _client.connect(_endpoint.toString(), headers: _headers).map(
-      (event) => KitchenTicketSyncWakeup(
-        trustedScopeId: this.trustedScopeId,
-        transportEventId: event.id,
-        receivedAt: _clock(),
-      ),
-    );
+    return _client
+        .connect(_endpoint.toString(), headers: _headers)
+        .map(
+          (event) => KitchenTicketSyncWakeup(
+            trustedScopeId: this.trustedScopeId,
+            transportEventId: event.id,
+            receivedAt: _clock(),
+          ),
+        );
   }
 }

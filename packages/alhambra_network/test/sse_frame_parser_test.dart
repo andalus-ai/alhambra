@@ -8,7 +8,8 @@ void main() {
       parser.addLine('id: 42');
       parser.addLine('event: kitchen');
       parser.addLine('data: changed');
-      expect(parser.addLine(''), const SseEvent(id: '42', event: 'kitchen', data: 'changed'));
+      expect(parser.addLine(''),
+          const SseEvent(id: '42', event: 'kitchen', data: 'changed'));
     });
     test('joins multiline data and removes one optional leading space', () {
       final parser = SseFrameParser();
@@ -28,7 +29,8 @@ void main() {
       parser.addLine('id: cursor-1');
       parser.addLine('event: update');
       parser.addLine('data: one');
-      expect(parser.addLine(''), const SseEvent(id: 'cursor-1', event: 'update', data: 'one'));
+      expect(parser.addLine(''),
+          const SseEvent(id: 'cursor-1', event: 'update', data: 'one'));
       parser.addLine('data: two');
       expect(parser.addLine(''), const SseEvent(id: 'cursor-1', data: 'two'));
     });
