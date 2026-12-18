@@ -87,3 +87,17 @@ compression-ratio violations.
 This is metadata preflight, not a streaming decoder. The ZIP library still
 materializes accepted entries in memory. ZIP64 support requires equivalent
 checked 64-bit arithmetic and dedicated fixtures before it is enabled.
+
+## Seekable archive InputStream adapter (M15f)
+
+`LayoutArchiveInputStream` adapts a caller-owned
+`LayoutArchiveRandomAccessSource` to the pinned `archive` package's
+seekable `InputStream` contract. The adapter uses exact range reads and
+independent cursor views for subsets; it does not copy the complete compressed
+archive. Its `close` methods do not close the caller-owned source.
+
+Always call `LayoutZipArchiveCodec.preflightSource` on the same immutable
+source before passing a `LayoutArchiveInputStream` over it to
+`ZipDecoder.decodeStream`. The adapter is only the compressed-input boundary:
+it does not by itself make decompression, asset staging or total memory usage
+bounded. In particular, do not call `toUint8List` on the full archive view.

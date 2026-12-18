@@ -31,7 +31,6 @@ abstract interface class SseClient {
   Stream<SseEvent> connect(String url, {Map<String, String>? headers});
 }
 
-
 /// Incremental parser for the WHATWG Server-Sent Events line format.
 /// Feed decoded lines in arrival order; call [close] at end-of-stream.
 /// HTTP, byte decoding, cancellation and reconnect belong to the transport.

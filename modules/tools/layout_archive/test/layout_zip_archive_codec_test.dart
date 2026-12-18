@@ -49,6 +49,51 @@ void main() {
       expect(preview.expandedByteLength, greaterThan(4));
     });
 
+
+    test('adapts a seekable source to archive InputStream without copying it', () {
+      final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
+      final source = _TrackingArchiveSource(encoded);
+      final codec = LayoutZipArchiveCodec();
+
+      codec.preflightSource(source);
+      final input = LayoutArchiveInputStream(source);
+      final decoded = ZipDecoder().decodeStream(
+        input,
+        verify: true,
+        throwOnError: true,
+      );
+
+      expect(decoded.map((file) => file.name), contains(layoutPackageIndexEntry));
+      expect(decoded.map((file) => file.name).any((name) => name.startsWith('layout/assets/')), isTrue);
+      expect(source.reads, isNotEmpty);
+      input.closeSync();
+      // Closing the view must not close or invalidate the caller-owned source.
+      codec.preflightSource(source);
+    });
+
+    test('keeps independent cursors for bounded source subsets', () {
+      final source = _TrackingArchiveSource([10, 20, 30, 40, 50, 60]);
+      final input = LayoutArchiveInputStream(source, offset: 1, length: 4);
+      final subset = input.subset(position: 1, length: 2);
+
+      expect(input.readByte(), 20);
+      expect(subset.readByte(), 30);
+      expect(subset.readByte(), 40);
+      expect(subset.isEOS, isTrue);
+      expect(input.position, 1);
+      expect(input.length, 3);
+      expect(() => subset.readByte(), throwsRangeError);
+    });
+
+    test('rejects invalid seek and source windows', () {
+      final source = _TrackingArchiveSource([1, 2, 3]);
+      final input = LayoutArchiveInputStream(source);
+
+      expect(() => input.setPosition(4), throwsRangeError);
+      expect(() => LayoutArchiveInputStream(source, offset: 2, length: 2), throwsRangeError);
+      expect(() => input.subset(position: -1), throwsRangeError);
+    });
+
     test('preflights a caller-owned random-access source', () {
       final encoded = LayoutZipArchiveCodec().encode(package, sha256: (_) => digest);
       final source = _TrackingArchiveSource(encoded);

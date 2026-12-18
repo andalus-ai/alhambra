@@ -51,6 +51,14 @@ For every nested package, maintain a deliberate public barrel, accurate descript
 
 Do not publish placeholder packages as production finance capabilities. Derive dependencies from imports and intended package boundaries.
 
+## Accounting UI boundary
+
+- Never repair missing `ky_accounting` UI imports by importing files from the transitional `alhambra/` host or copying host widgets into Finance.
+- Reuse the public `packages/alhambra_ui` API for generic presentation primitives; compare semantics and behavior before replacing legacy widgets. Add neutral primitives there only when no suitable reusable API exists.
+- Keep financial report/close/work-queue concepts in Accounting. Keep routing, host services and host composition outside the package boundary and inject callbacks/contracts where needed.
+- Do not recreate a catch-all `utils/helper.dart`. Shared icon-name parsing is presentation infrastructure; locate or establish one canonical resolver and define unknown-icon behavior before migration.
+- See `Docs/capabilities/finance/M1V_ACCOUNTING_UI_BOUNDARY_INVENTORY.md` for the refreshed 58-edge evidence and migration gate.
+
 ## Required review evidence
 
 For each milestone, record ownership/package boundaries, consumer evidence, duplicate classification, compatibility strategy, exact formatter/analyzer/test/CI outcomes, limitations and next gate.
@@ -391,3 +399,17 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - The current application package is read-only and defines no persistence, pagination, issuance, tax, AR or payment behavior. Do not add demo/in-memory default readers.
 - Verify every returned invoice belongs to the requested tenant and legal entity; fail closed on mismatches.
 - See `Docs/capabilities/finance/BILLING_APPLICATION_READ_CONTRACT_M2D3.md`.
+
+
+## Billing persistence architecture decision (M2-E1)
+
+- Reuse the host-injected `alhambra_data.Database` / `DatabaseTransaction` contract for relational Billing persistence. Do not add a second generic database abstraction, global database lifecycle, or Billing-owned connection manager.
+- The host owns database open/close, trusted identity/scope, authorization, encryption/key management, backup/restore and plugin composition. Billing adapters receive an already-open database.
+- `LocalStore`, `KeyValueStore`, preferences and generic local record stores are not authoritative invoice stores: they lack the required relational scope and transaction boundary.
+- Keep Billing invoice-document storage separate from `ky_accounting_sqlite` posting/ledger storage. Billing owns drafts, immutable issued snapshots, numbering, issue idempotency, audit and its transactional outbox; AR owns receivable balances; Accounting owns journals/ledger; Payment owns payment execution.
+- Every authoritative Billing record and query must constrain non-null tenant AND legal entity. Actor authorization is an application-service responsibility; scope is not a permission grant. Fail closed on missing scope.
+- Persist exact Money via the versioned `BillingInvoiceMoneyTotals` contract; never persist authoritative amounts as JSON doubles or infer currency/scale from locale or legacy DTOs.
+- Issue number reservation, immutable snapshot, idempotency, audit and outbox must commit in one database transaction. Same-fingerprint replay returns the original result; changed-fingerprint replay conflicts.
+- SQLite is an optional embedded/single-host profile only. The host may provide `Sqlite3Database` from `alhambra_data_sqlite`; do not create another raw sqlite3 manager. Multi-host deployments need a server-grade adapter with equivalent transaction/uniqueness guarantees.
+- No production reader or issue workflow is enabled by the M2-E1 architecture decision. Implement schema and adapter only after the M2-E2 acceptance tests are defined and pass.
+- See `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.

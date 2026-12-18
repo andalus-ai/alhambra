@@ -471,7 +471,39 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - A future async browser source requires a separate async contract; do not force async File/Blob reads into this synchronous interface.
 - See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md`.
 
+## Published composite catalog validation (M38)
 
+- A published `LayoutShapeCatalogSnapshot` must reject missing, blank and
+  duplicate part IDs within each composite before resolving dependencies.
+- Resolve every child shape reference by exact asset ID and version in the
+  supplied immutable snapshot; never silently substitute a latest version.
+- Keep cycle and maximum-depth checks in the same catalog validation path.
+  Do not add a second publication validator with divergent rules.
+- Hosts normalize legacy definitions and assemble a complete authorized
+  catalog snapshot before publication. The package does not own persistence,
+  tenant authorization or publication transactions.
+## Direct composite gesture identity validation (M37)
+
+- LayoutCompositePartGesture is public and must enforce the same stable-ID
+  precondition as catalog-backed composite editing. Reject missing, blank or
+  duplicate partId values at construction; do not rely solely on a host
+  catalog having validated the definition.
+- Hosts explicitly normalize schema-v1 legacy definitions before creating
+  direct gestures. Move, resize and rotation preserve existing part IDs;
+  new-part identity remains host-generated through the existing workflow APIs.
+
+## Portable ZIP bounded staging (M15e)
+
+- Keep `LayoutZipArchiveCodec.decode(List<int>)` as the in-memory compatibility path; do not describe it as streaming-safe.
+- Any extraction implementation must call `preflightSource` on the exact immutable source subsequently passed to the archive decoder. Preserve all M15b ZIP32, entry-count, size, compression-ratio, duplicate-name, local-header and overlap checks.
+- The pinned `archive: ^4.7.1` `ArchiveFile.writeContent(OutputStream)` path is synchronous. A synchronous output adapter is not async backpressure; do not use it for Future-based cloud/browser sinks or claim awaited writes.
+- The first extraction path may use only bounded synchronous staging in a worker/isolate. Never block a UI isolate.
+- Read the bounded package index into memory, then stream each exact manifest asset to its own bounded staging sink. Do not call `ArchiveFile.content`, `readBytes()` or materialize an all-assets byte map.
+- Use a host-provided incremental SHA-256 hasher and verify exact byte length and digest before marking each asset staged. Existing whole-buffer digest callbacks are not sufficient for large streamed assets.
+- Abort the current sink and roll back all staged assets on any error. Close decoder entry handles without closing caller-owned sources. Verify lifecycle semantics against the pinned archive version.
+- Do not claim bounded-memory behavior until tests demonstrate fixed peak buffering for large assets and no retained decompressed entry content.
+- Browser/cloud asynchronous staging requires a separate reviewed async output/decompression adapter. Do not wrap synchronous writes in an async facade.
+- See `Docs/capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md`.
 ## Composite draft recovery and publication (M37)
 
 - A recoverable checkpoint must preserve both the original immutable base definition and the latest candidate, plus the exact base asset ID/version, host optimistic revision and UTC timestamp. Do not serialize credentials, storage paths, signed URLs, tenant claims or binary payloads.
@@ -481,3 +513,12 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - The returned publication plan is not itself atomic persistence. The host must atomically persist immutable shape payload and metadata through the existing `LayoutLibraryAsset.addVersion` lifecycle and publish the catalog pointer under optimistic concurrency control.
 - Hosts own checkpoint storage, encryption, authorization, tenant scope, retention, cleanup, idempotency, transaction isolation, retries and recovery UX. Never claim cross-store atomicity unless the host implementation demonstrates it.
 - Retain exact historical child asset versions while referenced. Never rewrite old composites or silently substitute latest child versions.
+
+
+## Seekable ZIP decoder input (M15f)
+
+- Use `LayoutArchiveInputStream` to adapt a caller-owned `LayoutArchiveRandomAccessSource` to `archive.InputStream`; it reads exact ranges and does not copy the complete compressed archive.
+- Run `LayoutZipArchiveCodec.preflightSource` against the same immutable source before `ZipDecoder.decodeStream`. The source must not change between preflight and decode.
+- Input stream subsets share the source but have independent bounded cursors. Closing the adapter must never close the caller-owned source.
+- `toUint8List` materializes the remaining window; never call it on a full archive view. Do not claim streaming-safe import from the input adapter alone.
+- The adapter only solves compressed-source access. Decompressed entry memory, CRC/SHA verification, bounded output staging, cancellation and rollback remain separate requirements.
