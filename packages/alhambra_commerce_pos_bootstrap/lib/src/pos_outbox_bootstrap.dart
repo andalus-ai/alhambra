@@ -66,6 +66,28 @@ final class POSOutboxBootstrapJournal {
   final POSOutboxBootstrapState state;
   final String? keyId;
   final int? keyVersion;
+
+  @override
+  bool operator ==(Object other) =>
+      other is POSOutboxBootstrapJournal &&
+      other.scope == scope &&
+      other.storeUuid == storeUuid &&
+      other.intentId == intentId &&
+      other.revision == revision &&
+      other.state == state &&
+      other.keyId == keyId &&
+      other.keyVersion == keyVersion;
+
+  @override
+  int get hashCode => Object.hash(
+    scope,
+    storeUuid,
+    intentId,
+    revision,
+    state,
+    keyId,
+    keyVersion,
+  );
 }
 
 /// Result of an authoritative atomic inspect-and-reserve operation.
