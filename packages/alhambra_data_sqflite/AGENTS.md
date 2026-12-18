@@ -62,3 +62,17 @@ These rules supplement the repository root `AGENTS.md`.
 - Do not claim native platform or cross-process lock behavior from FFI-only
   contention coverage. Connection busy-timeout configuration remains host
   owned.
+
+
+## Adapter error recovery M25
+
+- A failed SQL operation or transaction callback must complete its caller
+  with the original error without leaving the serialized operation queue
+  rejected or permanently blocked.
+- Queue a subsequent read behind a failing operation and verify it completes
+  after the failure. Verify transaction rollback leaves committed rows intact.
+- Verify the same adapter can be closed repeatedly, reopened repeatedly, and
+  queried again after recoverable errors.
+- Keep recovery tests on FFI and native Android/iOS lanes; report those
+  evidence sources separately. Do not infer recovery from arbitrary process
+  termination, filesystem corruption, or hardware failure.
