@@ -2,3 +2,4 @@
 library;
 
 export 'src/layout_collaboration_models.dart';
+export 'src/layout_collaboration_gateway.dart';
