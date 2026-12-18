@@ -281,3 +281,5 @@ navigation layer; do not add another long inventory to this file.
 - [Project schedule ownership decision M32](PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) — reserves generic executable schedules for a distinct optional capability, keeps Project Management focused on portfolio/governance, preserves Construction schedule ownership, and keeps Gantt host-adapted and storage-neutral.
 
 - [Commerce POS outbox bootstrap contract M32](COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md) — defines atomic inspect-and-reserve, durable journal/CAS, single-use host authorization and recovery requirements; no concrete backend or key provisioning is implemented.
+
+- [Commerce POS Sembast bootstrap journal M33](COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md) — adds a transaction-backed, scope-partitioned journal store with revision CAS and explicit single-process/durability limits; does not implement new-store detection or key authorization.

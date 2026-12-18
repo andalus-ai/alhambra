@@ -143,9 +143,13 @@ final class SembastPOSOutboxBootstrapJournalStore
       throw const FormatException('Malformed POS bootstrap journal record.');
     }
 
-    final state = POSOutboxBootstrapState.values
-        .where((candidate) => candidate.name == stateName)
-        .firstOrNull;
+    POSOutboxBootstrapState? state;
+    for (final candidate in POSOutboxBootstrapState.values) {
+      if (candidate.name == stateName) {
+        state = candidate;
+        break;
+      }
+    }
     if (state == null) {
       throw const FormatException('Unknown POS bootstrap journal state.');
     }

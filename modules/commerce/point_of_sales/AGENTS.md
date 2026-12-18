@@ -237,3 +237,14 @@ repository-level `AGENTS.md`.
 - The M32 package is a contract, not a verified backend. Do not claim atomicity, durable journal behavior, concurrency safety or crash recovery until a concrete host adapter passes the M32 conformance suite.
 - M32 does not add key generation, encryption, native providers or production activation.
 - See [POS bootstrap coordination contract M32](../../../Docs/COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md).
+
+
+## POS Sembast bootstrap journal adapter (M33)
+
+- Use `SembastPOSOutboxBootstrapJournalStore` only for durable journal read and revision-fenced compare-and-set within the same Sembast Database transaction domain.
+- Initial journal creation requires expected revision `-1`, revision `0`, and `reservedNew`; later writes increment revision exactly once.
+- Preserve immutable tenant/store scope, store UUID and intent ID. Reject stale revisions, invalid state transitions, key-reference replacement, malformed records and unknown schema/state without resetting the journal.
+- This adapter is not a full `POSOutboxBootstrapBackend`: it does not prove a genuinely new store, inspect legacy/external/restore evidence, issue/consume one-use authorization, or provision keys.
+- Do not claim cross-process locking, mobile crash durability, encryption or backup/restore consistency from Sembast transaction tests. Keep the adapter optional and do not enable it in production POS composition.
+- The Sembast POS snapshot adapter remains plaintext and prohibited for production sales/customer data.
+- See [POS Sembast bootstrap journal M33](../../../Docs/COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md).
