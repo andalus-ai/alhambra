@@ -120,3 +120,56 @@ chain remains available while downstream consumers and the breaking-change
 window are reviewed; this package-level guard does not prove external
 applications have migrated. See
 [`GANTT_PACKAGE_CONSUMER_AUDIT_M21.md`](../../../Docs/GANTT_PACKAGE_CONSUMER_AUDIT_M21.md).
+
+
+## Legacy schedule-state compatibility
+
+The former timeline-state implementation has been isolated in
+`lib/gantt/states/gantt_legacy_task_store.dart`. It is an in-memory compatibility
+store only; its local mutations, undo snapshot, and recent-edit list are not
+host-backed or durable. The old `gantt_timeline_state.dart` path remains as a
+forwarding facade for compatibility. New screens must use host schedule
+snapshots and host command contracts instead.
+
+
+## Host-owned schedule activity
+
+M23 introduces an optional read-only `GanttScheduleActivityReader` and immutable
+`GanttScheduleActivity` projection. The host supplies authorized, bounded,
+newest-first activity; missing configuration is explicit. The existing local
+`GanttTaskEditActivity` remains compatibility-only and must not be presented
+as host audit history. No storage adapter or audit-retention policy is included.
+
+
+## Host-owned schedule activity UI M24
+
+The public `GanttScheduleActivityPanel` consumes the project-scoped host activity provider. It has distinct loading, missing-reader, error/retry, and valid-empty states; uses host event IDs for stable row identity; and exposes task selection only when the host disclosed a task ID and the host screen supplies a callback. It never falls back to local recent edits. See [M24 activity UI migration](../../../Docs/GANTT_ACTIVITY_UI_MIGRATION_M24.md).
+
+
+## Host activity contract validation M25
+
+The host activity provider now rejects over-limit responses, blank or duplicate event IDs, blank summaries, and events that are not newest-first. It preserves equal-timestamp host order and returns an immutable snapshot. Invalid data raises `GanttScheduleActivityContractException`; Gantt does not silently repair audit ordering or identity. Authorization remains the host reader's responsibility. See [M25 activity contract validation](../../../Docs/GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md).
+
+
+### Host-owned activity pagination
+
+The project activity panel supports optional cursor pagination through `GanttScheduleActivityPageReader`. Hosts that only implement the original `GanttScheduleActivityReader` remain compatible as single-page feeds. Cursors are opaque, project-scoped host tokens; the host re-authorizes every page. Gantt validates each page and the cross-page ordering/identity boundary, preserves loaded events on retryable failures, and refreshes from the first page.
+
+
+### Activity pagination consistency and host conformance
+
+Paginated activity readers declare either snapshot-consistent or best-effort behavior. Snapshot-consistent pages carry the same opaque snapshot ID; best-effort pages use a deterministic keyset order and explicitly make no immutable-snapshot promise. Hosts re-authorize every page and use typed cursor-expired/access-denied exceptions. The test-only `expectGanttScheduleActivityReaderConformance` fixture checks the visible two-page contract; each host must still test authorization, concurrent writes, cursor tampering/expiry, and retention against its own adapter.
+
+
+### Activity-feed concurrency and deterministic ordering M28
+
+Paginated host activity now has a precise total order: `occurredAt DESC`, then immutable `eventId DESC` using stable ordinal/bytewise comparison. The reusable conformance fixture checks ties within and across pages. Best-effort readers use keyset cursors over the complete ordering tuple; snapshot-consistent readers keep pages on one immutable snapshot until expiry. Hosts must test concurrent inserts/deletes, snapshot retention, cursor replay/tampering, and authorization revocation against their real adapters. See [M28 activity-feed concurrency](Docs/GANTT_ACTIVITY_FEED_CONCURRENCY_M28.md).
+
+### Host activity-reader integration M29
+
+The plugin-host starter accepts an optional host-owned `GanttScheduleActivityReader` and scopes it into contributed views. Implementing `GanttScheduleActivityPageReader` additionally enables cursor pagination. The starter's example reader is a test fake; the repository currently has no production activity storage/query adapter. Production hosts must enforce trusted tenant/workspace/principal authorization on every request and page, cursor scope binding, M28 ordering and concurrency/snapshot semantics. See [M29 host activity-reader audit](../../../Docs/GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md).
+
+
+## Project activity source boundary
+
+Gantt activity is a host-owned audit projection, not local edit history. M29 added the plugin-host injection seam; M30 audited the repository and found no verified production Project schedule activity store/query adapter in-tree. The existing Scrumboard activity repository is process-local and board-specific, so it is not a production source for Gantt. Keep persistence and authorization in the host and implement a thin adapter only after the authoritative schedule mutation/event source is verified. See [M30 source audit](Docs/GANTT_PROJECT_ACTIVITY_SOURCE_AUDIT_M30.md).

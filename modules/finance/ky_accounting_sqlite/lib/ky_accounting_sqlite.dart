@@ -1,1 +1,2 @@
 export 'src/sqlite_accounting_posting_unit_of_work.dart';
+export 'src/sqlite_exact_accounting_posting_unit_of_work.dart';

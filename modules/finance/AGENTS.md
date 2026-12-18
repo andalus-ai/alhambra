@@ -51,6 +51,14 @@ For every nested package, maintain a deliberate public barrel, accurate descript
 
 Do not publish placeholder packages as production finance capabilities. Derive dependencies from imports and intended package boundaries.
 
+## Accounting UI boundary
+
+- Never repair missing `ky_accounting` UI imports by importing files from the transitional `alhambra/` host or copying host widgets into Finance.
+- Reuse the public `packages/alhambra_ui` API for generic presentation primitives; compare semantics and behavior before replacing legacy widgets. Add neutral primitives there only when no suitable reusable API exists.
+- Keep financial report/close/work-queue concepts in Accounting. Keep routing, host services and host composition outside the package boundary and inject callbacks/contracts where needed.
+- Do not recreate a catch-all `utils/helper.dart`. Shared icon-name parsing is presentation infrastructure; locate or establish one canonical resolver and define unknown-icon behavior before migration.
+- See `Docs/capabilities/finance/M1V_ACCOUNTING_UI_BOUNDARY_INVENTORY.md` for the refreshed 58-edge evidence and migration gate.
+
 ## Required review evidence
 
 For each milestone, record ownership/package boundaries, consumer evidence, duplicate classification, compatibility strategy, exact formatter/analyzer/test/CI outcomes, limitations and next gate.
@@ -267,3 +275,141 @@ See Docs/FINANCE_POSTING_COORDINATOR_M1H.md for scope and acceptance gates.
 - Review unresolved Finance edges individually. Do not suppress them or add guessed dependencies just to make the scanner green.
 - The audit is lexical evidence. Conditional imports, dynamic registration, generated code, reflection, string routes, persisted keys, backups and external consumers still require manual/checkout-backed review.
 - CI publishes the Finance ownership/optionality report and full source graph as artifacts. A report with candidates is not a passing architecture decision; every candidate needs an explicit disposition before package/path migration.
+
+
+## M1-P secondary report hydration boundary
+
+- Financial Notes and Management Measures are report-pack-derived consumers; keep their ledger-derived summaries, reconciliation results and review controls behind `PostedLedgerHydrationGate`.
+- Reuse `postedLedgerHydrationStatusProvider` and the shared gate. Do not introduce screen-specific loading/error flags or substitute an empty report pack when hydration fails.
+- Navigation and non-financial metadata maintenance may remain available where safe, but never expose derived financial amounts, release readiness or report evidence as complete until the posted ledger is hydrated.
+- Continue tracing statutory filing, tax outputs, report exports, dashboards and any alternate route/provider entry points. M1-P closes only the two identified secondary screens; it is not proof that every Finance consumer is gated.
+- Hydration success remains a read-availability signal only; it does not prove durable commit, trusted tenant/legal-entity scope, exact Money or statutory correctness.
+## M1-P dependency edge disposition and targeted repairs
+
+- Review the generated M1-O JSON/Markdown artifact before changing Finance package boundaries; record source path, line, URI, owner pair and explicit disposition.
+- Distinguish active Dart directives from commented examples. The current lexical scanner may count commented import snippets; do not create files or dependencies to satisfy a comment false positive. Add comment-aware scanner fixtures before using such findings as defects.
+- Keep `ky_accounting_sqlite` dependent on Accounting-owned public contracts through `package:ky_accounting/ky_accounting.dart`; never reverse the dependency or import sibling private implementation paths.
+- Treat unresolved Accounting UI imports as a host/UI contract migration. Do not blindly rewrite relative paths, duplicate shared widgets or depend on the full Alhambra app to make imports resolve.
+- A zero Project/Commerce-to-Finance candidate count is limited to literal source/manifest edges; still review host registrations, generated code, routes, runtime composition and external consumers.
+- Keep Billing, Accounting, `ky_financial_core`, Currency and other legacy areas under separate domain ownership until record semantics and consumers are traced. No mass moves/deletions based on edge counts alone.
+- Record CI results by exact commit. A successful Finance graph workflow does not imply the separate repository-wide Package Architecture Guardrails workflow is green.
+## Billing host/plugin integration guardrails (M2-D)
+
+- Integrate Billing through Alhambra's existing `AlhambraPlugin`, `PluginContext.ui.views` and `PluginContext.ui.navigation` APIs. Never create a parallel Billing feature/plugin manager.
+- Treat host navigation contributions and deep-link/router execution as separate contracts. Do not claim route restoration or authorization based only on a navigation item or query parameter.
+- Keep the legacy `ky_core` / `kaysir` route imports behind an explicit compatibility migration; do not invent package versions or duplicate the host route API.
+- Keep the exact totals package Flutter-independent. Host plugin adapters, UI, Riverpod and GoRouter integration belong outside the domain package.
+- Verify owner-scoped view/navigation cleanup, trusted tenant/legal-entity context injection and authorization before enabling Billing host composition.
+- Do not broaden the Billing root barrel until stable public contracts and every direct dependency/consumer have been reviewed.
+
+See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
+
+
+## M1-Q comment-aware source dependency scanner
+
+- Use the shared `scripts/architecture/source_dependency_graph.py` scanner; do not add a Finance-specific dependency scanner.
+- The scanner masks Dart line and nested block comments before matching literal import/export/part directives. Commented examples are not active dependency edges.
+- Preserve URI string literals and original line numbers when changing comment handling; add fixtures for nested comments, inline comments, comment markers in strings and real directives.
+- Treat output as lexical evidence only, not a Dart AST, runtime call graph or proof of absence of dynamic/generated/external integration.
+- Regenerate and inspect the Finance artifact after scanner changes before updating edge counts or marking imports resolved.
+## M1-Q report export hydration boundary
+
+- Treat PDF/CSV report-pack generation and sharing as financial read/export operations. The export dialog must use `PostedLedgerHydrationGate` and `_export` must re-read `postedLedgerHydrationStatusProvider` immediately before capturing report providers or generating bytes.
+- Never rely only on the Financial Statements AppBar button being disabled; the dialog can be opened through another caller or later route. Keep the handler-level fail-closed check.
+- Do not generate, share, cache or mark a report artifact ready while hydration is loading or failed. Show a retryable unavailable state instead of an empty/zero report.
+- Keep report-pack provider and export-service pure transformation contracts distinct from authorization and durable posting guarantees. A hydrated local snapshot is not proof of trusted tenant/legal-entity scope, exact Money, source completeness, tax correctness or statutory compliance.
+- Tax/VAT settlement summaries and statutory filing checklists are currently report-pack calculations/operational readiness aids, not tax returns, legal determinations or proof of submission. Do not label them as filing, tax advice or compliance confirmation without jurisdiction-specific validated policy and authoritative source evidence.
+- Keep direct service builders usable for deterministic tests, but production export entry points must enforce the hydration boundary before calling them.
+
+
+## M1-R authoritative consumer boundaries
+
+- Authoritative General Ledger, Trial Balance and financial-statement projections must use posted journal records only. Do not use `combinedLedgerProvider` for authoritative balances; it includes the legacy in-memory demo/manual transaction stream.
+- Route journal creation through Journal Approval and the posting workflow. Do not add a UI-only transaction directly to the ledger projection.
+- Keep the posted-only projection reusable and separate from legacy compatibility composition. Do not delete `combinedLedgerProvider` until all direct consumers and migration dependencies are traced.
+- A hydration gate is not sufficient if the consumer calculates from a mixed or demo source. Review both readiness and provider lineage for every consumer.
+- Treat export/share/print handlers as action boundaries: re-check hydration immediately before capturing report providers or generating output. Button disabled state alone is insufficient.
+- Distinguish authoritative accounting balances from operational KPIs owned by Commerce, POS, Inventory, Project and other capabilities. Do not relabel operational metrics as posted accounting figures.
+- The GL and Trial Balance export affordances currently provide snackbar/queue feedback only; do not claim XLSX/CSV/PDF artifact generation until an implementation and tests prove it.
+- See `Docs/capabilities/finance/M1R_AUTHORITATIVE_CONSUMER_AND_EXPORT_INVENTORY.md` for the bounded source inventory, repairs and unresolved cross-capability consumer tracing.
+
+
+## M1-S ledger export requirements
+
+- General Ledger and Trial Balance exports must be generated from the same posted-only source and active filters as their screens. Never export from `combinedLedgerProvider` or the legacy demo/manual ledger stream.
+- Re-check `postedLedgerHydrationStatusProvider` at the export action boundary before reading data and again immediately before sharing generated bytes.
+- Keep export generation in a reusable service; screens own filter selection and platform share interaction.
+- Export CSV text cells defensively against spreadsheet formula injection. Preserve numeric debit/credit values as numeric strings, not escaped text.
+- Do not advertise XLSX until an actual XLSX encoder, direct dependency, and tests exist. CSV and PDF are the supported M1-S formats.
+- Explicitly disclose that current ledger values are legacy doubles without authoritative currency/scale metadata. These exports are not exact-Money, signed, statutory or audited report packages.
+- See `Docs/capabilities/finance/M1S_GL_AND_TRIAL_BALANCE_EXPORTS.md`.
+
+
+## M1-U host-injected snapshot storage
+
+- Do not import `package:kaysir/services/local_database/local_storage_service.dart` from `ky_accounting`. Host storage implementations belong outside the Accounting capability package.
+- Non-ledger application snapshots use `FinanceSnapshotStorage`; the host must return stores bound to trusted authenticated tenant and legal-entity context. Preserve the established snapshot keys and JSON payload shapes while migrating storage.
+- Never derive tenant/company scope from snapshot contents, UI selection, locale or an untrusted request. A global preference key is not a tenant boundary.
+- The generic `FinanceSnapshotStore` is only a snapshot port; it does not provide atomic ledger posting, durable commit receipts, authorization, encryption or transaction guarantees.
+- Posted-ledger persistence remains a separate `PostedLedgerSnapshotStore` host port. Do not back authoritative ledger history with generic preferences or `LocalStore`; use an approved transactional adapter and keep posted history append-only.
+- Providers intentionally fail closed until the host overrides the storage providers. Do not add an in-memory or unscoped fallback that makes missing persistence look like an empty successful ledger.
+- Legacy Kaysir key/payload migration must be implemented by a host integration that can still access the old store. Read and verify legacy data before writing scoped replacements; preserve backups and raw payload evidence. Do not delete historical data or dual-write indefinitely.
+- Propagate hydration and storage errors; never convert a failed read into an empty successful repository.
+- See `Docs/capabilities/finance/M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md`.
+
+
+## Billing host adapter implementation gate (M2-D2)
+
+- The optional Billing host adapter must implement the existing `AlhambraPlugin` API and register views/navigation only through `PluginContext.ui.views` and `PluginContext.ui.navigation`. Never create a Billing-specific plugin manager, route manager or contribution registry.
+- Use `PluginManager` and the runtime's owner-scoped cleanup. `registerGroup` through `PluginContext.ui.navigation` assigns the current plugin as group owner; do not access runtime registries directly.
+- Navigation context filters are visibility hints only. They do not authorize invoice access. Inject trusted tenant/legal-entity scope and authorization-aware Billing application services from the host; fail closed when missing.
+- Keep GoRouter/deep-link compatibility separate from view/navigation contributions. Do not claim navigation entries provide route restoration or authorization.
+- Do not make the adapter depend on the mixed legacy `ky_billing` package until a minimal presentation/application surface has a reviewed public barrel and accurate direct dependencies. Keep `ky_billing_domain` Flutter- and plugin-runtime-independent.
+- Test activation, duplicate registration, cross-owner ID rejection, partial-activation rollback, deactivation cleanup (including thrown deactivation), and invoice scope/authorization at the application boundary.
+- See `Docs/capabilities/finance/BILLING_HOST_ADAPTER_CONTRACT_M2D2.md`.
+## M1-T Accounting package boundary
+
+- Treat `ky_accounting` as a transitional Flutter application package, not a pure Dart domain package or publishable plugin.
+- Keep direct dependencies declared by the package that imports them; never rely on the root Alhambra app's transitive dependencies.
+- Do not add guessed Git/path dependencies for missing legacy packages. The known `package:kaysir/services/local_database/local_storage_service.dart` imports are a blocker until replaced by an injected Alhambra storage port or isolated in a separately owned host adapter.
+- Keep `ky_money` Flutter-independent and shared; do not fork Money contracts inside Accounting.
+- Keep `ky_accounting_sqlite` optional and separate from Accounting UI/domain contracts.
+- Do not extract/move domain files until import/export/part, routes, Riverpod providers, serializers, storage keys, tests and downstream consumers have been traced.
+- Keep `ky_accounting` unpublished while the unresolved host dependency and mixed UI/domain boundary remain. Do not call the package independently resolvable until Flutter package resolution, analysis and tests pass on the supported toolchain.
+- See `Docs/capabilities/finance/M1T_KY_ACCOUNTING_PACKAGE_BOUNDARY.md`.
+
+
+## Billing host reader source gate (M2-D4)
+
+- Do not implement a production `BillingInvoiceReader` against the current legacy Billing create repository or issue outbox. The supplied create adapter is demo-only and the supplied outbox is process-local memory.
+- The legacy `BillingInvoice` carries tenant ID but not legal-entity identity, currency or exact Money totals. Do not infer legal entity from tenant, UI selection, route state or invoice attributes; do not convert legacy `double` amounts into exact Money without approved source currency, scale, rounding and provenance.
+- A tenant-only outbox filter is not a tenant/legal-entity read boundary and does not authorize an actor. Navigation visibility is never authorization.
+- Do not repurpose `ky_accounting_sqlite` as Billing persistence. Accounting ledger/posting storage and Billing invoice-document storage have distinct ownership and transaction requirements.
+- Keep `BillingInvoiceReader` host-injected and fail closed. Do not add a demo/in-memory default reader or return an empty successful result when storage/authorization fails.
+- Before implementing a host reader, prove durable schema and migration ownership, stable invoice identity, tenant plus legal-entity query predicates, actor authorization, exact-money persistence/provenance, versioned status handling, observable failures, backup/restore and cross-scope tests.
+- Keep `ky_billing_plugin` deferred until the host can inject a real reader; when ready, use only the existing `AlhambraPlugin` / `PluginContext` contribution runtime.
+- See `Docs/capabilities/finance/BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md`.
+## Billing application read boundary (M2-D3)
+
+- Use `ky_billing_application` for the first host-facing, Flutter-independent Billing read contracts. It depends on `ky_billing_domain` and the shared `ky_money`; do not import legacy `ky_billing` models into this package.
+- `BillingScope` must be resolved by the authenticated host and include tenant, legal entity and actor identity. Never construct it from navigation parameters, invoice payloads, local selection state or untrusted request fields.
+- Implementations of `BillingInvoiceReader` must enforce actor authorization and constrain every query by both tenant and legal entity. A scope value is context, not a permission grant.
+- Invoice read models carry `BillingInvoiceMoneyTotals`; do not map legacy `double` amounts into exact Money without a separately approved currency/scale/rounding migration.
+- Keep status codes opaque until legacy status persistence, unknown values and lifecycle compatibility are mapped through an explicit versioned contract. Do not silently map unknown status to pending.
+- The current application package is read-only and defines no persistence, pagination, issuance, tax, AR or payment behavior. Do not add demo/in-memory default readers.
+- Verify every returned invoice belongs to the requested tenant and legal entity; fail closed on mismatches.
+- See `Docs/capabilities/finance/BILLING_APPLICATION_READ_CONTRACT_M2D3.md`.
+
+
+## Billing persistence architecture decision (M2-E1)
+
+- Reuse the host-injected `alhambra_data.Database` / `DatabaseTransaction` contract for relational Billing persistence. Do not add a second generic database abstraction, global database lifecycle, or Billing-owned connection manager.
+- The host owns database open/close, trusted identity/scope, authorization, encryption/key management, backup/restore and plugin composition. Billing adapters receive an already-open database.
+- `LocalStore`, `KeyValueStore`, preferences and generic local record stores are not authoritative invoice stores: they lack the required relational scope and transaction boundary.
+- Keep Billing invoice-document storage separate from `ky_accounting_sqlite` posting/ledger storage. Billing owns drafts, immutable issued snapshots, numbering, issue idempotency, audit and its transactional outbox; AR owns receivable balances; Accounting owns journals/ledger; Payment owns payment execution.
+- Every authoritative Billing record and query must constrain non-null tenant AND legal entity. Actor authorization is an application-service responsibility; scope is not a permission grant. Fail closed on missing scope.
+- Persist exact Money via the versioned `BillingInvoiceMoneyTotals` contract; never persist authoritative amounts as JSON doubles or infer currency/scale from locale or legacy DTOs.
+- Issue number reservation, immutable snapshot, idempotency, audit and outbox must commit in one database transaction. Same-fingerprint replay returns the original result; changed-fingerprint replay conflicts.
+- SQLite is an optional embedded/single-host profile only. The host may provide `Sqlite3Database` from `alhambra_data_sqlite`; do not create another raw sqlite3 manager. Multi-host deployments need a server-grade adapter with equivalent transaction/uniqueness guarantees.
+- No production reader or issue workflow is enabled by the M2-E1 architecture decision. Implement schema and adapter only after the M2-E2 acceptance tests are defined and pass.
+- See `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.

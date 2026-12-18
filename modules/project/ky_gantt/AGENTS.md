@@ -194,3 +194,130 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Use `ky_gantt.dart` for host contracts/models and `ky_gantt_ui.dart` for contributed screens. Use `gantt_workspace_state.dart` and the focused filter provider for presentation state.
 - Keep compatibility exports until a repository/downstream consumer inventory and deprecation window justify removal. A package `lib/` test does not prove external applications have migrated.
 - The M21 package consumer audit test must remain updated whenever a deliberate compatibility exception is introduced; exceptions require a documented owner and removal condition.
+
+
+## Legacy task-store extraction M22
+
+- Treat `gantt_legacy_task_store.dart` as quarantined compatibility code only. It contains in-memory task mutation, local undo, and local recent-edit state; it is not durable and must not back host schedule screens.
+- `gantt_timeline_state.dart` is a forwarding facade only. Preserve its exports during the compatibility window, but do not add implementation or new consumers there.
+- The legacy adapter imports the explicit legacy store directly. Do not route new feature code through either legacy library.
+- Host schedule snapshots and typed host commands remain the only supported chart/dashboard schedule read/write path. Local undo must never be represented as undoing a committed host command.
+- Keep legacy store symbols confined to the legacy store and adapter/facade allowlist enforced by the package consumer audit. Remove compatibility exports only after repository and downstream migration evidence plus an approved breaking-change window.
+
+
+## Host-owned schedule activity M23
+
+- Treat `GanttScheduleActivity` as a host-authored, read-only activity/audit projection. It is not derived from local edit callbacks and is not a command result.
+- Obtain activity only through `ganttHostScheduleActivityProvider` and `GanttScheduleActivityReader`; a missing reader is an explicit unavailable state, never an empty-history fallback.
+- The host enforces tenant, workspace, principal, project, and event visibility. Never infer actor identity or disclose restricted actor/task metadata in Gantt.
+- Hosts return newest-first, bounded results with stable event IDs and absolute timestamps (prefer UTC). The summary is presentation-safe and host-localized.
+- Do not adapt `GanttTaskEditActivity` into host activity or merge local recent edits into the host feed. Keep local activity compatibility isolated until consumers migrate.
+- This contract does not implement persistence, audit retention, pagination, subscriptions, or a production reader. Those remain host responsibilities and require separate acceptance tests.
+
+
+## Host activity UI M24
+
+- Render authoritative activity only through `GanttScheduleActivityPanel` or another consumer of `ganttHostScheduleActivityProvider`; never read `recentTaskEditsProvider` for an activity/audit surface.
+- Activity panels must be bound to an explicit project ID. Do not use the portfolio-wide null project scope as a shortcut for a project activity panel.
+- Preserve host event IDs as stable widget keys. Task navigation/selection is available only when the host disclosed a task ID and the embedding screen supplies an explicit callback.
+- Keep missing-reader, transport/error, loading, and valid-empty states distinct. A missing reader is not an empty activity feed.
+- Do not infer actor identity, event meaning, or task metadata. Render only host-authored summary and disclosed fields.
+- The legacy `GanttTaskActivityStrip` is compatibility-only; do not extend it or silently adapt local edit records into the host feed.
+
+
+## Host activity contract validation M25
+
+- The Gantt activity provider validates every host response before exposing it: maximum 20 events, non-blank unique event IDs, non-blank host-authored summaries, and newest-first timestamps.
+- Equal timestamps retain host order. UTC timestamps are recommended but local DateTime values are not rejected solely for `isUtc == false`; DateTime comparisons represent the same absolute instant semantics.
+- Invalid responses throw `GanttScheduleActivityContractException`. Never silently sort, truncate, deduplicate, or synthesize audit/activity data.
+- This validation does not perform authorization. The host reader remains responsible for tenant/workspace/principal/project scope and event disclosure.
+
+
+## Host activity pagination M26
+
+- Implement `GanttScheduleActivityPageReader` only when the host supports cursor pagination; the legacy `GanttScheduleActivityReader` remains a compatible single-page reader.
+- Treat activity cursors as opaque host tokens. Pass them back unchanged with the same project scope; never parse, synthesize, persist, or reuse them across a different project/query/principal.
+- Re-authorize every page request in the host. A cursor is not an authorization credential and must be bound to the authenticated tenant/workspace/principal, project, filters, and stable sort definition.
+- Return at most 20 events per page in deterministic newest-first order. Use a stable tie-breaker for equal timestamps, such as immutable event ID.
+- Keep already rendered events visible while loading older pages. On page failure, preserve the feed and allow retry; refresh must restart from the first page.
+- Reject duplicate event IDs and ordering violations across page boundaries. Never silently sort, deduplicate, truncate, or skip audit events.
+- A null next cursor means the feed is complete. Legacy readers do not advertise pagination and must not receive non-null cursors.
+- Document whether the host provides snapshot-consistent pagination or best-effort pagination under concurrent event insertion/deletion.
+
+
+## Activity pagination consistency and conformance M27
+
+- Every paginated feed must explicitly declare `snapshotConsistent` or `bestEffort` consistency on each page. Never switch modes within a cursor chain.
+- Snapshot-consistent pages require one non-empty opaque `snapshotId`; every subsequent page must return the same ID. The host binds the cursor to that retained snapshot and enforces its retention/expiry policy.
+- Best-effort pages must not advertise a snapshot ID. Hosts should use deterministic keyset pagination ordered by event time descending plus an immutable event-ID tie-breaker. Concurrent writes may cause omissions or changes; document this limitation.
+- Re-authorize every page request. Throw `GanttScheduleActivityAccessDeniedException` when the current principal is no longer authorized; never rely on a previously issued cursor as permission.
+- Throw `GanttScheduleActivityCursorExpiredException` when a cursor/snapshot is no longer usable. The UI must refresh from page one, not retry the expired cursor indefinitely.
+- Keep the already displayed page visible after cursor expiry or authorization changes, but stop retrying the same cursor and offer an explicit feed refresh.
+- Run `expectGanttScheduleActivityReaderConformance` against host test adapters. It checks page bounds, identity, ordering, cursor advancement, and snapshot consistency over two pages; it does not prove tenant isolation, authorization, retention, or transaction isolation.
+- Host integration tests must additionally cover concurrent insert/delete, expired cursors, principal/role revocation, tenant/workspace switching, cursor tampering, and snapshot retention using the real host adapter.
+
+
+## Activity-feed concurrency and deterministic ordering M28
+
+- Paginated activity uses the total order `occurredAt DESC, eventId DESC`; the event ID comparison is stable ordinal/bytewise, never locale-sensitive.
+- Event IDs and occurrence timestamps are immutable. Corrections are new events, not in-place reorderings.
+- Encode the complete last-seen ordering tuple in best-effort keyset cursors; never use offsets for a mutable feed.
+- Best-effort traversal may not include newly inserted head events until refresh; document behavior for inserts behind the cursor and deletions. Never repeat already-returned IDs.
+- Snapshot-consistent pages must remain tied to the same immutable snapshot despite live inserts/deletes, until the documented expiry. Expired snapshots return the typed cursor-expired exception.
+- Re-authorize every page. Cursors and snapshot IDs are not authorization credentials and must not be replayable across tenant, workspace, principal, project, filter, or sort scopes.
+- Run host integration tests against the real storage/query and authorization adapters for equal-timestamp tie-breaks, concurrent insert/delete, snapshot stability/expiry, cursor tampering/replay, and authorization revocation.
+- The portable conformance fixture validates total order within and across the first two pages; it cannot prove completeness, transaction isolation, cursor security, or tenant isolation.
+
+## Host activity-reader implementation audit M29
+
+- The package defines activity read ports; it does not ship a production storage/query adapter. Do not describe test fakes, the starter schedule reader, or the portable conformance helper as production activity infrastructure.
+- Inject host activity through `ganttScheduleActivityReaderProvider`. A paginated implementation may additionally implement `GanttScheduleActivityPageReader`; legacy single-page readers remain compatible.
+- The host starter accepts an optional activity reader and scopes it to contributed views. Missing activity configuration remains explicit; do not silently substitute local task edits or schedule data.
+- Production readers derive tenant/workspace/principal from trusted host context, authorize every request/page, and bind opaque cursors to the complete scope/query/sort version.
+- Apply M28 ordering exactly: `occurredAt DESC, eventId DESC` with stable ordinal/bytewise event-ID comparison. Use keyset pagination for mutable best-effort feeds.
+- Snapshot-consistent readers must preserve one immutable snapshot until expiry. Return typed cursor-expired/access-denied outcomes; never treat cursor possession as authorization.
+- Require real adapter integration evidence for concurrent insert/delete, cursor tampering/replay across all scope dimensions, authorization revocation, snapshot retention/expiry and page ordering before claiming production readiness.
+- Track the current repository inventory and gap in `Docs/GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md`; update it when a real host adapter is added.
+
+
+## Project activity source boundary M30
+
+- Treat `GanttScheduleActivityReader` and `GanttScheduleActivityPageReader` as consumer ports only. Do not add a Gantt-owned production database, audit log, event store or outbox.
+- Do not adapt `ky_scrumboard`'s `InMemoryScrumActivityRepository` or `BoardActivityRecorder` as a durable Project schedule audit source. They are board-specific and process-local.
+- A production activity adapter must query authoritative host-owned events written atomically with schedule mutations (or through a documented transactional outbox); never synthesize audit history from UI callbacks or current task snapshots.
+- Host adapters derive tenant/workspace/principal/project scope from authenticated context and authorize every page request. Cursor/snapshot tokens are not authorization grants.
+- Require stable immutable event identity and total ordering `occurredAt DESC, eventId DESC`; use bounded keyset pagination and explicitly document best-effort versus retained snapshot consistency.
+- Map only disclosure-safe host-authored summaries and approved task/actor labels. Never expose persistence entities or raw event payloads.
+- Do not select a storage backend or add a migration until the authoritative Project schedule persistence owner, transaction boundary, tenant model, encryption, backup and retention requirements are verified.
+- The M30 source audit is not evidence that external hosts lack their own adapters. Keep production claims scoped to inspected repository source.
+- See `Docs/GANTT_PROJECT_ACTIVITY_SOURCE_AUDIT_M30.md` before implementing a host adapter.
+
+
+## Project schedule write-path audit M31
+
+- No production Project schedule writer or durable schedule repository was verified in the current Project module tree.
+- Never adapt `ky_project`'s in-memory `TasksNotifier` or Construction's in-memory `ScheduleNotifier` as a production Gantt reader/editor/activity source.
+- Do not infer that Project Management's JSON `ProjectSnapshotStore` is a schedule database; it currently stores portfolio and preference snapshots and has no transactional command/event semantics.
+- Keep Gantt host ports storage-neutral. A production adapter must be implemented by the owner of the authoritative schedule aggregate and injected by the host.
+- Do not emit activity from UI callbacks or local state changes. The authoritative host mutation must persist its audit/outbox event atomically with the schedule change.
+- See `../../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md` for the traced legacy paths and M32 gates.
+
+
+## Generic schedule ownership M32
+
+- Do not make Gantt the canonical task store or add direct dependencies on Project Management or Construction.
+- The generic Project schedule domain is reserved for a separate optional `ky_project_schedule` capability. Gantt consumes it only through host-injected schedule ports.
+- Construction remains owner of construction-specific schedule semantics; host adapters map supported records/commands without leaking Construction models into Gantt.
+- Project Management remains portfolio/lifecycle/governance. Do not overload its JSON snapshot store for task commands or audit events.
+- Keep `ky_project_core` limited to neutral identifiers/references; do not add speculative task or event-store abstractions there.
+- See `Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md` before changing schedule ownership or adding persistence.
+
+
+## Generic Project Schedule contract M33
+
+- The future schedule domain models multiple dependency edges, not just Gantt's current single predecessor field. Never flatten or round-trip a lossy projection.
+- Civil Project-calendar dates require an explicit host calendar mapping; do not reinterpret them through device timezone conversion.
+- Progress conversion from integer basis points to UI fraction belongs only in the adapter.
+- Status, priority and assignee references are domain values, not UI colors or localized labels.
+- Until Gantt has a multi-edge contract and non-lossy patch commands, a schedule that cannot be represented fully must be read-only/explicitly unsupported for those edits.
+- See `../../../Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md` before changing the Gantt host schedule ports.

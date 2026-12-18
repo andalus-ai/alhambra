@@ -11,24 +11,22 @@ dependencies:
     path: ../packages/alhambra_localization
   alhambra_commerce_pos_domain:
     path: ../packages/alhambra_commerce_pos_domain
+  alhambra_commerce_pos_storage:
+    path: ../packages/alhambra_commerce_pos_storage
+  alhambra_data:
+    path: ../packages/alhambra_data
+  alhambra_data_secure:
+    path: ../packages/alhambra_data_secure
   alhambra_plugin_api:
     path: ../packages/alhambra_plugin_api
   alhambra_plugin_runtime:
     path: ../packages/alhambra_plugin_runtime
-  alhambra_extension:
-    path: ../packages/alhambra_extension
   alhambra_workspace:
     path: ../packages/alhambra_workspace
-  alhambra_knowledge:
-    path: ../packages/alhambra_knowledge
-  alhambra_platform:
-    path: ../packages/alhambra_platform
   alhambra_sdk:
     path: ../packages/alhambra_sdk
   alhambra_plugin_project:
     path: ../packages/alhambra_plugin_project
-  alhambra_coding_core:
-    path: ../../../AlhambraCoder/Community/UI/packages/alhambra_coding_core
   flutter:
     sdk: flutter
 

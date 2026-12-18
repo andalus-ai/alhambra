@@ -1,69 +1,11 @@
 import 'dart:async';
 
-import 'package:kaysir/services/local_database/local_storage_service.dart';
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/accounting_policy_profile.dart';
 import 'accounting_policy_repository.dart';
 
-abstract class AccountingPolicySnapshotStore {
-  Future<Map<String, dynamic>?> read();
-
-  Future<void> write(Map<String, dynamic> snapshot);
-}
-
-class LocalDbAccountingPolicySnapshotStore
-    implements AccountingPolicySnapshotStore {
-  static const defaultStorageKey = 'accounting.policy_profile.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbAccountingPolicySnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'your-secure-password',
-  });
-
-  @override
-  Future<Map<String, dynamic>?> read() async {
-    final stored = await _tryRead();
-    if (stored == null) {
-      return null;
-    }
-    if (stored is Map<String, dynamic>) {
-      return stored;
-    }
-    if (stored is Map) {
-      return Map<String, dynamic>.from(stored);
-    }
-    return null;
-  }
-
-  @override
-  Future<void> write(Map<String, dynamic> snapshot) async {
-    try {
-      await _ensureInitialized();
-      await LocalDBService.savePreference(key: storageKey, value: snapshot);
-    } catch (_) {
-      return;
-    }
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {}).catchError((_) {});
-  }
-
-  Future<Object?> _tryRead() async {
-    try {
-      await _ensureInitialized();
-      return LocalDBService.getPreference(key: storageKey);
-    } catch (_) {
-      return null;
-    }
-  }
-}
+typedef AccountingPolicySnapshotStore = FinanceSnapshotStore;
 
 class LocalAccountingPolicyRepository extends InMemoryAccountingPolicyRepository
     implements HydratableAccountingPolicyRepository {
@@ -96,7 +38,7 @@ class LocalAccountingPolicyRepository extends InMemoryAccountingPolicyRepository
     try {
       data = await store.read();
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (data == null || _dirtyDuringHydrate) {
@@ -115,7 +57,7 @@ class LocalAccountingPolicyRepository extends InMemoryAccountingPolicyRepository
     try {
       super.saveProfile(AccountingPolicyProfile.fromJson(profileJson));
     } catch (_) {
-      return;
+      rethrow;
     }
   }
 

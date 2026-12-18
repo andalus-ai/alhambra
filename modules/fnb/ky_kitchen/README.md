@@ -148,3 +148,103 @@ The port is a persistence query, not an authorization system or live subscriptio
 ## Async durable board integration (M9)
 
 `KitchenBoardAsyncCoordinator` composes the existing synchronous `KitchenBoardController` with host-provided `KitchenTicketQueryPort` and `KitchenTicketTransitionPort` implementations. It exposes load/action lifecycle state, performs station-scoped refreshes, discards obsolete responses and refreshes persisted tickets after durable action outcomes. The host supplies trusted scope, a fresh idempotency key and authenticated operator context through the command factory. The coordinator preserves the existing local handoff-verification action guard before dispatch. The coordinator does not own authorization, persistence, polling, realtime subscriptions or durable history presentation. Existing in-memory controller consumers remain unchanged.
+
+
+## Optional realtime board synchronization (M10)
+
+`KitchenTicketSyncPort` is the host-injected subscription contract; it has no WebSocket, SSE, broker or polling dependency. `KitchenBoardSyncCoordinator` loads a durable snapshot before subscribing, rejects foreign-scope and duplicate events, applies only monotonic per-ticket state versions, and refreshes durable state when it detects a version gap or stream interruption. The host owns authentication, authorization, transport, durable cursors, reconnect/backoff and adapter lifecycle. Hosts without realtime can continue using `KitchenBoardAsyncCoordinator.refresh()` or their own polling lifecycle. See [M10 architecture](../../../Docs/FNB_KITCHEN_REALTIME_SYNC_M10.md).
+
+
+## Durable operational board (M8)
+
+`KitchenBoardOperationalScreen` composes the existing responsive `KitchenBoardScreen` with `KitchenBoardAsyncCoordinator`. It loads scope-filtered persisted tickets on entry and station changes, routes ticket actions through `KitchenTicketTransitionPort`, exposes loading/refresh/error feedback, and presents persisted operator audit records for the selected ticket. The coordinator discards stale ticket/history reads when a newer request or selection supersedes them.
+
+The host must provide authenticated trusted scope, authorization-aware query/transition adapters and a command factory that binds command IDs and operator context to the authenticated principal. The widget is an optional integration surface; the original `KitchenBoardScreen` and in-memory controller remain available for previews, demos and tests. The operational widget does not make UI visibility an authorization boundary.
+
+
+## Race-free realtime handoff (M11)
+
+`KitchenBoardSyncCoordinator` now subscribes before reading the durable
+snapshot, buffers events during that read, and replays them after applying the
+snapshot. This closes the lost-event window between snapshot completion and
+subscription. The pre-snapshot buffer is bounded; overflow triggers a fresh
+durable read rather than partial replay. Snapshot reconciliation also preserves
+a locally observed ticket version newer than a slow snapshot response.
+
+The coordinator subscribes at trusted scope and applies station visibility
+locally. Stream completion is surfaced as reconnecting; the host remains
+responsible for reconnect scheduling, durable cursors, transport, auth and
+authorization. See [M11](../../../Docs/FNB_KITCHEN_REALTIME_HANDOFF_M11.md).
+
+
+## Durable realtime replay contract (M12)
+
+`KitchenTicketSyncReplayPort` defines a host-injected durable replay seam
+alongside the existing live `KitchenTicketSyncPort`. Cursors are bound to a
+trusted scope and monotonically increasing position. Replay pages carry
+strictly ordered, explicitly sequenced committed ticket snapshots. The page
+model rejects cross-scope, unsequenced, non-monotonic and partial-expiry
+responses.
+
+The optional `cursorPosition` on `KitchenTicketSyncEvent` distinguishes
+durable journal events from ephemeral notifications. A transport without a
+durable sequence may still feed the live board, but cannot advertise
+gap-free resume. An expired cursor must trigger an authorized fresh snapshot;
+adapters must never silently jump to the latest event.
+
+M12 defines the domain contract and invariants only. It does not yet provide a
+SQLite event journal, transport adapter, cursor retention policy or host replay
+orchestration. Those are the next implementation boundary; see
+[Durable sync cursors M12](../../../Docs/FNB_KITCHEN_DURABLE_SYNC_CURSORS_M12.md).
+
+
+## Durable sync checkpoint recovery (M14)
+
+`KitchenTicketSyncRecoveryRunner` replays the M13 journal from a host-owned
+checkpoint. It applies events sequentially and advances the checkpoint only
+after each successful application through compare-and-set. A crash between
+application and checkpoint persistence can redeliver an event, so handlers
+must be idempotent. Replay is bounded by page size (1–500) and page budget.
+
+The runner reports completion, page-budget exhaustion, cursor expiry and
+checkpoint conflict. Expired cursors never auto-reset: the host must apply a
+fresh authorized snapshot, then replace the checkpoint with the cursor
+consistent with that snapshot. The host owns durable checkpoint storage,
+authorization, live subscription and buffering, snapshot consistency and
+transport. Cursors are not authorization tokens.
+
+
+## Host lifecycle integration (M17)
+
+Kitchen sync is composed by the application host, not by the board widget.
+The host authorizes the active tenant/workspace, derives a trusted scope,
+injects scope-bound transport/replay/snapshot/checkpoint adapters, and starts
+one `KitchenTicketSyncSession` for that scope. Reuse Alhambra's plugin and
+runtime-scope lifecycle contracts for activation and disposal; runtime IDs
+are not authorization credentials. The host must serialize snapshot
+checkpoint replacement per scope, own reconnect scheduling, and stop/await
+sessions on deactivation or authorization revocation.
+
+The integration audit, startup/shutdown sequence, security invariants and
+acceptance test matrix are documented in
+[M17 host integration](../../../Docs/FNB_KITCHEN_SYNC_HOST_INTEGRATION_M17.md).
+
+
+## SSE wake-up adapter (M18)
+
+The optional `ky_kitchen_network` package adapts Alhambra's generic
+`SseClient` into `KitchenTicketSyncWakeupPort`. SSE frames are intentionally
+treated only as wake-up signals: payloads are not trusted as ticket state and
+do not advance a cursor. The session always reconciles from the scoped durable
+journal.
+
+The adapter is bound at construction to a host-authorized HTTPS endpoint,
+trusted scope and host-supplied headers. It rejects scope mismatch and
+credential-bearing URLs. Cancellation of the returned stream cancels the
+underlying SSE subscription.
+
+The current `alhambra_network` SSE API is an interface, not a concrete
+HTTP/SSE implementation. The host must inject its configured implementation,
+provide fresh authorization headers, and own reconnect/backoff and
+connectivity lifecycle. Do not interpret this adapter as a complete production
+SSE client. See [M18](../../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).

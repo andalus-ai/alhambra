@@ -7,7 +7,7 @@ import 'ledger_provider.dart';
 
 final filteredLedgerProvider =
     Provider.family<List<LedgerTransaction>, LedgerFilter>((ref, filter) {
-      final transactions = ref.watch(combinedLedgerProvider);
+      final transactions = ref.watch(postedLedgerTransactionsProvider);
       final searchTerm = filter.searchTerm?.trim().toLowerCase() ?? '';
 
       return transactions.where((transaction) {

@@ -23,6 +23,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  alhambra_commerce_pos_storage:
+    dependency: "direct main"
+    description:
+      path: "../packages/alhambra_commerce_pos_storage"
+      relative: true
+    source: path
+    version: "0.1.0"
   alhambra_extension:
     dependency: "direct main"
     description:

@@ -1,0 +1,20 @@
+name: Temporary POS Dart Format Preview
+on:
+  push:
+    branches:
+      - fix/pos-mobile-format-preview-m2j
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Format and print changed files
+        working-directory: examples/commerce_pos_mobile_host
+        run: |
+          dart format lib/src/pos_mobile_scanner_host.dart test/pos_mobile_scanner_host_test.dart
+          git diff --no-ext-diff --unified=3 -- lib/src/pos_mobile_scanner_host.dart test/pos_mobile_scanner_host_test.dart

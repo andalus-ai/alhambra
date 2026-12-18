@@ -1,70 +1,11 @@
 import 'dart:async';
 
-import 'package:kaysir/services/local_database/local_storage_service.dart';
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/financial_report_release_distribution.dart';
 import 'financial_report_release_distribution_repository.dart';
 
-abstract class FinancialReportReleaseDistributionSnapshotStore {
-  Future<Map<String, dynamic>?> read();
-
-  Future<void> write(Map<String, dynamic> snapshot);
-}
-
-class LocalDbFinancialReportReleaseDistributionSnapshotStore
-    implements FinancialReportReleaseDistributionSnapshotStore {
-  static const defaultStorageKey =
-      'accounting.financial_report_release_distribution.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbFinancialReportReleaseDistributionSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'your-secure-password',
-  });
-
-  @override
-  Future<Map<String, dynamic>?> read() async {
-    final stored = await _tryRead();
-    if (stored == null) {
-      return null;
-    }
-    if (stored is Map<String, dynamic>) {
-      return stored;
-    }
-    if (stored is Map) {
-      return Map<String, dynamic>.from(stored);
-    }
-    return null;
-  }
-
-  @override
-  Future<void> write(Map<String, dynamic> snapshot) async {
-    try {
-      await _ensureInitialized();
-      await LocalDBService.savePreference(key: storageKey, value: snapshot);
-    } catch (_) {
-      return;
-    }
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {}).catchError((_) {});
-  }
-
-  Future<Object?> _tryRead() async {
-    try {
-      await _ensureInitialized();
-      return LocalDBService.getPreference(key: storageKey);
-    } catch (_) {
-      return null;
-    }
-  }
-}
+typedef FinancialReportReleaseDistributionSnapshotStore = FinanceSnapshotStore;
 
 class LocalFinancialReportReleaseDistributionRepository
     extends InMemoryFinancialReportReleaseDistributionRepository
@@ -129,7 +70,7 @@ class LocalFinancialReportReleaseDistributionRepository
     try {
       data = await store.read();
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (data == null) {
@@ -142,7 +83,7 @@ class LocalFinancialReportReleaseDistributionRepository
         data,
       );
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (_dirtyDuringHydrate) {

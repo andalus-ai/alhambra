@@ -17,12 +17,40 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Hardware and device integration](hardware/README.md)
 - [Workspace, persistence and recovery](workspace-recovery/README.md)
 
+## Supply Chain Inventory
+
+- [Backend readiness and migration seam M19](../SUPPLY_CHAIN_INVENTORY_BACKEND_READINESS_M19.md)
+- [Persistence and transaction decision M20](../SUPPLY_CHAIN_INVENTORY_PERSISTENCE_DECISION_M20.md)
+- [Mobile storage readiness M21](../SUPPLY_CHAIN_INVENTORY_MOBILE_STORAGE_READINESS_M21.md)
+- [Application contracts M22](../SUPPLY_CHAIN_INVENTORY_APPLICATION_CONTRACTS_M22.md)
+- [Transactional receiving implementation M23](../SUPPLY_CHAIN_INVENTORY_RECEIVING_M23.md)
+- [Typed receipt source identity M24](../SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md)
+- [Reservation and concurrency M25](../SUPPLY_CHAIN_INVENTORY_RESERVATIONS_M25.md)
+- [Lot lifecycle and quality release M26](../SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M26.md)
+- [Stock movements M27](../SUPPLY_CHAIN_INVENTORY_MOVEMENTS_M27.md)
+- [Reservation fulfillment contract M28](../SUPPLY_CHAIN_INVENTORY_FULFILLMENT_M28.md)
+- [SQLite reservation fulfillment M29](../SUPPLY_CHAIN_INVENTORY_FULFILLMENT_M29.md)
+- [Reservation fulfilled-state projection M30](../SUPPLY_CHAIN_INVENTORY_FULFILLED_STATE_M30.md)
+
+- [Lot lifecycle and reservation contracts M18](../FNB_SUPPLY_CHAIN_INVENTORY_LIFECYCLE_M18.md)
+- [Supply Chain Inventory domain package](../../packages/alhambra_supply_chain_inventory_domain/README.md)
+
 ## Food & Beverage
 
 - [F&B capability family guide](../../modules/fnb/README.md)
 - [F&B module consolidation baseline M0](../FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
 - [F&B Kitchen scoped ticket query M8](../FNB_KITCHEN_SCOPED_TICKET_QUERY_M8.md)
+
+## Passenger localization
+
+- [Passenger localization M10 — ride discovery and history catalog expansion](../architecture/ALHAMBRA_LOCALIZATION_M10_RIDE_DISCOVERY_HISTORY.md)
+- [Passenger localization M11 — ride discovery and history UI migration](../architecture/ALHAMBRA_LOCALIZATION_M11_RIDE_DISCOVERY_HISTORY_UI.md)
+- [Passenger localization M12 — booking confirmation and fare breakdown](../architecture/ALHAMBRA_LOCALIZATION_M12_BOOKING_FARE_BREAKDOWN.md)
+- [Passenger localization M13 — booking interaction and validation copy](../architecture/ALHAMBRA_LOCALIZATION_M13_BOOKING_INTERACTIONS.md)
+- [Passenger localization M14 — driver matching and live ride monitoring](../architecture/ALHAMBRA_LOCALIZATION_M14_DRIVER_MATCHING_MONITORING.md)
+- [Passenger localization M15 — ride completion and passenger feedback](../architecture/ALHAMBRA_LOCALIZATION_M15_RIDE_COMPLETION_FEEDBACK.md)
+- [Passenger ride cancellation lifecycle M16](../architecture/ALHAMBRA_LOCALIZATION_M16_RIDE_CANCELLATION.md)
 
 ## Finance and Accounting
 
@@ -58,6 +86,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Shared layout builder foundation audit M0](../architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md) — ownership and migration boundaries for shared geometry/editor mechanics with independent POS, Dashboard and Restaurant extensions.
 - [Shared layout contracts M1](../architecture/LAYOUT_BUILDER_CONTRACTS_M1.md) — proposed versioned document, node, geometry, extension, renderer and command contracts.
 - [Layout builder consumer and compatibility audit M2](../architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md) — full duplicate-tree comparison, adjacent consumer inventory, package blockers and extraction safety gate.
+- [Shared layout architecture and package ownership M3](../architecture/LAYOUT_BUILDER_ARCHITECTURE_M3.md) — target core/editor/domain-extension boundaries, dependency direction and staged compatibility migration.
 
 - [UI package boundaries](../ALHAMBRA_UI_PACKAGE_BOUNDARIES.md)
 - [Layout plugin extensibility](../LAYOUT_PLUGIN_EXTENSIBILITY.md)
@@ -144,3 +173,5 @@ Use the [Project capability index](project/README.md), [Gantt capability index](
 - [M6 Passenger context-scoped localization migration](../architecture/ALHAMBRA_LOCALIZATION_M6_PASSENGER_CONTEXT_MIGRATION.md)
 
 - [M7 Passenger locale ownership and compatibility retirement](../architecture/ALHAMBRA_LOCALIZATION_M7_PASSENGER_LOCALE_OWNERSHIP.md)
+- [M8 Passenger focused localization validation](../architecture/ALHAMBRA_LOCALIZATION_M8_PASSENGER_VALIDATION.md)
+- [M9 Passenger ARB validator hardening](../architecture/ALHAMBRA_LOCALIZATION_M9_VALIDATOR_HARDENING.md)

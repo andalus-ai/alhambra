@@ -12,6 +12,8 @@ Identity or generic application-shell domains.
 | `ky_fnb_core/` | Shared F&B models, summaries and small shared widgets | Keep the canonical F&B vocabulary here; progressively separate pure domain contracts from Flutter presentation where evidence warrants it. |
 | `ky_restaurant/` | Restaurant workspace, floor, reservations, menu and operational UI | Keep restaurant-specific workflows; consume shared F&B and Commerce contracts through ports. |
 | `ky_kitchen/` | Kitchen board, tickets, stations, handoffs and production UI | Keep kitchen execution and preparation workflow; do not own Commerce orders, inventory or duplicate recipe records. |
+| `ky_restaurant_kitchen/` | Optional Restaurant-to-Kitchen context and ticket-link contracts | Keep cross-capability references here; neither Restaurant nor Kitchen imports the other. |
+| `ky_fnb_production/` | Optional recipe scaling and Inventory command contracts | Keep production planning separate from F&B Core; Inventory remains stock authority. |
 | `restaurant/` | Older restaurant repositories, services and widgets | Treat as a legacy migration source; trace imports and persistence before forwarding, moving or retiring. |
 | `../coffee/` | Legacy coffee-specific app/module source | Audit as a specialized F&B contribution; do not make it a dependency of restaurant or F&B core. |
 
@@ -75,6 +77,10 @@ an explicit host command and outcome.
   transaction/outbox ports. It is not a mandatory dependency of
   `ky_kitchen`; hosts may instead provide another database adapter.
 
+## Supply Chain Inventory domain package
+
+The canonical pure-Dart Inventory lot read contracts and exact quantity type are in [`alhambra_supply_chain_inventory_domain`](../../packages/alhambra_supply_chain_inventory_domain/README.md). F&B production consumes these through a host adapter; the F&B packages do not own lot persistence, stock balances or reservations. See [M17 domain foundation](../../Docs/SUPPLY_CHAIN_INVENTORY_DOMAIN_M17.md).
+
 ## Product composition profiles
 
 - **Restaurant POS:** Commerce POS + Product/Catalog + Order/Checkout +
@@ -127,12 +133,22 @@ inspected and the canonical owners reused.
 - [Shared F&B core](ky_fnb_core/README.md)
 - [Restaurant operations](ky_restaurant/README.md)
 - [Kitchen operations](ky_kitchen/README.md)
+- [Optional Restaurant-to-Kitchen integration](ky_restaurant_kitchen/README.md)
+- [Optional Recipe Production package](ky_fnb_production/README.md)
 - [F&B consolidation baseline](../../Docs/FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source audit M1](../../Docs/FNB_MODULE_CONSOLIDATION_M1.md)
 - [Kitchen host acceptance M5](../../Docs/FNB_KITCHEN_HOST_ACCEPTANCE_M5.md)
 - [Kitchen SQLite persistence M6](../../Docs/FNB_KITCHEN_SQLITE_PERSISTENCE_M6.md)
 - [Durable Kitchen ticket actions M7](../../Docs/FNB_KITCHEN_DURABLE_TICKET_ACTIONS_M7.md)
+- [Operational Kitchen Board M8](../../Docs/FNB_KITCHEN_OPERATIONAL_BOARD_M8.md)
 - [Optional Kitchen SQLite adapter](ky_kitchen_sqlite/README.md)
+- [Restaurant-to-Kitchen integration M11](../../Docs/FNB_RESTAURANT_KITCHEN_INTEGRATION_M11.md)
+- [Menu, Recipe and Inventory integration M12](../../Docs/FNB_MENU_RECIPE_INVENTORY_INTEGRATION_M12.md)
+- [Recipe Production and Inventory Operations M13](../../Docs/FNB_RECIPE_PRODUCTION_INVENTORY_OPERATIONS_M13.md)
+- [Supply Chain Inventory handoff M16](../../Docs/FNB_SUPPLY_CHAIN_INVENTORY_HANDOFF_M16.md)
+- [Recipe Units and Quantity Precision M14](../../Docs/FNB_RECIPE_UOM_PRECISION_M14.md)
+- [Recipe Production and Inventory Operations M13](../../Docs/FNB_RECIPE_PRODUCTION_INVENTORY_OPERATIONS_M13.md)
+- [Optional Recipe Production package](ky_fnb_production/README.md)
 
 ## Validation
 
@@ -140,3 +156,50 @@ For a package change, run its own formatter, analyzer and tests in the actual
 Flutter workspace. Also run relevant cross-package tests and host composition
 tests. A package-level test does not prove standalone app, plugin lifecycle,
 database durability or native-platform readiness.
+
+
+## Restaurant spatial layout
+
+- [Restaurant layout builder architecture](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md)
+- [Restaurant layout builder roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md)
+- [Restaurant layout builder repository audit M1](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md)
+
+The audit identifies alhambra_layout_core as the existing shared-core candidate and confirms that current Restaurant floor-zone models are operational summaries, not editable geometric floor plans. Do not create a third editor or infer physical table/seat geometry from aggregated demo data.
+
+
+### Restaurant spatial layout
+
+- Spatial domain contracts and schema-v1 codec live in `ky_restaurant/lib/src/spatial/` and use `alhambra_layout_core` for geometry primitives.
+- Coordinates are millimetres in persisted Restaurant documents; convert canvas/screen pixels only in the editor adapter.
+- Table/seat IDs are semantic Restaurant identities and must never be derived from editor node IDs.
+- Existing service-zone summaries remain unchanged; link them explicitly from an area when needed.
+- See [Restaurant layout builder architecture](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md), [repository audit](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md) and [roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md).
+
+
+### Restaurant spatial layout integration
+
+- The Restaurant-owned spatial domain and schema-v1 codec live in
+  `ky_restaurant/lib/src/spatial/`.
+- `RestaurantLayoutDocumentAdapter` bridges one area at a time to the shared
+  `alhambra_layout_core` `LayoutDocument` / `LayoutNode` contracts.
+- Persisted geometry uses millimetres: area bounds are floor-local and object
+  bounds are area-local. Editor node identity remains separate from table ID.
+- The adapter is not a renderer or persistence implementation. Host owns draft
+  saves, durable revisions, authorization and publishing.
+- See [Restaurant layout builder audit](../../Docs/capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md)
+  and [Restaurant layout roadmap](../../Docs/migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md).
+
+
+
+- `ky_fnb_production/` adds optional recipe planning, unit conversion and lot-traceability contracts; Commerce Inventory remains authoritative for stock and lots.
+
+- [Kitchen SQLite durable event journal M13](../../Docs/FNB_KITCHEN_SQLITE_EVENT_JOURNAL_M13.md)
+
+
+## Kitchen sync recovery session (M16)
+
+The optional `ky_kitchen` session contract composes live notifications,
+durable journal replay, compare-and-set checkpoints and atomic snapshots.
+See [Kitchen sync session M16](../../Docs/FNB_KITCHEN_SYNC_SESSION_M16.md).
+
+M24 typed receipt source identity: finished production output uses the stable production batch ID and output-line ID; ingredient demand remains a reservation/consumption workflow. See [Supply Chain Inventory M24](../../Docs/SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md).

@@ -1,5 +1,6 @@
 import 'package:alhambra_plugin_runtime/alhambra_plugin_runtime.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_gantt/ky_gantt.dart';
 
@@ -60,6 +61,42 @@ void main() {
       );
     });
 
+    testWidgets('optional host activity reader is scoped into contributed views',
+        (tester) async {
+      final activityReader = _ExampleActivityReader();
+      final activityPlugin = GanttPlugin(
+        scheduleReader: _ExampleScheduleReader(),
+        activityReader: activityReader,
+        projects: const [
+          GanttProjectSummary(id: 'project-demo', name: 'Demo Project'),
+        ],
+      );
+      await manager.activate(activityPlugin);
+      final view = manager.runtime.views
+          .getAll()
+          .singleWhere((item) => item.id == GanttPlugin.dashboardViewId);
+
+      await tester.pumpWidget(
+        MaterialApp(home: Builder(builder: view.builder)),
+      );
+      await tester.pumpAndSettle();
+
+      final scope = ProviderScope.containerOf(
+        tester.element(find.text('Gantt Dashboard')),
+      );
+      expect(
+        scope.read(ganttScheduleActivityReaderProvider),
+        same(activityReader),
+      );
+      expect(
+        scope.read(ganttScheduleActivityPageReaderProvider),
+        same(activityReader),
+      );
+
+      await manager.deactivate(GanttPlugin.pluginId);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('dashboard view receives host schedule and project providers',
         (tester) async {
       await manager.activate(plugin);
@@ -77,6 +114,10 @@ void main() {
       expect(find.text('Gantt Dashboard'), findsOneWidget);
       expect(find.text('Schedule Focus'), findsOneWidget);
       expect(find.text('Schedule data is unavailable'), findsNothing);
+      final scope = ProviderScope.containerOf(
+        tester.element(find.text('Gantt Dashboard')),
+      );
+      expect(scope.read(ganttScheduleActivityReaderProvider), isNull);
 
       await manager.deactivate(GanttPlugin.pluginId);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -110,5 +151,37 @@ class _ExampleScheduleReader implements GanttScheduleReader {
     return tasks
         .where((task) => projectId == null || task.projectId == projectId)
         .toList(growable: false);
+  }
+}
+
+
+class _ExampleActivityReader implements GanttScheduleActivityPageReader {
+  @override
+  Future<List<GanttScheduleActivity>> readActivities({
+    String? projectId,
+    String? taskId,
+    int limit = 20,
+  }) async => [
+        GanttScheduleActivity(
+          eventId: 'activity-1',
+          kind: GanttScheduleActivityKind.taskUpdated,
+          summary: 'Updated task',
+          occurredAt: DateTime.utc(2026, 12, 16),
+          taskId: 'task-one',
+        ),
+      ];
+
+  @override
+  Future<GanttScheduleActivityPage> readActivityPage({
+    required String projectId,
+    String? cursor,
+    int limit = 20,
+  }) async {
+    if (projectId != 'project-demo') {
+      throw StateError('Unexpected project scope: $projectId');
+    }
+    return GanttScheduleActivityPage(
+      items: await readActivities(projectId: projectId, limit: limit),
+    );
   }
 }

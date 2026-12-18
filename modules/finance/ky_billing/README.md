@@ -31,7 +31,55 @@ outbox or persistence. A migration still requires explicit source decimal data,
 currency assignment, rounding policy, versioned import/export and
 backup/restore fixtures.
 
-The package's manifest and public root API also remain unready: source imports
-include runtime packages absent from its manifest, and legacy route integration
-references `ky_core` and `kaysir` without corresponding package manifests in
-the repository-wide scan. See [Billing M2-C dependency and persistence audit](../../../Docs/capabilities/finance/BILLING_DEPENDENCY_AND_PERSISTENCE_AUDIT_M2C.md).
+## Host/plugin integration boundary
+
+The legacy `BillingFeatures` / `FeatureRoutes` implementation still imports
+`ky_core` feature-route APIs, while the route contract audit imports the
+legacy `kaysir` feature-route API. Do not add guessed package versions or
+create another route/plugin manager.
+
+The intended host integration is through Alhambra's existing
+`AlhambraPlugin`, `PluginContext.ui.views` and
+`PluginContext.ui.navigation` contracts. Keep deep-link/GoRouter compatibility
+separate from host navigation contributions; a navigation entry is not itself
+a deep-link route. The root public barrel remains intentionally unexpanded
+until the package dependencies and stable public API are reviewed.
+
+See [Billing M2-D host/plugin integration audit](../../../Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md)
+for ownership, migration gates and known limitations.
+
+
+## M2-D4 read adapter source gate
+
+The current `BillingInvoice` model contains `tenantId` but no legal-entity
+identity, currency or exact-money totals. The supplied create repository is
+demo-only, and the issue outbox implementation is process-local memory with a
+tenant-only filter. Neither is a production invoice read source.
+
+Do not implement `BillingInvoiceReader` by wrapping these legacy repositories,
+and do not infer legal entity or exact Money from legacy DTOs. The separate
+Accounting SQLite adapter is not a Billing invoice store. Keep the host reader
+and plugin integration deferred until a durable, authorized, tenant-and-legal-
+entity-scoped Billing source with exact monetary provenance is identified.
+
+See [Billing M2-D4 host reader source audit](../../../Docs/capabilities/finance/BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md)
+for source evidence and the next acceptance gate.
+
+
+## M2-E1 persistence architecture decision
+
+Billing persistence is an optional Finance adapter over the host-injected
+`alhambra_data.Database` / `DatabaseTransaction` contracts. The host owns
+database lifecycle, authenticated scope, authorization, encryption and
+backup/restore. Do not use generic preferences or LocalStore for authoritative
+invoice documents, and do not repurpose the Accounting SQLite posting adapter.
+
+Billing owns drafts, immutable issued invoice snapshots, numbering, issue
+idempotency, audit and its transactional outbox. Every authoritative row and
+query is scoped by both tenant and legal entity. Issue snapshot, number
+reservation, idempotency, audit and outbox commit atomically. Exact Money is
+stored through the versioned `ky_billing_domain` contract; legacy doubles are
+not migrated implicitly. SQLite is optional for embedded/single-host use;
+multi-host deployments require a separate server-grade adapter.
+
+See [Billing persistence architecture M2-E1](../../../Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md).

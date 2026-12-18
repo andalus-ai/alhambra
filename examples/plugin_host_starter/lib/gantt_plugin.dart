@@ -13,6 +13,7 @@ final class GanttPlugin implements AlhambraPlugin {
   GanttPlugin({
     required this.scheduleReader,
     required this.projects,
+    this.activityReader,
   });
 
   static const pluginId = 'andalus.project.gantt';
@@ -23,6 +24,10 @@ final class GanttPlugin implements AlhambraPlugin {
   final GanttScheduleReader scheduleReader;
   final List<GanttProjectSummary> projects;
 
+  /// Optional host-owned activity source. The host remains responsible for
+  /// authorization, tenant/project scoping, cursor integrity and retention.
+  final GanttScheduleActivityReader? activityReader;
+
   @override
   PluginMetadata get metadata => const PluginMetadata(
         id: pluginId,
@@ -31,8 +36,9 @@ final class GanttPlugin implements AlhambraPlugin {
         description: 'Project schedule visualization and planning.',
       );
 
-  List<Override> get _hostOverrides => [
+  get _hostOverrides => [
         ganttScheduleReaderProvider.overrideWithValue(scheduleReader),
+        ganttScheduleActivityReaderProvider.overrideWithValue(activityReader),
         ganttProjectSummariesProvider.overrideWithValue(
           List<GanttProjectSummary>.unmodifiable(projects),
         ),

@@ -29,6 +29,107 @@ void main() {
     controller.dispose();
   });
 
+  test('loads durable action history for the selected ticket', () async {
+    final controller = _controller();
+    final query = _FakeQueryPort((_, __) async => [_ticket()]);
+    final audit = KitchenTicketActionAuditRecord(
+      commandId: 'action-1',
+      ticketId: 'ticket-1',
+      orderId: 'order-1',
+      action: KitchenTicketAction.startFiring,
+      fromStage: KitchenTicketStage.queued,
+      toStage: KitchenTicketStage.firing,
+      stateVersion: 1,
+      operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'Operator'),
+      occurredAt: DateTime.utc(2026, 12, 15, 10),
+    );
+    final transition = _FakeTransitionPort(
+      (_, command) async => KitchenTicketTransitionResult(
+        outcome: KitchenTicketTransitionOutcome.applied,
+        commandId: command.commandId,
+        ticketId: command.ticketId,
+      ),
+      onHistory: (scope, ticketId) async {
+        expect(scope, 'tenant-a/workspace-1');
+        expect(ticketId, 'ticket-1');
+        return [audit];
+      },
+    );
+    final coordinator = _coordinator(
+      controller,
+      query,
+      transitionPort: transition,
+    );
+
+    await coordinator.refresh();
+    expect(controller.selectedTicketId, 'ticket-1');
+    expect(await coordinator.refreshActionHistory(ticketId: 'ticket-1'), isTrue);
+    expect(coordinator.actionAuditHistory.single.commandId, 'action-1');
+    expect(coordinator.historyLoading, isFalse);
+    expect(coordinator.historyError, isNull);
+    coordinator.dispose();
+    controller.dispose();
+  });
+
+  test('discards audit history response after selected ticket changes', () async {
+    final delayed = Completer<List<KitchenTicketActionAuditRecord>>();
+    final controller = _controller();
+    final query = _FakeQueryPort((_, __) async => [
+      _ticket(),
+      _ticket(id: 'ticket-2'),
+    ]);
+    final transition = _FakeTransitionPort(
+      (_, command) async => KitchenTicketTransitionResult(
+        outcome: KitchenTicketTransitionOutcome.applied,
+        commandId: command.commandId,
+        ticketId: command.ticketId,
+      ),
+      onHistory: (_, ticketId) => ticketId == 'ticket-1'
+          ? delayed.future
+          : Future.value([
+              KitchenTicketActionAuditRecord(
+                commandId: 'action-2',
+                ticketId: 'ticket-2',
+                orderId: 'order-1',
+                action: KitchenTicketAction.startFiring,
+                fromStage: KitchenTicketStage.queued,
+                toStage: KitchenTicketStage.firing,
+                stateVersion: 1,
+                operator: const KitchenOperatorContext(id: 'staff-2', displayName: 'Second'),
+                occurredAt: DateTime.utc(2026, 12, 15, 11),
+              ),
+            ]),
+    );
+    final coordinator = _coordinator(
+      controller,
+      query,
+      transitionPort: transition,
+    );
+
+    await coordinator.refresh();
+    final oldRead = coordinator.refreshActionHistory(ticketId: 'ticket-1');
+    controller.selectTicket('ticket-2');
+    final newRead = coordinator.refreshActionHistory(ticketId: 'ticket-2');
+    expect(await newRead, isTrue);
+    delayed.complete([
+      KitchenTicketActionAuditRecord(
+        commandId: 'action-1',
+        ticketId: 'ticket-1',
+        orderId: 'order-1',
+        action: KitchenTicketAction.startFiring,
+        fromStage: KitchenTicketStage.queued,
+        toStage: KitchenTicketStage.firing,
+        stateVersion: 1,
+        operator: const KitchenOperatorContext(id: 'staff-1', displayName: 'First'),
+        occurredAt: DateTime.utc(2026, 12, 15, 10),
+      ),
+    ]);
+    expect(await oldRead, isFalse);
+    expect(coordinator.actionAuditHistory.single.ticketId, 'ticket-2');
+    coordinator.dispose();
+    controller.dispose();
+  });
+
   test('durable action uses current ticket version and refreshes persisted data', () async {
     final queued = _ticket();
     final firing = queued.copyWith(
@@ -147,12 +248,16 @@ class _FakeQueryPort implements KitchenTicketQueryPort {
 }
 
 class _FakeTransitionPort implements KitchenTicketTransitionPort {
-  _FakeTransitionPort(this.onTransition);
+  _FakeTransitionPort(this.onTransition, {this.onHistory});
 
   final Future<KitchenTicketTransitionResult> Function(
     String scope,
     KitchenTicketTransitionCommand command,
   ) onTransition;
+  final Future<List<KitchenTicketActionAuditRecord>> Function(
+    String scope,
+    String ticketId,
+  )? onHistory;
 
   @override
   Future<KitchenTicketTransitionResult> transitionTicket({
@@ -164,5 +269,9 @@ class _FakeTransitionPort implements KitchenTicketTransitionPort {
   Future<List<KitchenTicketActionAuditRecord>> listTicketActionHistory({
     required String trustedScopeId,
     required String ticketId,
-  }) async => const [];
+  }) async {
+    final handler = onHistory;
+    if (handler == null) return const [];
+    return handler(trustedScopeId, ticketId);
+  }
 }

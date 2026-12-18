@@ -18,7 +18,8 @@ void main() {
 
   test('recipe ingredients and recipes expose production labels', () {
     const ingredient = FnbRecipeIngredient(
-      inventoryItemId: 'rice',
+      inventoryItemId: 'warehouse-rice-row',
+      productId: 'commerce-product-rice',
       name: 'Heritage rice',
       quantity: 1.5,
       unit: 'kg',
@@ -44,6 +45,8 @@ void main() {
       costCents: 1180,
     );
 
+    expect(ingredient.productId, 'commerce-product-rice');
+    expect(ingredient.inventoryItemId, 'warehouse-rice-row');
     expect(ingredient.quantityLabel, '1.50 kg');
     expect(ingredient.costLabel, r'$4.25');
     expect(ingredient.label, '1.50 kg Heritage rice, washed');
@@ -64,6 +67,7 @@ void main() {
       name: 'Short Rib Rendang',
       categoryId: 'mains',
       priceCents: 2450,
+      productId: 'commerce-product-rendang',
       recipeId: 'rendang-recipe',
       stationId: 'grill',
       prepMinutes: 18,
@@ -73,6 +77,11 @@ void main() {
     );
 
     expect(item.priceLabel, r'$24.50');
+    expect(item.productId, 'commerce-product-rendang');
+    expect(
+      item.copyWith(clearProductId: true).productId,
+      isNull,
+    );
     expect(item.canOrder, isTrue);
     expect(item.hasRecipe, isTrue);
     expect(item.hasKitchenRoute, isTrue);

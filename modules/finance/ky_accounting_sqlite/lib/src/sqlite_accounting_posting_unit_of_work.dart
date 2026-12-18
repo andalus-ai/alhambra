@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
-import '../models/ledger_posting.dart';
-import '../ports/accounting_posting_transaction.dart';
+import 'package:ky_accounting/ky_accounting.dart';
 
 /// SQLite implementation of the accounting posting unit of work.
 ///

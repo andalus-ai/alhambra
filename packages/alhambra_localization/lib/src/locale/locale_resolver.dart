@@ -52,7 +52,8 @@ class AlhambraLocaleResolver {
       if (scriptMatches.isNotEmpty) {
         final regionMatch = scriptMatches.where(
           (candidate) =>
-              preferred.region != null && candidate.region == preferred.region,
+              preferred.region != null &&
+              candidate.region == preferred.region,
         );
         return (regionMatch.isNotEmpty
                 ? regionMatch.first
@@ -70,7 +71,8 @@ class AlhambraLocaleResolver {
       if (languageMatches.isNotEmpty) {
         final regionMatch = languageMatches.where(
           (candidate) =>
-              preferred.region != null && candidate.region == preferred.region,
+              preferred.region != null &&
+              candidate.region == preferred.region,
         );
         return (regionMatch.isNotEmpty
                 ? regionMatch.first

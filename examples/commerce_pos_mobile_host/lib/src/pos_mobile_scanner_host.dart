@@ -46,6 +46,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   bool _starting = false;
   bool _scanning = false;
   bool _foreground = true;
+  bool _requiresReopen = false;
   int _lifecycleGeneration = 0;
   int _compositionGeneration = 0;
   String? _status;
@@ -76,7 +77,12 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
           return;
         }
         unawaited(
-          _handleStreamError(error, stackTrace, scanner, compositionGeneration),
+          _handleStreamError(
+            error,
+            stackTrace,
+            scanner,
+            compositionGeneration,
+          ),
         );
       },
     );
@@ -92,6 +98,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       _listenToScans();
       _scanning = false;
       _starting = false;
+      _requiresReopen = false;
       _status = null;
     }
   }
@@ -114,7 +121,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   Future<void> _startFromUserAction() async {
-    if (_starting || _scanning) {
+    if (_starting || _scanning || _requiresReopen) {
       return;
     }
     final scanner = _scanner;
@@ -189,7 +196,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         return;
       }
       setState(() {
+        _starting = false;
         _scanning = false;
+        _requiresReopen = true;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
       });
     }
@@ -201,10 +210,12 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     }
     final scanner = _scanner;
     final compositionGeneration = _compositionGeneration;
+    var stopFailed = false;
     try {
       await scanner.stop();
     } catch (_) {
-      // Lifecycle shutdown is best-effort; never expose native error text.
+      // Never expose native error text or claim that capture is safely idle.
+      stopFailed = true;
     }
     if (!mounted || compositionGeneration != _compositionGeneration) {
       return;
@@ -212,7 +223,10 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     setState(() {
       _starting = false;
       _scanning = false;
-      _status = 'Paused — tap Start to scan again';
+      _requiresReopen = _requiresReopen || stopFailed;
+      _status = stopFailed
+          ? 'Unable to stop the camera. Close and reopen the scanner.'
+          : 'Paused — tap Start to scan again';
     });
   }
 
@@ -243,6 +257,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       setState(() {
         _scanning = false;
         _starting = false;
+        _requiresReopen = true;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
       });
       return;
@@ -282,6 +297,29 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     super.dispose();
   }
 
+  VoidCallback? get _scanButtonAction {
+    if (_starting || _requiresReopen) {
+      return null;
+    }
+    if (_scanning) {
+      return _stopFromUserAction;
+    }
+    return _startFromUserAction;
+  }
+
+  String get _scanButtonLabel {
+    if (_requiresReopen) {
+      return 'Close and reopen scanner';
+    }
+    if (_starting) {
+      return 'Starting…';
+    }
+    if (_scanning) {
+      return 'Stop scanning';
+    }
+    return 'Start scanning';
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,19 +335,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       Text(_status ?? 'Camera is idle'),
       const SizedBox(height: 12),
       FilledButton.icon(
-        onPressed: _starting
-            ? null
-            : _scanning
-            ? _stopFromUserAction
-            : _startFromUserAction,
+        onPressed: _scanButtonAction,
         icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
-        label: Text(
-          _starting
-              ? 'Starting…'
-              : _scanning
-              ? 'Stop scanning'
-              : 'Start scanning',
-        ),
+        label: Text(_scanButtonLabel),
       ),
       const SizedBox(height: 8),
       const Text(

@@ -9,6 +9,10 @@ README. Documentation is grouped by capability and ownership.
 - [POS mobile CI remediation M2i](capabilities/hardware/POS_MOBILE_CI_REMEDIATION_M2I.md)
 - [POS mobile scanner stream recovery M2j](capabilities/hardware/POS_MOBILE_SCANNER_STREAM_RECOVERY_M2J.md)
 
+- [Project portfolio filtering and cursor pagination M2.25](PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md) — optional versioned page-read contract, cursor integrity, ordering and rollout gates.
+
+- [Project portfolio keyset pagination implementation M2.26](PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md) — optional page-read API, authenticated host cursor codec, bounded SQLite keyset queries and conformance tests.
+
 ## Start here
 
 - [Repository overview](../README.md)
@@ -39,6 +43,10 @@ README. Documentation is grouped by capability and ownership.
 
 - [Dashboard persistent preferences M12](DASHBOARD_PERSISTENT_PREFERENCES_M12.md) — versioned host-owned dashboard layout preference contract.
 - [Dashboard persistent preferences M13](DASHBOARD_PERSISTENT_PREFERENCES_M13.md) — transactional SQLite-backed implementation with compare-and-set writes and platform durability boundaries.
+- [SQLite connection transaction safety M15](SQLITE_CONNECTION_TRANSACTION_SAFETY_M15.md) — serializes shared-connection operations, scopes transaction handles to callbacks, and adds focused Dart VM validation.
+- [Mobile SQLite adapter readiness M16](MOBILE_SQLITE_ADAPTER_READINESS_M16.md) — defines a separate optional Flutter SQLite adapter boundary, shared Database contract requirements, and Android/iOS evidence gates.
+- [Flutter SQLite adapter implementation M17](MOBILE_SQLITE_ADAPTER_IMPLEMENTATION_M17.md) — adds the optional sqflite adapter implementing the shared database contract, with FFI-backed contract tests and explicit mobile verification limits.
+- [Dashboard persistent preferences M14](DASHBOARD_PERSISTENT_PREFERENCES_M14.md) — audits existing storage adapters, records the verified platform gaps, and defines the backend conformance gates before cross-platform rollout.
 
 ## Examples
 - [Plugin host starter](../examples/plugin_host_starter/README.md)
@@ -46,7 +54,15 @@ README. Documentation is grouped by capability and ownership.
 - [KY Gantt public UI host boundary M18](GANTT_PUBLIC_UI_HOST_BOUNDARY_M18.md) — removes internal screen-path imports from the plugin host and establishes stable public package barrels for contracts and widgets. — runnable Flutter host demonstrating plugin activation and contribution registration.
 - [Examples index](../examples/README.md) — all maintained examples.
 
+- [Dart package boundary scanner correctness M24](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M24.md) — avoids treating directive-like text inside comments and strings as Dart imports/exports, while preserving actual boundary checks.
+- [Dart package boundary scanner nested-comment correctness M25](architecture/DART_PACKAGE_BOUNDARY_SCANNER_M25.md) — handles Dart's nested block comments so fake directives inside outer comments remain ignored.
+- [Plugin host Web scaffold and focused CI formatting M23](architecture/PLUGIN_HOST_WEB_PLATFORM_M23.md) — adds the Flutter Web bootstrap entry point and scopes formatting CI to changed Dart files without hiding package architecture debt.
+
 ## Architecture and ownership
+
+- [Commerce POS secure-store key adapter M23](COMMERCE_POS_SECURE_STORE_KEY_ADAPTER_M23.md) — connects the shared SecureStore contract to the POS key resolver with fail-closed missing-key behavior; does not perform key migration or database encryption.
+
+- [Commerce POS outbox persistence lifecycle M22](COMMERCE_POS_OUTBOX_PERSISTENCE_LIFECYCLE_M22.md) — serializes asynchronous snapshot writes, preserves local mutations during hydration, and makes persistence failures observable without claiming concrete storage durability.
 
 - [Commerce POS outbox storage and encryption safety audit M21](COMMERCE_POS_OUTBOX_STORAGE_ENCRYPTION_AUDIT_M21.md) — records the verified host-storage boundary, legacy key risk, plaintext SQLite limitation and non-destructive migration gates.
 - [Commerce POS outbox consumer migration M20](COMMERCE_POS_OUTBOX_CONSUMER_MIGRATION_M20.md) — migrates production consumers to the canonical POS domain package while retaining legacy import compatibility.
@@ -60,6 +76,7 @@ README. Documentation is grouped by capability and ownership.
 - [Project required host storage M2.14](PROJECT_REQUIRED_HOST_STORAGE_M2_14.md) — removes unresolved LocalDB coupling and makes authenticated host storage mandatory for all four legacy Project snapshot repositories.
 - [Project legacy storage migration readiness M2.15](PROJECT_LEGACY_STORAGE_READINESS_M2_15.md) — audits the old-source/host boundary, records why migration remains blocked, and defines provenance, ownership, validation and resumability gates.
 - [Project typed legacy snapshot source outcomes M2.16](PROJECT_TYPED_LEGACY_SOURCE_OUTCOMES_M2_16.md) — hardens migration reads so confirmed absence is distinct from corrupt, undecryptable, unauthorized, unowned or unavailable source data.
+- [Project host composition audit M2.17](PROJECT_HOST_COMPOSITION_AUDIT_M2_17.md) — verifies that the standalone host does not yet compose Project Management, identifies the missing adapter dependency path, and gates safe opt-in integration.
 - [Project snapshot migration safety M2.12](PROJECT_SNAPSHOT_MIGRATION_SAFETY_M2_12.md) — adds a non-destructive, verified migration primitive and scoped stores for all four known legacy snapshot streams; leaves provider cutover gated on host ownership proof.
 - [Finance persistence and integration trace M1-D](FINANCE_PERSISTENCE_INTEGRATION_TRACE_M1D.md) — traces the current LocalDB snapshot paths, confirms hard-coded key defaults and unscoped whole-snapshot storage risks, and gates exact-money migration on host persistence, tenant isolation and transactional posting evidence.
 - [Finance Money and Currency contract M2-A](FINANCE_MONEY_CONTRACT_M2A.md) — defines exact monetary value semantics, currency precision, explicit rounding, FX quote separation, serialization and safe migration boundaries.
@@ -180,3 +197,92 @@ navigation layer; do not add another long inventory to this file.
 - [Finance posting adapter conformance fixture M1-I](FINANCE_POSTING_ADAPTER_CONFORMANCE_M1I.md) — adds test-only conformance scenarios for idempotency, concurrency, tenant/legal-entity isolation, period revision conflicts and abort/retry; not a production database adapter.
 - [Finance posting coordinator contract implementation M1-H](FINANCE_POSTING_COORDINATOR_M1H.md) — adds the host-injected posting coordinator command/receipt API and fail-closed envelope validation; does not claim a production transaction adapter.
 - [KY Gantt package consumer audit M21](GANTT_PACKAGE_CONSUMER_AUDIT_M21.md) — confines legacy local task-store symbols and compatibility barrel dependencies to an explicit package-internal allowlist; preserves downstream compatibility pending a verified migration window.
+
+
+## Restaurant spatial layout
+
+- [Restaurant layout builder architecture](capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_ARCHITECTURE.md) — shared editor foundation, restaurant spatial ownership, assets, backgrounds, import/export, 2D runtime and optional 3D/vision boundaries.
+- [Restaurant layout builder roadmap M0](migrations/fnb/RESTAURANT_LAYOUT_BUILDER_ROADMAP_M0.md) — documentation baseline and gated delivery plan from existing-code audit through 2D authoring, customer selection, digital twin, optional AI and 3D.
+
+- [Restaurant layout builder repository audit M1](capabilities/fnb/RESTAURANT_LAYOUT_BUILDER_AUDIT_M1.md) — actual shared-core/editor/Restaurant source findings, Dashboard-builder correction, and gates for the first Restaurant spatial-domain contract.
+
+- [Project plugin adapter M2.18](PROJECT_PLUGIN_ADAPTER_M2_18.md) — introduces a compiled read-only Project portfolio plugin using the existing plugin lifecycle and contribution registrars.
+- [KY Gantt legacy task-store extraction M22](GANTT_LEGACY_STATE_DECOMPOSITION_M22.md) — isolates the in-memory compatibility task store behind a forwarding facade without treating local undo/activity as durable host schedule state.
+
+- [KY Gantt host-owned schedule activity contract M23](GANTT_HOST_ACTIVITY_CONTRACT_M23.md) — separates authoritative host activity reads from local in-memory recent-edit state and defines explicit unavailable/scope/immutability behavior.
+
+- [Project host composition M2.19](PROJECT_HOST_COMPOSITION_M2_19.md) — adds an opt-in domain-plugin pack factory for authenticated Project portfolio context, preserving host-owned session lifecycle and optional selection.
+- [KY Gantt host-owned schedule activity UI M24](GANTT_ACTIVITY_UI_MIGRATION_M24.md) — adds a project-scoped public activity panel with explicit loading/unavailable/error/empty states and stable host event identity; does not use local edit history as audit data.
+
+- [Restaurant layout editor extension M11](capabilities/fnb/RESTAURANT_LAYOUT_EDITOR_EXTENSION_M11.md) — Restaurant-owned renderers and a millimetre-aware wrapper over the shared 2D editor canvas.
+- [Restaurant layout palette M12](capabilities/fnb/RESTAURANT_LAYOUT_PALETTE_M12.md) — extension-owned component catalog, touch-friendly palette and semantic table/seat identity-safe placement drafts.
+- [Restaurant layout inspector and commands M13a](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — defines typed inspector fields, semantic command boundaries, table identity safeguards, validation layers and undo/redo ownership.
+- [Restaurant layout inspector UI M13b](capabilities/fnb/RESTAURANT_LAYOUT_INSPECTOR_COMMANDS_M13.md) — responsive inspector content, validated millimetre geometry fields, typed host patch and read-only table semantics.
+
+- [Native SQLite integration verification M18](MOBILE_SQLITE_NATIVE_INTEGRATION_M18.md) — adds generated-host Android/iOS simulator integration coverage for sqflite plugin registration, transaction rollback and adapter close/reopen; explicitly limits what simulator evidence proves.
+\n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
+- [Commerce POS durable snapshot backend readiness M24](COMMERCE_POS_STORAGE_BACKEND_READINESS_M24.md) — evaluates existing Sembast, SQLite, ObjectBox and Hive evidence; selects no production backend until POS durability, encryption and mobile-device gates are proven.
+- [Project authorized read adapter M2.20](PROJECT_AUTHORIZED_READ_ADAPTER_M2_20.md) — decorates host Project queries with per-request Alhambra Identity authorization and fail-closed behavior.
+
+- [KY Gantt host activity contract validation M25](GANTT_ACTIVITY_CONTRACT_VALIDATION_M25.md) — validates host activity page size, event identity, summary presence, and newest-first ordering without silently repairing host data.
+- [KY Gantt host activity pagination M26](GANTT_HOST_ACTIVITY_PAGINATION_M26.md) — adds optional opaque-cursor paging, per-page and cross-page validation, and an append/retry/refresh activity UI while preserving legacy single-page readers.
+- [KY Gantt activity pagination consistency and host conformance M27](GANTT_ACTIVITY_PAGINATION_CONFORMANCE_M27.md) — formalizes snapshot-consistent versus best-effort feeds, cursor expiry and authorization-change behavior, plus reusable host adapter conformance checks.
+\n- [Restaurant Spatial Validation M13d](capabilities/fnb/RESTAURANT_SPATIAL_VALIDATION_M13D.md) — stable validation findings, severity, physical-policy configuration and geometry limitations.\n
+
+- [Commerce POS Sembast snapshot adapter M25](COMMERCE_POS_SEMBAST_SNAPSHOT_ADAPTER_M25.md) — extracts an engine-neutral snapshot-store port and adds an optional transactional Sembast adapter with file-backed VM recovery tests; encryption and mobile activation remain gated.
+
+
+- [Project tenant-safe read contract M2.21](PROJECT_TENANT_SAFE_READ_CONTRACT_M2_21.md) — adds tenant/workspace identity to portfolio projections and rejects missing or cross-scope rows in the authorized adapter; host query filtering remains mandatory.
+- [Commerce POS outbox encryption design M26](COMMERCE_POS_OUTBOX_ENCRYPTION_DESIGN_M26.md) — confirms that current Sembast and SecureStore pieces do not encrypt snapshots, defines the authenticated-envelope boundary, failure behavior and production activation gates.
+- [Dashboard preference sqflite conformance M19](DASHBOARD_PREFERENCE_SQFLITE_CONFORMANCE_M19.md) — runs the existing transactional dashboard preference store against the optional sqflite adapter, covering file reopen, compare-and-set conflicts, scope isolation and codec migration without duplicating storage logic.
+
+
+- [Restaurant accessible editing and arrangement M13e](capabilities/fnb/RESTAURANT_LAYOUT_ACCESSIBLE_ARRANGEMENT_M13E.md) — reuses shared editor arrange, snapping, multi-selection and keyboard behavior while defining Restaurant millimetre and accessibility boundaries.
+
+- [Commerce POS cryptography dependency evaluation M27](COMMERCE_POS_CRYPTO_DEPENDENCY_EVALUATION_M27.md) — compares Dart/Flutter candidates, records unresolved security blockers and keeps encrypted persistence gated until exact-version and platform evidence is available.
+
+- [Restaurant layout asset metadata M14a](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_METADATA_M14A.md) — shared, pure-Dart versioned asset identity and metadata, with host-owned binary storage and authorization boundaries.
+
+- [Restaurant shape and furniture catalog M14b](capabilities/fnb/RESTAURANT_LAYOUT_SHAPES_FURNITURE_M14B.md) — normalized vector shape contracts and Restaurant furniture presets.
+
+- [Restaurant layout image/vector import policy M14c](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_VECTOR_IMPORT_M14C.md) — trusted inspection policy, bounded image/SVG imports and immutable preview rendition contracts.
+
+- [Restaurant layout asset preview integration M14d](capabilities/fnb/RESTAURANT_LAYOUT_ASSET_PREVIEW_M14D.md) — host-injected immutable asset preview resolution, bounded cache lifecycle and Flutter loading/error presentation.
+- [Project read-adapter conformance M2.22](PROJECT_READ_ADAPTER_CONFORMANCE_M2_22.md) — adds a reusable black-box host contract suite for tenant/workspace isolation, project identity and missing-record behavior, with explicit security evidence limits.
+
+- [Restaurant layout image and background contracts M14e](capabilities/fnb/RESTAURANT_LAYOUT_IMAGE_BACKGROUND_M14E.md) — immutable image placement, crop/fit/opacity/transforms and solid/gradient/pattern/image backgrounds, with synchronous-rendering boundaries.
+- [KY Gantt host activity-reader integration audit M29](GANTT_HOST_ACTIVITY_READER_INTEGRATION_M29.md) — records the repository inventory, confirms that production activity persistence/query adapters are not yet present in-tree, and documents optional plugin-host injection plus the production acceptance checklist.
+
+- [Dashboard preference native integration M20](DASHBOARD_PREFERENCE_NATIVE_INTEGRATION_M20.md) — verifies the existing dashboard preference store against native sqflite on Android/iOS emulators and simulators.
+- [Dashboard preference process restart recovery M21](DASHBOARD_PREFERENCE_PROCESS_RESTART_M21.md) — externally terminates and relaunches the native integration app to verify committed preference recovery across distinct processes.
+- [Dashboard preference interrupted-write recovery M22](DASHBOARD_PREFERENCE_INTERRUPTED_WRITE_M22.md) — injects a failure after a successful native SQL mutation and verifies transaction rollback, reopen integrity and subsequent writes.
+- [Dashboard preference independent writers M23](DASHBOARD_PREFERENCE_CONCURRENT_WRITERS_M23.md) — tests concurrent create/update compare-and-set across distinct SQLite connections, with explicit FFI/native evidence boundaries and M22 CI diagnostics.
+- [Dashboard preference SQLite contention M24](DASHBOARD_PREFERENCE_SQLITE_CONTENTION_M24.md) — verifies busy/locked writes fail visibly without unsafe automatic retries, preserve committed state, and can be deliberately retried after contention clears.
+- [sqflite adapter error recovery M25](SQFLITE_ADAPTER_ERROR_RECOVERY_M25.md) — verifies queued reads continue after SQL/transaction failures, rollback preserves committed rows, and the adapter remains reusable across close/open.
+- [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
+- [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
+
+- [Project SQLite query adapter M2.24](PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md) — adds an optional Project portfolio adapter over the shared database contract, with tenant/workspace predicates in SQL and host-owned database lifecycle.
+- [KY Gantt Project activity source audit M30](../modules/project/ky_gantt/Docs/GANTT_PROJECT_ACTIVITY_SOURCE_AUDIT_M30.md) — verifies the available Project/Scrumboard activity sources, rejects adapting process-local board history as production schedule audit, and defines the host-side persistence, authorization, cursor and retention gates before a real adapter.
+- [Commerce POS native AES-GCM architecture feasibility M29](COMMERCE_POS_NATIVE_AES_GCM_ARCHITECTURE_M29.md) — defines an optional Android/iOS native provider boundary, separates opaque platform key references from the legacy SecureStore password resolver, and records fail-closed implementation gates.
+
+- [Commerce POS native key provisioning M30](COMMERCE_POS_NATIVE_KEY_PROVISIONING_M30.md) — defines authoritative new-store proof, crash-safe bootstrap/key provisioning, restore/key-loss handling and fail-closed production activation gates; no native crypto implementation or key operation is approved.
+- [Project schedule write-path audit M31](PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) — traces legacy Project and Construction schedule mutations, distinguishes portfolio snapshot storage from schedule persistence, and defines the ownership and transaction gates before a production Gantt adapter.
+
+- [Layout archive streaming import M15c](capabilities/tools/LAYOUT_ARCHIVE_STREAMING_IMPORT_M15C.md) — verifies the pinned archive stream APIs and defines bounded source/sink, mandatory ZIP preflight, incremental digest verification, cancellation and cleanup gates.
+
+- [Layout archive seekable preflight M15d](capabilities/tools/LAYOUT_ARCHIVE_SEEKABLE_PREFLIGHT_M15D.md) — adds caller-owned random-access source preflight while preserving ZIP32 checks and the in-memory decoder.
+
+- [Layout archive bounded synchronous staging M15e](capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md) — records the pinned archive API's synchronous output limitation and gates a bounded worker/isolate staging implementation, incremental digest verification and rollback semantics.
+
+- [Layout archive seekable decoder input M15f](capabilities/tools/LAYOUT_ARCHIVE_INPUT_STREAM_M15F.md) — adapts the caller-owned random-access source to the pinned archive decoder without copying the compressed archive; preserves preflight and source ownership.
+
+- [Commerce POS platform-neutral crypto contract M31](COMMERCE_POS_CRYPTO_CONTRACT_M31.md) — adds the pure-Dart AEAD/key-reference API boundary, exact AES-256-GCM parameter contract and fail-closed provider requirements; no native cipher or key provisioning is implemented.
+
+- [Project schedule ownership decision M32](PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) — reserves generic executable schedules for a distinct optional capability, keeps Project Management focused on portfolio/governance, preserves Construction schedule ownership, and keeps Gantt host-adapted and storage-neutral.
+
+
+- [Project Schedule domain design M33](PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md) — defines the future generic schedule aggregate, civil-date and progress semantics, multi-edge dependency graph, revision/idempotency commands, host authorization boundary, Gantt projection gap and non-destructive legacy migration gates.
+- [Commerce POS outbox bootstrap contract M32](COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md) — defines atomic inspect-and-reserve, durable journal/CAS, single-use host authorization and recovery requirements; no concrete backend or key provisioning is implemented.
+
+- [Commerce POS Sembast bootstrap journal M33](COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md) — adds a transaction-backed, scope-partitioned journal store with revision CAS and explicit single-process/durability limits; does not implement new-store detection or key authorization.

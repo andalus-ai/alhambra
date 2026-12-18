@@ -1,0 +1,25 @@
+name: ky_project_sqlite
+description: Tenant-scoped SQLite persistence adapter for Project portfolio reads.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  alhambra_data:
+    path: ../../../packages/alhambra_data
+  ky_project_management:
+    path: ../ky_project_management
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  alhambra_data_sqlite:
+    path: ../../../packages/alhambra_data_sqlite
+
+flutter:

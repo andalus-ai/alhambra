@@ -1,59 +1,12 @@
 import 'dart:async';
 
-import 'package:kaysir/services/local_database/local_storage_service.dart';
+import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/financial_period_close.dart';
 import '../models/financial_period_close_audit.dart';
 import 'financial_period_close_repository.dart';
 
-abstract class FinancialPeriodCloseSnapshotStore {
-  Future<Map<String, dynamic>?> read();
-
-  Future<void> write(Map<String, dynamic> snapshot);
-}
-
-class LocalDbFinancialPeriodCloseSnapshotStore
-    implements FinancialPeriodCloseSnapshotStore {
-  static const defaultStorageKey =
-      'accounting.financial_period_close.snapshot.v1';
-
-  final String storageKey;
-  final String encryptionPassword;
-  Future<void>? _initialization;
-
-  LocalDbFinancialPeriodCloseSnapshotStore({
-    this.storageKey = defaultStorageKey,
-    this.encryptionPassword = 'your-secure-password',
-  });
-
-  @override
-  Future<Map<String, dynamic>?> read() async {
-    await _ensureInitialized();
-    final stored = await LocalDBService.getPreference(key: storageKey);
-    if (stored == null) {
-      return null;
-    }
-    if (stored is Map<String, dynamic>) {
-      return stored;
-    }
-    if (stored is Map) {
-      return Map<String, dynamic>.from(stored);
-    }
-    return null;
-  }
-
-  @override
-  Future<void> write(Map<String, dynamic> snapshot) async {
-    await _ensureInitialized();
-    await LocalDBService.savePreference(key: storageKey, value: snapshot);
-  }
-
-  Future<void> _ensureInitialized() {
-    return _initialization ??= LocalDBService.initialize(
-      encryptionPassword: encryptionPassword,
-    ).then((_) {});
-  }
-}
+typedef FinancialPeriodCloseSnapshotStore = FinanceSnapshotStore;
 
 class LocalFinancialPeriodCloseRepository
     extends InMemoryFinancialPeriodCloseRepository
@@ -105,7 +58,7 @@ class LocalFinancialPeriodCloseRepository
     try {
       data = await store.read();
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (data == null) {
@@ -116,7 +69,7 @@ class LocalFinancialPeriodCloseRepository
     try {
       snapshot = FinancialPeriodCloseRepositorySnapshot.fromJson(data);
     } catch (_) {
-      return;
+      rethrow;
     }
 
     if (_dirtyDuringHydrate) {

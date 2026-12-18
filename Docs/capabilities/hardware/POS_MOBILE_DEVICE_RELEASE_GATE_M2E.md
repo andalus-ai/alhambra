@@ -29,6 +29,8 @@ before widening rollout.
 | PERM-02 | Fresh install, deny permission | No preview/capture; sanitized explanation; app remains usable. |
 | PERM-03 | Deny, then grant in system settings | Returning to app does not auto-start; explicit Start works. |
 | PERM-04 | Permanently denied / restricted permission | Actionable settings guidance; no retry loop or repeated prompt. |
+| PERM-05 | Revoke permission while app is backgrounded | No auto-start on return; explicit Start revalidates access and shows denial guidance if unavailable. |
+| PERM-06 | Restore permission after PERM-05 | No auto-start; a fresh explicit Start succeeds. |
 | SCAN-01 | Scan supported 1D and 2D test labels | Exact raw payload and format are delivered; empty values are ignored. |
 | SCAN-02 | Hold same label in view / repeated detections | Host applies its intended duplicate policy; no accidental duplicate order submission. |
 | LIFE-01 | Background while actively scanning | Capture stops and camera resource is released. |
@@ -37,9 +39,13 @@ before widening rollout.
 | LIFE-04 | Repeated inactive/paused/resumed transitions | No duplicate sessions, stale subscriptions or crashes. |
 | LIFE-05 | Navigate away during startup and during scanning | Subscription and scanner are disposed; no later UI updates. |
 | LIFE-06 | Re-enter scanner view repeatedly | Exactly one preview/session is active at a time. |
+| INT-01 | Another app takes the camera during scanning | No stale active UI; session is released where possible; sanitized recovery guidance. |
+| INT-02 | OS camera interruption (call, lock/unlock, privacy control) | No crash or false active state; explicit restart required. |
 | ERR-01 | Camera already in use by another app | Safe error state; no crash or sensitive native error leakage. |
 | ERR-02 | Device has no usable camera / camera unavailable | Clear unsupported/unavailable state; POS remains usable. |
 | ERR-03 | Rotate / lock / unlock / interrupt with a call | Lifecycle behavior is safe; explicit restart required where capture stopped. |
+| ERR-04 | Camera becomes unavailable during an active scan | Host does not continue presenting a healthy scan session. |
+| REC-01 | Recover after interruption | Fresh explicit Start succeeds, or host clearly instructs operator to reopen if teardown failed. |
 
 For SCAN-02, validate the product workflow's idempotency separately: scanner
 transport may legitimately emit repeated detections. The adapter must not

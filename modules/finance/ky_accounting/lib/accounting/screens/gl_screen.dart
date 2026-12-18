@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kaysir/features/finance/accounting/widgets/trx/trx_table.dart';
 
+import '../accounting_path.dart';
 import '../models/ledger_filter.dart';
 import '../models/ledger_trx.dart';
+import '../models/financial_report_export.dart';
+import '../services/ledger_report_export_service.dart';
 import '../states/accounting_core_provider.dart';
 import '../states/gl/filter_provider.dart';
 import '../states/gl/ledger_provider.dart';
@@ -22,12 +28,13 @@ class GLScreen extends ConsumerStatefulWidget {
 }
 
 class _GLScreenState extends ConsumerState<GLScreen> {
+  bool _isExporting = false;
   @override
   Widget build(BuildContext context) {
     final ledgerReady =
         ref.watch(postedLedgerHydrationStatusProvider) is AsyncData<void>;
     final filter = ref.watch(ledgerFilterProvider);
-    final allTransactions = ref.watch(combinedLedgerProvider);
+    final allTransactions = ref.watch(postedLedgerTransactionsProvider);
     final transactions = ref.watch(filteredLedgerProvider(filter));
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
@@ -45,15 +52,17 @@ class _GLScreenState extends ConsumerState<GLScreen> {
           IconButton(
             icon: const Icon(Icons.download_rounded),
             tooltip: 'Export Data',
-            onPressed: ledgerReady ? () => _showExportDialog(context) : null,
+            onPressed: ledgerReady && !_isExporting
+                ? () => _showExportDialog(context)
+                : null,
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         elevation: 4,
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.post_add_rounded),
         onPressed: ledgerReady
-            ? () => _showAddTransactionDialog(context, ref)
+            ? () => context.go(AccountingPath.journalApproval)
             : null,
       ),
       body: PostedLedgerHydrationGate(
@@ -810,451 +819,121 @@ class _GLScreenState extends ConsumerState<GLScreen> {
   }
 
   void _showExportDialog(BuildContext context) {
-    final theme = Theme.of(context);
-
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Row(
-            children: [
-              Icon(
-                Icons.download_rounded,
-                color: theme.colorScheme.primary,
-                size: 24,
-              ),
-              const SizedBox(width: 8),
-              const Text('Export Ledger Data'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Choose a format to export your ledger data:',
-                style: theme.textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 16),
-              _buildExportOption(
-                context,
-                'Excel Spreadsheet (.xlsx)',
-                Icons.table_chart_rounded,
-                Colors.green,
-              ),
-              const SizedBox(height: 8),
-              _buildExportOption(
-                context,
-                'CSV File (.csv)',
-                Icons.insert_drive_file_rounded,
-                Colors.blue,
-              ),
-              const SizedBox(height: 8),
-              _buildExportOption(
-                context,
-                'PDF Document (.pdf)',
-                Icons.picture_as_pdf_rounded,
-                Colors.red,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              child: const Text('Cancel'),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildExportOption(
-    BuildContext context,
-    String title,
-    IconData icon,
-    Color color,
-  ) {
-    final theme = Theme.of(context);
-
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Exporting ledger data as $title'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        child: Row(
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Export General Ledger'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, color: color),
+            ListTile(
+              leading: const Icon(Icons.table_chart_rounded),
+              title: const Text('CSV file'),
+              subtitle: const Text('Spreadsheet-compatible data'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _exportLedger(FinancialReportExportFormat.csv);
+              },
             ),
-            const SizedBox(width: 16),
-            Text(
-              title,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 16,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_rounded),
+              title: const Text('PDF document'),
+              subtitle: const Text('Printable ledger report'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _exportLedger(FinancialReportExportFormat.pdf);
+              },
             ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
       ),
     );
   }
 
-  void _showAddTransactionDialog(BuildContext context, WidgetRef ref) {
-    final formKey = GlobalKey<FormState>();
-    final theme = Theme.of(context);
-    final dateController = TextEditingController(
-      text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-    );
-    final accountController = TextEditingController();
-    final descriptionController = TextEditingController();
-    final amountController = TextEditingController();
-    final referenceController = TextEditingController();
-    final categoryController = TextEditingController();
-    TransactionType type = TransactionType.debit;
+  Future<void> _exportLedger(FinancialReportExportFormat format) async {
+    if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+      _showExportMessage('Posted ledger is not ready. Retry hydration first.');
+      return;
+    }
 
-    // Get available accounts and categories for suggestions
-    final transactions = ref.read(combinedLedgerProvider);
-    final accounts = _uniqueAccounts(transactions);
-    final categories = _uniqueCategories(transactions);
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
 
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: Row(
-                children: [
-                  Icon(
-                    Icons.add_circle_rounded,
-                    color: theme.colorScheme.primary,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 8),
-                  const Text('Add New Transaction'),
-                ],
-              ),
-              content: SizedBox(
-                width: 500,
-                child: Form(
-                  key: formKey,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Transaction Details',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        // Date field
-                        TextFormField(
-                          controller: dateController,
-                          decoration: InputDecoration(
-                            labelText: 'Date',
-                            border: const OutlineInputBorder(),
-                            prefixIcon: const Icon(
-                              Icons.calendar_today_rounded,
-                            ),
-                            suffixIcon: IconButton(
-                              icon: const Icon(Icons.edit_calendar_rounded),
-                              onPressed: () async {
-                                final date = await showDatePicker(
-                                  context: context,
-                                  initialDate: DateTime.now(),
-                                  firstDate: DateTime(2000),
-                                  lastDate: DateTime(2100),
-                                );
-                                if (date != null) {
-                                  dateController.text = DateFormat(
-                                    'yyyy-MM-dd',
-                                  ).format(date);
-                                }
-                              },
-                            ),
-                          ),
-                          readOnly: true,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a date';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        // Account field with autocomplete
-                        Autocomplete<String>(
-                          optionsBuilder: (TextEditingValue textEditingValue) {
-                            if (textEditingValue.text.isEmpty) {
-                              return accounts;
-                            }
-                            return accounts.where(
-                              (account) => account.toLowerCase().contains(
-                                textEditingValue.text.toLowerCase(),
-                              ),
-                            );
-                          },
-                          onSelected: (String selection) {
-                            accountController.text = selection;
-                          },
-                          fieldViewBuilder: (
-                            context,
-                            controller,
-                            focusNode,
-                            onFieldSubmitted,
-                          ) {
-                            accountController.text = controller.text;
-                            return TextFormField(
-                              controller: controller,
-                              focusNode: focusNode,
-                              decoration: const InputDecoration(
-                                labelText: 'Account',
-                                border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.account_balance_rounded),
-                              ),
-                              onChanged: (value) {
-                                accountController.text = value;
-                              },
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter an account';
-                                }
-                                return null;
-                              },
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        // Description field
-                        TextFormField(
-                          controller: descriptionController,
-                          decoration: const InputDecoration(
-                            labelText: 'Description',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.description_rounded),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a description';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        // Type dropdown
-                        DropdownButtonFormField<TransactionType>(
-                          initialValue: type,
-                          decoration: const InputDecoration(
-                            labelText: 'Type',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.swap_vert_rounded),
-                          ),
-                          items:
-                              TransactionType.values.map((
-                                TransactionType type,
-                              ) {
-                                return DropdownMenuItem<TransactionType>(
-                                  value: type,
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        type == TransactionType.debit
-                                            ? Icons.arrow_upward_rounded
-                                            : Icons.arrow_downward_rounded,
-                                        color:
-                                            type == TransactionType.debit
-                                                ? Colors.green
-                                                : Colors.red,
-                                        size: 18,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(type.name),
-                                    ],
-                                  ),
-                                );
-                              }).toList(),
-                          onChanged: (TransactionType? newValue) {
-                            if (newValue != null) {
-                              setState(() {
-                                type = newValue;
-                              });
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        // Amount field
-                        TextFormField(
-                          controller: amountController,
-                          decoration: InputDecoration(
-                            labelText: 'Amount',
-                            border: const OutlineInputBorder(),
-                            prefixIcon: const Icon(Icons.attach_money_rounded),
-                            prefixText: '\$ ',
-                            suffixIcon: Icon(
-                              type == TransactionType.debit
-                                  ? Icons.arrow_upward_rounded
-                                  : Icons.arrow_downward_rounded,
-                              color:
-                                  type == TransactionType.debit
-                                      ? Colors.green
-                                      : Colors.red,
-                            ),
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter an amount';
-                            }
-                            if (double.tryParse(value) == null) {
-                              return 'Please enter a valid number';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        // Reference field
-                        TextFormField(
-                          controller: referenceController,
-                          decoration: const InputDecoration(
-                            labelText: 'Reference',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.numbers_rounded),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a reference';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        // Category field with autocomplete
-                        Autocomplete<String>(
-                          optionsBuilder: (TextEditingValue textEditingValue) {
-                            if (textEditingValue.text.isEmpty) {
-                              return categories;
-                            }
-                            return categories.where(
-                              (category) => category.toLowerCase().contains(
-                                textEditingValue.text.toLowerCase(),
-                              ),
-                            );
-                          },
-                          onSelected: (String selection) {
-                            categoryController.text = selection;
-                          },
-                          fieldViewBuilder: (
-                            context,
-                            controller,
-                            focusNode,
-                            onFieldSubmitted,
-                          ) {
-                            categoryController.text = controller.text;
-                            return TextFormField(
-                              controller: controller,
-                              focusNode: focusNode,
-                              decoration: const InputDecoration(
-                                labelText: 'Category',
-                                border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.category_rounded),
-                              ),
-                              onChanged: (value) {
-                                categoryController.text = value;
-                              },
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter a category';
-                                }
-                                return null;
-                              },
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  child: const Text('Cancel'),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.save_rounded, size: 18),
-                  label: const Text('Save'),
-                  onPressed: () {
-                    if (formKey.currentState!.validate()) {
-                      final newTransaction = LedgerTransaction(
-                        date: DateFormat(
-                          'yyyy-MM-dd',
-                        ).parse(dateController.text),
-                        account: accountController.text,
-                        description: descriptionController.text,
-                        type: type,
-                        amount: double.parse(amountController.text),
-                        reference: referenceController.text,
-                        category: categoryController.text,
-                      );
+    final currentFilter = ref.read(ledgerFilterProvider);
+    final transactions = ref.read(filteredLedgerProvider(currentFilter));
+    final generatedAt = DateTime.now();
+    final service = const LedgerReportExportService();
 
-                      ref
-                          .read(ledgerProvider.notifier)
-                          .addTransaction(newTransaction);
+    try {
+      final artifact = switch (format) {
+        FinancialReportExportFormat.csv => service.buildLedgerCsv(
+          transactions: transactions,
+          generatedAt: generatedAt,
+        ),
+        FinancialReportExportFormat.pdf => await service.buildLedgerPdf(
+          transactions: transactions,
+          generatedAt: generatedAt,
+        ),
+      };
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Transaction added successfully'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+      if (!mounted) return;
+      if (ref.read(postedLedgerHydrationStatusProvider) is! AsyncData<void>) {
+        _showExportMessage(
+          'Posted ledger readiness changed. Export was cancelled.',
+        );
+        return;
+      }
 
-                      Navigator.of(context).pop();
-                    }
-                  },
+      switch (artifact.format) {
+        case FinancialReportExportFormat.pdf:
+          await Printing.sharePdf(
+            bytes: artifact.bytes,
+            filename: artifact.fileName,
+          );
+          break;
+        case FinancialReportExportFormat.csv:
+          await SharePlus.instance.share(
+            ShareParams(
+              files: [
+                XFile.fromData(
+                  artifact.bytes,
+                  name: artifact.fileName,
+                  mimeType: artifact.mimeType,
                 ),
               ],
-            );
-          },
-        );
-      },
+              fileNameOverrides: [artifact.fileName],
+              subject: artifact.fileName,
+            ),
+          );
+          break;
+      }
+      if (mounted) {
+        _showExportMessage('${artifact.fileName} is ready to share.');
+      }
+    } catch (error) {
+      if (mounted) {
+        _showExportMessage('Ledger export failed: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+  void _showExportMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
-  List<String> _uniqueAccounts(List<LedgerTransaction> transactions) {
-    return {
-        for (final transaction in transactions) transaction.account,
-      }.toList()
-      ..sort();
-  }
-
-  List<String> _uniqueCategories(List<LedgerTransaction> transactions) {
-    return {
-        for (final transaction in transactions) transaction.category,
-      }.toList()
-      ..sort();
-  }
 }

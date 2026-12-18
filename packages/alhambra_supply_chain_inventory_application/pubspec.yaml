@@ -1,0 +1,16 @@
+name: alhambra_supply_chain_inventory_application
+description: Host-composed Supply Chain Inventory application services.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  alhambra_supply_chain_inventory_domain:
+    path: ../alhambra_supply_chain_inventory_domain
+  crypto: ^3.0.6
+
+dev_dependencies:
+  test: ^1.24.0
+  lints: ^3.0.0

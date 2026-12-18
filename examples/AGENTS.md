@@ -25,3 +25,19 @@ published public contracts.
 - Update the examples index and relevant developer guide when adding examples.
 - Report commands that were not run; do not claim an example was executed
   unless dependency resolution and execution were actually verified.
+
+## Gantt host activity examples
+
+- Inject activity through the public `GanttScheduleActivityReader` port; do not
+  build an activity feed from local Gantt edit state or the schedule snapshot
+  reader.
+- Keep example readers explicitly fake/demo/test-only. Never describe them as
+  production audit adapters or imply that ProviderScope wiring grants access.
+- Production adapters must derive tenant/workspace/principal from trusted host
+  context, authorize every page, and bind cursors to the complete query scope.
+- Paginated readers must follow the M28 total ordering and documented
+  best-effort or snapshot-consistent semantics.
+- Keep the example plugin's activity reader optional so hosts that do not need
+  activity do not need to configure a dummy implementation.
+- Document and test the boundary between provider injection and real
+  authorization/persistence.

@@ -53,3 +53,38 @@ It uploads the inventory as a workflow artifact for inspection.
 
 The script intentionally reports actionable package and manifest paths. Add new rules only
 when the corresponding ownership policy is documented and validated against real package usage.
+
+## Dependency graph ordering
+
+Manifest-derived dependency edges do not have a Dart source line. The graph sorter treats a missing line as zero so manifest and source edges can be sorted together deterministically. The manifest dependency graph test protects this contract. A passing scanner test suite does not replace Dart analyzer or package tests.
+
+
+## Incremental debt baseline (M32)
+
+The package-boundary checker uses `scripts/architecture/package_architecture_baseline.json`
+as a temporary, exact-signature migration baseline. It does not disable any rule:
+new issue signatures fail CI, and signatures that disappear must be removed from the
+baseline (stale entries fail CI). The baseline is repository-relative and intentionally
+does not use broad path wildcards or package-wide exemptions.
+
+Run the normal incremental gate:
+
+~~~sh
+python scripts/architecture/check_packages.py
+~~~
+
+Run the full zero-debt audit, which currently reports the outstanding repository debt:
+
+~~~sh
+python scripts/architecture/check_packages.py --strict
+~~~
+
+The baseline records the known state captured from commit
+`c23e7379fa87e0d770b62b6c8a24effe7b40da98`. Review and prune entries whenever the
+corresponding package is repaired. Do not add signatures to the baseline merely to
+silence a new failure; fix the package or document an explicitly approved migration.
+The inventory JSON reports issue occurrence and unique-signature counts.
+
+## Root host path dependency policy (M33)
+
+`alhambra/` is a transitional host, not a package registry or a place to declare speculative integrations. A path dependency must resolve to a package manifest inside this repository and must be required by an actual import or generated-code contract in the host. Do not retain references to deleted, planned, sibling-checkout, or machine-specific packages. When a capability is optional, compose it through the existing plugin boundary rather than making the host depend on an unavailable package. Remove the dependency and its exact stale baseline signature together when it is no longer used.

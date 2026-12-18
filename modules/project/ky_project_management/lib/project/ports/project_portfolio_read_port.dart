@@ -1,6 +1,14 @@
 import '../models/project_portfolio_record.dart';
 import 'project_snapshot_store.dart';
 
+/// A supplied tenant/workspace/principal scope did not match the adapter's trusted context.
+final class ProjectPortfolioScopeRejected implements Exception {
+  const ProjectPortfolioScopeRejected(this.operation);
+  final String operation;
+  @override
+  String toString() => 'Project portfolio scope rejected ($operation).';
+}
+
 /// Host-injected, read-only portfolio query boundary.
 ///
 /// Implementations must derive [scope] from trusted host context and enforce

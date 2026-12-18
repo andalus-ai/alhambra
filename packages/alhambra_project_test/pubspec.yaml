@@ -1,0 +1,17 @@
+name: alhambra_project_test
+description: Reusable conformance checks for Alhambra Project read adapters.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+  flutter: ">=3.50.1"
+
+dependencies:
+  ky_project_management:
+    path: ../../modules/project/ky_project_management
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

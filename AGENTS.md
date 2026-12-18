@@ -164,6 +164,13 @@ Alhambra is a foundation for many independently composed products. A product hos
 - For each module migration, record owner, public API, required/optional capabilities, host ports, package dependencies, plugin readiness, tests, migration risks and retirement criteria.
 - Product composition and plugin visibility are not authorization. Hosts/backends establish trusted tenant/principal scope and authorize privileged operations.
 
+## Package architecture scanner
+
+- The package boundary checker must identify actual top-level Dart import/export directives, not directive-looking text in comments or string literals.
+- Dart block comments may nest; lexer changes must consume the full outer comment and keep nested-comment regression fixtures.
+- Keep regression fixtures for block comments, line comments, escaped/triple-quoted strings and conditional import/export URIs when changing its lexer.
+- Do not silence package-boundary failures with blanket dependency additions or by excluding legacy package trees without an explicit, reviewed ownership/readiness policy.
+
 ## Source dependency graph audits
 
 - For module consolidation work, run `python3 scripts/architecture/source_dependency_graph.py` and retain JSON/Markdown output when a review artifact is needed.
@@ -303,3 +310,19 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
 - Translation completeness is measured per module and locale. A locale may be supported by the host while a particular optional module has incomplete coverage; expose that status and apply the documented fallback.
 - Keep dynamic/remote translation delivery out of the static ARB path. It requires a separate versioned, validated, cache-aware optional capability and must not silently override generated catalogs.
 - During migration, keep legacy maps/providers behind compatibility facades until imports, persisted preference behavior, widget call sites and tests have been migrated.
+
+
+## Package architecture debt baseline
+
+- Keep the package architecture checker enabled; never remove or broadly weaken a rule to make CI green.
+- The exact-signature migration baseline at `scripts/architecture/package_architecture_baseline.json` is temporary debt tracking, not an exemption policy.
+- New issue signatures must fail CI. When an issue is fixed, remove its stale signature from the baseline in the same change; stale entries are intentionally reported as failures.
+- Never add a new baseline signature solely to silence CI. Fix the owning package or obtain explicit architecture review with a documented, narrowly scoped migration decision.
+- Prefer fixing imports and dependency declarations in the owning package; do not create central dependency shims or duplicate capability packages.
+- Run `python scripts/architecture/check_packages.py --strict` for a full zero-debt audit; normal CI uses the baseline-aware gate until the baseline is empty.
+
+## Root host dependency hygiene
+
+- Treat `alhambra/` as a transitional host. Every local path dependency must resolve to a checked-in package manifest inside this repository and be justified by an actual import or generated-code contract.
+- Never commit path dependencies to absent, planned, sibling-checkout, or machine-specific package directories. Optional capabilities must remain optional and be composed through existing plugin contracts.
+- When removing an obsolete dependency, prune its exact architecture-baseline signature in the same change; do not create replacement stubs or central shims merely to satisfy package resolution.

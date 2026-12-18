@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_accounting/accounting/accounting_core/models/journal_entry.dart';
 import 'package:ky_accounting/accounting/accounting_core/models/ledger_posting.dart';
 import 'package:ky_accounting/accounting/repositories/local_posted_ledger_repository.dart';
+import 'package:ky_accounting/ky_accounting.dart';
 
 class _FakeSnapshotStore implements PostedLedgerSnapshotStore {
   _FakeSnapshotStore({this.snapshot, this.readError});
@@ -9,6 +10,12 @@ class _FakeSnapshotStore implements PostedLedgerSnapshotStore {
   Map<String, dynamic>? snapshot;
   Object? readError;
   var writeCount = 0;
+
+  @override
+  FinanceSnapshotScope get scope => FinanceSnapshotScope(
+    tenantId: 'test-tenant',
+    legalEntityId: 'test-company',
+  );
 
   @override
   Future<Map<String, dynamic>?> read() async {

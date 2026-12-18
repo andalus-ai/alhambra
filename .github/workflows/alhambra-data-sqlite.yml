@@ -1,0 +1,38 @@
+name: Alhambra SQLite Database
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_data_sqlite/**"
+      - ".github/workflows/alhambra-data-sqlite.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_data_sqlite/**"
+      - ".github/workflows/alhambra-data-sqlite.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dart-vm:
+    name: SQLite adapter (Dart VM)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_data_sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Resolve dependencies
+        run: dart pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: dart analyze --fatal-infos
+      - name: Run package tests
+        run: dart test --reporter expanded

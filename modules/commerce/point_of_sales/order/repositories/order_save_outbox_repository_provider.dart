@@ -6,6 +6,7 @@ import '../utils/order_save_outbox_error_copy.dart';
 import 'order_save_outbox_repository.dart';
 
 export 'order_save_outbox_repository.dart';
+export 'secure_store_pos_outbox_key_provider.dart';
 
 /// Host override point for legacy encrypted-store integrations.
 ///
