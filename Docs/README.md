@@ -258,6 +258,7 @@ navigation layer; do not add another long inventory to this file.
 - [Dashboard preference interrupted-write recovery M22](DASHBOARD_PREFERENCE_INTERRUPTED_WRITE_M22.md) — injects a failure after a successful native SQL mutation and verifies transaction rollback, reopen integrity and subsequent writes.
 - [Dashboard preference independent writers M23](DASHBOARD_PREFERENCE_CONCURRENT_WRITERS_M23.md) — tests concurrent create/update compare-and-set across distinct SQLite connections, with explicit FFI/native evidence boundaries and M22 CI diagnostics.
 - [Dashboard preference SQLite contention M24](DASHBOARD_PREFERENCE_SQLITE_CONTENTION_M24.md) — verifies busy/locked writes fail visibly without unsafe automatic retries, preserve committed state, and can be deliberately retried after contention clears.
+- [sqflite adapter error recovery M25](SQFLITE_ADAPTER_ERROR_RECOVERY_M25.md) — verifies queued reads continue after SQL/transaction failures, rollback preserves committed rows, and the adapter remains reusable across close/open.
 - [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
 - [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
 
@@ -280,6 +281,8 @@ navigation layer; do not add another long inventory to this file.
 
 - [Project schedule ownership decision M32](PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) — reserves generic executable schedules for a distinct optional capability, keeps Project Management focused on portfolio/governance, preserves Construction schedule ownership, and keeps Gantt host-adapted and storage-neutral.
 
+
+- [Project Schedule domain design M33](PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md) — defines the future generic schedule aggregate, civil-date and progress semantics, multi-edge dependency graph, revision/idempotency commands, host authorization boundary, Gantt projection gap and non-destructive legacy migration gates.
 - [Commerce POS outbox bootstrap contract M32](COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md) — defines atomic inspect-and-reserve, durable journal/CAS, single-use host authorization and recovery requirements; no concrete backend or key provisioning is implemented.
 
 - [Commerce POS Sembast bootstrap journal M33](COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md) — adds a transaction-backed, scope-partitioned journal store with revision CAS and explicit single-process/durability limits; does not implement new-store detection or key authorization.

@@ -552,3 +552,14 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Input stream subsets share the source but have independent bounded cursors. Closing the adapter must never close the caller-owned source.
 - `toUint8List` materializes the remaining window; never call it on a full archive view. Do not claim streaming-safe import from the input adapter alone.
 - The adapter only solves compressed-source access. Decompressed entry memory, CRC/SHA verification, bounded output staging, cancellation and rollback remain separate requirements.
+
+## Collaboration runtime adapter (M40)
+
+- Implement `LayoutCollaborationGateway` only in host/domain adapters; keep transport vendors, authentication, tenancy, persistence and server policy outside the reusable collaboration package.
+- Use one `LayoutCollaborationSession` per active document/editor session. Explicitly handle `reconnectRequired`; do not assume the stream reconnects itself.
+- Reconnect must restore the event subscription before reloading authoritative presence and revalidating each held lease.
+- Schedule lease renewal in the host and supply server-authoritative UTC time. Never add timers or local wall-clock reads to the pure-Dart collaboration package.
+- A lease is valid for coordination UX only. Enforce owner/session and fencing token atomically in every durable publication, together with M36 optimistic revision and M37 catalog checks plus M39 prepare/complete/abort.
+- Treat notifications as invalidation hints. Reload authoritative asset/catalog state; never replay them as document mutations or auto-rebase a stale draft.
+- Stop editing when a lease is lost, expires or changes fencing token. Surface an explicit reacquire/conflict flow.
+- Release held leases on editor shutdown where possible; server expiry remains the fallback after transport/process failure.

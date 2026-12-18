@@ -329,3 +329,13 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Keep `ky_project_core` limited to neutral shared identifiers/references unless multiple capabilities prove a stable shared primitive is needed.
 - Do not implement persistence, an outbox, or a generic task store until the M33 aggregate/consumer design and the host's actual transaction boundary are verified.
 - See `Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md`.
+
+
+## Generic Project Schedule domain design (M33)
+
+- Follow `Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md` before creating the reserved `ky_project_schedule` package.
+- Keep task lifecycle status separate from Scrumboard/legacy board columns; keep time tracking outside the schedule aggregate.
+- Represent dependencies as a graph of multiple edges. Never collapse the domain to Gantt's current single `dependsOn` field or write a lossy Gantt projection back as a full task.
+- Use Project-calendar civil dates, integer progress basis points and opaque task/schedule revisions as defined by M33.
+- Commands must be idempotent and revision-aware; trusted scope/actor/authorization remain host responsibilities.
+- No database, outbox, migration or Gantt adapter is approved by M33. M34 is limited to pure-Dart domain foundations after consumer and package checks.

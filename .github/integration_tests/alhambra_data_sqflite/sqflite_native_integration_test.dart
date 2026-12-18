@@ -35,6 +35,25 @@ void main() {
         }),
         throwsStateError,
       );
+      final afterRollback = await database.query(
+        'SELECT value FROM records ORDER BY id',
+      );
+      expect(afterRollback, [
+        {'value': 'committed'},
+      ]);
+      await database.transaction((transaction) async {
+        await transaction.execute(
+          'INSERT INTO records (value) VALUES (:value)',
+          parameters: {'value': 'recovered'},
+        );
+      });
+      final afterRecoveryWrite = await database.query(
+        'SELECT value FROM records ORDER BY id',
+      );
+      expect(afterRecoveryWrite, [
+        {'value': 'committed'},
+        {'value': 'recovered'},
+      ]);
       await database.close();
 
       final reopened = SqfliteDatabase(path: path);
@@ -45,6 +64,7 @@ void main() {
         );
         expect(rows, [
           {'value': 'committed'},
+          {'value': 'recovered'},
         ]);
       } finally {
         await reopened.close();
