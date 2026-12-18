@@ -1,0 +1,159 @@
+/// A trusted host scope. Values are stable opaque identifiers, never display
+/// names or customer-provided strings.
+final class POSOutboxBootstrapScope {
+  POSOutboxBootstrapScope({
+    required this.tenantId,
+    required this.storeId,
+  }) {
+    if (tenantId.trim().isEmpty || storeId.trim().isEmpty) {
+      throw ArgumentError('Tenant and store identifiers must not be empty.');
+    }
+  }
+
+  final String tenantId;
+  final String storeId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is POSOutboxBootstrapScope &&
+      other.tenantId == tenantId &&
+      other.storeId == storeId;
+
+  @override
+  int get hashCode => Object.hash(tenantId, storeId);
+}
+
+/// Durable bootstrap lifecycle. Transitions are intentionally monotonic.
+enum POSOutboxBootstrapState {
+  uninitialized,
+  existing,
+  unknown,
+  reservedNew,
+  keyCreatedPendingCommit,
+  ready,
+  recoveryRequired,
+}
+
+/// A durable journal snapshot. [revision] is used for compare-and-set fencing.
+final class POSOutboxBootstrapJournal {
+  POSOutboxBootstrapJournal({
+    required this.scope,
+    required this.storeUuid,
+    required this.intentId,
+    required this.revision,
+    required this.state,
+    this.keyId,
+    this.keyVersion,
+  }) {
+    if (storeUuid.trim().isEmpty || intentId.trim().isEmpty || revision < 0) {
+      throw ArgumentError('Invalid POS outbox bootstrap journal identity.');
+    }
+    if ((keyId == null) != (keyVersion == null) ||
+        (keyVersion != null && keyVersion! <= 0)) {
+      throw ArgumentError('Key ID and positive key version must be supplied together.');
+    }
+  }
+
+  final POSOutboxBootstrapScope scope;
+  final String storeUuid;
+  final String intentId;
+  final int revision;
+  final POSOutboxBootstrapState state;
+  final String? keyId;
+  final int? keyVersion;
+}
+
+/// Result of an authoritative atomic inspect-and-reserve operation.
+sealed class POSOutboxBootstrapInspection {
+  const POSOutboxBootstrapInspection();
+}
+
+/// Existing or ambiguous evidence must never authorize key creation.
+final class POSOutboxBootstrapNotNew extends POSOutboxBootstrapInspection {
+  const POSOutboxBootstrapNotNew(this.state);
+  final POSOutboxBootstrapState state;
+}
+
+/// Only a backend-created reservation may carry a new-store authorization.
+final class POSOutboxBootstrapReserved extends POSOutboxBootstrapInspection {
+  const POSOutboxBootstrapReserved({
+    required this.journal,
+    required this.authorization,
+  });
+
+  final POSOutboxBootstrapJournal journal;
+  final POSOutboxNewStoreAuthorization authorization;
+}
+
+/// Host-issued, exact-intent, single-use capability.
+///
+/// Implementations MUST atomically consume this capability, reject replay,
+/// expiry and scope/intent mismatch, and persist consumption durably. Callers
+/// must not serialize or reconstruct an authorization.
+abstract interface class POSOutboxNewStoreAuthorization {
+  POSOutboxBootstrapScope get scope;
+  String get storeUuid;
+  String get intentId;
+  Future<bool> consume({
+    required POSOutboxBootstrapScope scope,
+    required String storeUuid,
+    required String intentId,
+  });
+}
+
+/// Atomic host persistence boundary for bootstrap.
+///
+/// [inspectAndReserveNewStore] MUST inspect database, manifest, journal,
+/// legacy data and restore evidence under one exclusive lock/transaction.
+/// It may return [POSOutboxBootstrapReserved] only after durably reserving a
+/// random store UUID and pending intent. Null reads, missing files, permission
+/// errors, I/O failures and inconclusive checks MUST return [POSOutboxBootstrapNotNew]
+/// with state [POSOutboxBootstrapState.unknown] or throw; they are never proof
+/// of a new store.
+///
+/// [compareAndSetJournal] MUST atomically compare [expectedRevision], persist
+/// the complete next journal and increment its revision. It must preserve the
+/// previous committed value on failure.
+abstract interface class POSOutboxBootstrapBackend {
+  Future<POSOutboxBootstrapInspection> inspectAndReserveNewStore({
+    required POSOutboxBootstrapScope trustedScope,
+    required String intentId,
+  });
+
+  Future<POSOutboxBootstrapJournal?> readJournal(
+    POSOutboxBootstrapScope trustedScope,
+  );
+
+  Future<POSOutboxBootstrapJournal> compareAndSetJournal({
+    required POSOutboxBootstrapJournal next,
+    required int expectedRevision,
+  });
+}
+
+/// Returns whether a requested transition is allowed by the lifecycle model.
+///
+/// Backends must additionally enforce scope, intent, store UUID and revision
+/// equality; this helper is not a substitute for transactional CAS.
+bool canTransitionPOSOutboxBootstrap({
+  required POSOutboxBootstrapState from,
+  required POSOutboxBootstrapState to,
+}) {
+  if (from == to) return false;
+  if (to == POSOutboxBootstrapState.recoveryRequired) {
+    return from != POSOutboxBootstrapState.uninitialized;
+  }
+  return switch (from) {
+    POSOutboxBootstrapState.uninitialized =>
+      to == POSOutboxBootstrapState.existing ||
+          to == POSOutboxBootstrapState.unknown ||
+          to == POSOutboxBootstrapState.reservedNew,
+    POSOutboxBootstrapState.reservedNew =>
+      to == POSOutboxBootstrapState.keyCreatedPendingCommit,
+    POSOutboxBootstrapState.keyCreatedPendingCommit =>
+      to == POSOutboxBootstrapState.ready,
+    POSOutboxBootstrapState.existing ||
+    POSOutboxBootstrapState.unknown ||
+    POSOutboxBootstrapState.ready ||
+    POSOutboxBootstrapState.recoveryRequired => false,
+  };
+}
