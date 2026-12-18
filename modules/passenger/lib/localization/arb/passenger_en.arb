@@ -729,5 +729,7 @@
   "cancellationConfirm": "Confirm cancellation",
   "commonKeepRide": "Keep my ride",
   "cancellationCancelRide": "Cancel ride",
-  "cancellationSubmitted": "Your cancellation request was recorded in this demo."
+  "cancellationSubmitted": "Your cancellation request was recorded in this demo.",
+  "cancellationStatus": "Cancelled",
+  "cancellationStatusBody": "This ride has been cancelled. You can return to the map to book another ride."
 }
