@@ -604,9 +604,25 @@
   "rideStartTrip": "Start trip",
   "rideWaitingPickup": "Waiting for pickup",
   "rideDriverTrips": "{count} trips",
-  "@rideDriverTrips": {"description":"Number of completed driver trips.","placeholders":{"count":{"type":"int","example":"3421"}}},
+  "@rideDriverTrips": {
+    "description": "Number of completed driver trips.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3421"
+      }
+    }
+  },
   "rideEtaMinutes": "{minutes} min",
-  "@rideEtaMinutes": {"description":"Estimated driver arrival time in minutes.","placeholders":{"minutes":{"type":"int","example":"4"}}},
+  "@rideEtaMinutes": {
+    "description": "Estimated driver arrival time in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
   "rideEtaAway": "away",
   "rideDriverChat": "Chat",
   "rideDriverCall": "Call",
@@ -616,7 +632,15 @@
   "rideMonitoringInProgress": "In progress",
   "rideMonitoringTripActions": "Trip actions",
   "rideMonitoringActionSelected": "{action} selected",
-  "@rideMonitoringActionSelected": {"description":"Selected ride action.","placeholders":{"action":{"type":"String","example":"Share trip"}}},
+  "@rideMonitoringActionSelected": {
+    "description": "Selected ride action.",
+    "placeholders": {
+      "action": {
+        "type": "String",
+        "example": "Share trip"
+      }
+    }
+  },
   "rideMonitoringArrivedMessage": "You have arrived at your destination",
   "rideMonitoringTrafficMessage": "Moderate traffic ahead · ETA updates automatically",
   "rideMonitoringViewSummary": "View trip summary",
@@ -628,7 +652,15 @@
   "completionPastTitle": "Trip completed",
   "completionArrivedTitle": "You have arrived!",
   "completionThanks": "Thanks for riding with {rideOption}",
-  "@completionThanks": {"description":"Thank-you message after a completed ride.","placeholders":{"rideOption":{"type":"String","example":"Economy"}}},
+  "@completionThanks": {
+    "description": "Thank-you message after a completed ride.",
+    "placeholders": {
+      "rideOption": {
+        "type": "String",
+        "example": "Economy"
+      }
+    }
+  },
   "completionPickup": "Pickup",
   "completionDropoff": "Drop-off",
   "completionDistance": "Distance traveled",
@@ -640,12 +672,36 @@
   "completionReceiptDownloaded": "Receipt downloaded to your device",
   "completionRateTrip": "Rate your trip",
   "completionDistanceValue": "{distance} km",
-  "@completionDistanceValue": {"description":"Trip distance in kilometres.","placeholders":{"distance":{"type":"String","example":"8.4"}}},
+  "@completionDistanceValue": {
+    "description": "Trip distance in kilometres.",
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "8.4"
+      }
+    }
+  },
   "completionDurationValue": "{minutes} min",
-  "@completionDurationValue": {"description":"Trip duration in minutes.","placeholders":{"minutes":{"type":"int","example":"18"}}},
+  "@completionDurationValue": {
+    "description": "Trip duration in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "18"
+      }
+    }
+  },
   "ratingTitle": "Rate your trip",
   "ratingPrompt": "How was your trip with {driverName}?",
-  "@ratingPrompt": {"description":"Prompt asking the passenger to rate their driver.","placeholders":{"driverName":{"type":"String","example":"Alex"}}},
+  "@ratingPrompt": {
+    "description": "Prompt asking the passenger to rate their driver.",
+    "placeholders": {
+      "driverName": {
+        "type": "String",
+        "example": "Alex"
+      }
+    }
+  },
   "ratingCommentHint": "Tell us more about your experience (optional)",
   "ratingAttachPhoto": "Attach a photo",
   "ratingSubmit": "Submit rating",
@@ -661,5 +717,19 @@
   "ratingTagUnsafeDriving": "Unsafe driving",
   "ratingTagVehicleCleanliness": "Vehicle cleanliness",
   "ratingTagRudeBehavior": "Rude behavior",
-  "ratingTagWrongRoute": "Wrong route"
+  "ratingTagWrongRoute": "Wrong route",
+  "cancellationTitle": "Cancel this ride?",
+  "cancellationDescription": "Please choose the reason for cancelling your ride.",
+  "cancellationReasonChangedPlans": "My plans changed",
+  "cancellationReasonDriverDelayed": "The driver is taking too long",
+  "cancellationReasonPickupIncorrect": "The pickup location is incorrect",
+  "cancellationReasonFareHigh": "The fare is too high",
+  "cancellationReasonBookedByMistake": "I booked by mistake",
+  "cancellationReasonOther": "Other reason",
+  "cancellationConfirm": "Confirm cancellation",
+  "commonKeepRide": "Keep my ride",
+  "cancellationCancelRide": "Cancel ride",
+  "cancellationSubmitted": "Your cancellation request was recorded in this demo.",
+  "cancellationStatus": "Cancelled",
+  "cancellationStatusBody": "This ride has been cancelled. You can return to the map to book another ride."
 }

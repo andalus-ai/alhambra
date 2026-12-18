@@ -311,3 +311,13 @@ Run formatter, analyzer, and tests in the actual Flutter workspace. If host-only
 - Project Management remains portfolio/lifecycle/governance. Do not overload its JSON snapshot store for task commands or audit events.
 - Keep `ky_project_core` limited to neutral identifiers/references; do not add speculative task or event-store abstractions there.
 - See `Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md` before changing schedule ownership or adding persistence.
+
+
+## Generic Project Schedule contract M33
+
+- The future schedule domain models multiple dependency edges, not just Gantt's current single predecessor field. Never flatten or round-trip a lossy projection.
+- Civil Project-calendar dates require an explicit host calendar mapping; do not reinterpret them through device timezone conversion.
+- Progress conversion from integer basis points to UI fraction belongs only in the adapter.
+- Status, priority and assignee references are domain values, not UI colors or localized labels.
+- Until Gantt has a multi-edge contract and non-lossy patch commands, a schedule that cannot be represented fully must be read-only/explicitly unsupported for those edits.
+- See `../../../Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md` before changing the Gantt host schedule ports.

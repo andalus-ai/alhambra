@@ -719,3 +719,9 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Do not put credentials in endpoint URLs or expose request headers in errors. Do not treat SSE event IDs/payloads as trusted scope or durable replay cursors.
 - Reconnect/backoff/jitter, token refresh, connectivity scheduling and revocation remain host-owned. Kitchen stream messages remain wake-up-only; replay the durable ticket journal for authoritative state.
 - See `Docs/ALHAMBRA_NETWORK_SSE_M20.md`.
+
+
+## Kitchen network adapter validation
+
+- `ky_kitchen_network` reuses Flutter-backed Kitchen exports, so its CI must use the Flutter SDK test harness (`flutter analyze` and `flutter test`) rather than the standalone Dart test runner.
+- Keep `packages/alhambra_network` and `packages/alhambra_network_dio` on the standalone Dart toolchain; they are pure Dart packages.

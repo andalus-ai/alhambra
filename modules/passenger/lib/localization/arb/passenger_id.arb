@@ -604,9 +604,25 @@
   "rideStartTrip": "Mulai perjalanan",
   "rideWaitingPickup": "Menunggu penjemputan",
   "rideDriverTrips": "{count} perjalanan",
-  "@rideDriverTrips": {"description":"Jumlah perjalanan yang telah diselesaikan pengemudi.","placeholders":{"count":{"type":"int","example":"3421"}}},
+  "@rideDriverTrips": {
+    "description": "Jumlah perjalanan yang telah diselesaikan pengemudi.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3421"
+      }
+    }
+  },
   "rideEtaMinutes": "{minutes} mnt",
-  "@rideEtaMinutes": {"description":"Estimasi waktu kedatangan pengemudi dalam menit.","placeholders":{"minutes":{"type":"int","example":"4"}}},
+  "@rideEtaMinutes": {
+    "description": "Estimasi waktu kedatangan pengemudi dalam menit.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
   "rideEtaAway": "lagi",
   "rideDriverChat": "Chat",
   "rideDriverCall": "Telepon",
@@ -616,7 +632,15 @@
   "rideMonitoringInProgress": "Sedang berlangsung",
   "rideMonitoringTripActions": "Aksi perjalanan",
   "rideMonitoringActionSelected": "{action} dipilih",
-  "@rideMonitoringActionSelected": {"description":"Aksi perjalanan yang dipilih.","placeholders":{"action":{"type":"String","example":"Share trip"}}},
+  "@rideMonitoringActionSelected": {
+    "description": "Aksi perjalanan yang dipilih.",
+    "placeholders": {
+      "action": {
+        "type": "String",
+        "example": "Share trip"
+      }
+    }
+  },
   "rideMonitoringArrivedMessage": "Anda telah tiba di tujuan",
   "rideMonitoringTrafficMessage": "Lalu lintas cukup padat · ETA diperbarui otomatis",
   "rideMonitoringViewSummary": "Lihat ringkasan perjalanan",
@@ -628,7 +652,15 @@
   "completionPastTitle": "Perjalanan telah selesai",
   "completionArrivedTitle": "Anda telah tiba!",
   "completionThanks": "Terima kasih telah menggunakan {rideOption}",
-  "@completionThanks": {"description":"Ucapan terima kasih setelah perjalanan selesai.","placeholders":{"rideOption":{"type":"String","example":"Economy"}}},
+  "@completionThanks": {
+    "description": "Ucapan terima kasih setelah perjalanan selesai.",
+    "placeholders": {
+      "rideOption": {
+        "type": "String",
+        "example": "Economy"
+      }
+    }
+  },
   "completionPickup": "Penjemputan",
   "completionDropoff": "Tujuan",
   "completionDistance": "Jarak perjalanan",
@@ -640,12 +672,36 @@
   "completionReceiptDownloaded": "Struk diunduh ke perangkat Anda",
   "completionRateTrip": "Beri rating perjalanan",
   "completionDistanceValue": "{distance} km",
-  "@completionDistanceValue": {"description":"Jarak perjalanan dalam kilometer.","placeholders":{"distance":{"type":"String","example":"8.4"}}},
+  "@completionDistanceValue": {
+    "description": "Jarak perjalanan dalam kilometer.",
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "8.4"
+      }
+    }
+  },
   "completionDurationValue": "{minutes} mnt",
-  "@completionDurationValue": {"description":"Durasi perjalanan dalam menit.","placeholders":{"minutes":{"type":"int","example":"18"}}},
+  "@completionDurationValue": {
+    "description": "Durasi perjalanan dalam menit.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "18"
+      }
+    }
+  },
   "ratingTitle": "Beri rating perjalanan",
   "ratingPrompt": "Bagaimana perjalanan Anda bersama {driverName}?",
-  "@ratingPrompt": {"description":"Pertanyaan untuk meminta penumpang memberi rating pengemudi.","placeholders":{"driverName":{"type":"String","example":"Alex"}}},
+  "@ratingPrompt": {
+    "description": "Pertanyaan untuk meminta penumpang memberi rating pengemudi.",
+    "placeholders": {
+      "driverName": {
+        "type": "String",
+        "example": "Alex"
+      }
+    }
+  },
   "ratingCommentHint": "Ceritakan pengalaman Anda lebih lanjut (opsional)",
   "ratingAttachPhoto": "Lampirkan foto",
   "ratingSubmit": "Kirim rating",
@@ -661,5 +717,19 @@
   "ratingTagUnsafeDriving": "Mengemudi tidak aman",
   "ratingTagVehicleCleanliness": "Kebersihan kendaraan",
   "ratingTagRudeBehavior": "Perilaku tidak sopan",
-  "ratingTagWrongRoute": "Rute salah"
+  "ratingTagWrongRoute": "Rute salah",
+  "cancellationTitle": "Batalkan perjalanan ini?",
+  "cancellationDescription": "Pilih alasan pembatalan perjalanan Anda.",
+  "cancellationReasonChangedPlans": "Rencana saya berubah",
+  "cancellationReasonDriverDelayed": "Pengemudi terlalu lama datang",
+  "cancellationReasonPickupIncorrect": "Lokasi penjemputan tidak tepat",
+  "cancellationReasonFareHigh": "Tarif terlalu mahal",
+  "cancellationReasonBookedByMistake": "Saya tidak sengaja memesan",
+  "cancellationReasonOther": "Alasan lainnya",
+  "cancellationConfirm": "Konfirmasi pembatalan",
+  "commonKeepRide": "Lanjutkan perjalanan",
+  "cancellationCancelRide": "Batalkan perjalanan",
+  "cancellationSubmitted": "Permintaan pembatalan tercatat dalam demo ini.",
+  "cancellationStatus": "Dibatalkan",
+  "cancellationStatusBody": "Perjalanan ini telah dibatalkan. Anda dapat kembali ke peta untuk memesan perjalanan lain."
 }

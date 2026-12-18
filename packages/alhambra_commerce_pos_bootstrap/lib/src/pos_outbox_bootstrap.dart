@@ -50,7 +50,12 @@ final class POSOutboxBootstrapJournal {
     }
     if ((keyId == null) != (keyVersion == null) ||
         (keyVersion != null && keyVersion! <= 0)) {
-      throw ArgumentError('Key ID and positive key version must be supplied together.');
+      throw ArgumentError(
+        'Key ID and positive key version must be supplied together.',
+      );
+    }
+    if (keyId != null && keyId!.trim().isEmpty) {
+      throw ArgumentError('Key ID must not be empty.');
     }
   }
 
@@ -61,6 +66,28 @@ final class POSOutboxBootstrapJournal {
   final POSOutboxBootstrapState state;
   final String? keyId;
   final int? keyVersion;
+
+  @override
+  bool operator ==(Object other) =>
+      other is POSOutboxBootstrapJournal &&
+      other.scope == scope &&
+      other.storeUuid == storeUuid &&
+      other.intentId == intentId &&
+      other.revision == revision &&
+      other.state == state &&
+      other.keyId == keyId &&
+      other.keyVersion == keyVersion;
+
+  @override
+  int get hashCode => Object.hash(
+    scope,
+    storeUuid,
+    intentId,
+    revision,
+    state,
+    keyId,
+    keyVersion,
+  );
 }
 
 /// Result of an authoritative atomic inspect-and-reserve operation.
@@ -101,25 +128,9 @@ abstract interface class POSOutboxNewStoreAuthorization {
   });
 }
 
-/// Atomic host persistence boundary for bootstrap.
-///
-/// [inspectAndReserveNewStore] MUST inspect database, manifest, journal,
-/// legacy data and restore evidence under one exclusive lock/transaction.
-/// It may return [POSOutboxBootstrapReserved] only after durably reserving a
-/// random store UUID and pending intent. Null reads, missing files, permission
-/// errors, I/O failures and inconclusive checks MUST return [POSOutboxBootstrapNotNew]
-/// with state [POSOutboxBootstrapState.unknown] or throw; they are never proof
-/// of a new store.
-///
-/// [compareAndSetJournal] MUST atomically compare [expectedRevision], persist
-/// the complete next journal and increment its revision. It must preserve the
-/// previous committed value on failure.
-abstract interface class POSOutboxBootstrapBackend {
-  Future<POSOutboxBootstrapInspection> inspectAndReserveNewStore({
-    required POSOutboxBootstrapScope trustedScope,
-    required String intentId,
-  });
-
+/// Durable journal port. Initial creation uses expectedRevision -1 and writes
+/// revision 0. Every subsequent successful update increments revision by one.
+abstract interface class POSOutboxBootstrapJournalStore {
   Future<POSOutboxBootstrapJournal?> readJournal(
     POSOutboxBootstrapScope trustedScope,
   );
@@ -127,6 +138,25 @@ abstract interface class POSOutboxBootstrapBackend {
   Future<POSOutboxBootstrapJournal> compareAndSetJournal({
     required POSOutboxBootstrapJournal next,
     required int expectedRevision,
+  });
+}
+
+/// Atomic host persistence boundary for full bootstrap coordination.
+///
+/// [inspectAndReserveNewStore] MUST inspect database, manifest, journal,
+/// legacy data and restore evidence under one exclusive lock/transaction.
+/// It may return [POSOutboxBootstrapReserved] only after durably reserving a
+/// random store UUID and pending intent. Null reads, missing files, permission
+/// errors, I/O failures and inconclusive checks MUST return
+/// [POSOutboxBootstrapNotNew] with state [POSOutboxBootstrapState.unknown] or
+/// throw; they are never proof of a new store.
+///
+/// Implementations must also implement [POSOutboxBootstrapJournalStore].
+abstract interface class POSOutboxBootstrapBackend
+    implements POSOutboxBootstrapJournalStore {
+  Future<POSOutboxBootstrapInspection> inspectAndReserveNewStore({
+    required POSOutboxBootstrapScope trustedScope,
+    required String intentId,
   });
 }
 

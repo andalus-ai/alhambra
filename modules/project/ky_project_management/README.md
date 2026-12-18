@@ -94,3 +94,8 @@ The package currently owns Project portfolio/governance workflows and host-compo
 ## Schedule ownership (M32)
 
 Project Management owns portfolio, lifecycle and governance—not the generic executable task aggregate. The generic schedule domain is reserved for a separate optional `ky_project_schedule` capability. Do not put tasks in `ProjectSnapshotStore`; portfolio milestones are not task aggregates. Construction retains its vertical schedule semantics. See [M32 decision](../../../Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
+
+
+## Generic Project Schedule boundary (M33)
+
+Project Management remains portfolio/lifecycle/governance. Do not add executable task aggregates, task commands, dependency graphs or schedule audit persistence to this package or its ProjectSnapshotStore. Schedule summaries may be consumed as read projections through an explicit contract. See [M33 domain design](../../../Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).
