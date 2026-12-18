@@ -196,6 +196,9 @@ final class LayoutCollaborationSession {
     _ensureConnected();
     asset.validate();
     _requireUtc(nowUtc, 'nowUtc');
+    if (requestedTtl <= Duration.zero) {
+      throw ArgumentError.value(requestedTtl, 'requestedTtl');
+    }
     final key = _assetKey(asset);
     if (!_busyLeaseKeys.add(key)) {
       throw StateError('A lease operation is already running for $key.');
@@ -258,6 +261,7 @@ final class LayoutCollaborationSession {
 
   Future<void> releaseLease(LayoutMetadataAssetReference asset) {
     _ensureNotClosed();
+    asset.validate();
     final key = _assetKey(asset);
     if (!_busyLeaseKeys.add(key)) {
       throw StateError('A lease operation is already running for $key.');
@@ -286,6 +290,10 @@ final class LayoutCollaborationSession {
   /// token and server expiry still match.
   Future<LayoutPresenceSnapshot> reconnect({required DateTime nowUtc}) {
     _ensureNotClosed();
+    if (_state != LayoutCollaborationConnectionState.connected &&
+        _state != LayoutCollaborationConnectionState.reconnectRequired) {
+      throw StateError('Reconnect requires a previously connected session.');
+    }
     _requireUtc(nowUtc, 'nowUtc');
     final documentId = _documentId;
     if (documentId == null) {

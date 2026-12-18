@@ -64,6 +64,19 @@ void main() {
     expect(gateway.releases, 1);
   });
 
+  test('reconnect cannot supersede an initial connect still in progress', () async {
+    final completer = Completer<void>();
+    gateway.pendingPresencePublish = completer;
+    final connecting = session.connect(
+      documentId: 'doc',
+      initialPresence: presence,
+    );
+    await expectLater(session.reconnect(nowUtc: now), throwsStateError);
+    completer.complete();
+    await connecting;
+    expect(session.state, LayoutCollaborationConnectionState.connected);
+  });
+
   test('close invalidates an in-flight connect without reopening the session', () async {
     final completer = Completer<void>();
     gateway.pendingPresencePublish = completer;
@@ -133,6 +146,14 @@ void main() {
       nowUtc: now,
     );
     expect(lease.fencingToken, 7);
+    await expectLater(
+      session.renewLease(
+        asset: asset,
+        requestedTtl: Duration.zero,
+        nowUtc: now,
+      ),
+      throwsArgumentError,
+    );
     final renewed = await session.renewLease(
       asset: asset,
       requestedTtl: const Duration(minutes: 1),
