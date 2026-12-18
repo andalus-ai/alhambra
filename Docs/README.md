@@ -257,6 +257,7 @@ navigation layer; do not add another long inventory to this file.
 - [Dashboard preference process restart recovery M21](DASHBOARD_PREFERENCE_PROCESS_RESTART_M21.md) — externally terminates and relaunches the native integration app to verify committed preference recovery across distinct processes.
 - [Dashboard preference interrupted-write recovery M22](DASHBOARD_PREFERENCE_INTERRUPTED_WRITE_M22.md) — injects a failure after a successful native SQL mutation and verifies transaction rollback, reopen integrity and subsequent writes.
 - [Dashboard preference independent writers M23](DASHBOARD_PREFERENCE_CONCURRENT_WRITERS_M23.md) — tests concurrent create/update compare-and-set across distinct SQLite connections, with explicit FFI/native evidence boundaries and M22 CI diagnostics.
+- [Dashboard preference SQLite contention M24](DASHBOARD_PREFERENCE_SQLITE_CONTENTION_M24.md) — verifies busy/locked writes fail visibly without unsafe automatic retries, preserve committed state, and can be deliberately retried after contention clears.
 - [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
 - [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
 
@@ -274,3 +275,7 @@ navigation layer; do not add another long inventory to this file.
 - [Layout archive bounded synchronous staging M15e](capabilities/tools/LAYOUT_ARCHIVE_SYNC_STAGING_M15E.md) — records the pinned archive API's synchronous output limitation and gates a bounded worker/isolate staging implementation, incremental digest verification and rollback semantics.
 
 - [Layout archive seekable decoder input M15f](capabilities/tools/LAYOUT_ARCHIVE_INPUT_STREAM_M15F.md) — adapts the caller-owned random-access source to the pinned archive decoder without copying the compressed archive; preserves preflight and source ownership.
+
+- [Commerce POS platform-neutral crypto contract M31](COMMERCE_POS_CRYPTO_CONTRACT_M31.md) — adds the pure-Dart AEAD/key-reference API boundary, exact AES-256-GCM parameter contract and fail-closed provider requirements; no native cipher or key provisioning is implemented.
+
+- [Project schedule ownership decision M32](PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) — reserves generic executable schedules for a distinct optional capability, keeps Project Management focused on portfolio/governance, preserves Construction schedule ownership, and keeps Gantt host-adapted and storage-neutral.

@@ -211,3 +211,16 @@ repository-level `AGENTS.md`.
 - Define and test database/key backup, restore, reinstall and key-loss behavior before production. Never infer that a restored database has its Keystore key.
 - The M30 document is a lifecycle contract only. No native provider, key operation, encrypted adapter or production activation is approved.
 - Follow [POS native key provisioning and activation gate M30](../../../Docs/COMMERCE_POS_NATIVE_KEY_PROVISIONING_M30.md).
+
+
+## POS platform-neutral crypto contract (M31)
+
+- Use `package:alhambra_commerce_pos_crypto/alhambra_commerce_pos_crypto.dart` for the optional POS authenticated-encryption API boundary.
+- Keep POS domain and storage packages independent from Flutter, platform channels, Android Keystore, Keychain, CryptoKit and concrete cipher implementations.
+- Treat `POSOutboxKeyReference` as non-secret metadata only. Never put raw key bytes, tenant names, store names, customer data or platform aliases in the identifier.
+- Implement only the exact AES-256-GCM profile: 256-bit key, fresh provider-generated 96-bit nonce and 128-bit tag. AAD must be canonical and supplied from trusted host scope.
+- Providers must return plaintext only after authentication succeeds; return stable sanitized `POSOutboxCryptoException` codes and never expose raw native exceptions or secret-bearing values.
+- `POSOutboxKeyReferenceResolver` resolves existing keys only. Do not add key creation/deletion/rotation to ordinary POS APIs until the M30 atomic bootstrap journal and single-use new-store authorization are implemented and tested.
+- No software/Dart cipher fallback or plaintext fallback is permitted. Unsupported platform/provider/key conditions fail closed.
+- M31 adds contracts and unit tests only. It does not implement or approve Android/iOS native crypto, key provisioning, encrypted storage or production composition.
+- Follow [POS platform-neutral crypto contract M31](../../../Docs/COMMERCE_POS_CRYPTO_CONTRACT_M31.md).

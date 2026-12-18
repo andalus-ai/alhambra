@@ -13,8 +13,7 @@ final class LoggingInterceptor extends BaseInterceptor {
 
   @override
   Future<NetworkRequest> onRequest(NetworkRequest request) async {
-    logger(
-        '→ ${request.method.name.toUpperCase()} ${request.path}'
+    logger('→ ${request.method.name.toUpperCase()} ${request.path}'
         '${request.idempotencyKey != null ? ' [idem: ${request.idempotencyKey}]' : ''}');
     return request;
   }

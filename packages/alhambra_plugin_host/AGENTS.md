@@ -60,3 +60,17 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep the winner nondeterministic in tests. Assert exactly one success, one conflict, and that the stored value/revision match the winner without partial or mixed state.
 - SQLite transaction isolation and the conditional revision predicate are the concurrency boundary. Do not add a process-wide Dart mutex as a substitute for database-level correctness.
 - Keep FFI file-backed evidence separate from native Android/iOS evidence and from cross-process/distributed-locking claims.
+
+
+## SQLite contention and retry safety M24
+
+- Surface SQLite busy/locked failures to the caller; do not hide them behind
+  automatic retries around a transaction with an uncertain commit outcome.
+- A failed contention attempt must leave the last committed preference intact.
+  After contention is resolved, callers may reload and deliberately retry with
+  a current revision.
+- Never refresh an expected revision automatically as part of retry; doing so
+  can overwrite a concurrent user's update.
+- Keep retry policy backend-specific, bounded and limited to failures proven
+  to occur before commit. FFI lock tests do not establish native Android/iOS or
+  cross-process guarantees.

@@ -3,7 +3,7 @@ import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_shape/layout_asset_shape.dart';
 
 /// Lifecycle of an in-memory composite edit transaction.
-enum LayoutCompositeEditStatus { open, committed, cancelled }
+enum LayoutCompositeEditStatus { open, prepared, committed, cancelled }
 
 /// Conflict raised when the source version or host revision changed after the
 /// edit session was opened. The host should reload and explicitly rebase/retry.
@@ -92,6 +92,7 @@ final class LayoutCompositeEditSession {
   final int baseRevision;
   LayoutCompositeShapeDefinition _draft;
   LayoutCompositeEditStatus _status = LayoutCompositeEditStatus.open;
+  LayoutCompositeEditCommit? _preparedCommit;
 
   LayoutCompositeShapeDefinition get preview {
     _requireOpen();
@@ -116,10 +117,12 @@ final class LayoutCompositeEditSession {
     return _draft;
   }
 
-  /// Publishes one candidate version after optimistic concurrency checks.
-  /// The supplied [nextReference] must be the immediate next version of the
-  /// same asset; version-number allocation remains host-controlled.
-  LayoutCompositeEditCommit commit({
+  /// Prepares a commit and locks the draft without consuming the session.
+  ///
+  /// The host can persist the returned immutable commit and prospective
+  /// catalog in its transaction. Call [completePreparedCommit] only after
+  /// that durable transaction succeeds, or [abortPreparedCommit] if it fails.
+  LayoutCompositeEditCommit prepareCommit({
     required LayoutMetadataAssetReference currentReference,
     required int currentRevision,
     required LayoutMetadataAssetReference nextReference,
@@ -159,11 +162,51 @@ final class LayoutCompositeEditSession {
       parent: baseDefinition.reference,
       sourceRevision: baseRevision,
     ).validated();
-    _status = LayoutCompositeEditStatus.committed;
-    return LayoutCompositeEditCommit(
+    final commit = LayoutCompositeEditCommit(
       definition: published,
       lineage: lineage,
     );
+    _preparedCommit = commit;
+    _status = LayoutCompositeEditStatus.prepared;
+    return commit;
+  }
+
+  /// Completes a prepared commit after the host confirms durable publication.
+  LayoutCompositeEditCommit completePreparedCommit() {
+    if (_status != LayoutCompositeEditStatus.prepared ||
+        _preparedCommit == null) {
+      throw StateError('Composite edit session has no prepared commit.');
+    }
+    final commit = _preparedCommit!;
+    _preparedCommit = null;
+    _status = LayoutCompositeEditStatus.committed;
+    return commit;
+  }
+
+  /// Releases a prepared draft after the host transaction fails or is aborted.
+  /// The candidate remains available for an explicit retry.
+  void abortPreparedCommit() {
+    if (_status != LayoutCompositeEditStatus.prepared ||
+        _preparedCommit == null) {
+      throw StateError('Composite edit session has no prepared commit.');
+    }
+    _preparedCommit = null;
+    _status = LayoutCompositeEditStatus.open;
+  }
+
+  /// Convenience for callers that only need an in-memory commit.
+  /// Durable hosts should use prepare/complete around their transaction.
+  LayoutCompositeEditCommit commit({
+    required LayoutMetadataAssetReference currentReference,
+    required int currentRevision,
+    required LayoutMetadataAssetReference nextReference,
+  }) {
+    prepareCommit(
+      currentReference: currentReference,
+      currentRevision: currentRevision,
+      nextReference: nextReference,
+    );
+    return completePreparedCommit();
   }
 
   /// Discards the transient draft. The immutable source remains untouched.
@@ -185,6 +228,9 @@ final class LayoutCompositeEditSession {
     }
   }
 
-  static bool _sameReference(LayoutMetadataAssetReference a, LayoutMetadataAssetReference b) =>
+  static bool _sameReference(
+    LayoutMetadataAssetReference a,
+    LayoutMetadataAssetReference b,
+  ) =>
       a.assetId == b.assetId && a.version == b.version;
 }

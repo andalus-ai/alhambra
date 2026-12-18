@@ -192,10 +192,36 @@ stale source leaves the edit session open so the host can correct or discard
 the draft.
 
 The returned `LayoutCompositePublicationPlan` is a validated candidate, not a
-database transaction. The host must atomically re-check the expected source
-reference and revision, append metadata using the existing
-`LayoutLibraryAsset.addVersion`, persist the immutable shape payload, and
-publish the new catalog/version pointer. If any step fails, no partial version
-or catalog pointer may become visible. Hosts must serialize competing
+database transaction. M39 adds an explicit prepared phase: the plan locks the
+in-memory edit session while the host performs its transaction. The host must
+atomically re-check the expected source reference and revision, append metadata
+using the existing `LayoutLibraryAsset.addVersion`, persist the immutable
+shape payload, and publish the new catalog/version pointer. Call
+`plan.complete()` only after that durable transaction succeeds. If it fails,
+call `plan.abort()` to release the unchanged draft for retry. Never mark the
+session committed before durable publication. Hosts must serialize competing
 publications and use idempotency keys for retries. Keep old pinned versions
 available while referenced by layouts or composites.
+
+
+## Durable publication completion boundary (M39)
+
+`LayoutCompositePublication.prepare` now moves the edit session into
+`prepared`, locking its candidate against further edits while the host
+persists the plan. The plan exposes the exact immutable commit and prospective
+catalog to the host transaction.
+
+- On successful durable publication, call `plan.complete()` to mark the
+  in-memory session committed.
+- If the host transaction fails or is rolled back, call `plan.abort()` to
+  return the same unchanged draft to `open` for an explicit retry.
+- A prepared session cannot be updated, cancelled, or completed twice.
+- The convenience `session.commit` remains for purely in-memory callers;
+  durable hosts should use prepare/complete around their own transaction.
+
+This is a lifecycle coordination contract, not a database transaction manager.
+The host still owns atomic storage of metadata, payload and catalog pointer,
+optimistic concurrency, authorization, idempotency and crash recovery. A host
+must reconcile a process crash after database commit but before
+`plan.complete()` by reloading authoritative persisted state; it must not
+blindly replay the old plan.
