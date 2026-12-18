@@ -17,7 +17,7 @@ Connect M38's transport-neutral collaboration records to host-provided realtime 
 
 1. Host implementations must make lease acquire/renew/release and read operations authoritative and atomic.
 2. The gateway must enforce authentication, tenant/workspace scope, permissions, server time, fencing-token monotonicity and publication-time token checks.
-3. The session never treats a lease as authorization. The publishing transaction must still validate the token with M36 source revision and M37 catalog publication.
+3. The session never treats a lease as authorization. The publishing transaction must still validate the token with M36 source revision and M37 catalog validation and M39 durable publication.
 4. Presence and events remain hints. On reconnect the host reloads authoritative presence/catalog state; the session does not replay changes as document mutations.
 5. The caller schedules renewals and supplies authoritative UTC time. No timer or wall clock is embedded.
 6. Stream failure transitions to `reconnectRequired`; the host explicitly calls reconnect with trusted server time.
