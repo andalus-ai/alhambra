@@ -515,6 +515,36 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Retain exact historical child asset versions while referenced. Never rewrite old composites or silently substitute latest child versions.
 
 
+## Durable composite publication completion (M39)
+
+- `LayoutCompositePublication.prepare` validates the complete prospective
+  exact-version catalog, then moves the edit session from `open` to
+  `prepared`. The prepared session is locked: no update or cancel is allowed.
+- A prepared plan is not durable publication. The host transaction must
+  atomically re-check the base asset reference and optimistic revision, append
+  metadata through the existing `LayoutLibraryAsset.addVersion`, persist the
+  immutable shape payload, and publish the catalog/version pointer.
+- Call `plan.complete()` only after the host confirms the transaction committed.
+  Call `plan.abort()` after a failed/rolled-back transaction to reopen the same
+  unchanged draft for explicit retry. Never complete before durable commit.
+- Do not add a second asset-version store, catalog repository, transaction
+  manager or persistence adapter to the Flutter editor package.
+- The host must handle process crashes between durable commit and in-memory
+  completion by reloading authoritative state. Use host idempotency keys and
+  transaction isolation; do not blindly replay a prepared plan after restart.
+- The convenience `session.commit` is for in-memory-only consumers. Durable
+  integrations use the prepare/complete boundary and keep database atomicity,
+  authorization, tenant scope, retries and recovery host-owned.
+## Collaboration contracts (M38)
+
+- `modules/tools/layout_collaboration` is an optional pure-Dart package for ephemeral editor presence, asset-version-scoped edit leases, fencing-token semantics, change notifications and explicit conflict observations.
+- Keep collaboration transport-neutral. Do not add WebSocket clients, polling, timers, database/provider/auth dependencies or Flutter UI to this package.
+- Hosts own authenticated transport, tenant/workspace authorization, server time, atomic lease lifecycle, monotonic fencing-token allocation, event ordering/deduplication, privacy, rate limits, persistence and audit.
+- Presence and change notifications are hints only. Reload authoritative catalog/version state after reconnect, event gaps or version changes.
+- A lease is not authorization. Every publication must atomically validate the current lease fencing token together with the existing M36 optimistic source revision and M37 catalog publication checks.
+- Never silently rebase stale drafts or introduce a second version store. Use explicit conflict UX and the existing immutable asset-version lineage.
+- Use caller-supplied UTC timestamps for deterministic expiry classification; never read a local clock in pure-Dart collaboration contracts.
+
 ## Seekable ZIP decoder input (M15f)
 
 - Use `LayoutArchiveInputStream` to adapt a caller-owned `LayoutArchiveRandomAccessSource` to `archive.InputStream`; it reads exact ranges and does not copy the complete compressed archive.
@@ -522,3 +552,14 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - Input stream subsets share the source but have independent bounded cursors. Closing the adapter must never close the caller-owned source.
 - `toUint8List` materializes the remaining window; never call it on a full archive view. Do not claim streaming-safe import from the input adapter alone.
 - The adapter only solves compressed-source access. Decompressed entry memory, CRC/SHA verification, bounded output staging, cancellation and rollback remain separate requirements.
+
+## Collaboration runtime adapter (M40)
+
+- Implement `LayoutCollaborationGateway` only in host/domain adapters; keep transport vendors, authentication, tenancy, persistence and server policy outside the reusable collaboration package.
+- Use one `LayoutCollaborationSession` per active document/editor session. Explicitly handle `reconnectRequired`; do not assume the stream reconnects itself.
+- Reconnect must restore the event subscription before reloading authoritative presence and revalidating each held lease.
+- Schedule lease renewal in the host and supply server-authoritative UTC time. Never add timers or local wall-clock reads to the pure-Dart collaboration package.
+- A lease is valid for coordination UX only. Enforce owner/session and fencing token atomically in every durable publication, together with M36 optimistic revision and M37 catalog checks plus M39 prepare/complete/abort.
+- Treat notifications as invalidation hints. Reload authoritative asset/catalog state; never replay them as document mutations or auto-rebase a stale draft.
+- Stop editing when a lease is lost, expires or changes fencing token. Surface an explicit reacquire/conflict flow.
+- Release held leases on editor shutdown where possible; server expiry remains the fallback after transport/process failure.

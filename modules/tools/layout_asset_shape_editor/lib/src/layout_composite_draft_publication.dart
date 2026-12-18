@@ -66,8 +66,6 @@ final class LayoutCompositeDraftCheckpoint {
     return session;
   }
 
-
-
   String encode() => jsonEncode({
     'schema': 'alhambra.layout.composite-draft',
     'schemaVersion': 1,
@@ -129,19 +127,29 @@ final class LayoutCompositeDraftCheckpoint {
 /// A validated, immutable candidate for host-side atomic publication.
 ///
 /// [catalog] is a prospective catalog snapshot containing the new version.
-/// It is not persisted or made visible by this package.
+/// It is not persisted or made visible by this package. Preparing a plan
+/// locks the edit session; the host must call [complete] only after its
+/// durable transaction succeeds, or [abort] when that transaction fails.
 final class LayoutCompositePublicationPlan {
-  const LayoutCompositePublicationPlan({
+  LayoutCompositePublicationPlan._({
     required this.commit,
     required this.expectedBaseReference,
     required this.expectedBaseRevision,
     required this.catalog,
-  });
+    required LayoutCompositeEditSession session,
+  }) : _session = session;
 
   final LayoutCompositeEditCommit commit;
   final LayoutMetadataAssetReference expectedBaseReference;
   final int expectedBaseRevision;
   final LayoutShapeCatalogSnapshot catalog;
+  final LayoutCompositeEditSession _session;
+
+  /// Marks the in-memory session committed after durable host publication.
+  LayoutCompositeEditCommit complete() => _session.completePreparedCommit();
+
+  /// Releases the draft for retry when the host transaction did not commit.
+  void abort() => _session.abortPreparedCommit();
 }
 
 /// Prepares publication only after validating the complete prospective
@@ -193,17 +201,18 @@ abstract final class LayoutCompositePublication {
       limits: currentCatalog.limits,
     );
 
-    // Only close the session after all local validation has succeeded.
-    final commit = session.commit(
+    // Lock the exact candidate only after all local validation succeeds.
+    final commit = session.prepareCommit(
       currentReference: currentReference,
       currentRevision: currentRevision,
       nextReference: nextReference,
     );
-    return LayoutCompositePublicationPlan(
+    return LayoutCompositePublicationPlan._(
       commit: commit,
       expectedBaseReference: base,
       expectedBaseRevision: session.baseRevision,
       catalog: prospectiveCatalog,
+      session: session,
     );
   }
 }

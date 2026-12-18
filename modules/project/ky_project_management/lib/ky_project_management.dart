@@ -29,3 +29,4 @@ export 'project/states/project_portfolio_read_providers.dart'
 export 'project/widgets/project_portfolio_read_host_scope.dart';
 
 export 'project/screens/project_portfolio_read_screen.dart';
+export 'project/ports/project_portfolio_page_read_port.dart';

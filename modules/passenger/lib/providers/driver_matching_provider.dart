@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/ride_cancellation_model.dart';
 import '../repositories/ride_match_repository.dart';
 
 export '../repositories/ride_match_repository.dart' show RideMatchState;
@@ -29,6 +30,14 @@ class RideMatchNotifier extends StateNotifier<RideMatchState> {
   }
 
   void confirmPickup() => _repository.confirmPickup();
+
+  void cancelRide(RideCancellationReason reason) => _repository.cancelRide(
+        RideCancellation(
+          reason: reason,
+          initiator: RideCancellationInitiator.passenger,
+          requestedAt: DateTime.now().toUtc(),
+        ),
+      );
 
   void cancelSearch() => _repository.cancelSearch();
 

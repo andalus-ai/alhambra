@@ -292,3 +292,50 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Durable activity/outbox records must be created at the authoritative schedule mutation transaction boundary, never from UI callbacks, Riverpod state changes or Gantt presentation.
 - A host must provide trusted tenant/workspace/principal context, per-request authorization, revision checks, idempotency and transactional persistence before enabling Gantt schedule writes.
 - See [Project schedule write-path audit M31](../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) before adding schedule persistence or activity adapters.
+
+
+## Optional Project portfolio pagination (M2.26)
+
+- Keep the original `ProjectPortfolioReadPort` full-list methods unchanged.
+  Paged reads use the separate `ProjectPortfolioPageReadPort` capability.
+- Derive `ProjectPortfolioPageQuery.scope` from the same authenticated host
+  context used for authorization; never accept scope from route or form input.
+- Every page query must constrain tenant and workspace in SQL before applying
+  `LIMIT`. Page size is bounded (1–100); search is normalized and limited to
+  the Project name and summary.
+- Use the fixed `projectPortfolioSortV1` ordering and keyset continuation;
+  do not add offset pagination or client-controlled sort expressions.
+- Supply a host-owned authenticated `ProjectPortfolioCursorCodec`. It must
+  authenticate all claims; base64/JSON alone is not integrity protection.
+- Validate cursor version, tenant, workspace, normalized search, sort version,
+  last key and expiry on every request. Reject invalid cursors; never restart
+  silently or use a cursor as an authorization grant.
+- Authorize every page request independently. Clear page caches and in-flight
+  work when principal, tenant or workspace changes.
+- The SQLite page query uses JSON field extraction for name/summary filtering.
+  Verify the selected SQLite engine supports `json_extract` on every target.
+- Live keyset pagination is not a stable snapshot: concurrent inserts/deletes
+  may affect later pages. Do not claim snapshot consistency without a separate
+  persisted snapshot/version mechanism.
+- Run pagination tests against disposable data and a test-only cursor codec;
+  production hosts must supply their own cryptographically authenticated codec.
+- See `Docs/PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md`.
+## Generic Project Schedule ownership (M32)
+
+- The generic Project schedule domain is reserved for a distinct optional `ky_project_schedule` capability; do not expand Project Management or Gantt into the canonical task store.
+- Project Management owns portfolio, lifecycle and governance. It may consume schedule projections but does not own executable task aggregates.
+- Construction owns construction-specific schedule semantics and commands. Any Gantt integration must use a host-owned adapter; never import Construction models into Gantt.
+- Gantt owns visualization and user intent only. The host selects and injects a schedule adapter; generic Project Schedule and Construction are independently optional.
+- Keep `ky_project_core` limited to neutral shared identifiers/references unless multiple capabilities prove a stable shared primitive is needed.
+- Do not implement persistence, an outbox, or a generic task store until the M33 aggregate/consumer design and the host's actual transaction boundary are verified.
+- See `Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md`.
+
+
+## Generic Project Schedule domain design (M33)
+
+- Follow `Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md` before creating the reserved `ky_project_schedule` package.
+- Keep task lifecycle status separate from Scrumboard/legacy board columns; keep time tracking outside the schedule aggregate.
+- Represent dependencies as a graph of multiple edges. Never collapse the domain to Gantt's current single `dependsOn` field or write a lossy Gantt projection back as a full task.
+- Use Project-calendar civil dates, integer progress basis points and opaque task/schedule revisions as defined by M33.
+- Commands must be idempotent and revision-aware; trusted scope/actor/authorization remain host responsibilities.
+- No database, outbox, migration or Gantt adapter is approved by M33. M34 is limited to pure-Dart domain foundations after consumer and package checks.

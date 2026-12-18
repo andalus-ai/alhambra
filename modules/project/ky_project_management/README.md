@@ -89,3 +89,13 @@ See [M2.13 scoped provider composition](../../../Docs/PROJECT_SCOPED_PROVIDER_CO
 ## Schedule ownership boundary
 
 The package currently owns Project portfolio/governance workflows and host-composed portfolio reads. Its JSON `ProjectSnapshotStore` backs known portfolio/preference snapshots; it is not a task schedule repository, transactional command bus or append-only audit log. Do not use it as the persistence layer for Gantt schedule edits or activity. The general legacy Project task board and Construction schedule provider are currently in-memory paths. See [Project schedule write-path audit M31](../../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) before introducing shared schedule ownership.
+
+
+## Schedule ownership (M32)
+
+Project Management owns portfolio, lifecycle and governance—not the generic executable task aggregate. The generic schedule domain is reserved for a separate optional `ky_project_schedule` capability. Do not put tasks in `ProjectSnapshotStore`; portfolio milestones are not task aggregates. Construction retains its vertical schedule semantics. See [M32 decision](../../../Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
+
+
+## Generic Project Schedule boundary (M33)
+
+Project Management remains portfolio/lifecycle/governance. Do not add executable task aggregates, task commands, dependency graphs or schedule audit persistence to this package or its ProjectSnapshotStore. Schedule summaries may be consumed as read projections through an explicit contract. See [M33 domain design](../../../Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).

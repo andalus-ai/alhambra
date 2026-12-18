@@ -71,3 +71,18 @@ who can modify that file directly.
   versioning or migration orchestration.
 - No encryption-at-rest, cross-device sync, backup or device durability claim
   is made by this package.
+
+
+## Cursor codec
+
+Paged reads are enabled by passing a host-owned
+`ProjectPortfolioCursorCodec` to `SqliteProjectPortfolioReadPort`. The codec
+must authenticate the complete cursor claims (for example with a host-managed
+HMAC key) and reject tampered tokens. This package intentionally does not
+generate or persist signing keys.
+
+The optional `ProjectPortfolioPageReadPort` supports bounded keyset pagination
+with a fixed ordering and SQL-side tenant/workspace and name/summary filters.
+The original full-list `ProjectPortfolioReadPort` remains available unchanged.
+Each page request still requires host authorization. The first implementation
+uses a live dataset, not a repeatable snapshot.

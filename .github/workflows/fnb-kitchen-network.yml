@@ -28,5 +28,5 @@ jobs:
           flutter pub get
           dart format .
           git diff --exit-code -- .
-          dart analyze
-          dart test
+          flutter analyze
+          flutter test

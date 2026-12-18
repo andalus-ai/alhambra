@@ -172,9 +172,6 @@ final class MockNetworkClient implements NetworkClient {
   }
 }
 
-
-
-
 /// Sentinel for timeout simulation in tests.
 final class TimeoutException implements Exception {
   final String message;

@@ -95,7 +95,7 @@ jobs:
       - name: Generate Passenger localization API
         run: flutter gen-l10n
       - name: Verify formatting
-        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/core/storage/local_store.dart test/localization_test.dart test/settings_provider_localization_test.dart
+        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/core/storage/local_store.dart lib/models/ride_cancellation_model.dart lib/repositories/ride_match_repository.dart lib/providers/driver_matching_provider.dart lib/screens/ride_monitoring_screen.dart lib/widgets/ride/ride_cancellation_sheet.dart test/localization_test.dart test/ride_cancellation_model_test.dart test/ride_match_cancellation_test.dart test/settings_provider_localization_test.dart
       - name: Enforce generated localization in presentation code
         run: python3 scripts/check_localization_usage.py
       - name: Analyze Passenger
@@ -126,7 +126,7 @@ jobs:
       - name: Enforce generated localization usage
         run: python3 scripts/check_localization_usage.py
       - name: Format localization-owned Dart files
-        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/screens/ride_discovery_screen.dart lib/screens/ride_history_screen.dart lib/screens/booking_flow_screen.dart lib/screens/driver_matching_screen.dart lib/screens/ride_monitoring_screen.dart lib/providers/booking_provider.dart lib/widgets/ride/driver_info_card.dart lib/widgets/ride/fare_breakdown_sheet.dart test/localization_test.dart
+        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/screens/ride_discovery_screen.dart lib/screens/ride_history_screen.dart lib/screens/booking_flow_screen.dart lib/screens/driver_matching_screen.dart lib/screens/ride_monitoring_screen.dart lib/screens/ride_completion_screen.dart lib/screens/rating_screen.dart lib/providers/rating_provider.dart lib/providers/booking_provider.dart lib/providers/driver_matching_provider.dart lib/models/ride_cancellation_model.dart lib/repositories/ride_match_repository.dart lib/widgets/ride/driver_info_card.dart lib/widgets/ride/fare_breakdown_sheet.dart lib/widgets/ride/ride_cancellation_sheet.dart test/localization_test.dart test/ride_cancellation_model_test.dart test/ride_match_cancellation_test.dart
       - name: Test isolated Passenger localization contract
         run: flutter test test/localization_test.dart --reporter expanded
 

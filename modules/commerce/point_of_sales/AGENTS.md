@@ -211,3 +211,40 @@ repository-level `AGENTS.md`.
 - Define and test database/key backup, restore, reinstall and key-loss behavior before production. Never infer that a restored database has its Keystore key.
 - The M30 document is a lifecycle contract only. No native provider, key operation, encrypted adapter or production activation is approved.
 - Follow [POS native key provisioning and activation gate M30](../../../Docs/COMMERCE_POS_NATIVE_KEY_PROVISIONING_M30.md).
+
+
+## POS platform-neutral crypto contract (M31)
+
+- Use `package:alhambra_commerce_pos_crypto/alhambra_commerce_pos_crypto.dart` for the optional POS authenticated-encryption API boundary.
+- Keep POS domain and storage packages independent from Flutter, platform channels, Android Keystore, Keychain, CryptoKit and concrete cipher implementations.
+- Treat `POSOutboxKeyReference` as non-secret metadata only. Never put raw key bytes, tenant names, store names, customer data or platform aliases in the identifier.
+- Implement only the exact AES-256-GCM profile: 256-bit key, fresh provider-generated 96-bit nonce and 128-bit tag. AAD must be canonical and supplied from trusted host scope.
+- Providers must return plaintext only after authentication succeeds; return stable sanitized `POSOutboxCryptoException` codes and never expose raw native exceptions or secret-bearing values.
+- `POSOutboxKeyReferenceResolver` resolves existing keys only. Do not add key creation/deletion/rotation to ordinary POS APIs until the M30 atomic bootstrap journal and single-use new-store authorization are implemented and tested.
+- No software/Dart cipher fallback or plaintext fallback is permitted. Unsupported platform/provider/key conditions fail closed.
+- M31 adds contracts and unit tests only. It does not implement or approve Android/iOS native crypto, key provisioning, encrypted storage or production composition.
+- Follow [POS platform-neutral crypto contract M31](../../../Docs/COMMERCE_POS_CRYPTO_CONTRACT_M31.md).
+
+
+## POS bootstrap coordination contract (M32)
+
+- Use `alhambra_commerce_pos_bootstrap` for the optional host bootstrap lifecycle contract; do not reimplement state or scope types in POS feature code.
+- Only an atomic host backend inspection under an exclusive lock/serializable transaction may reserve a new store. Missing files, null reads, missing SecureStore entries, permission/I/O failures, existing/empty databases, legacy data and restored backups are never proof of newness.
+- A reservation must durably bind trusted tenant/store scope, random store UUID and exact intent before any future native key provisioning.
+- Authorization is a host-issued, non-serializable, single-use capability. Its concrete implementation must atomically consume and durably record consumption, rejecting replay, expiry and scope/store/intent mismatch.
+- Journal updates require durable compare-and-set revision fencing. A stale writer must not overwrite a newer journal.
+- Resume only the exact pending intent. If key creation succeeds but manifest commit fails, block POS writes and enter recovery/resume; never create a replacement key or silently delete an orphaned key.
+- The M32 package is a contract, not a verified backend. Do not claim atomicity, durable journal behavior, concurrency safety or crash recovery until a concrete host adapter passes the M32 conformance suite.
+- M32 does not add key generation, encryption, native providers or production activation.
+- See [POS bootstrap coordination contract M32](../../../Docs/COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md).
+
+
+## POS Sembast bootstrap journal adapter (M33)
+
+- Use `SembastPOSOutboxBootstrapJournalStore` only for durable journal read and revision-fenced compare-and-set within the same Sembast Database transaction domain.
+- Initial journal creation requires expected revision `-1`, revision `0`, and `reservedNew`; later writes increment revision exactly once.
+- Preserve immutable tenant/store scope, store UUID and intent ID. Reject stale revisions, invalid state transitions, key-reference replacement, malformed records and unknown schema/state without resetting the journal.
+- This adapter is not a full `POSOutboxBootstrapBackend`: it does not prove a genuinely new store, inspect legacy/external/restore evidence, issue/consume one-use authorization, or provision keys.
+- Do not claim cross-process locking, mobile crash durability, encryption or backup/restore consistency from Sembast transaction tests. Keep the adapter optional and do not enable it in production POS composition.
+- The Sembast POS snapshot adapter remains plaintext and prohibited for production sales/customer data.
+- See [POS Sembast bootstrap journal M33](../../../Docs/COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md).

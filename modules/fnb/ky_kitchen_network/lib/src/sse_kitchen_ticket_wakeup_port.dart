@@ -45,7 +45,6 @@ final class SseKitchenTicketWakeupPort implements KitchenTicketSyncWakeupPort {
   final Uri _endpoint;
   final Map<String, String> _headers;
   final DateTime Function() _clock;
-  @override
   final String trustedScopeId;
 
   @override
