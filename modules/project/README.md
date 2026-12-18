@@ -44,3 +44,12 @@ Run package checks from each package's own directory in the resolved Flutter wor
 ## Schedule capability ownership (M32)
 
 The generic Project Schedule domain is a separate optional capability reserved as `ky_project_schedule`; Project Management remains portfolio/lifecycle/governance, Construction retains vertical-specific schedule semantics, and Gantt remains a host-adapted visualization/intent consumer. Do not add task persistence to portfolio snapshots or make Gantt depend on either domain implementation. See [M32 ownership decision](../../Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
+
+
+## Generic Project Schedule design M33
+
+- [M33 domain design](../../Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md)
+- [M32 ownership decision](../../Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md)
+- [Schedule capability documentation](../../Docs/capabilities/project-schedule/README.md)
+
+The reserved `ky_project_schedule/` boundary remains unimplemented. M33 defines the aggregate, date/status/progress semantics, dependency graph, commands, read projections, Gantt compatibility gap and legacy migration gates. Do not create storage or migrate legacy state in this milestone.
