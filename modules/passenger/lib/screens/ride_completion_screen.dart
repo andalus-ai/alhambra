@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../core/constants/app_colors.dart';
+import '../localization/passenger_localizations.dart';
 import '../providers/history_provider.dart';
 import '../widgets/common/app_primary_button.dart';
 import '../widgets/map/map_view_widget.dart';
@@ -25,6 +26,7 @@ class RideCompletionScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = PassengerLocalizations.of(context);
     final history = ref.watch(rideHistoryProvider);
     final isViewingPastReceipt = tripId != null;
     final trip = isViewingPastReceipt
@@ -34,7 +36,7 @@ class RideCompletionScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(isViewingPastReceipt ? 'Trip receipt' : 'Trip complete'),
+        title: Text(isViewingPastReceipt ? strings.completionReceiptTitle : strings.completionTitle),
         automaticallyImplyLeading: isViewingPastReceipt,
       ),
       body: ListView(
@@ -50,12 +52,12 @@ class RideCompletionScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Center(
-            child: Text(isViewingPastReceipt ? 'Trip completed' : 'You have arrived!',
+            child: Text(isViewingPastReceipt ? strings.completionPastTitle : strings.completionArrivedTitle,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           ),
           const SizedBox(height: 4),
           Center(
-            child: Text('Thanks for riding with ${trip.rideOptionName}',
+            child: Text(strings.completionThanks(trip.rideOptionName),
                 style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
           ),
           const SizedBox(height: 20),
@@ -65,9 +67,9 @@ class RideCompletionScreen extends ConsumerWidget {
               height: 150,
               child: MapViewWidget(
                 showRoute: true,
-                markers: const [
-                  MapMarkerData(label: 'Pickup', position: Alignment(-0.6, -0.5), type: MapMarkerType.pickup),
-                  MapMarkerData(label: 'Drop-off', position: Alignment(0.6, 0.55), type: MapMarkerType.destination),
+                markers: [
+                  MapMarkerData(label: strings.completionPickup, position: Alignment(-0.6, -0.5), type: MapMarkerType.pickup),
+                  MapMarkerData(label: strings.completionDropoff, position: Alignment(0.6, 0.55), type: MapMarkerType.destination),
                 ],
               ),
             ),
@@ -78,16 +80,16 @@ class RideCompletionScreen extends ConsumerWidget {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
             child: Column(
               children: [
-                _statRow(Icons.route_rounded, 'Distance traveled', '${trip.distanceKm} km'),
+                _statRow(Icons.route_rounded, strings.completionDistance, strings.completionDistanceValue(trip.distanceKm.toStringAsFixed(1))),
                 const Divider(height: 22),
-                _statRow(Icons.timer_rounded, 'Ride duration', '${trip.durationMinutes} min'),
+                _statRow(Icons.timer_rounded, strings.completionDuration, strings.completionDurationValue(trip.durationMinutes)),
                 const Divider(height: 22),
-                _statRow(Icons.payments_rounded, 'Paid with', trip.paymentMethodLabel),
+                _statRow(Icons.payments_rounded, strings.completionPaidWith, trip.paymentMethodLabel),
                 const Divider(height: 22),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total fare', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(strings.completionTotalFare, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                     Text(_currencyFmt.format(trip.fareTotal),
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.primary)),
                   ],
@@ -102,10 +104,10 @@ class RideCompletionScreen extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () {
                     ScaffoldMessenger.of(context)
-                        .showSnackBar(const SnackBar(content: Text('Receipt downloaded to your device')));
+                        .showSnackBar(SnackBar(content: Text(strings.completionReceiptDownloaded)));
                   },
                   icon: const Icon(Icons.download_rounded, size: 16),
-                  label: const Text('Receipt'),
+                  label: Text(strings.completionReceipt),
                 ),
               ),
               const SizedBox(width: 12),
@@ -113,7 +115,7 @@ class RideCompletionScreen extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () {},
                   icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                  label: const Text('Invoice'),
+                  label: Text(strings.completionInvoice),
                 ),
               ),
             ],
@@ -121,7 +123,7 @@ class RideCompletionScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           if (!isViewingPastReceipt)
             AppPrimaryButton(
-              label: 'Rate your trip',
+              label: strings.completionRateTrip,
               icon: Icons.star_rounded,
               onPressed: () => Navigator.of(context)
                   .pushReplacement(MaterialPageRoute(builder: (_) => const RatingScreen())),
