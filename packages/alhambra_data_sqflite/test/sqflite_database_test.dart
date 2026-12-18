@@ -166,6 +166,55 @@ void main() {
     );
   });
 
+
+  test('failed queued operations do not poison the connection queue', () async {
+    final database = createDatabase('queue_recovery');
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+    );
+    await database.execute(
+      'INSERT INTO records (value) VALUES (:value)',
+      parameters: {'value': 'committed'},
+    );
+
+    final failedQuery = database.query(
+      'SELECT missing_column FROM records',
+    );
+    final followingQuery = database.query(
+      'SELECT COUNT(*) AS count FROM records',
+    );
+    await expectLater(failedQuery, throwsA(isA<Exception>()));
+    expect((await followingQuery).single['count'], 1);
+
+    final failedTransaction = database.transaction((transaction) async {
+      await transaction.execute(
+        'INSERT INTO records (value) VALUES (:value)',
+        parameters: {'value': 'rolled-back'},
+      );
+      throw StateError('injected transaction failure');
+    });
+    final queryAfterRollback = database.query(
+      'SELECT value FROM records ORDER BY id',
+    );
+    await expectLater(failedTransaction, throwsStateError);
+    expect(
+      (await queryAfterRollback).map((row) => row['value']),
+      ['committed'],
+    );
+
+    await database.close();
+    await database.close();
+    await database.open();
+    await database.open();
+    expect(
+      (await database.query('SELECT COUNT(*) AS count FROM records'))
+          .single['count'],
+      1,
+    );
+    await database.close();
+  });
+
   test('runs host schema upgrades transactionally', () async {
     final path = '${temporaryDirectory.path}/migration.sqlite';
     final initial = SqfliteDatabase(
