@@ -71,7 +71,7 @@ See [module source catalog](../../../modules/README.md) and [documentation struc
 
 ## Schedule ownership decision M32
 
-The generic executable Project Schedule domain is reserved for a distinct optional `ky_project_schedule` capability; it is not yet implemented. Project Management remains portfolio/lifecycle/governance, Construction retains vertical schedule semantics, and Gantt remains a host-adapted presentation/intent consumer. See [M32 ownership ADR](../../PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
+The generic executable Project Schedule domain is reserved for a distinct optional `ky_project_schedule` capability; it is not yet implemented. Project Management remains portfolio/lifecycle/governance, Construction retains vertical schedule semantics, and Gantt remains a host-adapted presentation/intent consumer. See [M32 ownership ADR](../../PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) and [M33 domain design](../../PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md). The dedicated [Project Schedule capability guide](../project-schedule/README.md) tracks its readiness separately.
 
 
 ## Generic Project Schedule domain design M33
