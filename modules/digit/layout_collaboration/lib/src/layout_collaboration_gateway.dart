@@ -146,16 +146,16 @@ final class LayoutCollaborationSession {
     asset.validate();
     _requireUtc(nowUtc, 'nowUtc');
     final key = _assetKey(asset);
-    if (_leases.containsKey(key) || !_busyLeaseKeys.add(key)) {
-      throw StateError('This session already holds or is acquiring a lease for $key.');
-    }
-    final epoch = _epoch;
     final request = LayoutEditLeaseRequest(
       asset: asset,
       participantId: participantId,
       sessionId: sessionId,
       requestedTtl: requestedTtl,
     ).validated();
+    if (_leases.containsKey(key) || !_busyLeaseKeys.add(key)) {
+      throw StateError('This session already holds or is acquiring a lease for $key.');
+    }
+    final epoch = _epoch;
     return _track(() async {
       LayoutEditLease? acquired;
       try {
@@ -267,11 +267,12 @@ final class LayoutCollaborationSession {
       _busyLeaseKeys.remove(key);
       return Future<void>.value();
     }
-    final epoch = _epoch;
     return _track(() async {
       try {
         await _gateway.releaseLease(lease);
-        if (epoch == _epoch && identical(_leases[key], lease)) {
+        if (identical(_leases[key], lease)) {
+          // A successful host release remains successful even if close began
+          // while the gateway call was pending; do not release it twice.
           _leases.remove(key);
         }
       } finally {

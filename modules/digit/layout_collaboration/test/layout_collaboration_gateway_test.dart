@@ -78,6 +78,42 @@ void main() {
     expect(session.state, LayoutCollaborationConnectionState.closed);
   });
 
+  test('close does not release a lease twice when release is already in flight', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    await session.acquireLease(
+      asset: asset,
+      requestedTtl: const Duration(minutes: 1),
+      nowUtc: now,
+    );
+    final completer = Completer<void>();
+    gateway.pendingRelease = completer;
+    final releasing = session.releaseLease(asset);
+    final closing = session.close();
+    completer.complete();
+    await releasing;
+    await closing;
+    expect(gateway.releases, 1);
+    expect(session.heldLeases, isEmpty);
+  });
+
+  test('invalid acquire request does not reserve the asset lease key', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    await expectLater(
+      session.acquireLease(
+        asset: asset,
+        requestedTtl: Duration.zero,
+        nowUtc: now,
+      ),
+      throwsArgumentError,
+    );
+    final lease = await session.acquireLease(
+      asset: asset,
+      requestedTtl: const Duration(minutes: 1),
+      nowUtc: now,
+    );
+    expect(lease.asset, asset);
+  });
+
   test('rejects presence from a different participant session', () async {
     await session.connect(documentId: 'doc', initialPresence: presence);
     final other = LayoutEditorPresence(
@@ -206,6 +242,7 @@ final class _FakeGateway implements LayoutCollaborationGateway {
   bool renewWithNewToken = false;
   Completer<LayoutEditLease?>? pendingAcquire;
   Completer<LayoutEditLease?>? pendingRenew;
+  Completer<void>? pendingRelease;
   Completer<void>? pendingPresencePublish;
   LayoutEditLease? currentLease;
 
@@ -263,6 +300,7 @@ final class _FakeGateway implements LayoutCollaborationGateway {
   @override
   Future<void> releaseLease(LayoutEditLease lease) async {
     releases++;
+    await pendingRelease?.future;
     currentLease = null;
   }
 
