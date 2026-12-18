@@ -15,7 +15,7 @@ Introduce a structured passenger cancellation flow for the current ride-monitori
 
 - Passenger sees a localized reason sheet and must select a reason before confirming.
 - English and Indonesian catalogs own the labels. Domain/provider/repository state never stores translated text.
-- The ride-monitoring action calls the typed notifier method and surfaces a demo confirmation.
+- The ride-monitoring action calls the typed notifier method, surfaces a demo confirmation, and renders a terminal cancelled state rather than continuing to show an in-progress trip.
 
 ## Explicit limitations
 
