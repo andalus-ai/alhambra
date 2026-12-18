@@ -9,6 +9,7 @@ import '../providers/ride_options_provider.dart';
 import '../widgets/common/app_primary_button.dart';
 import '../widgets/common/status_pill.dart';
 import '../widgets/map/map_view_widget.dart';
+import '../widgets/ride/ride_cancellation_sheet.dart';
 import 'call_screen.dart';
 import 'chat_screen.dart';
 import 'ride_completion_screen.dart';
@@ -116,7 +117,7 @@ class RideMonitoringScreen extends ConsumerWidget {
                       const SizedBox(height: 16),
                       if (driver != null) _DriverStrip(driver: driver),
                       const SizedBox(height: 14),
-                      if (match.status != RideStatus.arrived)
+                      if (match.status != RideStatus.arrived && match.status != RideStatus.cancelled)
                         Row(
                           children: [
                             Expanded(
@@ -134,6 +135,24 @@ class RideMonitoringScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
+                      if (match.status != RideStatus.arrived && match.status != RideStatus.cancelled) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () async {
+                              final reason = await showRideCancellationSheet(context);
+                              if (reason == null || !context.mounted) return;
+                              ref.read(rideMatchProvider.notifier).cancelRide(reason);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(strings.cancellationSubmitted)),
+                              );
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 16),
+                            label: Text(strings.cancellationCancelRide),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.all(12),
