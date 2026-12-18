@@ -84,14 +84,16 @@ void main() {
     });
 
     test('RequestMethod enum covers all HTTP verbs', () {
-      expect(RequestMethod.values, containsAll([
-        RequestMethod.get,
-        RequestMethod.post,
-        RequestMethod.put,
-        RequestMethod.patch,
-        RequestMethod.delete,
-        RequestMethod.head,
-      ]));
+      expect(
+          RequestMethod.values,
+          containsAll([
+            RequestMethod.get,
+            RequestMethod.post,
+            RequestMethod.put,
+            RequestMethod.patch,
+            RequestMethod.delete,
+            RequestMethod.head,
+          ]));
     });
   });
 
@@ -106,18 +108,24 @@ void main() {
     });
 
     test('isClientError for 4xx', () {
-      expect(const NetworkResponse<void>(statusCode: 400).isClientError, isTrue);
-      expect(const NetworkResponse<void>(statusCode: 404).isClientError, isTrue);
+      expect(
+          const NetworkResponse<void>(statusCode: 400).isClientError, isTrue);
+      expect(
+          const NetworkResponse<void>(statusCode: 404).isClientError, isTrue);
     });
 
     test('isServerError for 5xx', () {
-      expect(const NetworkResponse<void>(statusCode: 500).isServerError, isTrue);
-      expect(const NetworkResponse<void>(statusCode: 503).isServerError, isTrue);
+      expect(
+          const NetworkResponse<void>(statusCode: 500).isServerError, isTrue);
+      expect(
+          const NetworkResponse<void>(statusCode: 503).isServerError, isTrue);
     });
 
     test('isUnauthorized and isRateLimited', () {
-      expect(const NetworkResponse<void>(statusCode: 401).isUnauthorized, isTrue);
-      expect(const NetworkResponse<void>(statusCode: 429).isRateLimited, isTrue);
+      expect(
+          const NetworkResponse<void>(statusCode: 401).isUnauthorized, isTrue);
+      expect(
+          const NetworkResponse<void>(statusCode: 429).isRateLimited, isTrue);
     });
 
     test('data decoding via decoder', () async {
@@ -266,7 +274,8 @@ void main() {
       );
     });
 
-    test('multiple interceptors applied in registration order on request', () async {
+    test('multiple interceptors applied in registration order on request',
+        () async {
       final order = <String>[];
 
       // Interceptor A marks request, Interceptor B records next step
@@ -298,24 +307,29 @@ void main() {
       const policy = ExponentialBackoffRetryPolicy(maxAttempts: 3);
 
       expect(
-        policy.shouldRetry(attempt: 0, error: Exception('net'), statusCode: 503),
+        policy.shouldRetry(
+            attempt: 0, error: Exception('net'), statusCode: 503),
         isTrue,
       );
       expect(
-        policy.shouldRetry(attempt: 2, error: Exception('net'), statusCode: 503),
+        policy.shouldRetry(
+            attempt: 2, error: Exception('net'), statusCode: 503),
         isTrue,
       );
       // After maxAttempts exhausted
       expect(
-        policy.shouldRetry(attempt: 3, error: Exception('net'), statusCode: 503),
+        policy.shouldRetry(
+            attempt: 3, error: Exception('net'), statusCode: 503),
         isFalse,
       );
     });
 
-    test('ExponentialBackoffRetryPolicy blocks retry for non-retryable 4xx', () {
+    test('ExponentialBackoffRetryPolicy blocks retry for non-retryable 4xx',
+        () {
       const policy = ExponentialBackoffRetryPolicy();
       expect(
-        policy.shouldRetry(attempt: 0, error: Exception('client'), statusCode: 400),
+        policy.shouldRetry(
+            attempt: 0, error: Exception('client'), statusCode: 400),
         isFalse,
       );
     });
@@ -327,9 +341,12 @@ void main() {
         maxDelay: Duration(seconds: 10),
       );
 
-      expect(policy.delay(attempt: 0), equals(const Duration(milliseconds: 100)));
-      expect(policy.delay(attempt: 1), equals(const Duration(milliseconds: 200)));
-      expect(policy.delay(attempt: 2), equals(const Duration(milliseconds: 400)));
+      expect(
+          policy.delay(attempt: 0), equals(const Duration(milliseconds: 100)));
+      expect(
+          policy.delay(attempt: 1), equals(const Duration(milliseconds: 200)));
+      expect(
+          policy.delay(attempt: 2), equals(const Duration(milliseconds: 400)));
       // Capped at maxDelay
       expect(policy.delay(attempt: 10), equals(const Duration(seconds: 10)));
     });
@@ -368,8 +385,10 @@ void main() {
   group('6. Timeout policy', () {
     test('TimeoutPolicy presets are accessible', () {
       expect(TimeoutPolicy.upload.request, equals(const Duration(minutes: 5)));
-      expect(TimeoutPolicy.streaming.request, equals(const Duration(hours: 24)));
-      expect(const TimeoutPolicy().request, equals(const Duration(seconds: 30)));
+      expect(
+          TimeoutPolicy.streaming.request, equals(const Duration(hours: 24)));
+      expect(
+          const TimeoutPolicy().request, equals(const Duration(seconds: 30)));
     });
   });
 
@@ -430,20 +449,24 @@ void main() {
         const WebSocketError('oops'),
       ];
 
-      final labels = events.map((e) => switch (e) {
-            WebSocketConnected() => 'connected',
-            WebSocketMessage(:final data) => 'msg:$data',
-            WebSocketDisconnected(:final code, :final reason) =>
-              'disc:$code:$reason',
-            WebSocketError(:final error) => 'err:$error',
-          }).toList();
+      final labels = events
+          .map((e) => switch (e) {
+                WebSocketConnected() => 'connected',
+                WebSocketMessage(:final data) => 'msg:$data',
+                WebSocketDisconnected(:final code, :final reason) =>
+                  'disc:$code:$reason',
+                WebSocketError(:final error) => 'err:$error',
+              })
+          .toList();
 
-      expect(labels, equals([
-        'connected',
-        'msg:hello',
-        'disc:1000:normal',
-        'err:oops',
-      ]));
+      expect(
+          labels,
+          equals([
+            'connected',
+            'msg:hello',
+            'disc:1000:normal',
+            'err:oops',
+          ]));
     });
   });
 

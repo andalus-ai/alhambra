@@ -127,8 +127,8 @@ final class MockNetworkClient implements NetworkClient {
             mutatedRequest.timeout ?? config.timeoutPolicy.request;
 
         NetworkResponse<Object?> rawResponse;
-        rawResponse = await transport(mutatedRequest)
-            .timeout(timeoutDuration, onTimeout: () {
+        rawResponse = await transport(mutatedRequest).timeout(timeoutDuration,
+            onTimeout: () {
           throw TimeoutException(
               'Request timed out after ${timeoutDuration.inSeconds}s');
         });
@@ -147,8 +147,7 @@ final class MockNetworkClient implements NetworkClient {
         );
       } catch (error) {
         if (retryPolicy != null &&
-            retryPolicy.shouldRetry(
-                attempt: attempt, error: error)) {
+            retryPolicy.shouldRetry(attempt: attempt, error: error)) {
           final delay = retryPolicy.delay(attempt: attempt);
           if (delay > Duration.zero) {
             await Future<void>.delayed(delay);
