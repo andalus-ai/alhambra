@@ -535,3 +535,20 @@ These instructions apply to layout-builder tools under `modules/tools/**` and su
 - The convenience `session.commit` is for in-memory-only consumers. Durable
   integrations use the prepare/complete boundary and keep database atomicity,
   authorization, tenant scope, retries and recovery host-owned.
+## Collaboration contracts (M38)
+
+- `modules/tools/layout_collaboration` is an optional pure-Dart package for ephemeral editor presence, asset-version-scoped edit leases, fencing-token semantics, change notifications and explicit conflict observations.
+- Keep collaboration transport-neutral. Do not add WebSocket clients, polling, timers, database/provider/auth dependencies or Flutter UI to this package.
+- Hosts own authenticated transport, tenant/workspace authorization, server time, atomic lease lifecycle, monotonic fencing-token allocation, event ordering/deduplication, privacy, rate limits, persistence and audit.
+- Presence and change notifications are hints only. Reload authoritative catalog/version state after reconnect, event gaps or version changes.
+- A lease is not authorization. Every publication must atomically validate the current lease fencing token together with the existing M36 optimistic source revision and M37 catalog publication checks.
+- Never silently rebase stale drafts or introduce a second version store. Use explicit conflict UX and the existing immutable asset-version lineage.
+- Use caller-supplied UTC timestamps for deterministic expiry classification; never read a local clock in pure-Dart collaboration contracts.
+
+## Seekable ZIP decoder input (M15f)
+
+- Use `LayoutArchiveInputStream` to adapt a caller-owned `LayoutArchiveRandomAccessSource` to `archive.InputStream`; it reads exact ranges and does not copy the complete compressed archive.
+- Run `LayoutZipArchiveCodec.preflightSource` against the same immutable source before `ZipDecoder.decodeStream`. The source must not change between preflight and decode.
+- Input stream subsets share the source but have independent bounded cursors. Closing the adapter must never close the caller-owned source.
+- `toUint8List` materializes the remaining window; never call it on a full archive view. Do not claim streaming-safe import from the input adapter alone.
+- The adapter only solves compressed-source access. Decompressed entry memory, CRC/SHA verification, bounded output staging, cancellation and rollback remain separate requirements.
