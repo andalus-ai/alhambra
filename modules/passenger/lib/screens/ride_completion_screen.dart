@@ -80,11 +80,11 @@ class RideCompletionScreen extends ConsumerWidget {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
             child: Column(
               children: [
-                _statRow(strings.completionDistance, strings.completionDistanceValue(trip.distanceKm.toStringAsFixed(1))),
+                _statRow(Icons.route_rounded, strings.completionDistance, strings.completionDistanceValue(trip.distanceKm.toStringAsFixed(1))),
                 const Divider(height: 22),
-                _statRow(strings.completionDuration, strings.completionDurationValue(trip.durationMinutes)),
+                _statRow(Icons.timer_rounded, strings.completionDuration, strings.completionDurationValue(trip.durationMinutes)),
                 const Divider(height: 22),
-                _statRow(strings.completionPaidWith, trip.paymentMethodLabel),
+                _statRow(Icons.payments_rounded, strings.completionPaidWith, trip.paymentMethodLabel),
                 const Divider(height: 22),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
