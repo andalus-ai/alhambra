@@ -10,10 +10,25 @@ const _table = 'alhambra_project_portfolio';
 /// The host owns the [Database] lifecycle and must authorize requests before
 /// exposing this adapter. Every read includes tenant and workspace predicates
 /// in SQL; returned scope identity is projected from persisted columns.
-final class SqliteProjectPortfolioReadPort implements ProjectPortfolioReadPort {
-  SqliteProjectPortfolioReadPort(this._database);
+final class SqliteProjectPortfolioReadPort
+    implements ProjectPortfolioReadPort, ProjectPortfolioPageReadPort {
+  SqliteProjectPortfolioReadPort(
+    this._database, {
+    ProjectPortfolioCursorCodec? cursorCodec,
+    DateTime Function()? clock,
+    Duration cursorLifetime = const Duration(minutes: 15),
+  }) : _cursorCodec = cursorCodec,
+       _clock = clock ?? DateTime.now,
+       _cursorLifetime = cursorLifetime {
+    if (cursorLifetime <= Duration.zero) {
+      throw ArgumentError.value(cursorLifetime, 'cursorLifetime', 'must be positive');
+    }
+  }
 
   final Database _database;
+  final ProjectPortfolioCursorCodec? _cursorCodec;
+  final DateTime Function() _clock;
+  final Duration _cursorLifetime;
 
   /// Creates the adapter-owned table and indexes.
   ///
@@ -91,6 +106,78 @@ final class SqliteProjectPortfolioReadPort implements ProjectPortfolioReadPort {
         'project': normalizedId,
       },
     );
+  }
+
+  @override
+  Future<ProjectPortfolioPage> readPortfolioPage(
+    ProjectPortfolioPageQuery query,
+  ) async {
+    final codec = _cursorCodec;
+    if (codec == null) {
+      throw StateError('Paged reads require a host-authenticated cursor codec.');
+    }
+    final scope = query.scope;
+    ProjectPortfolioCursorClaims? claims;
+    if (query.cursor != null) {
+      try {
+        claims = codec.decode(query.cursor!);
+      } on Object {
+        throw const ProjectPortfolioCursorRejected('invalid token');
+      }
+      if (claims.version != 1 ||
+          claims.tenantId != scope.tenantId ||
+          claims.workspaceId != scope.workspaceId ||
+          claims.search != query.search ||
+          claims.sort != projectPortfolioSortV1 ||
+          claims.lastProjectId.trim().isEmpty ||
+          !claims.expiresAt.isAfter(_clock().toUtc())) {
+        throw const ProjectPortfolioCursorRejected('claims do not match this request');
+      }
+    }
+
+    final parameters = <String, Object?>{
+      'tenant': scope.tenantId,
+      'workspace': scope.workspaceId,
+      'limit': query.pageSize + 1,
+    };
+    final filter = query.search.isEmpty
+        ? ''
+        : " AND (instr(lower(json_extract(payload_json, '$.name')), :search) > 0"
+          " OR instr(lower(json_extract(payload_json, '$.summary')), :search) > 0)";
+    if (query.search.isNotEmpty) parameters['search'] = query.search;
+
+    final afterCursor = claims == null
+        ? ''
+        : ' AND (project_id COLLATE NOCASE > :last_id COLLATE NOCASE'
+          ' OR (project_id COLLATE NOCASE = :last_id COLLATE NOCASE'
+          ' AND project_id COLLATE BINARY > :last_id COLLATE BINARY))';
+    if (claims != null) parameters['last_id'] = claims.lastProjectId;
+
+    final rows = await _database.query(
+      '''
+      SELECT tenant_id, workspace_id, project_id, payload_json
+      FROM $_table
+      WHERE tenant_id = :tenant AND workspace_id = :workspace$filter$afterCursor
+      ORDER BY project_id COLLATE NOCASE ASC, project_id COLLATE BINARY ASC
+      LIMIT :limit
+      ''',
+      parameters: parameters,
+    );
+    final hasMore = rows.length > query.pageSize;
+    final selected = hasMore ? rows.take(query.pageSize).toList() : rows;
+    final records = selected.map(_decodeRow).toList(growable: false);
+    final nextCursor = hasMore && records.isNotEmpty
+        ? codec.encode(ProjectPortfolioCursorClaims(
+            version: 1,
+            tenantId: scope.tenantId,
+            workspaceId: scope.workspaceId,
+            search: query.search,
+            sort: projectPortfolioSortV1,
+            lastProjectId: records.last.id,
+            expiresAt: _clock().toUtc().add(_cursorLifetime),
+          ))
+        : null;
+    return ProjectPortfolioPage(records: records, nextCursor: nextCursor);
   }
 
   @override

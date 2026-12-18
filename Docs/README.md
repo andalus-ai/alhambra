@@ -11,6 +11,8 @@ README. Documentation is grouped by capability and ownership.
 
 - [Project portfolio filtering and cursor pagination M2.25](PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md) — optional versioned page-read contract, cursor integrity, ordering and rollout gates.
 
+- [Project portfolio keyset pagination implementation M2.26](PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md) — optional page-read API, authenticated host cursor codec, bounded SQLite keyset queries and conformance tests.
+
 ## Start here
 
 - [Repository overview](../README.md)

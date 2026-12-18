@@ -71,6 +71,7 @@ void main() {
   );
 
   setUp(() async {
+    now = DateTime.utc(2026, 12, 18, 8);
     database = Sqlite3Database.memory();
     await database.open();
     port = SqliteProjectPortfolioReadPort(database);

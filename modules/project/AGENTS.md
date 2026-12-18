@@ -292,3 +292,31 @@ For each changed package inspect `pubspec.yaml`, public barrel, README, tests an
 - Durable activity/outbox records must be created at the authoritative schedule mutation transaction boundary, never from UI callbacks, Riverpod state changes or Gantt presentation.
 - A host must provide trusted tenant/workspace/principal context, per-request authorization, revision checks, idempotency and transactional persistence before enabling Gantt schedule writes.
 - See [Project schedule write-path audit M31](../../Docs/PROJECT_SCHEDULE_WRITE_PATH_AUDIT_M31.md) before adding schedule persistence or activity adapters.
+
+
+## Optional Project portfolio pagination (M2.26)
+
+- Keep the original `ProjectPortfolioReadPort` full-list methods unchanged.
+  Paged reads use the separate `ProjectPortfolioPageReadPort` capability.
+- Derive `ProjectPortfolioPageQuery.scope` from the same authenticated host
+  context used for authorization; never accept scope from route or form input.
+- Every page query must constrain tenant and workspace in SQL before applying
+  `LIMIT`. Page size is bounded (1–100); search is normalized and limited to
+  the Project name and summary.
+- Use the fixed `projectPortfolioSortV1` ordering and keyset continuation;
+  do not add offset pagination or client-controlled sort expressions.
+- Supply a host-owned authenticated `ProjectPortfolioCursorCodec`. It must
+  authenticate all claims; base64/JSON alone is not integrity protection.
+- Validate cursor version, tenant, workspace, normalized search, sort version,
+  last key and expiry on every request. Reject invalid cursors; never restart
+  silently or use a cursor as an authorization grant.
+- Authorize every page request independently. Clear page caches and in-flight
+  work when principal, tenant or workspace changes.
+- The SQLite page query uses JSON field extraction for name/summary filtering.
+  Verify the selected SQLite engine supports `json_extract` on every target.
+- Live keyset pagination is not a stable snapshot: concurrent inserts/deletes
+  may affect later pages. Do not claim snapshot consistency without a separate
+  persisted snapshot/version mechanism.
+- Run pagination tests against disposable data and a test-only cursor codec;
+  production hosts must supply their own cryptographically authenticated codec.
+- See `Docs/PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md`.
