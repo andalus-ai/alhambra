@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:passenger_app/models/ride_cancellation_model.dart';
 import 'package:passenger_app/repositories/ride_match_repository.dart';
@@ -24,7 +22,7 @@ void main() {
       expect(updates.last.cancellation?.reason, RideCancellationReason.changedPlans);
       expect(updates.last.cancellation?.initiator, RideCancellationInitiator.passenger);
 
-      repository.cancelRide(const RideCancellation(
+      repository.cancelRide(RideCancellation(
         reason: RideCancellationReason.other,
         initiator: RideCancellationInitiator.passenger,
         requestedAt: DateTime.utc(2026, 12, 19),
