@@ -45,7 +45,6 @@ final class SseKitchenTicketWakeupPort implements KitchenTicketSyncWakeupPort {
   final Uri _endpoint;
   final Map<String, String> _headers;
   final DateTime Function() _clock;
-  @override
   final String trustedScopeId;
 
   @override
@@ -57,12 +56,14 @@ final class SseKitchenTicketWakeupPort implements KitchenTicketSyncWakeupPort {
         'SSE Kitchen transport is bound to another trusted scope.',
       );
     }
-    return _client.connect(_endpoint.toString(), headers: _headers).map(
-      (event) => KitchenTicketSyncWakeup(
-        trustedScopeId: this.trustedScopeId,
-        transportEventId: event.id,
-        receivedAt: _clock(),
-      ),
-    );
+    return _client
+        .connect(_endpoint.toString(), headers: _headers)
+        .map(
+          (event) => KitchenTicketSyncWakeup(
+            trustedScopeId: this.trustedScopeId,
+            transportEventId: event.id,
+            receivedAt: _clock(),
+          ),
+        );
   }
 }
