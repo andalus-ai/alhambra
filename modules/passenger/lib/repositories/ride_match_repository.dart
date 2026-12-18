@@ -108,7 +108,7 @@ class InMemoryRideMatchRepository implements RideMatchRepository {
     _emit(_state.copyWith(status: RideStatus.driverAssigned, driver: driver));
 
     Future.delayed(const Duration(milliseconds: 600), () {
-      if (_controller == null || _controller!.isClosed) return;
+      if (_controller == null || _controller!.isClosed || _state.status == RideStatus.cancelled) return;
       _emit(_state.copyWith(status: RideStatus.driverArriving));
       _ticker = Timer.periodic(const Duration(milliseconds: 200), (t) {
         final next = (_state.driverArrivalProgress + 0.05).clamp(0.0, 1.0);
@@ -125,7 +125,7 @@ class InMemoryRideMatchRepository implements RideMatchRepository {
   void confirmPickup() {
     _emit(_state.copyWith(status: RideStatus.pickedUp));
     Future.delayed(const Duration(milliseconds: 400), () {
-      if (_controller == null || _controller!.isClosed) return;
+      if (_controller == null || _controller!.isClosed || _state.status == RideStatus.cancelled) return;
       _emit(_state.copyWith(status: RideStatus.enRoute));
       _ticker?.cancel();
       _ticker = Timer.periodic(const Duration(milliseconds: 250), (t) {
