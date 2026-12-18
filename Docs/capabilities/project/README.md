@@ -72,3 +72,8 @@ See [module source catalog](../../../modules/README.md) and [documentation struc
 ## Schedule ownership decision M32
 
 The generic executable Project Schedule domain is reserved for a distinct optional `ky_project_schedule` capability; it is not yet implemented. Project Management remains portfolio/lifecycle/governance, Construction retains vertical schedule semantics, and Gantt remains a host-adapted presentation/intent consumer. See [M32 ownership ADR](../../PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
+
+
+## Generic Project Schedule domain design M33
+
+The reserved `ky_project_schedule` capability is designed as a pure-Dart, storage-neutral domain. It owns generic Project schedules, tasks, progress/status and dependency graph invariants; it does not own board columns, time tracking, Construction semantics, persistence or Gantt UI. Multiple dependency edges cannot be losslessly represented by the current Gantt single-predecessor model, so Gantt integration must wait for an additive contract or remain read-only for those edits. See [M33 domain design](../../PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).
