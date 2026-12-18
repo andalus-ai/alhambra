@@ -64,6 +64,7 @@ void main() {
         );
         expect(rows, [
           {'value': 'committed'},
+          {'value': 'recovered'},
         ]);
       } finally {
         await reopened.close();
