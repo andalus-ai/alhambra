@@ -279,3 +279,5 @@ navigation layer; do not add another long inventory to this file.
 - [Commerce POS platform-neutral crypto contract M31](COMMERCE_POS_CRYPTO_CONTRACT_M31.md) — adds the pure-Dart AEAD/key-reference API boundary, exact AES-256-GCM parameter contract and fail-closed provider requirements; no native cipher or key provisioning is implemented.
 
 - [Project schedule ownership decision M32](PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) — reserves generic executable schedules for a distinct optional capability, keeps Project Management focused on portfolio/governance, preserves Construction schedule ownership, and keeps Gantt host-adapted and storage-neutral.
+
+- [Commerce POS outbox bootstrap contract M32](COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md) — defines atomic inspect-and-reserve, durable journal/CAS, single-use host authorization and recovery requirements; no concrete backend or key provisioning is implemented.
