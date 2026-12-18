@@ -94,6 +94,8 @@ void main() {
         expect(strings.commonKeepRide, 'Lanjutkan perjalanan');
         expect(strings.cancellationCancelRide, 'Batalkan perjalanan');
         expect(strings.cancellationSubmitted, 'Permintaan pembatalan tercatat dalam demo ini.');
+        expect(strings.cancellationStatus, 'Dibatalkan');
+        expect(strings.cancellationStatusBody, 'Perjalanan ini telah dibatalkan. Anda dapat kembali ke peta untuk memesan perjalanan lain.');
         expect(strings.rideDriverArrivedPickup, 'Pengemudi telah tiba di titik penjemputan');
         expect(strings.rideMapPickup, 'Penjemputan');
         expect(strings.rideMapDriver, 'Pengemudi');
