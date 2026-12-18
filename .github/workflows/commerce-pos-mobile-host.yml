@@ -34,7 +34,15 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
       - name: Diagnose formatter output (temporary)
-        run: dart format --output=show lib test tool
+        shell: bash
+        run: |
+          for file in lib/src/pos_mobile_scanner_host.dart test/pos_mobile_scanner_host_test.dart; do
+            formatted="$RUNNER_TEMP/$(basename "$file").formatted"
+            dart format --output=show "$file" > "$formatted"
+            echo "::group::Formatter diff: $file"
+            diff -u "$file" "$formatted" || true
+            echo "::endgroup::"
+          done
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test tool
       - name: Analyze
