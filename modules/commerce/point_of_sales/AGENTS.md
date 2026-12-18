@@ -224,3 +224,16 @@ repository-level `AGENTS.md`.
 - No software/Dart cipher fallback or plaintext fallback is permitted. Unsupported platform/provider/key conditions fail closed.
 - M31 adds contracts and unit tests only. It does not implement or approve Android/iOS native crypto, key provisioning, encrypted storage or production composition.
 - Follow [POS platform-neutral crypto contract M31](../../../Docs/COMMERCE_POS_CRYPTO_CONTRACT_M31.md).
+
+
+## POS bootstrap coordination contract (M32)
+
+- Use `alhambra_commerce_pos_bootstrap` for the optional host bootstrap lifecycle contract; do not reimplement state or scope types in POS feature code.
+- Only an atomic host backend inspection under an exclusive lock/serializable transaction may reserve a new store. Missing files, null reads, missing SecureStore entries, permission/I/O failures, existing/empty databases, legacy data and restored backups are never proof of newness.
+- A reservation must durably bind trusted tenant/store scope, random store UUID and exact intent before any future native key provisioning.
+- Authorization is a host-issued, non-serializable, single-use capability. Its concrete implementation must atomically consume and durably record consumption, rejecting replay, expiry and scope/store/intent mismatch.
+- Journal updates require durable compare-and-set revision fencing. A stale writer must not overwrite a newer journal.
+- Resume only the exact pending intent. If key creation succeeds but manifest commit fails, block POS writes and enter recovery/resume; never create a replacement key or silently delete an orphaned key.
+- The M32 package is a contract, not a verified backend. Do not claim atomicity, durable journal behavior, concurrency safety or crash recovery until a concrete host adapter passes the M32 conformance suite.
+- M32 does not add key generation, encryption, native providers or production activation.
+- See [POS bootstrap coordination contract M32](../../../Docs/COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md).
