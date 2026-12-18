@@ -29,35 +29,39 @@ final class NumouClient {
   Future<NetworkResponse<T>> post<T>(
     String path, {
     Object? body,
+    Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
     String? idempotencyKey,
     T Function(Object? body)? decoder,
   }) =>
-      _send<T>(RequestMethod.post, path, body: body, headers: headers,
+      _send<T>(RequestMethod.post, path, body: body, query: query, headers: headers,
           idempotencyKey: idempotencyKey, decoder: decoder);
 
   Future<NetworkResponse<T>> put<T>(
     String path, {
     Object? body,
+    Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
     T Function(Object? body)? decoder,
   }) =>
-      _send<T>(RequestMethod.put, path, body: body, headers: headers, decoder: decoder);
+      _send<T>(RequestMethod.put, path, body: body, query: query, headers: headers, decoder: decoder);
 
   Future<NetworkResponse<T>> patch<T>(
     String path, {
     Object? body,
+    Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
     T Function(Object? body)? decoder,
   }) =>
-      _send<T>(RequestMethod.patch, path, body: body, headers: headers, decoder: decoder);
+      _send<T>(RequestMethod.patch, path, body: body, query: query, headers: headers, decoder: decoder);
 
   Future<NetworkResponse<T>> delete<T>(
     String path, {
+    Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
     T Function(Object? body)? decoder,
   }) =>
-      _send<T>(RequestMethod.delete, path, headers: headers, decoder: decoder);
+      _send<T>(RequestMethod.delete, path, query: query, headers: headers, decoder: decoder);
 
   Future<NetworkResponse<T>> _send<T>(
     RequestMethod method,
