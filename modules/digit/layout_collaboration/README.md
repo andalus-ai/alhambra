@@ -38,3 +38,12 @@ For each event, pass its host-assigned sequence and stable change ID to `observe
 A snapshot and its checkpoint must be atomic from the host's perspective. Subscribe-before-snapshot alone does not prove continuity: buffer events while obtaining the snapshot/checkpoint, discard buffered events at or below the checkpoint, then process only contiguous events above it. If the host cannot provide ordered cursors and replay/snapshot recovery, treat notifications only as invalidation hints and reload authoritative state on every notification/reconnect.
 
 Never infer order from `occurredAt`, local clocks, arrival order across reconnects, or locally generated counters. This cursor is a deterministic validation primitive, not persistence, a replay engine, automatic conflict resolution or document replication. Keep stale revision handling explicit; never silently merge or rebase drafts.
+
+
+## Session integration (M43)
+
+When the host can provide an authoritative per-document sequence, pass the sequence paired with the initial authoritative snapshot as `initialChangeSequence` to `connect`. Every change notification must carry that host-assigned `sequence`. The session emits only contiguous events; exact duplicates are ignored. A missing sequence, gap, stale event or conflicting sequence moves the session to `reconnectRequired` and stops further event emission.
+
+A sequence-mode reconnect must pass `snapshotChangeSequence` paired with the refreshed authoritative snapshot. Events received while the session is connecting are buffered, then evaluated against the newly established checkpoint. If a gap occurs while draining the buffer, processing stops and the remaining buffered events are discarded; the host must fetch a new authoritative snapshot/checkpoint before reconnecting again.
+
+Legacy transports may omit sequences and retain change-ID deduplication, but they are invalidation-only and do not provide continuity guarantees. Do not mix sequenced and unsequenced events in sequence mode. This package does not provide replay storage or automatic recovery; the host owns those operations and explicit stale-revision conflict resolution.

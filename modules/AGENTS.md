@@ -109,3 +109,12 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - The host owns authoritative per-document sequence assignment, snapshot/checkpoint consistency, buffering, replay and persistence. Advance only on the exact next sequence.
 - A gap, stale event or uninitialized cursor requires authoritative reconciliation; never infer ordering from timestamps or local counters and never silently apply changes across revision gaps.
 - Keep notifications as invalidation hints, not document patches. Test duplicates, gaps, stale/out-of-order events, invalid checkpoints and monotonic checkpoint behavior.
+
+
+## Layout collaboration session cursor integration (M43)
+
+- Reuse the M42 `LayoutCollaborationEventCursor` inside `LayoutCollaborationSession`; do not create another event-ordering or deduplication mechanism.
+- In sequence mode, require host-assigned per-document event sequences and an authoritative checkpoint paired with the snapshot. Buffer events during connect/reconnect and drain only after checkpoint establishment.
+- Emit only contiguous events. Missing sequence, gap, stale/conflicting event or uninitialized cursor must stop event delivery and transition to `reconnectRequired`.
+- Sequence-mode reconnect requires a fresh authoritative snapshot checkpoint. The host owns replay/snapshot recovery and stale-revision conflict resolution; do not silently merge or apply notifications as patches.
+- Preserve legacy unsequenced transports only as invalidation-only compatibility mode; never claim continuity guarantees for them.

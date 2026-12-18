@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:alhambra_layout_core/layout_core.dart';
 
 import 'layout_collaboration_models.dart';
+import 'layout_collaboration_cursor.dart';
 
 /// Host adapter boundary for realtime presence, lease coordination and change
 /// notifications. Implementations own transport, authentication and tenancy.
@@ -59,6 +60,10 @@ final class LayoutCollaborationSession {
   final Map<String, LayoutEditLease> _leases = {};
   final Set<String> _seenChangeIds = {};
   final List<String> _changeIdOrder = [];
+  final LayoutCollaborationEventCursor _eventCursor =
+      LayoutCollaborationEventCursor();
+  final List<LayoutCollaborationChange> _bufferedChanges = [];
+  bool _sequenceMode = false;
   final _stateController =
       StreamController<LayoutCollaborationConnectionState>.broadcast();
   final _changeController =
@@ -79,6 +84,7 @@ final class LayoutCollaborationSession {
   Future<LayoutPresenceSnapshot> connect({
     required String documentId,
     required LayoutEditorPresence initialPresence,
+    int? initialChangeSequence,
   }) async {
     _ensureNotClosed();
     if (_state != LayoutCollaborationConnectionState.idle) {
@@ -89,13 +95,19 @@ final class LayoutCollaborationSession {
       throw ArgumentError.value(documentId, 'documentId');
     }
     _documentId = documentId;
+    _sequenceMode = initialChangeSequence != null;
+    _bufferedChanges.clear();
     _setState(LayoutCollaborationConnectionState.connecting);
     try {
       _subscribe();
       await _gateway.publishPresence(documentId, initialPresence);
       final snapshot = await _gateway.loadPresence(documentId);
       _acceptSnapshot(snapshot);
+      if (initialChangeSequence != null) {
+        _eventCursor.establishSnapshotCheckpoint(initialChangeSequence);
+      }
       _setState(LayoutCollaborationConnectionState.connected);
+      _drainBufferedChanges();
       return snapshot;
     } catch (_) {
       await _subscription?.cancel();
@@ -193,6 +205,7 @@ final class LayoutCollaborationSession {
   /// token and server expiry still match.
   Future<LayoutPresenceSnapshot> reconnect({
     required DateTime nowUtc,
+    int? snapshotChangeSequence,
   }) async {
     _ensureNotClosed();
     _requireUtc(nowUtc, 'nowUtc');
@@ -200,6 +213,10 @@ final class LayoutCollaborationSession {
     if (documentId == null) {
       throw StateError('Connect must complete before reconnect.');
     }
+    if (_sequenceMode && snapshotChangeSequence == null) {
+      throw ArgumentError('Sequence-mode reconnect requires an authoritative snapshot checkpoint.');
+    }
+    _bufferedChanges.clear();
     _setState(LayoutCollaborationConnectionState.connecting);
     await _subscription?.cancel();
     _subscription = null;
@@ -207,6 +224,9 @@ final class LayoutCollaborationSession {
       _subscribe();
       final snapshot = await _gateway.loadPresence(documentId);
       _acceptSnapshot(snapshot);
+      if (snapshotChangeSequence != null) {
+        _eventCursor.establishSnapshotCheckpoint(snapshotChangeSequence);
+      }
       for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
         final current = entry.value;
         final authoritative = await _gateway.readLease(current.asset);
@@ -221,6 +241,7 @@ final class LayoutCollaborationSession {
         }
       }
       _setState(LayoutCollaborationConnectionState.connected);
+      _drainBufferedChanges();
       return snapshot;
     } catch (_) {
       await _subscription?.cancel();
@@ -272,8 +293,48 @@ final class LayoutCollaborationSession {
   }
 
   void _onChange(LayoutCollaborationChange change) {
-    if (_state == LayoutCollaborationConnectionState.closed ||
-        !_seenChangeIds.add(change.changeId)) return;
+    if (_state == LayoutCollaborationConnectionState.closed) return;
+    if (_state == LayoutCollaborationConnectionState.connecting) {
+      _bufferedChanges.add(change);
+      return;
+    }
+    if (_state != LayoutCollaborationConnectionState.connected) return;
+    _processChange(change);
+  }
+
+  void _drainBufferedChanges() {
+    final buffered = List<LayoutCollaborationChange>.of(_bufferedChanges);
+    _bufferedChanges.clear();
+    for (final change in buffered) {
+      if (_state != LayoutCollaborationConnectionState.connected) break;
+      _processChange(change);
+    }
+  }
+
+  void _processChange(LayoutCollaborationChange change) {
+    if (_sequenceMode) {
+      final sequence = change.sequence;
+      if (sequence == null) {
+        _setState(LayoutCollaborationConnectionState.reconnectRequired);
+        return;
+      }
+      final disposition = _eventCursor.observe(
+        sequence: sequence,
+        changeId: change.changeId,
+      );
+      switch (disposition) {
+        case LayoutCollaborationCursorDisposition.accepted:
+          break;
+        case LayoutCollaborationCursorDisposition.duplicate:
+          return;
+        case LayoutCollaborationCursorDisposition.gap:
+        case LayoutCollaborationCursorDisposition.outOfOrder:
+        case LayoutCollaborationCursorDisposition.uninitialized:
+          _setState(LayoutCollaborationConnectionState.reconnectRequired);
+          return;
+      }
+    }
+    if (!_seenChangeIds.add(change.changeId)) return;
     _changeIdOrder.add(change.changeId);
     if (_changeIdOrder.length > maxRememberedChangeIds) {
       _seenChangeIds.remove(_changeIdOrder.removeAt(0));
