@@ -169,11 +169,17 @@ final class LayoutCollaborationSession {
       _leases.remove(key);
       throw StateError('Lease renewal was rejected by the host.');
     }
-    _validateOwnedLease(renewed, asset, nowUtc);
-    if (renewed.fencingToken != current.fencingToken ||
-        !renewed.expiresAt.isAfter(current.expiresAt)) {
+    try {
+      _validateOwnedLease(renewed, asset, nowUtc);
+      if (renewed.fencingToken != current.fencingToken ||
+          !renewed.expiresAt.isAfter(current.expiresAt)) {
+        throw StateError(
+          'Renewal changed fencing ownership or did not extend expiry.',
+        );
+      }
+    } catch (_) {
       _leases.remove(key);
-      throw StateError('Renewal changed fencing ownership or did not extend expiry.');
+      rethrow;
     }
     _leases[key] = renewed;
     return renewed;
