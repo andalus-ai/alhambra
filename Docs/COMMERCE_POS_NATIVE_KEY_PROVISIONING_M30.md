@@ -140,3 +140,8 @@ Do not activate production composition until all of the following are independen
 ## Validation
 
 M30 is source inspection and lifecycle design only. It confirms the Android app delegates minSdk to Flutter, iOS Runner targets 13.0, repository loading maps a missing snapshot to an empty outbox, M23 returns a Dart password string, and Sembast stores JSON. No Flutter SDK/toolchain, Android/iOS build, native test, device test, key operation, backup/restore drill or cryptographic validation was run.
+
+
+## M31 follow-up
+
+M31 has now introduced the optional pure-Dart contract package `alhambra_commerce_pos_crypto`. It defines opaque existing-key references, the exact AES-256-GCM profile, authenticated encrypt/decrypt operations, and sanitized failures. It deliberately does not expose key provisioning. The next implementation dependency is the host-side atomic bootstrap journal and single-use new-store authorization; native provider work remains gated on that capability and platform verification.
