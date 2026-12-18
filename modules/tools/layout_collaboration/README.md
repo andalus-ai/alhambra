@@ -19,3 +19,16 @@ A lease expiry alone is not sufficient to authorize a write. Every publication m
 Presence and change notifications are hints. On reconnect, gap detection or a version event, reload the authorized catalog and compare the immutable asset reference/revision. Do not replay notifications as authoritative document mutations or silently rebase a stale draft.
 
 The collaboration layer does not replace M36 edit transactions, M37 draft recovery/publication, the asset library version store or host persistence. It defines coordination data only.
+
+## Runtime adapter (M40)
+
+Implement `LayoutCollaborationGateway` in the application/domain host using its authorized realtime transport and persistence APIs. Create one `LayoutCollaborationSession` per active document/editor session:
+
+- `connect` subscribes to change notifications, publishes initial presence and loads the authoritative presence snapshot.
+- `publishPresence` and `refreshPresence` update/reload ephemeral participant state.
+- `acquireLease`, `renewLease` and `releaseLease` coordinate one exact immutable asset version. Renewal must preserve the fencing token and extend expiry.
+- `reconnect` subscribes before snapshot reload and revalidates all locally held leases against the authoritative gateway. A dropped lease means editing/publication must stop until ownership is reacquired.
+- `changes` emits deduplicated notifications. Consumers reload authoritative catalog/version state; they must not apply notifications as document patches.
+- `close` attempts to release tracked leases and then shuts down local streams.
+
+The host schedules renewal and reconnect attempts and supplies server-authoritative UTC timestamps. No timers or local clock are hidden in this package. A gateway must atomically enforce identity, tenant/workspace scope, permissions and fencing tokens on every lease operation and again in the durable publication transaction. Integrate that check with M36 optimistic revision validation and M37 catalog validation plus M39 prepare/complete/abort publication; a client-side lease is never sufficient authorization.
