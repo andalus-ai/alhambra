@@ -37,6 +37,47 @@ void main() {
     expect(gateway.publishedPresence, 1);
   });
 
+  test('rejects overlapping acquisition and releases a late lease after close', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    final completer = Completer<LayoutEditLease?>();
+    gateway.pendingAcquire = completer;
+    final pending = session.acquireLease(
+      asset: asset,
+      requestedTtl: const Duration(minutes: 1),
+      nowUtc: now,
+    );
+    await expectLater(
+      session.acquireLease(
+        asset: asset,
+        requestedTtl: const Duration(minutes: 1),
+        nowUtc: now,
+      ),
+      throwsStateError,
+    );
+
+    final closing = session.close();
+    expect(session.state, LayoutCollaborationConnectionState.closed);
+    completer.complete(gateway.makeLease(asset));
+    await expectLater(pending, throwsStateError);
+    await closing;
+    expect(session.heldLeases, isEmpty);
+    expect(gateway.releases, 1);
+  });
+
+  test('close invalidates an in-flight connect without reopening the session', () async {
+    final completer = Completer<void>();
+    gateway.pendingPresencePublish = completer;
+    final connecting = session.connect(
+      documentId: 'doc',
+      initialPresence: presence,
+    );
+    final closing = session.close();
+    completer.complete();
+    await expectLater(connecting, throwsStateError);
+    await closing;
+    expect(session.state, LayoutCollaborationConnectionState.closed);
+  });
+
   test('rejects presence from a different participant session', () async {
     await session.connect(documentId: 'doc', initialPresence: presence);
     final other = LayoutEditorPresence(
@@ -85,6 +126,31 @@ void main() {
       throwsStateError,
     );
     expect(session.heldLeases, isEmpty);
+  });
+
+  test('releases a late renewal result when close supersedes it', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    await session.acquireLease(
+      asset: asset,
+      requestedTtl: const Duration(minutes: 1),
+      nowUtc: now,
+    );
+    final completer = Completer<LayoutEditLease?>();
+    gateway.pendingRenew = completer;
+    final renewing = session.renewLease(
+      asset: asset,
+      requestedTtl: const Duration(minutes: 1),
+      nowUtc: now,
+    );
+    final closing = session.close();
+    completer.complete(gateway.makeLease(
+      asset,
+      ttl: const Duration(minutes: 2),
+    ));
+    await expectLater(renewing, throwsStateError);
+    await closing;
+    expect(session.heldLeases, isEmpty);
+    expect(gateway.releases, 1);
   });
 
   test('reconnect drops a lease whose fencing token changed remotely', () async {
@@ -138,6 +204,9 @@ final class _FakeGateway implements LayoutCollaborationGateway {
   int releases = 0;
   int remoteToken = 7;
   bool renewWithNewToken = false;
+  Completer<LayoutEditLease?>? pendingAcquire;
+  Completer<LayoutEditLease?>? pendingRenew;
+  Completer<void>? pendingPresencePublish;
   LayoutEditLease? currentLease;
 
   @override
@@ -154,25 +223,33 @@ final class _FakeGateway implements LayoutCollaborationGateway {
   @override
   Future<void> publishPresence(String documentId, LayoutEditorPresence presence) async {
     publishedPresence++;
+    await pendingPresencePublish?.future;
   }
 
   @override
   Future<LayoutEditLease?> acquireLease(LayoutEditLeaseRequest request) async {
-    currentLease = LayoutEditLease(
-      asset: request.asset,
-      ownerParticipantId: request.participantId,
-      ownerSessionId: request.sessionId,
-      fencingToken: remoteToken,
-      expiresAt: DateTime.utc(2026, 12, 18, 8).add(request.requestedTtl),
-    );
+    if (pendingAcquire != null) return pendingAcquire!.future;
+    currentLease = makeLease(request.asset, ttl: request.requestedTtl);
     return currentLease;
   }
+
+  LayoutEditLease makeLease(
+    LayoutMetadataAssetReference asset, {
+    Duration ttl = const Duration(minutes: 1),
+  }) => LayoutEditLease(
+    asset: asset,
+    ownerParticipantId: 'person',
+    ownerSessionId: 'session',
+    fencingToken: remoteToken,
+    expiresAt: DateTime.utc(2026, 12, 18, 8).add(ttl),
+  );
 
   @override
   Future<LayoutEditLease?> renewLease(
     LayoutEditLease current, {
     required Duration requestedTtl,
   }) async {
+    if (pendingRenew != null) return pendingRenew!.future;
     currentLease = LayoutEditLease(
       asset: current.asset,
       ownerParticipantId: current.ownerParticipantId,

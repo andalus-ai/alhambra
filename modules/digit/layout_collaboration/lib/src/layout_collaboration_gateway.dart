@@ -57,8 +57,10 @@ final class LayoutCollaborationSession {
   final String sessionId;
   final int maxRememberedChangeIds;
   final Map<String, LayoutEditLease> _leases = {};
+  final Set<String> _busyLeaseKeys = {};
   final Set<String> _seenChangeIds = {};
   final List<String> _changeIdOrder = [];
+  final Set<Future<void>> _inFlight = {};
   final _stateController =
       StreamController<LayoutCollaborationConnectionState>.broadcast();
   final _changeController =
@@ -69,6 +71,8 @@ final class LayoutCollaborationSession {
       LayoutCollaborationConnectionState.idle;
   LayoutPresenceSnapshot? _presence;
   String? _documentId;
+  int _epoch = 0;
+  Future<void>? _closeFuture;
 
   LayoutCollaborationConnectionState get state => _state;
   LayoutPresenceSnapshot? get presence => _presence;
@@ -79,7 +83,7 @@ final class LayoutCollaborationSession {
   Future<LayoutPresenceSnapshot> connect({
     required String documentId,
     required LayoutEditorPresence initialPresence,
-  }) async {
+  }) {
     _ensureNotClosed();
     if (_state != LayoutCollaborationConnectionState.idle) {
       throw StateError('Connect is only valid for an idle session.');
@@ -89,181 +93,299 @@ final class LayoutCollaborationSession {
       throw ArgumentError.value(documentId, 'documentId');
     }
     _documentId = documentId;
+    final epoch = ++_epoch;
     _setState(LayoutCollaborationConnectionState.connecting);
-    try {
-      _subscribe();
-      await _gateway.publishPresence(documentId, initialPresence);
-      final snapshot = await _gateway.loadPresence(documentId);
-      _acceptSnapshot(snapshot);
-      _setState(LayoutCollaborationConnectionState.connected);
-      return snapshot;
-    } catch (_) {
-      await _subscription?.cancel();
-      _subscription = null;
-      _setState(LayoutCollaborationConnectionState.reconnectRequired);
-      rethrow;
-    }
+    return _track(() async {
+      try {
+        _subscribe(epoch);
+        await _gateway.publishPresence(documentId, initialPresence);
+        _ensureCurrent(epoch);
+        final snapshot = await _gateway.loadPresence(documentId);
+        _ensureCurrent(epoch);
+        _acceptSnapshot(snapshot);
+        _setState(LayoutCollaborationConnectionState.connected);
+        return snapshot;
+      } catch (_) {
+        if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+          await _subscription?.cancel();
+          _subscription = null;
+          _setState(LayoutCollaborationConnectionState.reconnectRequired);
+        }
+        rethrow;
+      }
+    });
   }
 
-  Future<LayoutPresenceSnapshot> refreshPresence() async {
+  Future<LayoutPresenceSnapshot> refreshPresence() {
     _ensureConnected();
-    final snapshot = await _gateway.loadPresence(_documentId!);
-    _acceptSnapshot(snapshot);
-    return snapshot;
+    final epoch = _epoch;
+    return _track(() async {
+      final snapshot = await _gateway.loadPresence(_documentId!);
+      _ensureCurrentConnected(epoch);
+      _acceptSnapshot(snapshot);
+      return snapshot;
+    });
   }
 
-  Future<void> publishPresence(LayoutEditorPresence presence) async {
+  Future<void> publishPresence(LayoutEditorPresence presence) {
     _ensureConnected();
     _validatePresenceIdentity(presence);
-    await _gateway.publishPresence(_documentId!, presence);
+    final epoch = _epoch;
+    return _track(() async {
+      await _gateway.publishPresence(_documentId!, presence);
+      _ensureCurrentConnected(epoch);
+    });
   }
 
   Future<LayoutEditLease> acquireLease({
     required LayoutMetadataAssetReference asset,
     required Duration requestedTtl,
     required DateTime nowUtc,
-  }) async {
+  }) {
     _ensureConnected();
     asset.validate();
     _requireUtc(nowUtc, 'nowUtc');
     final key = _assetKey(asset);
-    if (_leases.containsKey(key)) {
-      throw StateError('This session already tracks a lease for $key.');
+    if (_leases.containsKey(key) || !_busyLeaseKeys.add(key)) {
+      throw StateError('This session already holds or is acquiring a lease for $key.');
     }
+    final epoch = _epoch;
     final request = LayoutEditLeaseRequest(
       asset: asset,
       participantId: participantId,
       sessionId: sessionId,
       requestedTtl: requestedTtl,
     ).validated();
-    final lease = await _gateway.acquireLease(request);
-    if (lease == null) {
-      throw StateError('The asset lease is owned by another editor.');
-    }
-    _validateOwnedLease(lease, asset, nowUtc);
-    _leases[key] = lease;
-    return lease;
+    return _track(() async {
+      LayoutEditLease? acquired;
+      try {
+        acquired = await _gateway.acquireLease(request);
+        if (acquired == null) {
+          throw StateError('The asset lease is owned by another editor.');
+        }
+        _validateOwnedLease(acquired, asset, nowUtc);
+        _ensureCurrentConnected(epoch);
+        if (_leases.containsKey(key)) {
+          throw StateError('A lease for $key was registered by another operation.');
+        }
+        _leases[key] = acquired;
+        return acquired;
+      } catch (_) {
+        if (acquired != null &&
+            (epoch != _epoch ||
+                _state != LayoutCollaborationConnectionState.connected ||
+                !_leases.containsKey(key))) {
+          try {
+            await _gateway.releaseLease(acquired);
+          } catch (_) {
+            // The host lease expires naturally if best-effort cleanup fails.
+          }
+        }
+        rethrow;
+      } finally {
+        _busyLeaseKeys.remove(key);
+      }
+    });
   }
 
   Future<LayoutEditLease> renewLease({
     required LayoutMetadataAssetReference asset,
     required Duration requestedTtl,
     required DateTime nowUtc,
-  }) async {
+  }) {
     _ensureConnected();
+    asset.validate();
     _requireUtc(nowUtc, 'nowUtc');
     final key = _assetKey(asset);
+    if (!_busyLeaseKeys.add(key)) {
+      throw StateError('A lease operation is already running for $key.');
+    }
     final current = _leases[key];
     if (current == null) {
+      _busyLeaseKeys.remove(key);
       throw StateError('This session does not hold a lease for $key.');
     }
     if (!current.isActiveAt(nowUtc)) {
       _leases.remove(key);
+      _busyLeaseKeys.remove(key);
       throw StateError('The local lease has expired; reacquire before editing.');
     }
-    final renewed = await _gateway.renewLease(
-      current,
-      requestedTtl: requestedTtl,
-    );
-    if (renewed == null) {
-      _leases.remove(key);
-      throw StateError('Lease renewal was rejected by the host.');
-    }
-    _validateOwnedLease(renewed, asset, nowUtc);
-    if (renewed.fencingToken != current.fencingToken ||
-        !renewed.expiresAt.isAfter(current.expiresAt)) {
-      _leases.remove(key);
-      throw StateError('Renewal changed fencing ownership or did not extend expiry.');
-    }
-    _leases[key] = renewed;
-    return renewed;
+    final epoch = _epoch;
+    return _track(() async {
+      LayoutEditLease? renewedLease;
+      try {
+        renewedLease = await _gateway.renewLease(
+          current,
+          requestedTtl: requestedTtl,
+        );
+        _ensureCurrentConnected(epoch);
+        final renewed = renewedLease;
+        if (renewed == null) {
+          _leases.remove(key);
+          throw StateError('Lease renewal was rejected by the host.');
+        }
+        _validateOwnedLease(renewed, asset, nowUtc);
+        if (renewed.fencingToken != current.fencingToken ||
+            !renewed.expiresAt.isAfter(current.expiresAt)) {
+          _leases.remove(key);
+          throw StateError('Renewal changed fencing ownership or did not extend expiry.');
+        }
+        if (!identical(_leases[key], current)) {
+          throw StateError('The tracked lease changed while renewal was in flight.');
+        }
+        _leases[key] = renewed;
+        return renewed;
+      } catch (_) {
+        if (epoch != _epoch || _state != LayoutCollaborationConnectionState.connected) {
+          _leases.remove(key);
+          final lateLease = renewedLease;
+          if (lateLease != null &&
+              lateLease.isOwnedBy(participantId, sessionId) &&
+              lateLease.fencingToken == current.fencingToken) {
+            try {
+              await _gateway.releaseLease(lateLease);
+            } catch (_) {
+              // The host lease expires naturally if best-effort cleanup fails.
+            }
+          }
+        }
+        rethrow;
+      } finally {
+        _busyLeaseKeys.remove(key);
+      }
+    });
   }
 
-  Future<void> releaseLease(LayoutMetadataAssetReference asset) async {
+  Future<void> releaseLease(LayoutMetadataAssetReference asset) {
     _ensureNotClosed();
     final key = _assetKey(asset);
+    if (!_busyLeaseKeys.add(key)) {
+      throw StateError('A lease operation is already running for $key.');
+    }
     final lease = _leases[key];
-    if (lease == null) return;
-    await _gateway.releaseLease(lease);
-    _leases.remove(key);
+    if (lease == null) {
+      _busyLeaseKeys.remove(key);
+      return Future<void>.value();
+    }
+    final epoch = _epoch;
+    return _track(() async {
+      try {
+        await _gateway.releaseLease(lease);
+        if (epoch == _epoch && identical(_leases[key], lease)) {
+          _leases.remove(key);
+        }
+      } finally {
+        _busyLeaseKeys.remove(key);
+      }
+    });
   }
 
   /// Re-establishes the event stream and reloads presence plus every locally
   /// held lease. A lease is retained only if owner, asset version, fencing
   /// token and server expiry still match.
-  Future<LayoutPresenceSnapshot> reconnect({
-    required DateTime nowUtc,
-  }) async {
+  Future<LayoutPresenceSnapshot> reconnect({required DateTime nowUtc}) {
     _ensureNotClosed();
     _requireUtc(nowUtc, 'nowUtc');
     final documentId = _documentId;
     if (documentId == null) {
       throw StateError('Connect must complete before reconnect.');
     }
+    final epoch = ++_epoch;
     _setState(LayoutCollaborationConnectionState.connecting);
-    await _subscription?.cancel();
-    _subscription = null;
-    try {
-      _subscribe();
-      final snapshot = await _gateway.loadPresence(documentId);
-      _acceptSnapshot(snapshot);
-      for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
-        final current = entry.value;
-        final authoritative = await _gateway.readLease(current.asset);
-        if (authoritative == null ||
-            !authoritative.isOwnedBy(participantId, sessionId) ||
-            authoritative.fencingToken != current.fencingToken ||
-            _assetKey(authoritative.asset) != entry.key ||
-            !authoritative.isActiveAt(nowUtc)) {
-          _leases.remove(entry.key);
-        } else {
-          _leases[entry.key] = authoritative;
+    return _track(() async {
+      try {
+        await _subscription?.cancel();
+        _ensureCurrent(epoch);
+        _subscription = null;
+        _subscribe(epoch);
+        final snapshot = await _gateway.loadPresence(documentId);
+        _ensureCurrent(epoch);
+        _acceptSnapshot(snapshot);
+        for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
+          final current = entry.value;
+          final authoritative = await _gateway.readLease(current.asset);
+          _ensureCurrent(epoch);
+          if (authoritative == null ||
+              !authoritative.isOwnedBy(participantId, sessionId) ||
+              authoritative.fencingToken != current.fencingToken ||
+              _assetKey(authoritative.asset) != entry.key ||
+              !authoritative.isActiveAt(nowUtc)) {
+            _leases.remove(entry.key);
+          } else {
+            _leases[entry.key] = authoritative;
+          }
         }
+        _setState(LayoutCollaborationConnectionState.connected);
+        return snapshot;
+      } catch (_) {
+        if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+          await _subscription?.cancel();
+          _subscription = null;
+          _setState(LayoutCollaborationConnectionState.reconnectRequired);
+        }
+        rethrow;
       }
-      _setState(LayoutCollaborationConnectionState.connected);
-      return snapshot;
-    } catch (_) {
-      await _subscription?.cancel();
-      _subscription = null;
-      _setState(LayoutCollaborationConnectionState.reconnectRequired);
-      rethrow;
-    }
+    });
   }
 
-  /// Attempts all lease releases, then closes locally. If a release fails,
-  /// that server lease expires naturally and the first error is rethrown.
-  Future<void> close() async {
-    if (_state == LayoutCollaborationConnectionState.closed) return;
+  /// Closes immediately to new work, drains in-flight operations, then releases
+  /// tracked leases. Repeated calls share the same completion future.
+  Future<void> close() {
+    final existing = _closeFuture;
+    if (existing != null) return existing;
+    if (_state == LayoutCollaborationConnectionState.closed) {
+      return Future<void>.value();
+    }
+    _epoch++;
+    _setState(LayoutCollaborationConnectionState.closed);
+    _closeFuture = _finishClose();
+    return _closeFuture!;
+  }
+
+  Future<void> _finishClose() async {
+    // Pending acquire/renew operations observe the epoch change and settle
+    // before the final lease snapshot is released.
+    await Future.wait(_inFlight.toList().map((future) => future.catchError((_) {})));
     Object? firstError;
     for (final lease in List<LayoutEditLease>.of(_leases.values)) {
       try {
         await _gateway.releaseLease(lease);
-        _leases.remove(_assetKey(lease.asset));
       } catch (error) {
         firstError ??= error;
       }
     }
+    _leases.clear();
+    _busyLeaseKeys.clear();
     await _subscription?.cancel();
     _subscription = null;
-    _leases.clear();
-    _setState(LayoutCollaborationConnectionState.closed);
-    await _stateController.close();
-    await _changeController.close();
+    if (!_stateController.isClosed) await _stateController.close();
+    if (!_changeController.isClosed) await _changeController.close();
     if (firstError != null) {
       Error.throwWithStackTrace(firstError, StackTrace.current);
     }
   }
 
-  void _subscribe() {
+  Future<T> _track<T>(Future<T> Function() operation) {
+    final done = Completer<void>();
+    _inFlight.add(done.future);
+    return Future<T>.sync(operation).whenComplete(() {
+      _inFlight.remove(done.future);
+      done.complete();
+    });
+  }
+
+  void _subscribe(int epoch) {
     _subscription = _gateway.watchChanges(_documentId!).listen(
-      _onChange,
+      (change) {
+        if (epoch == _epoch) _onChange(change);
+      },
       onError: (Object _, StackTrace __) {
-        if (_state != LayoutCollaborationConnectionState.closed) {
+        if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
           _setState(LayoutCollaborationConnectionState.reconnectRequired);
         }
       },
       onDone: () {
-        if (_state != LayoutCollaborationConnectionState.closed) {
+        if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
           _setState(LayoutCollaborationConnectionState.reconnectRequired);
         }
       },
@@ -318,6 +440,19 @@ final class LayoutCollaborationSession {
   void _ensureNotClosed() {
     if (_state == LayoutCollaborationConnectionState.closed) {
       throw StateError('Collaboration session is closed.');
+    }
+  }
+
+  void _ensureCurrent(int epoch) {
+    if (epoch != _epoch || _state == LayoutCollaborationConnectionState.closed) {
+      throw StateError('Collaboration operation was superseded by lifecycle change.');
+    }
+  }
+
+  void _ensureCurrentConnected(int epoch) {
+    _ensureCurrent(epoch);
+    if (_state != LayoutCollaborationConnectionState.connected) {
+      throw StateError('Collaboration session is no longer connected.');
     }
   }
 
