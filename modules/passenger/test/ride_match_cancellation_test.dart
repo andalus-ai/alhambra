@@ -33,5 +33,23 @@ void main() {
       await subscription.cancel();
       repository.dispose();
     });
+
+    test('delayed pickup transition cannot overwrite a cancellation', () async {
+      final repository = InMemoryRideMatchRepository();
+      final updates = <RideMatchState>[];
+      final subscription = repository.startSearch().listen(updates.add);
+      repository.confirmPickup();
+      repository.cancelRide(RideCancellation(
+        reason: RideCancellationReason.other,
+        initiator: RideCancellationInitiator.passenger,
+        requestedAt: DateTime.utc(2026, 12, 18),
+      ));
+
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+
+      expect(updates.last.status, RideStatus.cancelled);
+      await subscription.cancel();
+      repository.dispose();
+    });
   });
 }
