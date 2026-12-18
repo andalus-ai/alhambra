@@ -132,7 +132,7 @@ void main() {
 }
 
 final class _FakeGateway implements LayoutCollaborationGateway {
-  final StreamController<LayoutCollaborationChange> events =
+  StreamController<LayoutCollaborationChange> events =
       StreamController<LayoutCollaborationChange>.broadcast();
   int publishedPresence = 0;
   int releases = 0;
@@ -141,7 +141,12 @@ final class _FakeGateway implements LayoutCollaborationGateway {
   LayoutEditLease? currentLease;
 
   @override
-  Stream<LayoutCollaborationChange> watchChanges(String documentId) => events.stream;
+  Stream<LayoutCollaborationChange> watchChanges(String documentId) {
+    if (events.isClosed) {
+      events = StreamController<LayoutCollaborationChange>.broadcast();
+    }
+    return events.stream;
+  }
 
   @override
   Future<LayoutPresenceSnapshot> loadPresence(String documentId) async =>
