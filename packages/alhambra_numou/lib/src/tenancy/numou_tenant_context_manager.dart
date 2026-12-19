@@ -3,19 +3,32 @@ import 'numou_tenant_context.dart';
 import 'numou_tenant_context_store.dart';
 
 /// Coordinates tenant switching without introducing a second auth/session
-/// authority. The host calls [activate] only after a successful Numou
-/// tenant-exchange response has been decoded and validated.
+/// authority. The host begins a switch before requesting tenant exchange and
+/// activates only the latest successful exchange result.
 final class NumouTenantContextManager {
   NumouTenantContextManager({required NumouTenantContextStore store})
       : _store = store;
 
   final NumouTenantContextStore _store;
   Future<void> _writeTail = Future<void>.value();
+  int _switchRevision = 0;
+
+  /// Starts a tenant switch, invalidates the previous local context and
+  /// credentials, and returns a revision ticket for the exchange operation.
+  ///
+  /// If another switch starts before an earlier exchange completes, the
+  /// earlier ticket becomes stale and its response cannot activate.
+  Future<int> beginSwitch() {
+    final revision = ++_switchRevision;
+    final operation =
+        _writeTail.catchError((Object _) {}).then((_) => _store.clear());
+    _writeTail = operation;
+    return operation.then((_) => revision);
+  }
 
   /// Current metadata is returned only while its corresponding access
-  /// credential is present and unexpired.
-  ///
-  /// This is a local convenience snapshot, not an authorization decision.
+  /// credential is present and unexpired. This is a local convenience
+  /// snapshot, not an authorization decision.
   Future<NumouTenantContext?> currentContext() async {
     await _writeTail.catchError((Object _) {});
     final context = await _store.readContext();
@@ -30,12 +43,14 @@ final class NumouTenantContextManager {
     return context;
   }
 
-  /// Activates a tenant using the credential returned by Numou's exchange
-  /// endpoint. The store must persist context and credentials atomically.
+  /// Activates a tenant using credentials returned by Numou's successful
+  /// tenant-exchange response. Returns false when [switchRevision] is stale.
   ///
-  /// Calls are serialized in invocation order so overlapping tenant switches
-  /// cannot complete out of order and restore an older tenant unexpectedly.
-  Future<void> activate({
+  /// The store must persist context and credentials atomically. The versioned
+  /// token-store contract also prevents an older in-flight refresh from
+  /// overwriting credentials after this switch.
+  Future<bool> activate({
+    required int switchRevision,
     required NumouTenantContext context,
     required NumouTokenSet tenantBoundTokens,
   }) {
@@ -56,19 +71,19 @@ final class NumouTenantContextManager {
 
     final operation = _writeTail
         .catchError((Object _) {})
-        .then((_) => _store.activate(
-              context: context,
-              tokens: tenantBoundTokens,
-            ));
-    _writeTail = operation;
+        .then((_) async {
+          if (switchRevision != _switchRevision) return false;
+          await _store.activate(context: context, tokens: tenantBoundTokens);
+          return true;
+        });
+    _writeTail = operation.then<void>((_) {});
     return operation;
   }
 
-  /// Clears the active tenant context and credentials together.
-  ///
-  /// Use this on sign-out, tenant revocation or when the host deliberately
-  /// returns to the account-level tenant-selection state.
+  /// Clears tenant context and credentials and invalidates all outstanding
+  /// exchange tickets. Use for sign-out, revocation or return to tenant choice.
   Future<void> clear() {
+    ++_switchRevision;
     final operation =
         _writeTail.catchError((Object _) {}).then((_) => _store.clear());
     _writeTail = operation;
