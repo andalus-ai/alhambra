@@ -11,7 +11,7 @@ headers, decoders and POST idempotency keys.
 
 It deliberately does not:
 
-- implement HTTP, token storage, token refresh, retries or socket lifecycle;
+- implement HTTP, token storage, token refresh, or socket lifecycle; retry decisions compose with `alhambra_network`;
 - establish an authenticated principal, tenant, organization or workspace;
 - treat a client-supplied tenant/actor identifier as trusted context;
 - duplicate Alhambra identity, workspace, persistence or plugin-runtime contracts;
@@ -203,7 +203,7 @@ second HTTP stack.
   metadata, but never copy arbitrary response bodies or server diagnostics.
   Capability-specific validation details require an explicit endpoint decoder.
 - Retries are disabled by default. Opt in with
-  `NumouExponentialBackoffRetryPolicy`. GET, PUT, DELETE and HEAD are treated
+  the shared `ExponentialBackoffRetryPolicy` from `alhambra_network`. GET, PUT, DELETE and HEAD are treated
   as replay-safe; POST and PATCH require a non-empty idempotency key before a
   retry can occur. Authentication and authorization failures are not in the
   default transient status set.
