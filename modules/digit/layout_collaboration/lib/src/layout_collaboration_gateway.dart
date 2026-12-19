@@ -442,6 +442,9 @@ final class LayoutCollaborationSession {
       _bufferedSequencedEvents.clear();
       _sequencedSnapshotReady = true;
       for (final event in buffered) {
+        // The atomic snapshot already represents every event at or below
+        // its checkpoint, even if the stream delivered those events first.
+        if (event.sequence <= result.eventCheckpoint) continue;
         if (!_acceptSequencedEvent(event)) {
           throw StateError(
             'Sequenced collaboration stream is discontinuous; authoritative recovery is required.',
