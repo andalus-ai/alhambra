@@ -25,7 +25,7 @@ void main() {
       final client = NumouTenantSelectionClient(
         client: NumouClient(network: network, apiPrefix: '/api/v2'),
       );
-      const request = {'selectedTenant': 'tenant-123'};
+      const request = 'host-encoded-tenant-selection-request';
 
       await client.exchangeTenant<Object?>(
         request: request,
