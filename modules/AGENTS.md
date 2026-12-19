@@ -103,6 +103,38 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Run `flutter gen-l10n` from the owning package after ARB changes and validate catalog key parity, placeholders, delegate coverage and fallback behavior.
 
 
+## Layout collaboration event continuity (M42)
+
+- Reuse `LayoutCollaborationEventCursor` in `alhambra_layout_collaboration`; do not create a second cursor/deduplication service in editor or host packages.
+- The host owns authoritative per-document sequence assignment, snapshot/checkpoint consistency, buffering, replay and persistence. Advance only on the exact next sequence.
+- The cursor's bounded duplicate window is an optimization only. Older-than-window events require authoritative reconciliation; durable idempotency remains host-owned.
+- A gap, stale event or uninitialized cursor requires authoritative reconciliation; never infer ordering from timestamps or local counters and never silently apply changes across revision gaps.
+- Keep notifications as invalidation hints, not document patches. Test duplicates, gaps, stale/out-of-order events, invalid checkpoints and monotonic checkpoint behavior.
+
+
+## Layout collaboration session cursor integration (M43)
+
+- Reuse the M42 `LayoutCollaborationEventCursor` inside `LayoutCollaborationSession`; do not create another event-ordering or deduplication mechanism.
+- In sequence mode, require host-assigned per-document event sequences and an authoritative checkpoint paired with the snapshot. Buffer events during connect/reconnect and drain only after checkpoint establishment.
+- Emit only contiguous events. Missing sequence, gap, stale/conflicting event or uninitialized cursor must stop event delivery and transition to `reconnectRequired`.
+- Sequence-mode reconnect requires a fresh authoritative snapshot checkpoint. The host owns replay/snapshot recovery and stale-revision conflict resolution; do not silently merge or apply notifications as patches.
+- Preserve legacy unsequenced transports only as invalidation-only compatibility mode; never claim continuity guarantees for them.
+- Keep notifications as invalidation hints, not document patches. Test duplicates within and outside the retained window, gaps, conflicting sequence identities, invalid checkpoints and monotonic checkpoint behavior.
+
+
+## Sequenced collaboration gateway (M43)
+
+- Keep the existing `LayoutCollaborationGateway` contract source compatible.
+  Ordered event delivery is an opt-in `LayoutSequencedCollaborationGateway`
+  capability, not a replacement required of every host.
+- A sequenced snapshot must pair presence with the exact host event checkpoint
+  from one consistent read boundary. Never sample these independently.
+- Event sequence numbers are host-assigned, per-document, stable across retry,
+  and strictly positive. The client cursor never allocates sequence values.
+- Do not claim session-level gap safety until buffering, checkpoint install and
+  contiguous event processing are integrated and tested in the session runtime.
+- Hosts retain ownership of sequence allocation, authorization, replay,
+  transactional consistency and durable idempotency.
 ## Layout collaboration runtime (M41)
 
 - Keep `alhambra_layout_collaboration` pure Dart and transport-neutral. Do not add WebSocket/Firebase/Supabase clients, timers, local clocks, auth providers or persistence to the package.
