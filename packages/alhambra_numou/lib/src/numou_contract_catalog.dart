@@ -12,7 +12,7 @@ final class NumouContractVersion implements Comparable<NumouContractVersion> {
   final int minor;
   final int patch;
 
-  static final _pattern = RegExp(r'^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$');
+  static final _pattern = RegExp(r'^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$');
 
   factory NumouContractVersion.parse(String value) {
     final match = _pattern.firstMatch(value.trim());
