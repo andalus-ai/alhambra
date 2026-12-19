@@ -101,3 +101,14 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep locale persistence and supported-locale policy at the application host boundary. Module UI contributions should accept host-composed locale context rather than introduce global locale singletons.
 - Keep domain models, service errors and provider contracts locale-neutral. Localize stable codes/structured values at presentation boundaries.
 - Run `flutter gen-l10n` from the owning package after ARB changes and validate catalog key parity, placeholders, delegate coverage and fallback behavior.
+
+
+## Layout collaboration runtime (M41)
+
+- Keep `alhambra_layout_collaboration` pure Dart and transport-neutral. Do not add WebSocket/Firebase/Supabase clients, timers, local clocks, auth providers or persistence to the package.
+- Treat connect/reconnect/close as lifecycle epochs. Async gateway responses and stream callbacks from a superseded epoch must never restore connected state, install a lease or emit stale changes.
+- Close must reject new work synchronously, drain in-flight gateway operations, release the final tracked leases and close streams idempotently.
+- Serialize lease operations per exact asset-version key. Reject overlapping acquire/renew/release instead of allowing stale completions to overwrite newer local state.
+- Best-effort cleanup of a late acquire/renew result is not authorization. Hosts must enforce tenant scope and the current fencing token atomically during publication; failed release is bounded by authoritative server expiry.
+- Keep caller-owned renewal/reconnect scheduling and server-authoritative UTC inputs. Do not introduce hidden timers or DateTime.now().
+- Add deterministic completer-driven tests for late gateway responses, overlapping operations, reconnect supersession and repeated close. Report format/analyzer/test execution separately from authored tests.

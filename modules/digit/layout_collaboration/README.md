@@ -32,3 +32,28 @@ Implement `LayoutCollaborationGateway` in the application/domain host using its 
 - `close` attempts to release tracked leases and then shuts down local streams.
 
 The host schedules renewal and reconnect attempts and supplies server-authoritative UTC timestamps. No timers or local clock are hidden in this package. A gateway must atomically enforce identity, tenant/workspace scope, permissions and fencing tokens on every lease operation and again in the durable publication transaction. Integrate that check with M36 optimistic revision validation and M37 catalog validation plus M39 prepare/complete/abort publication; a client-side lease is never sufficient authorization.
+
+
+## Session lifecycle race safety (M41)
+
+The runtime session invalidates pending work whenever reconnect supersedes the
+current connection or close begins. Async gateway results are accepted only
+when their captured lifecycle epoch is still current and the session remains
+connected.
+
+- A lease key can have only one acquire, renew or release operation in flight.
+  Overlapping requests fail immediately instead of racing local lease state.
+- A lease acquired after its session was superseded is never registered locally;
+  the session attempts best-effort release and relies on host expiry if cleanup
+  fails.
+- A renewal result arriving after reconnect/close is not installed. If it still
+  carries this session's fencing token, the session attempts best-effort release.
+- Close moves the session to `closed` synchronously, rejects new work, drains
+  in-flight operations, releases the final tracked lease set and closes streams.
+  Repeated close calls share the same completion future.
+- Stream callbacks from an older connection epoch cannot change current state
+  or emit stale notifications.
+
+These protections prevent stale client-side state; they do not replace atomic
+host-side fencing-token validation on every durable write. If best-effort
+release fails, the authoritative host lease must expire naturally.
