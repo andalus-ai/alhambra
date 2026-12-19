@@ -105,6 +105,7 @@ void main() {
       final provider = NumouSessionProvider(
         sessionStore: store,
         sessionRevoker: _FakeRevoker(),
+        tokenStore: _MemoryTokenStore(null),
       );
 
       expect(await provider.currentSession(), same(session));
@@ -132,14 +133,21 @@ void main() {
         principal: const SystemPrincipal(),
         expiresAt: DateTime.now().add(const Duration(hours: 1)),
       ));
+      final tokenStore = _MemoryTokenStore(_tokens(
+        accessToken: 'access-1',
+        refreshToken: 'refresh-1',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
       final provider = NumouSessionProvider(
         sessionStore: store,
         sessionRevoker: _FakeRevoker(fail: true),
+        tokenStore: tokenStore,
       );
 
       await expectLater(provider.signOut(), throwsStateError);
       expect(store.session, isNull);
       expect(store.cleared, isTrue);
+      expect(tokenStore.tokens, isNull);
     });
   });
 }
