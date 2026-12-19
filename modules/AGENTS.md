@@ -162,3 +162,16 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Validate sequence continuity and nonblank stable change IDs at the contract boundary. Never infer completeness from event count, timestamps or a live-stream callback.
 - Hosts own replay retention, authorization and race-free replay/live handoff. On unavailable history, consumers must load a new atomic snapshot/checkpoint pair.
 - Keep replay events as invalidation hints. Do not apply them as document patches or introduce a client-side durable event store, transport, timers or hidden retries.
+
+
+## Replay-assisted collaboration reconnect (M46)
+
+- Keep replay integration inside the existing collaboration session and optional `LayoutReplayableCollaborationGateway`; do not introduce a second event pipeline or client-side event store.
+- Subscribe to live sequenced events before requesting replay. Buffer live events until the replay high-watermark is installed.
+- Start replay from the cursor's last accepted sequence. Apply replay events through the same cursor used for live events.
+- Discard buffered events covered by the complete replay high-watermark; require buffered events above it to remain contiguous. Never infer completeness from arrival order or timestamps.
+- On unavailable replay, use a fresh atomic snapshot/checkpoint. Never consume partial replay or reset a cursor backwards.
+- Preserve legacy gateways and sequenced gateways without replay through snapshot/invalidation fallback.
+- Keep replay notifications as invalidation hints, not document patches. Hosts own replay/live atomicity, retention, authorization and durable idempotency.
+- Preserve lifecycle epochs, in-flight operation draining, lease fencing and idempotent close. Reconnect must invalidate old callbacks before subscribing to a replacement stream.
+- Test replay overlap, buffered live handoff, retention expiry fallback, cursor mismatch and reconnect/close races. Report SDK/toolchain execution separately from authored tests.

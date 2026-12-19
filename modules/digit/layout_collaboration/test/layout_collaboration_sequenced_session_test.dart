@@ -114,6 +114,98 @@ void main() {
     expect(session.state, LayoutCollaborationConnectionState.reconnectRequired);
     await subscription.cancel();
   });
+
+  test('reconnect replays missing events and safely hands off buffered live events', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    final received = <String>[];
+    final subscription = session.changes.listen((event) => received.add(event.changeId));
+
+    gateway.events.add(_event(1, 'one', now));
+    await Future<void>.delayed(Duration.zero);
+    gateway.events.add(_event(3, 'three-gap', now));
+    await Future<void>.delayed(Duration.zero);
+    expect(session.state, LayoutCollaborationConnectionState.reconnectRequired);
+
+    final pending = Completer<LayoutCollaborationReplayResult>();
+    gateway.pendingReplay = pending;
+    final reconnecting = session.reconnect(nowUtc: now);
+    await Future<void>.delayed(Duration.zero);
+    expect(gateway.replayCalls, 1);
+
+    // This live event overlaps neither the replay range nor the old stream.
+    // It must be buffered until replay has established sequence 2.
+    gateway.events.add(_event(3, 'three', now));
+    pending.complete(LayoutCollaborationReplayResult(
+      requestedAfterSequence: 1,
+      highWatermark: 2,
+      status: LayoutCollaborationReplayStatus.available,
+      events: [_event(2, 'two', now)],
+    ));
+    await reconnecting;
+    await Future<void>.delayed(Duration.zero);
+
+    expect(received, ['one', 'two', 'three']);
+    expect(session.state, LayoutCollaborationConnectionState.connected);
+    await subscription.cancel();
+  });
+
+  test('duplicate live event covered by replay watermark is not emitted twice', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    final received = <String>[];
+    final subscription = session.changes.listen((event) => received.add(event.changeId));
+
+    gateway.events.add(_event(1, 'one', now));
+    await Future<void>.delayed(Duration.zero);
+    gateway.events.add(_event(3, 'gap', now));
+    await Future<void>.delayed(Duration.zero);
+
+    final pending = Completer<LayoutCollaborationReplayResult>();
+    gateway.pendingReplay = pending;
+    final reconnecting = session.reconnect(nowUtc: now);
+    await Future<void>.delayed(Duration.zero);
+    gateway.events.add(_event(2, 'two', now));
+    pending.complete(LayoutCollaborationReplayResult(
+      requestedAfterSequence: 1,
+      highWatermark: 2,
+      status: LayoutCollaborationReplayStatus.available,
+      events: [_event(2, 'two', now)],
+    ));
+    await reconnecting;
+    await Future<void>.delayed(Duration.zero);
+
+    expect(received, ['one', 'two']);
+    expect(session.state, LayoutCollaborationConnectionState.connected);
+    await subscription.cancel();
+  });
+
+  test('expired replay falls back to a fresh atomic snapshot checkpoint', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    final received = <String>[];
+    final subscription = session.changes.listen((event) => received.add(event.changeId));
+
+    gateway.events.add(_event(1, 'one', now));
+    await Future<void>.delayed(Duration.zero);
+    gateway.events.add(_event(3, 'gap', now));
+    await Future<void>.delayed(Duration.zero);
+
+    gateway.replayResponse = LayoutCollaborationReplayResult(
+      requestedAfterSequence: 1,
+      highWatermark: 3,
+      status: LayoutCollaborationReplayStatus.unavailable,
+      events: const [],
+    );
+    gateway.pendingSnapshot = Completer<LayoutCollaborationSequencedSnapshot>()
+      ..complete(_snapshot('doc', 3, now));
+
+    final before = gateway.snapshotLoads;
+    await session.reconnect(nowUtc: now);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(gateway.snapshotLoads, before + 1);
+    expect(received, ['one']);
+    expect(session.state, LayoutCollaborationConnectionState.connected);
+    await subscription.cancel();
+  });
 }
 
 LayoutCollaborationSequencedEvent _event(
@@ -147,10 +239,14 @@ LayoutCollaborationSequencedSnapshot _snapshot(
       eventCheckpoint: checkpoint,
     );
 
-final class _SequencedGateway implements LayoutSequencedCollaborationGateway {
+final class _SequencedGateway implements LayoutReplayableCollaborationGateway {
   final StreamController<LayoutCollaborationSequencedEvent> events =
       StreamController<LayoutCollaborationSequencedEvent>.broadcast();
   Completer<LayoutCollaborationSequencedSnapshot>? pendingSnapshot;
+  Completer<LayoutCollaborationReplayResult>? pendingReplay;
+  LayoutCollaborationReplayResult? replayResponse;
+  int snapshotLoads = 0;
+  int replayCalls = 0;
 
   @override
   Stream<LayoutCollaborationSequencedEvent> watchSequencedChanges(
@@ -161,12 +257,30 @@ final class _SequencedGateway implements LayoutSequencedCollaborationGateway {
   @override
   Future<LayoutCollaborationSequencedSnapshot> loadSequencedSnapshot(
     String documentId,
-  ) =>
-      pendingSnapshot?.future ?? Future.value(_snapshot(
+  ) {
+    snapshotLoads++;
+    return pendingSnapshot?.future ?? Future.value(_snapshot(
         documentId,
         0,
         DateTime.utc(2026, 12, 19),
       ));
+  }
+
+  @override
+  Future<LayoutCollaborationReplayResult> replaySequencedChanges(
+    String documentId, {
+    required int afterSequence,
+  }) {
+    replayCalls++;
+    final pending = pendingReplay;
+    if (pending != null) return pending.future;
+    return Future.value(replayResponse ?? LayoutCollaborationReplayResult(
+      requestedAfterSequence: afterSequence,
+      highWatermark: afterSequence,
+      status: LayoutCollaborationReplayStatus.available,
+      events: const [],
+    ));
+  }
 
   @override
   Stream<LayoutCollaborationChange> watchChanges(String documentId) =>

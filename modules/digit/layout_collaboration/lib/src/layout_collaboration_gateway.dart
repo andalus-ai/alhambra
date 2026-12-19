@@ -65,6 +65,8 @@ final class LayoutCollaborationSession {
   final Set<String> _seenChangeIds = {};
   final List<String> _changeIdOrder = [];
   final Set<Future<void>> _inFlight = {};
+  final List<LayoutCollaborationChange> _bufferedChanges = [];
+  bool _sequenceMode = false;
   final LayoutCollaborationEventCursor _eventCursor;
   final List<LayoutCollaborationSequencedEvent> _bufferedSequencedEvents = [];
   StreamSubscription<LayoutCollaborationSequencedEvent>? _sequencedSubscription;
@@ -93,7 +95,7 @@ final class LayoutCollaborationSession {
     required String documentId,
     required LayoutEditorPresence initialPresence,
     int? initialChangeSequence,
-  }) async {
+  }) {
     _ensureNotClosed();
     if (_state != LayoutCollaborationConnectionState.idle) {
       throw StateError('Connect is only valid for an idle session.');
@@ -104,7 +106,13 @@ final class LayoutCollaborationSession {
     }
     _documentId = documentId;
     _sequenceMode = initialChangeSequence != null;
+    if (initialChangeSequence != null &&
+        _gateway is! LayoutSequencedCollaborationGateway) {
+      _eventCursor.establishSnapshotCheckpoint(initialChangeSequence);
+      _snapshotEventCheckpoint = initialChangeSequence;
+    }
     _bufferedChanges.clear();
+    final epoch = _epoch;
     _setState(LayoutCollaborationConnectionState.connecting);
     return _track(() async {
       try {
@@ -114,6 +122,7 @@ final class LayoutCollaborationSession {
         final snapshot = await _loadAndInstallSnapshot(epoch);
         _ensureCurrent(epoch);
         _setState(LayoutCollaborationConnectionState.connected);
+        _drainBufferedChanges();
         return snapshot;
       } catch (_) {
         if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
@@ -125,15 +134,7 @@ final class LayoutCollaborationSession {
         }
         rethrow;
       }
-      _setState(LayoutCollaborationConnectionState.connected);
-      _drainBufferedChanges();
-      return snapshot;
-    } catch (_) {
-      await _subscription?.cancel();
-      _subscription = null;
-      _setState(LayoutCollaborationConnectionState.reconnectRequired);
-      rethrow;
-    }
+    });
   }
 
   Future<LayoutPresenceSnapshot> refreshPresence() {
@@ -311,20 +312,19 @@ final class LayoutCollaborationSession {
   Future<LayoutPresenceSnapshot> reconnect({
     required DateTime nowUtc,
     int? snapshotChangeSequence,
-  }) async {
+  }) {
     _ensureNotClosed();
     if (_state != LayoutCollaborationConnectionState.connected &&
         _state != LayoutCollaborationConnectionState.reconnectRequired) {
       throw StateError('Reconnect requires a previously connected session.');
     }
     _requireUtc(nowUtc, 'nowUtc');
-    final documentId = _documentId;
-    if (documentId == null) {
+    if (_documentId == null) {
       throw StateError('Connect must complete before reconnect.');
     }
-    if (_sequenceMode && snapshotChangeSequence == null) {
-      throw ArgumentError('Sequence-mode reconnect requires an authoritative snapshot checkpoint.');
-    }
+
+    // A new epoch fences callbacks and gateway results from the old stream.
+    final epoch = ++_epoch;
     _bufferedChanges.clear();
     _setState(LayoutCollaborationConnectionState.connecting);
     return _track(() async {
@@ -335,9 +335,20 @@ final class LayoutCollaborationSession {
         _subscription = null;
         _sequencedSubscription = null;
         _subscribe(epoch);
-        final snapshot = await _loadAndInstallSnapshot(epoch);
+
+        final snapshot = await _recoverSequencedStream(epoch);
         _ensureCurrent(epoch);
-        for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
+        if (_sequenceMode &&
+            _gateway is! LayoutSequencedCollaborationGateway) {
+          if (snapshotChangeSequence == null) {
+            throw ArgumentError('Sequence-mode reconnect requires an authoritative snapshot checkpoint.');
+          }
+          _eventCursor.establishSnapshotCheckpoint(snapshotChangeSequence);
+          _snapshotEventCheckpoint = snapshotChangeSequence;
+        }
+
+        for (final entry
+            in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
           final current = entry.value;
           final authoritative = await _gateway.readLease(current.asset);
           _ensureCurrent(epoch);
@@ -351,26 +362,33 @@ final class LayoutCollaborationSession {
             _leases[entry.key] = authoritative;
           }
         }
+
+        _ensureCurrent(epoch);
         _setState(LayoutCollaborationConnectionState.connected);
+        _drainBufferedChanges();
         return snapshot;
       } catch (_) {
-        if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+        if (epoch == _epoch &&
+            _state != LayoutCollaborationConnectionState.closed) {
           await _subscription?.cancel();
           await _sequencedSubscription?.cancel();
           _subscription = null;
           _sequencedSubscription = null;
+          _sequencedSnapshotReady = false;
+          _bufferedSequencedEvents.clear();
           _setState(LayoutCollaborationConnectionState.reconnectRequired);
         }
         rethrow;
       }
-      _setState(LayoutCollaborationConnectionState.connected);
-      _drainBufferedChanges();
-      return snapshot;
-    } catch (_) {
-      await _subscription?.cancel();
-      _subscription = null;
-      _setState(LayoutCollaborationConnectionState.reconnectRequired);
-      rethrow;
+    });
+  }
+
+  /// Closes the session once. State changes synchronously so new work is
+  /// rejected before pending gateway operations are drained.
+  Future<void> close() {
+    if (_closeFuture != null) return _closeFuture!;
+    if (_state == LayoutCollaborationConnectionState.closed) {
+      return Future<void>.value();
     }
     _epoch++;
     _setState(LayoutCollaborationConnectionState.closed);
@@ -450,6 +468,56 @@ final class LayoutCollaborationSession {
       },
       cancelOnError: false,
     );
+  }
+
+  /// Recovers from the last accepted cursor when the host supports bounded
+  /// replay. Otherwise installs a new authoritative snapshot/checkpoint.
+  Future<LayoutPresenceSnapshot> _recoverSequencedStream(int epoch) async {
+    final gateway = _gateway;
+    if (gateway case final LayoutReplayableCollaborationGateway replayable) {
+      final afterSequence = _eventCursor.lastSequence;
+      if (afterSequence != null) {
+        final replay = await replayable.replaySequencedChanges(
+          _documentId!,
+          afterSequence: afterSequence,
+        );
+        _ensureCurrent(epoch);
+        if (replay.requestedAfterSequence != afterSequence) {
+          throw StateError('Replay response does not match the requested cursor.');
+        }
+        if (replay.isAvailable) {
+          // Presence is ephemeral and refreshed independently. Event
+          // continuity is established by the replay's atomic watermark.
+          final presence = await _gateway.loadPresence(_documentId!);
+          _ensureCurrent(epoch);
+          _acceptSnapshot(presence);
+          for (final event in replay.events) {
+            if (!_acceptSequencedEvent(event)) {
+              throw StateError('Host replay is discontinuous; snapshot recovery is required.');
+            }
+          }
+          _snapshotEventCheckpoint = replay.highWatermark;
+
+          final buffered = List<LayoutCollaborationSequencedEvent>.of(
+            _bufferedSequencedEvents,
+          );
+          _bufferedSequencedEvents.clear();
+          _sequencedSnapshotReady = true;
+          for (final event in buffered) {
+            // Replay covers the entire range through highWatermark. Buffered
+            // notifications in that range are overlap, not new changes.
+            if (event.sequence <= replay.highWatermark) continue;
+            if (!_acceptSequencedEvent(event)) {
+              throw StateError('Live/replay handoff has a sequence gap.');
+            }
+          }
+          return presence;
+        }
+        // Unavailable means no partial replay. Fall back to an atomic
+        // snapshot/checkpoint before considering buffered live notifications.
+      }
+    }
+    return _loadAndInstallSnapshot(epoch);
   }
 
   Future<LayoutPresenceSnapshot> _loadAndInstallSnapshot(int epoch) async {

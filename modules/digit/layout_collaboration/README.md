@@ -119,3 +119,14 @@ Hosts that implement `LayoutReplayableCollaborationGateway` additionally expose 
 - `unavailable`: no partial events are returned, and the caller must obtain a fresh atomic snapshot/checkpoint.
 
 The high-watermark belongs to the same consistent replay read as the returned events. Hosts own retention, authorization and the replay/live handoff; a client must not assume that a live subscription alone closes a replay race. Replay notifications remain invalidation hints, not document patches. This milestone defines the host port and its validated result; it does not add a transport, persistence engine or hidden retry loop.
+
+
+## Replay-assisted reconnect (M46)
+
+When the host implements `LayoutReplayableCollaborationGateway`, a sequenced session reconnects by subscribing to live events first, then requesting the complete replay range after its last accepted cursor. Replay events are delivered through the same contiguous cursor as live events.
+
+The session buffers live notifications while replay is pending. Once replay reaches its atomically sampled high-watermark, buffered notifications at or below that watermark are discarded as overlap; notifications above it must continue contiguously. A gap or conflicting event aborts the reconnect and leaves the session in `reconnectRequired`.
+
+If the host reports replay unavailable, the session discards no partial replay (the contract forbids one) and loads a new atomic snapshot/checkpoint. Legacy and sequenced-but-non-replayable gateways continue to use snapshot recovery. Presence is refreshed independently because it is ephemeral; it is not used as an event checkpoint.
+
+Replay is still an invalidation stream, not document replication. The host owns stable sequence assignment, replay retention, authorization, and the atomic replay/live handoff guarantee.
