@@ -53,3 +53,39 @@ This milestone defines the stronger host port only. Session buffering,
 checkpoint installation and contiguous event delivery are a separate runtime
 integration step; until then, consumers must not assume that implementing this
 interface automatically changes legacy session behavior.
+The host schedules renewal and reconnect attempts and supplies server-authoritative UTC timestamps. No timers or local clock are hidden in this package. A gateway must atomically enforce identity, tenant/workspace scope, permissions and fencing tokens on every lease operation and again in the durable publication transaction. Integrate that check with M36 optimistic revision validation and M37 catalog validation plus M39 prepare/complete/abort publication; a client-side lease is never sufficient authorization.
+
+
+## Session lifecycle race safety (M41)
+
+The runtime session invalidates pending work whenever reconnect supersedes the
+current connection or close begins. Async gateway results are accepted only
+when their captured lifecycle epoch is still current and the session remains
+connected.
+
+- A lease key can have only one acquire, renew or release operation in flight.
+  Overlapping requests fail immediately instead of racing local lease state.
+- A lease acquired after its session was superseded is never registered locally;
+  the session attempts best-effort release and relies on host expiry if cleanup
+  fails.
+- A renewal result arriving after reconnect/close is not installed. If it still
+  carries this session's fencing token, the session attempts best-effort release.
+- Close moves the session to `closed` synchronously, rejects new work, drains
+  in-flight operations, releases the final tracked lease set and closes streams.
+  Repeated close calls share the same completion future.
+- Stream callbacks from an older connection epoch cannot change current state
+  or emit stale notifications.
+
+Never infer order from `occurredAt`, local clocks, arrival order across reconnects, or locally generated counters. This cursor is a deterministic validation primitive, not persistence, a replay engine, automatic conflict resolution or document replication. Keep stale revision handling explicit; never silently merge or rebase drafts.
+
+
+## Session integration (M43)
+
+When the host can provide an authoritative per-document sequence, pass the sequence paired with the initial authoritative snapshot as `initialChangeSequence` to `connect`. Every change notification must carry that host-assigned `sequence`. The session emits only contiguous events; exact duplicates are ignored. A missing sequence, gap, stale event or conflicting sequence moves the session to `reconnectRequired` and stops further event emission.
+
+A sequence-mode reconnect must pass `snapshotChangeSequence` paired with the refreshed authoritative snapshot. Events received while the session is connecting are buffered, then evaluated against the newly established checkpoint. If a gap occurs while draining the buffer, processing stops and the remaining buffered events are discarded; the host must fetch a new authoritative snapshot/checkpoint before reconnecting again.
+
+Legacy transports may omit sequences and retain change-ID deduplication, but they are invalidation-only and do not provide continuity guarantees. Do not mix sequenced and unsequenced events in sequence mode. This package does not provide replay storage or automatic recovery; the host owns those operations and explicit stale-revision conflict resolution.
+These protections prevent stale client-side state; they do not replace atomic
+host-side fencing-token validation on every durable write. If best-effort
+release fails, the authoritative host lease must expire naturally.

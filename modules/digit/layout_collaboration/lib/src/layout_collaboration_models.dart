@@ -192,6 +192,7 @@ final class LayoutCollaborationChange {
     required this.occurredAt,
     this.previousAsset,
     this.sourceRevision,
+    this.sequence,
     Iterable<String> changedPartIds = const [],
   }) : changedPartIds = List.unmodifiable(changedPartIds) {
     if (changeId.trim().isEmpty ||
@@ -200,6 +201,9 @@ final class LayoutCollaborationChange {
       throw ArgumentError('Change and actor identities are required.');
     }
     asset.validate();
+    if (sequence != null && sequence! <= 0) {
+      throw ArgumentError.value(sequence, 'sequence');
+    }
     _requireUtc(occurredAt, 'occurredAt');
     previousAsset?.validate();
     if (kind == LayoutCollaborationChangeKind.versionPublished) {
@@ -229,6 +233,9 @@ final class LayoutCollaborationChange {
   final String actorSessionId;
   final DateTime occurredAt;
   final int? sourceRevision;
+  /// Host-assigned, monotonically increasing sequence within the document.
+  /// Null is retained only for legacy invalidation-only transports.
+  final int? sequence;
   final List<String> changedPartIds;
 }
 

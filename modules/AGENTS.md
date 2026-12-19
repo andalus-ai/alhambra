@@ -109,6 +109,16 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - The host owns authoritative per-document sequence assignment, snapshot/checkpoint consistency, buffering, replay and persistence. Advance only on the exact next sequence.
 - The cursor's bounded duplicate window is an optimization only. Older-than-window events require authoritative reconciliation; durable idempotency remains host-owned.
 - A gap, stale event or uninitialized cursor requires authoritative reconciliation; never infer ordering from timestamps or local counters and never silently apply changes across revision gaps.
+- Keep notifications as invalidation hints, not document patches. Test duplicates, gaps, stale/out-of-order events, invalid checkpoints and monotonic checkpoint behavior.
+
+
+## Layout collaboration session cursor integration (M43)
+
+- Reuse the M42 `LayoutCollaborationEventCursor` inside `LayoutCollaborationSession`; do not create another event-ordering or deduplication mechanism.
+- In sequence mode, require host-assigned per-document event sequences and an authoritative checkpoint paired with the snapshot. Buffer events during connect/reconnect and drain only after checkpoint establishment.
+- Emit only contiguous events. Missing sequence, gap, stale/conflicting event or uninitialized cursor must stop event delivery and transition to `reconnectRequired`.
+- Sequence-mode reconnect requires a fresh authoritative snapshot checkpoint. The host owns replay/snapshot recovery and stale-revision conflict resolution; do not silently merge or apply notifications as patches.
+- Preserve legacy unsequenced transports only as invalidation-only compatibility mode; never claim continuity guarantees for them.
 - Keep notifications as invalidation hints, not document patches. Test duplicates within and outside the retained window, gaps, conflicting sequence identities, invalid checkpoints and monotonic checkpoint behavior.
 
 
@@ -125,3 +135,12 @@ Report exact commands and outcomes. If a check cannot run because the repository
   contiguous event processing are integrated and tested in the session runtime.
 - Hosts retain ownership of sequence allocation, authorization, replay,
   transactional consistency and durable idempotency.
+## Layout collaboration runtime (M41)
+
+- Keep `alhambra_layout_collaboration` pure Dart and transport-neutral. Do not add WebSocket/Firebase/Supabase clients, timers, local clocks, auth providers or persistence to the package.
+- Treat connect/reconnect/close as lifecycle epochs. Async gateway responses and stream callbacks from a superseded epoch must never restore connected state, install a lease or emit stale changes.
+- Close must reject new work synchronously, drain in-flight gateway operations, release the final tracked leases and close streams idempotently.
+- Serialize lease operations per exact asset-version key. Reject overlapping acquire/renew/release instead of allowing stale completions to overwrite newer local state.
+- Best-effort cleanup of a late acquire/renew result is not authorization. Hosts must enforce tenant scope and the current fencing token atomically during publication; failed release is bounded by authoritative server expiry.
+- Keep caller-owned renewal/reconnect scheduling and server-authoritative UTC inputs. Do not introduce hidden timers or DateTime.now().
+- Add deterministic completer-driven tests for late gateway responses, overlapping operations, reconnect supersession and repeated close. Report format/analyzer/test execution separately from authored tests.
