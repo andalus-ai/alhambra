@@ -97,6 +97,7 @@ final tokenProvider = NumouAuthTokenProvider(
 final sessionProvider = NumouSessionProvider(
   sessionStore: sessionStore,
   sessionRevoker: oidcSessionRevoker,
+  tokenStore: secureTokenStore,
 );
 
 // Configure alhambra_network's AuthInterceptor with tokenProvider.
