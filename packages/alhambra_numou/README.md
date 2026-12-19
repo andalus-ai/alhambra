@@ -206,7 +206,7 @@ second HTTP stack.
   the shared `ExponentialBackoffRetryPolicy` from `alhambra_network`. GET, PUT, DELETE and HEAD are treated
   as replay-safe; POST and PATCH require a non-empty idempotency key before a
   retry can occur. Authentication and authorization failures are not in the
-  default transient status set.
+  default transient status set. Numeric delta-seconds `Retry-After` values are honored; HTTP-date values are returned to the caller without an automatic retry when the adapter cannot safely parse them.
 - Pass `requestId` to any client method to propagate `X-Request-ID`, unless
   the caller already supplied that header. The optional observer receives
   metadata-only `NumouRequestEvent` values (method, path, status, duration,
