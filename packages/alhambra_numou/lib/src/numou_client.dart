@@ -148,6 +148,7 @@ final class NumouClient {
             (policy?.shouldRetry(
                   attempt: retryCount,
                   error: error,
+                  statusCode: error.statusCode,
                 ) ??
                 false);
         _notify(NumouRequestEvent(
