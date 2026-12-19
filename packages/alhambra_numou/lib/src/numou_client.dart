@@ -128,7 +128,7 @@ final class NumouClient {
           retryScheduled: retry,
         ));
         if (!retry) return response;
-        final delay = policy!.delay(retryCount: retryCount);
+        final delay = policy!.delay(attempt: retryCount);
         if (delay > Duration.zero) await Future<void>.delayed(delay);
         retryCount++;
       } on NetworkException catch (error) {
@@ -149,7 +149,7 @@ final class NumouClient {
           retryScheduled: retry,
         ));
         if (!retry) rethrow;
-        final delay = policy!.delay(retryCount: retryCount);
+        final delay = policy!.delay(attempt: retryCount);
         if (delay > Duration.zero) await Future<void>.delayed(delay);
         retryCount++;
       } catch (_) {
