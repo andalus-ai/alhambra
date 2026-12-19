@@ -110,3 +110,18 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - The cursor's bounded duplicate window is an optimization only. Older-than-window events require authoritative reconciliation; durable idempotency remains host-owned.
 - A gap, stale event or uninitialized cursor requires authoritative reconciliation; never infer ordering from timestamps or local counters and never silently apply changes across revision gaps.
 - Keep notifications as invalidation hints, not document patches. Test duplicates within and outside the retained window, gaps, conflicting sequence identities, invalid checkpoints and monotonic checkpoint behavior.
+
+
+## Sequenced collaboration gateway (M43)
+
+- Keep the existing `LayoutCollaborationGateway` contract source compatible.
+  Ordered event delivery is an opt-in `LayoutSequencedCollaborationGateway`
+  capability, not a replacement required of every host.
+- A sequenced snapshot must pair presence with the exact host event checkpoint
+  from one consistent read boundary. Never sample these independently.
+- Event sequence numbers are host-assigned, per-document, stable across retry,
+  and strictly positive. The client cursor never allocates sequence values.
+- Do not claim session-level gap safety until buffering, checkpoint install and
+  contiguous event processing are integrated and tested in the session runtime.
+- Hosts retain ownership of sequence allocation, authorization, replay,
+  transactional consistency and durable idempotency.
