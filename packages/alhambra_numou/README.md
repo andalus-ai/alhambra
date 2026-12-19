@@ -50,9 +50,9 @@ grant a role, and UI capability visibility is not authorization.
 ## Dependencies
 
 - `alhambra_network` — existing transport abstraction and request/response types.
+- `alhambra_identity` — Alhambra's existing identity/session contracts.
 
 No Flutter dependency is required.
-
 
 ## Authentication and session integration
 
@@ -73,20 +73,18 @@ crash reports and diagnostic serialization.
 
 ### OIDC and API ownership
 
-The Numou Security repository documents OIDC bearer-token validation at the
-server boundary, including signature, issuer, audience, expiry and not-before
-validation. This Alhambra package does not implement password verification,
-MFA, token issuance, a login endpoint, or a token endpoint. It delegates the
-interactive sign-in and provider-specific refresh/revocation protocols to the
-configured OIDC integration. Add concrete HTTP flows only after Numou publishes
-a versioned public endpoint contract.
+Numou's security and identity contracts distinguish identity verification,
+tenant selection and tenant-bound access. This Alhambra package does not
+implement password verification, MFA, token issuance or provider-specific
+federation. Interactive sign-in and provider-specific refresh/revocation remain
+with the configured identity integration.
 
 Identity/session restoration is not tenant selection or authorization. Do not
 derive roles, organization membership, permissions or trusted tenant context
-from unverified client state. Numou validates the access token and resolves
+from unverified client state. Numou validates access credentials and resolves
 verified request context and policy server-side.
 
-### Composition
+### Authentication composition
 
 ```dart
 final tokenProvider = NumouAuthTokenProvider(
@@ -107,3 +105,43 @@ final sessionProvider = NumouSessionProvider(
 The concrete secure-storage, OIDC and remote-revocation implementations belong
 to the application host or dedicated platform adapters, not this pure-Dart
 package.
+
+## Tenant selection (M2)
+
+Numou documents the tenant-selection routes under `/api/v2`:
+
+- `GET /api/v2/auth/tenants` discovers active tenant memberships for the
+  authenticated identity.
+- `POST /api/v2/auth/tenant-exchange` submits a tenant selection; Numou
+  rechecks active membership before issuing tenant-bound access credentials.
+
+Compose the adapter with a v2 client:
+
+```dart
+final v2Client = NumouClient(
+  network: networkClient,
+  apiPrefix: '/api/v2',
+);
+final tenantSelection = NumouTenantSelectionClient(client: v2Client);
+
+final tenants = await tenantSelection.discoverTenants(
+  decoder: decodeTenantDiscoveryResponse,
+);
+final exchanged = await tenantSelection.exchangeTenant(
+  request: encodeTenantExchangeRequest(selectedTenantId),
+  decoder: decodeTenantExchangeResponse,
+);
+```
+
+The request and response codecs are intentionally supplied by the host. The
+public implementation notes establish the route and server-side membership
+recheck, but do not yet provide a separately versioned public DTO artifact.
+This package therefore does not invent JSON field names or claim a generated
+wire model. Use the exact schema published by the deployed Numou identity API.
+
+A tenant-selection credential is restricted by Numou to tenant discovery and
+exchange; it is not a business API credential. The client adapter does not add
+an `X-Tenant-ID` header, infer a tenant from local state, or treat a selected
+tenant ID as proof of membership. The tenant-bound access credential returned
+by Numou is the credential used for subsequent requests. Server-side
+authorization remains mandatory for every protected operation.
