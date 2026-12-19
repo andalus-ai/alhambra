@@ -67,6 +67,7 @@ final class LayoutCollaborationSession {
   final List<LayoutCollaborationSequencedEvent> _bufferedSequencedEvents = [];
   StreamSubscription<LayoutCollaborationSequencedEvent>? _sequencedSubscription;
   bool _sequencedSnapshotReady = false;
+  int _snapshotEventCheckpoint = 0;
   final _stateController =
       StreamController<LayoutCollaborationConnectionState>.broadcast();
   final _changeController =
@@ -310,8 +311,10 @@ final class LayoutCollaborationSession {
     return _track(() async {
       try {
         await _subscription?.cancel();
+        await _sequencedSubscription?.cancel();
         _ensureCurrent(epoch);
         _subscription = null;
+        _sequencedSubscription = null;
         _subscribe(epoch);
         final snapshot = await _loadAndInstallSnapshot(epoch);
         _ensureCurrent(epoch);
@@ -436,6 +439,7 @@ final class LayoutCollaborationSession {
       _ensureCurrent(epoch);
       _acceptSnapshot(result.presence);
       _eventCursor.establishSnapshotCheckpoint(result.eventCheckpoint);
+      _snapshotEventCheckpoint = result.eventCheckpoint;
       final buffered = List<LayoutCollaborationSequencedEvent>.of(
         _bufferedSequencedEvents,
       );
@@ -465,6 +469,10 @@ final class LayoutCollaborationSession {
       return;
     }
     if (!_sequencedSnapshotReady) {
+      if (_bufferedSequencedEvents.length >= maxRememberedChangeIds) {
+        _requireSequencedRecovery();
+        return;
+      }
       _bufferedSequencedEvents.add(event);
       return;
     }
@@ -472,6 +480,7 @@ final class LayoutCollaborationSession {
   }
 
   bool _acceptSequencedEvent(LayoutCollaborationSequencedEvent event) {
+    if (event.sequence <= _snapshotEventCheckpoint) return true;
     final disposition = _eventCursor.observe(
       sequence: event.sequence,
       changeId: event.change.changeId,
