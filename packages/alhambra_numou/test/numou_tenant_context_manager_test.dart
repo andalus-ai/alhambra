@@ -12,21 +12,33 @@ void main() {
     });
 
     test('activates tenant context and its credential together', () async {
+      final revision = await manager.beginSwitch();
       final context = _context('tenant-a');
       final tokens = _tokens('tenant-a-token');
 
-      await manager.activate(context: context, tenantBoundTokens: tokens);
+      expect(
+        await manager.activate(
+          switchRevision: revision,
+          context: context,
+          tenantBoundTokens: tokens,
+        ),
+        isTrue,
+      );
 
       expect((await manager.currentContext())?.tenantId, 'tenant-a');
       expect((await store.read())?.accessToken, 'tenant-a-token');
     });
 
     test('switch replaces both context and credential', () async {
+      final firstRevision = await manager.beginSwitch();
       await manager.activate(
+        switchRevision: firstRevision,
         context: _context('tenant-a'),
         tenantBoundTokens: _tokens('tenant-a-token'),
       );
+      final secondRevision = await manager.beginSwitch();
       await manager.activate(
+        switchRevision: secondRevision,
         context: _context('tenant-b'),
         tenantBoundTokens: _tokens('tenant-b-token'),
       );
@@ -35,8 +47,34 @@ void main() {
       expect((await store.read())?.accessToken, 'tenant-b-token');
     });
 
-    test('clear removes context and credentials together', () async {
+    test('a late exchange response cannot restore an older tenant', () async {
+      final olderRevision = await manager.beginSwitch();
+      final newerRevision = await manager.beginSwitch();
+
+      expect(
+        await manager.activate(
+          switchRevision: olderRevision,
+          context: _context('tenant-a'),
+          tenantBoundTokens: _tokens('tenant-a-token'),
+        ),
+        isFalse,
+      );
+      expect(
+        await manager.activate(
+          switchRevision: newerRevision,
+          context: _context('tenant-b'),
+          tenantBoundTokens: _tokens('tenant-b-token'),
+        ),
+        isTrue,
+      );
+      expect((await manager.currentContext())?.tenantId, 'tenant-b');
+    });
+
+    test('clear removes context and credentials and invalidates tickets',
+        () async {
+      final revision = await manager.beginSwitch();
       await manager.activate(
+        switchRevision: revision,
         context: _context('tenant-a'),
         tenantBoundTokens: _tokens('tenant-a-token'),
       );
@@ -46,6 +84,14 @@ void main() {
       expect(await manager.currentContext(), isNull);
       expect(await store.read(), isNull);
       expect(await store.readContext(), isNull);
+      expect(
+        await manager.activate(
+          switchRevision: revision,
+          context: _context('tenant-stale'),
+          tenantBoundTokens: _tokens('tenant-stale-token'),
+        ),
+        isFalse,
+      );
     });
 
     test('does not expose context without a valid access credential', () async {
@@ -61,8 +107,10 @@ void main() {
     });
 
     test('rejects empty or expired tenant-bound credentials', () async {
+      final revision = await manager.beginSwitch();
       expect(
         () => manager.activate(
+          switchRevision: revision,
           context: _context('tenant-a'),
           tenantBoundTokens: NumouTokenSet(
             accessToken: ' ',
@@ -73,6 +121,7 @@ void main() {
       );
       expect(
         () => manager.activate(
+          switchRevision: revision,
           context: _context('tenant-a'),
           tenantBoundTokens: NumouTokenSet(
             accessToken: 'expired',
@@ -85,6 +134,7 @@ void main() {
     });
 
     test('serializes overlapping activations in invocation order', () async {
+      final revision = await manager.beginSwitch();
       final writes = <String>[];
       store.beforeActivate = (context) async {
         writes.add('start:${context.tenantId}');
@@ -93,10 +143,12 @@ void main() {
       };
 
       final first = manager.activate(
+        switchRevision: revision,
         context: _context('tenant-a'),
         tenantBoundTokens: _tokens('tenant-a-token'),
       );
       final second = manager.activate(
+        switchRevision: revision,
         context: _context('tenant-b'),
         tenantBoundTokens: _tokens('tenant-b-token'),
       );
@@ -110,6 +162,27 @@ void main() {
       ]);
       expect((await manager.currentContext())?.tenantId, 'tenant-b');
     });
+
+    test('compare-and-set rejects stale refresh after tenant switch', () async {
+      await store.activate(
+        context: _context('tenant-a'),
+        tokens: _tokens('tenant-a-token'),
+      );
+      final switched = _tokens('tenant-b-token');
+      await store.activate(
+        context: _context('tenant-b'),
+        tokens: switched,
+      );
+
+      final accepted = await store.writeIfCurrent(
+        expectedAccessToken: 'tenant-a-token',
+        tokens: _tokens('stale-refreshed-token'),
+      );
+
+      expect(accepted, isFalse);
+      expect((await store.read())?.accessToken, 'tenant-b-token');
+      expect((await manager.currentContext())?.tenantId, 'tenant-b');
+    });
   });
 }
 
@@ -121,7 +194,7 @@ NumouTenantContext _context(String tenantId) => NumouTenantContext(
 
 NumouTokenSet _tokens(String accessToken) => NumouTokenSet(
       accessToken: accessToken,
-      refreshToken: '$accessToken-refresh',
+      refreshToken: '${accessToken}-refresh',
       expiresAt: DateTime.now().add(const Duration(hours: 1)),
     );
 
@@ -139,6 +212,16 @@ final class _MemoryTenantContextStore implements NumouTenantContextStore {
   @override
   Future<void> write(NumouTokenSet value) async {
     tokens = value;
+  }
+
+  @override
+  Future<bool> writeIfCurrent({
+    required String expectedAccessToken,
+    required NumouTokenSet tokens,
+  }) async {
+    if (this.tokens?.accessToken != expectedAccessToken) return false;
+    this.tokens = tokens;
+    return true;
   }
 
   @override
