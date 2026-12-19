@@ -80,7 +80,10 @@ void main() {
       ]);
       final client = NumouClient(
         network: network,
-        retryPolicy: const _ImmediateRetryPolicy(),
+        retryPolicy: const ExponentialBackoffRetryPolicy(
+          maxAttempts: 1,
+          initialDelay: Duration.zero,
+        ),
       );
 
       final response = await client.post<void>('orders', body: const {});
@@ -96,7 +99,10 @@ void main() {
       ]);
       final client = NumouClient(
         network: network,
-        retryPolicy: const _ImmediateRetryPolicy(),
+        retryPolicy: const ExponentialBackoffRetryPolicy(
+          maxAttempts: 1,
+          initialDelay: Duration.zero,
+        ),
       );
 
       final response = await client.post<void>(
