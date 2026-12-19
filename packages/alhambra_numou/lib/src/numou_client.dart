@@ -1,19 +1,26 @@
 import 'package:alhambra_network/alhambra_network.dart';
 
+import 'numou_request_event.dart';
+import 'numou_retry_policy.dart';
+
 /// A thin, transport-independent client for the versioned Numou REST API.
 ///
-/// Authentication, token refresh, TLS, retries and transport lifecycle remain
-/// responsibilities of the injected [NetworkClient] and its host composition.
-/// This package does not establish tenant membership or authorization.
+/// Authentication, TLS and transport lifecycle remain responsibilities of
+/// the injected [NetworkClient] and its host composition. Retries are opt-in
+/// and guarded by HTTP replay-safety and idempotency-key checks.
 final class NumouClient {
   NumouClient({
     required NetworkClient network,
     this.apiPrefix = '/api/v1',
+    this.retryPolicy,
+    this.observer,
   }) : _network = network {
     _validatePrefix(apiPrefix);
   }
 
   final NetworkClient _network;
+  final NumouRetryPolicy? retryPolicy;
+  final NumouRequestObserver? observer;
 
   /// Versioned API prefix. Defaults to Numou's `/api/v1` route namespace.
   final String apiPrefix;
@@ -22,9 +29,10 @@ final class NumouClient {
     String path, {
     Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
+    String? requestId,
     T Function(Object? body)? decoder,
-  }) =>
-      _send<T>(RequestMethod.get, path, query: query, headers: headers, decoder: decoder);
+  }) => _send<T>(RequestMethod.get, path, query: query, headers: headers,
+      requestId: requestId, decoder: decoder);
 
   Future<NetworkResponse<T>> post<T>(
     String path, {
@@ -32,36 +40,42 @@ final class NumouClient {
     Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
     String? idempotencyKey,
+    String? requestId,
     T Function(Object? body)? decoder,
-  }) =>
-      _send<T>(RequestMethod.post, path, body: body, query: query, headers: headers,
-          idempotencyKey: idempotencyKey, decoder: decoder);
+  }) => _send<T>(RequestMethod.post, path, body: body, query: query,
+      headers: headers, idempotencyKey: idempotencyKey,
+      requestId: requestId, decoder: decoder);
 
   Future<NetworkResponse<T>> put<T>(
     String path, {
     Object? body,
     Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
+    String? requestId,
     T Function(Object? body)? decoder,
-  }) =>
-      _send<T>(RequestMethod.put, path, body: body, query: query, headers: headers, decoder: decoder);
+  }) => _send<T>(RequestMethod.put, path, body: body, query: query,
+      headers: headers, requestId: requestId, decoder: decoder);
 
   Future<NetworkResponse<T>> patch<T>(
     String path, {
     Object? body,
     Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
+    String? idempotencyKey,
+    String? requestId,
     T Function(Object? body)? decoder,
-  }) =>
-      _send<T>(RequestMethod.patch, path, body: body, query: query, headers: headers, decoder: decoder);
+  }) => _send<T>(RequestMethod.patch, path, body: body, query: query,
+      headers: headers, idempotencyKey: idempotencyKey,
+      requestId: requestId, decoder: decoder);
 
   Future<NetworkResponse<T>> delete<T>(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
+    String? requestId,
     T Function(Object? body)? decoder,
-  }) =>
-      _send<T>(RequestMethod.delete, path, query: query, headers: headers, decoder: decoder);
+  }) => _send<T>(RequestMethod.delete, path, query: query, headers: headers,
+      requestId: requestId, decoder: decoder);
 
   Future<NetworkResponse<T>> _send<T>(
     RequestMethod method,
@@ -70,21 +84,98 @@ final class NumouClient {
     Map<String, Object?> query = const {},
     Map<String, String> headers = const {},
     String? idempotencyKey,
+    String? requestId,
     T Function(Object? body)? decoder,
-  }) {
+  }) async {
     final normalizedPath = _normalizePath(path);
-    return _network.send<T>(
-      NetworkRequest(
-        method: method,
-        path: '$apiPrefix/$normalizedPath',
-        headers: Map.unmodifiable(headers),
-        query: Map.unmodifiable(query),
-        body: body,
-        idempotencyKey: idempotencyKey,
-      ),
-      decoder: decoder,
+    final normalizedRequestId = requestId?.trim();
+    if (normalizedRequestId != null && normalizedRequestId.isEmpty) {
+      throw ArgumentError.value(requestId, 'requestId', 'Must not be empty.');
+    }
+    final requestHeaders = Map<String, String>.from(headers);
+    if (normalizedRequestId != null &&
+        !_containsHeader(requestHeaders, 'x-request-id')) {
+      requestHeaders['X-Request-ID'] = normalizedRequestId;
+    }
+    final request = NetworkRequest(
+      method: method,
+      path: '$apiPrefix/$normalizedPath',
+      headers: Map.unmodifiable(requestHeaders),
+      query: Map.unmodifiable(query),
+      body: body,
+      idempotencyKey: idempotencyKey,
     );
+
+    var retryCount = 0;
+    while (true) {
+      final startedAt = DateTime.now();
+      try {
+        final response = await _network.send<T>(request, decoder: decoder);
+        final policy = retryPolicy;
+        final retry = policy?.shouldRetry(
+              request: request,
+              retryCount: retryCount,
+              statusCode: response.statusCode,
+            ) ??
+            false;
+        _notify(NumouRequestEvent(
+          method: method,
+          path: request.path,
+          requestId: normalizedRequestId,
+          retryCount: retryCount,
+          duration: DateTime.now().difference(startedAt),
+          statusCode: response.statusCode,
+          retryScheduled: retry,
+        ));
+        if (!retry) return response;
+        final delay = policy!.delay(retryCount: retryCount);
+        if (delay > Duration.zero) await Future<void>.delayed(delay);
+        retryCount++;
+      } on NetworkException catch (error) {
+        final policy = retryPolicy;
+        final retry = policy?.shouldRetry(
+              request: request,
+              retryCount: retryCount,
+              error: error,
+            ) ??
+            false;
+        _notify(NumouRequestEvent(
+          method: method,
+          path: request.path,
+          requestId: normalizedRequestId,
+          retryCount: retryCount,
+          duration: DateTime.now().difference(startedAt),
+          failed: true,
+          retryScheduled: retry,
+        ));
+        if (!retry) rethrow;
+        final delay = policy!.delay(retryCount: retryCount);
+        if (delay > Duration.zero) await Future<void>.delayed(delay);
+        retryCount++;
+      } catch (_) {
+        _notify(NumouRequestEvent(
+          method: method,
+          path: request.path,
+          requestId: normalizedRequestId,
+          retryCount: retryCount,
+          duration: DateTime.now().difference(startedAt),
+          failed: true,
+        ));
+        rethrow;
+      }
+    }
   }
+
+  void _notify(NumouRequestEvent event) {
+    try {
+      observer?.call(event);
+    } catch (_) {
+      // Telemetry must never change the result of an API operation.
+    }
+  }
+
+  static bool _containsHeader(Map<String, String> headers, String name) =>
+      headers.keys.any((key) => key.toLowerCase() == name);
 
   static void _validatePrefix(String prefix) {
     if (!prefix.startsWith('/') ||
