@@ -115,7 +115,9 @@ final class LayoutCollaborationSession {
       } catch (_) {
         if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
           await _subscription?.cancel();
+          await _sequencedSubscription?.cancel();
           _subscription = null;
+          _sequencedSubscription = null;
           _setState(LayoutCollaborationConnectionState.reconnectRequired);
         }
         rethrow;
@@ -337,7 +339,9 @@ final class LayoutCollaborationSession {
       } catch (_) {
         if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
           await _subscription?.cancel();
+          await _sequencedSubscription?.cancel();
           _subscription = null;
+          _sequencedSubscription = null;
           _setState(LayoutCollaborationConnectionState.reconnectRequired);
         }
         rethrow;
