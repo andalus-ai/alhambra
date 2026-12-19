@@ -17,7 +17,7 @@ final class NumouTenantContextManager {
   ///
   /// This is a local convenience snapshot, not an authorization decision.
   Future<NumouTenantContext?> currentContext() async {
-    await _writeTail;
+    await _writeTail.catchError((Object _) {});
     final context = await _store.readContext();
     if (context == null) return null;
 
