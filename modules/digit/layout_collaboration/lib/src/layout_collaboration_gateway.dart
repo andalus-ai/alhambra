@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:alhambra_layout_core/layout_core.dart';
 
 import 'layout_collaboration_models.dart';
+import 'layout_collaboration_cursor.dart';
 
 /// Host adapter boundary for realtime presence, lease coordination and change
 /// notifications. Implementations own transport, authentication and tenancy.
@@ -60,7 +61,10 @@ final class LayoutCollaborationSession {
   final Set<String> _busyLeaseKeys = {};
   final Set<String> _seenChangeIds = {};
   final List<String> _changeIdOrder = [];
-  final Set<Future<void>> _inFlight = {};
+  final LayoutCollaborationEventCursor _eventCursor =
+      LayoutCollaborationEventCursor();
+  final List<LayoutCollaborationChange> _bufferedChanges = [];
+  bool _sequenceMode = false;
   final _stateController =
       StreamController<LayoutCollaborationConnectionState>.broadcast();
   final _changeController =
@@ -83,7 +87,8 @@ final class LayoutCollaborationSession {
   Future<LayoutPresenceSnapshot> connect({
     required String documentId,
     required LayoutEditorPresence initialPresence,
-  }) {
+    int? initialChangeSequence,
+  }) async {
     _ensureNotClosed();
     if (_state != LayoutCollaborationConnectionState.idle) {
       throw StateError('Connect is only valid for an idle session.');
@@ -93,27 +98,26 @@ final class LayoutCollaborationSession {
       throw ArgumentError.value(documentId, 'documentId');
     }
     _documentId = documentId;
-    final epoch = ++_epoch;
+    _sequenceMode = initialChangeSequence != null;
+    _bufferedChanges.clear();
     _setState(LayoutCollaborationConnectionState.connecting);
-    return _track(() async {
-      try {
-        _subscribe(epoch);
-        await _gateway.publishPresence(documentId, initialPresence);
-        _ensureCurrent(epoch);
-        final snapshot = await _gateway.loadPresence(documentId);
-        _ensureCurrent(epoch);
-        _acceptSnapshot(snapshot);
-        _setState(LayoutCollaborationConnectionState.connected);
-        return snapshot;
-      } catch (_) {
-        if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
-          await _subscription?.cancel();
-          _subscription = null;
-          _setState(LayoutCollaborationConnectionState.reconnectRequired);
-        }
-        rethrow;
+    try {
+      _subscribe();
+      await _gateway.publishPresence(documentId, initialPresence);
+      final snapshot = await _gateway.loadPresence(documentId);
+      _acceptSnapshot(snapshot);
+      if (initialChangeSequence != null) {
+        _eventCursor.establishSnapshotCheckpoint(initialChangeSequence);
       }
-    });
+      _setState(LayoutCollaborationConnectionState.connected);
+      _drainBufferedChanges();
+      return snapshot;
+    } catch (_) {
+      await _subscription?.cancel();
+      _subscription = null;
+      _setState(LayoutCollaborationConnectionState.reconnectRequired);
+      rethrow;
+    }
   }
 
   Future<LayoutPresenceSnapshot> refreshPresence() {
@@ -288,7 +292,10 @@ final class LayoutCollaborationSession {
   /// Re-establishes the event stream and reloads presence plus every locally
   /// held lease. A lease is retained only if owner, asset version, fencing
   /// token and server expiry still match.
-  Future<LayoutPresenceSnapshot> reconnect({required DateTime nowUtc}) {
+  Future<LayoutPresenceSnapshot> reconnect({
+    required DateTime nowUtc,
+    int? snapshotChangeSequence,
+  }) async {
     _ensureNotClosed();
     if (_state != LayoutCollaborationConnectionState.connected &&
         _state != LayoutCollaborationConnectionState.reconnectRequired) {
@@ -299,30 +306,31 @@ final class LayoutCollaborationSession {
     if (documentId == null) {
       throw StateError('Connect must complete before reconnect.');
     }
-    final epoch = ++_epoch;
+    if (_sequenceMode && snapshotChangeSequence == null) {
+      throw ArgumentError('Sequence-mode reconnect requires an authoritative snapshot checkpoint.');
+    }
+    _bufferedChanges.clear();
     _setState(LayoutCollaborationConnectionState.connecting);
-    return _track(() async {
-      try {
-        await _subscription?.cancel();
-        _ensureCurrent(epoch);
-        _subscription = null;
-        _subscribe(epoch);
-        final snapshot = await _gateway.loadPresence(documentId);
-        _ensureCurrent(epoch);
-        _acceptSnapshot(snapshot);
-        for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
-          final current = entry.value;
-          final authoritative = await _gateway.readLease(current.asset);
-          _ensureCurrent(epoch);
-          if (authoritative == null ||
-              !authoritative.isOwnedBy(participantId, sessionId) ||
-              authoritative.fencingToken != current.fencingToken ||
-              _assetKey(authoritative.asset) != entry.key ||
-              !authoritative.isActiveAt(nowUtc)) {
-            _leases.remove(entry.key);
-          } else {
-            _leases[entry.key] = authoritative;
-          }
+    await _subscription?.cancel();
+    _subscription = null;
+    try {
+      _subscribe();
+      final snapshot = await _gateway.loadPresence(documentId);
+      _acceptSnapshot(snapshot);
+      if (snapshotChangeSequence != null) {
+        _eventCursor.establishSnapshotCheckpoint(snapshotChangeSequence);
+      }
+      for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
+        final current = entry.value;
+        final authoritative = await _gateway.readLease(current.asset);
+        if (authoritative == null ||
+            !authoritative.isOwnedBy(participantId, sessionId) ||
+            authoritative.fencingToken != current.fencingToken ||
+            _assetKey(authoritative.asset) != entry.key ||
+            !authoritative.isActiveAt(nowUtc)) {
+          _leases.remove(entry.key);
+        } else {
+          _leases[entry.key] = authoritative;
         }
         _setState(LayoutCollaborationConnectionState.connected);
         return snapshot;
@@ -334,16 +342,14 @@ final class LayoutCollaborationSession {
         }
         rethrow;
       }
-    });
-  }
-
-  /// Closes immediately to new work, drains in-flight operations, then releases
-  /// tracked leases. Repeated calls share the same completion future.
-  Future<void> close() {
-    final existing = _closeFuture;
-    if (existing != null) return existing;
-    if (_state == LayoutCollaborationConnectionState.closed) {
-      return Future<void>.value();
+      _setState(LayoutCollaborationConnectionState.connected);
+      _drainBufferedChanges();
+      return snapshot;
+    } catch (_) {
+      await _subscription?.cancel();
+      _subscription = null;
+      _setState(LayoutCollaborationConnectionState.reconnectRequired);
+      rethrow;
     }
     _epoch++;
     _setState(LayoutCollaborationConnectionState.closed);
@@ -403,8 +409,48 @@ final class LayoutCollaborationSession {
   }
 
   void _onChange(LayoutCollaborationChange change) {
-    if (_state == LayoutCollaborationConnectionState.closed ||
-        !_seenChangeIds.add(change.changeId)) return;
+    if (_state == LayoutCollaborationConnectionState.closed) return;
+    if (_state == LayoutCollaborationConnectionState.connecting) {
+      _bufferedChanges.add(change);
+      return;
+    }
+    if (_state != LayoutCollaborationConnectionState.connected) return;
+    _processChange(change);
+  }
+
+  void _drainBufferedChanges() {
+    final buffered = List<LayoutCollaborationChange>.of(_bufferedChanges);
+    _bufferedChanges.clear();
+    for (final change in buffered) {
+      if (_state != LayoutCollaborationConnectionState.connected) break;
+      _processChange(change);
+    }
+  }
+
+  void _processChange(LayoutCollaborationChange change) {
+    if (_sequenceMode) {
+      final sequence = change.sequence;
+      if (sequence == null) {
+        _setState(LayoutCollaborationConnectionState.reconnectRequired);
+        return;
+      }
+      final disposition = _eventCursor.observe(
+        sequence: sequence,
+        changeId: change.changeId,
+      );
+      switch (disposition) {
+        case LayoutCollaborationCursorDisposition.accepted:
+          break;
+        case LayoutCollaborationCursorDisposition.duplicate:
+          return;
+        case LayoutCollaborationCursorDisposition.gap:
+        case LayoutCollaborationCursorDisposition.outOfOrder:
+        case LayoutCollaborationCursorDisposition.uninitialized:
+          _setState(LayoutCollaborationConnectionState.reconnectRequired);
+          return;
+      }
+    }
+    if (!_seenChangeIds.add(change.changeId)) return;
     _changeIdOrder.add(change.changeId);
     if (_changeIdOrder.length > maxRememberedChangeIds) {
       _seenChangeIds.remove(_changeIdOrder.removeAt(0));

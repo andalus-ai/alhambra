@@ -244,6 +244,49 @@ void main() {
     await subscription.cancel();
   });
 
+
+  test('sequence mode emits contiguous events and stops on a gap', () async {
+    await session.connect(
+      documentId: 'doc',
+      initialPresence: presence,
+      initialChangeSequence: 10,
+    );
+    final received = <LayoutCollaborationChange>[];
+    final subscription = session.changes.listen(received.add);
+    LayoutCollaborationChange event(int sequence) => LayoutCollaborationChange(
+      changeId: 'event-$sequence',
+      sequence: sequence,
+      kind: LayoutCollaborationChangeKind.versionPublished,
+      previousAsset: asset,
+      asset: LayoutMetadataAssetReference(assetId: 'floor', version: 3),
+      actorParticipantId: 'someone',
+      actorSessionId: 'another-session',
+      occurredAt: now,
+      sourceRevision: 5,
+    );
+    gateway.events.add(event(11));
+    gateway.events.add(event(13));
+    gateway.events.add(event(12));
+    await Future<void>.delayed(Duration.zero);
+    expect(received.map((e) => e.sequence), [11]);
+    expect(session.state, LayoutCollaborationConnectionState.reconnectRequired);
+    await subscription.cancel();
+  });
+
+  test('sequence-mode reconnect requires a fresh authoritative checkpoint', () async {
+    await session.connect(
+      documentId: 'doc',
+      initialPresence: presence,
+      initialChangeSequence: 10,
+    );
+    await expectLater(
+      session.reconnect(nowUtc: now),
+      throwsArgumentError,
+    );
+    await session.reconnect(nowUtc: now, snapshotChangeSequence: 12);
+    expect(session.state, LayoutCollaborationConnectionState.connected);
+  });
+
   test('stream completion requires explicit reconnect', () async {
     await session.connect(documentId: 'doc', initialPresence: presence);
     await gateway.events.close();
