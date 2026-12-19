@@ -244,3 +244,57 @@ Retries cannot make a non-idempotent operation safe. Hosts must generate and
 persist operation-scoped idempotency keys for replayable mutations and ensure
 the server enforces their semantics. A client-side key alone is not a
 substitute for server-side idempotency.
+
+## Contract governance and compatibility (M5)
+
+The Numou repository currently does not expose a checked-in, versioned OpenAPI
+or JSON Schema artifact for the identity tenant-selection DTOs. The adapter
+therefore does not generate request/response classes, guess JSON property names,
+or add a schema-discovery endpoint.
+
+M5 adds `NumouContractCatalog` as a host-owned compatibility boundary for
+capability adapters once their schemas are published:
+
+- Register each reviewed schema artifact with a stable, namespaced
+  `contractId`, owning capability, semantic contract version and provenance
+  (`source`).
+- Keep contracts independently composable: an application registers only the
+  capabilities it uses.
+- Each generated adapter declares its minimum required contract version.
+  Compatibility requires the same major version and a registered version that
+  is equal or newer.
+- Duplicate contract IDs are rejected; missing, older and major-incompatible
+  contracts produce explicit incompatibility results.
+- The catalog is local build/runtime metadata. It does not contact Numou, infer
+  server versions from `/api/v1` or `/api/v2`, or claim that the deployed
+  server has advertised a schema version.
+
+Example:
+
+```dart
+final contracts = NumouContractCatalog([
+  NumouContractDescriptor(
+    contractId: 'identity.tenant-selection',
+    capability: 'identity',
+    version: const NumouContractVersion(1, 0, 0),
+    source: 'schemas/identity/tenant-selection.yaml',
+  ),
+]);
+
+final compatibility = contracts.check(
+  const NumouContractRequirement(
+    contractId: 'identity.tenant-selection',
+    minimumVersion: NumouContractVersion(1, 0, 0),
+  ),
+);
+if (!compatibility.compatible) {
+  throw StateError(compatibility.reason);
+}
+```
+
+The sample source path is illustrative and is not a claim that this schema
+artifact already exists in Numou. Once Numou publishes an authoritative
+OpenAPI/JSON Schema artifact, the next integration step is to pin its immutable
+revision, generate DTOs/codecs per capability, and run CI compatibility checks
+against that artifact. Until then, existing tenant-selection codecs remain
+host-provided.
