@@ -116,6 +116,50 @@ void main() {
       expect(network.requests.first.idempotencyKey, 'create-order-1');
     });
 
+    test('honors delta-seconds Retry-After for rate limiting', () async {
+      final network = _QueueNetworkClient([
+        const NetworkResponse<Object?>(
+          statusCode: 429,
+          headers: {'Retry-After': '0'},
+        ),
+        const NetworkResponse<Object?>(statusCode: 200),
+      ]);
+      final client = NumouClient(
+        network: network,
+        retryPolicy: const ExponentialBackoffRetryPolicy(
+          maxAttempts: 1,
+          initialDelay: Duration(seconds: 10),
+        ),
+      );
+
+      final response = await client.get<void>('orders');
+
+      expect(response.statusCode, 200);
+      expect(network.requests, hasLength(2));
+    });
+
+    test('does not retry an HTTP-date Retry-After it cannot safely parse', () async {
+      final network = _QueueNetworkClient([
+        const NetworkResponse<Object?>(
+          statusCode: 429,
+          headers: {'Retry-After': 'Wed, 21 Oct 2030 07:28:00 GMT'},
+        ),
+        const NetworkResponse<Object?>(statusCode: 200),
+      ]);
+      final client = NumouClient(
+        network: network,
+        retryPolicy: const ExponentialBackoffRetryPolicy(
+          maxAttempts: 1,
+          initialDelay: Duration.zero,
+        ),
+      );
+
+      final response = await client.get<void>('orders');
+
+      expect(response.statusCode, 429);
+      expect(network.requests, hasLength(1));
+    });
+
     test('preserves caller correlation header without duplicating it', () async {
       final network = _QueueNetworkClient([
         const NetworkResponse<Object?>(statusCode: 200),
