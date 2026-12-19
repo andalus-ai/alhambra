@@ -38,57 +38,6 @@ void main() {
     });
   });
 
-  group('NumouExponentialBackoffRetryPolicy', () {
-    const policy = NumouExponentialBackoffRetryPolicy(maxRetries: 2);
-
-    NetworkRequest request(RequestMethod method, {String? key}) =>
-        NetworkRequest(
-          method: method,
-          path: '/api/v1/resource',
-          idempotencyKey: key,
-        );
-
-    test('retries safe methods for transient statuses', () {
-      expect(policy.shouldRetry(
-        request: request(RequestMethod.get),
-        retryCount: 0,
-        statusCode: 503,
-      ), isTrue);
-      expect(policy.shouldRetry(
-        request: request(RequestMethod.get),
-        retryCount: 0,
-        statusCode: 403,
-      ), isFalse);
-    });
-
-    test('requires idempotency key for POST and PATCH', () {
-      expect(policy.shouldRetry(
-        request: request(RequestMethod.post),
-        retryCount: 0,
-        statusCode: 503,
-      ), isFalse);
-      expect(policy.shouldRetry(
-        request: request(RequestMethod.post, key: 'op-1'),
-        retryCount: 0,
-        statusCode: 503,
-      ), isTrue);
-      expect(policy.shouldRetry(
-        request: request(RequestMethod.patch, key: 'op-1'),
-        retryCount: 0,
-        statusCode: 503,
-      ), isTrue);
-    });
-
-    test('bounds retries and exponential delay', () {
-      expect(policy.shouldRetry(
-        request: request(RequestMethod.get),
-        retryCount: 2,
-        statusCode: 503,
-      ), isFalse);
-      expect(policy.delay(retryCount: 1), const Duration(milliseconds: 600));
-    });
-  });
-
   group('NumouClient reliability', () {
     test('adds request correlation and reports metadata-only events', () async {
       final network = _QueueNetworkClient([
@@ -112,7 +61,10 @@ void main() {
       ]);
       final client = NumouClient(
         network: network,
-        retryPolicy: const _ImmediateRetryPolicy(),
+        retryPolicy: const ExponentialBackoffRetryPolicy(
+          maxAttempts: 1,
+          initialDelay: Duration.zero,
+        ),
       );
 
       final response = await client.get<void>('orders');
@@ -185,25 +137,6 @@ void main() {
       expect((await client.get<void>('orders')).statusCode, 200);
     });
   });
-}
-
-final class _ImmediateRetryPolicy implements NumouRetryPolicy {
-  const _ImmediateRetryPolicy();
-
-  @override
-  Duration delay({required int retryCount}) => Duration.zero;
-
-  @override
-  bool shouldRetry({
-    required NetworkRequest request,
-    required int retryCount,
-    int? statusCode,
-    Object? error,
-  }) =>
-      retryCount < 1 &&
-      statusCode == 503 &&
-      (request.method == RequestMethod.get ||
-          (request.idempotencyKey?.isNotEmpty ?? false));
 }
 
 final class _QueueNetworkClient implements NetworkClient {
