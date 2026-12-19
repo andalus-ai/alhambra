@@ -18,39 +18,20 @@ Record uncertain ownership as an explicit audit question; do not silently reloca
 
 ## Reuse-first implementation policy
 
-Before adding, extracting, renaming or replacing any capability, search the
-entire repository for an existing implementation and read its nearest
-`AGENTS.md`, README, public barrel, package manifest, tests and consumers.
-Do not start by creating a new package, model, service, controller, widget,
-provider, route, persistence table or plugin contract.
+Before adding, extracting, renaming or replacing any capability, search the entire repository for an existing implementation and read its nearest `AGENTS.md`, README, public barrel, package manifest, tests and consumers. Do not start by creating a new package, model, service, controller, widget, provider, route, persistence table or plugin contract.
 
 For every proposed feature, record a reuse decision before implementation:
+1. **Existing owner:** identify the canonical module/package and exact public API, model, service, widget, adapter or plugin contract to reuse.
+2. **Composition:** explain how the target module consumes it through its public API or a narrow host-injected port. Do not import another module's private `src/` files or persistence entities.
+3. **Gap:** state the concrete missing behavior that cannot be met by configuration, composition, extension points or a compatibility adapter.
+4. **New ownership:** create a new implementation only when no suitable owner exists or a documented domain boundary proves that ownership is distinct.
+5. **Lifecycle:** define versioning, migration, compatibility, tests and deprecation/removal evidence for any replaced implementation.
 
-1. **Existing owner:** identify the canonical module/package and exact public
-   API, model, service, widget, adapter or plugin contract to reuse.
-2. **Composition:** explain how the target module consumes it through its
-   public API or a narrow host-injected port. Do not import another module's
-   private `src/` files or persistence entities.
-3. **Gap:** state the concrete missing behavior that cannot be met by
-   configuration, composition, extension points or a compatibility adapter.
-4. **New ownership:** create a new implementation only when no suitable owner
-   exists or a documented domain boundary proves that ownership is distinct.
-5. **Lifecycle:** define versioning, migration, compatibility, tests and
-   deprecation/removal evidence for any replaced implementation.
+Reuse is not permission to create cyclic dependencies or couple unrelated products. Keep one canonical owner and integrate through stable contracts, host adapters, events or read models. Prefer capability composition over copy/paste, forked models, duplicate business rules or a new "common" package that merely relocates duplication.
 
-Reuse is not permission to create cyclic dependencies or couple unrelated
-products. Keep one canonical owner and integrate through stable contracts,
-host adapters, events or read models. Prefer capability composition over
-copy/paste, forked models, duplicate business rules or a new "common" package
-that merely relocates duplication.
+When functionality already exists in another module, extend that owner or add an adapter/contribution there rather than cloning it. If ownership is unclear, stop and record the ambiguity as an audit item; do not guess.
 
-When functionality already exists in another module, extend that owner or
-add an adapter/contribution there rather than cloning it. If ownership is
-unclear, stop and record the ambiguity as an audit item; do not guess.
-
-Every implementation PR must include a concise **Reuse and ownership** section
-listing existing modules inspected, canonical owners reused, integration
-contracts, and any intentionally new capability with its justification.
+Every implementation PR must include a concise **Reuse and ownership** section listing existing modules inspected, canonical owners reused, integration contracts, and any intentionally new capability with its justification.
 
 ## Product composition
 
@@ -91,7 +72,6 @@ For each changed package:
 
 Report exact commands and outcomes. If a check cannot run because the repository checkout/workspace or SDK is unavailable, say so; never infer success.
 
-
 ## Federated module localization
 
 - Each module owns its static ARB catalogs, generated localization API, message descriptions, placeholder contracts and per-locale coverage.
@@ -101,7 +81,6 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep locale persistence and supported-locale policy at the application host boundary. Module UI contributions should accept host-composed locale context rather than introduce global locale singletons.
 - Keep domain models, service errors and provider contracts locale-neutral. Localize stable codes/structured values at presentation boundaries.
 - Run `flutter gen-l10n` from the owning package after ARB changes and validate catalog key parity, placeholders, delegate coverage and fallback behavior.
-
 
 ## Layout collaboration runtime (M41)
 
@@ -113,7 +92,6 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep caller-owned renewal/reconnect scheduling and server-authoritative UTC inputs. Do not introduce hidden timers or DateTime.now().
 - Add deterministic completer-driven tests for late gateway responses, overlapping operations, reconnect supersession and repeated close. Report format/analyzer/test execution separately from authored tests.
 
-
 ## Session sequenced event continuity (M44)
 
 - Preserve M41 lifecycle epochs, operation draining and close semantics when integrating the M42 cursor and M43 sequenced gateway.
@@ -121,3 +99,11 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Discard buffered events represented by the checkpoint, then accept only contiguous host sequences. Ignore exact duplicates; gaps, stale events and uninitialized cursors require reconnect/reconciliation.
 - On continuity failure, invalidate the current lifecycle epoch and stop emitting notifications. Never silently apply across a gap.
 - Keep legacy gateways source compatible as invalidation-only streams. A host's implementation of the sequenced interface is a promise of stable sequence identity, consistent snapshot/checkpoint reads and replay semantics.
+
+## Bounded collaboration replay (M45)
+
+- Add replay only as an optional extension of the existing sequenced gateway; preserve legacy and M44 implementations unchanged.
+- A replay response is either the complete contiguous exclusive range after the requested cursor through one atomically sampled high-watermark, or explicitly unavailable with no partial events.
+- Validate sequence continuity and nonblank stable change IDs at the contract boundary. Never infer completeness from event count, timestamps or a live-stream callback.
+- Hosts own replay retention, authorization and race-free replay/live handoff. On unavailable history, consumers must load a new atomic snapshot/checkpoint pair.
+- Keep replay events as invalidation hints. Do not apply them as document patches or introduce a client-side durable event store, transport, timers or hidden retries.
