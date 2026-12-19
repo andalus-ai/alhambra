@@ -4,6 +4,7 @@ import 'package:alhambra_layout_core/layout_core.dart';
 
 import 'layout_collaboration_models.dart';
 import 'layout_collaboration_cursor.dart';
+import 'layout_collaboration_replay.dart';
 
 /// Host adapter boundary for realtime presence, lease coordination and change
 /// notifications. Implementations own transport, authentication and tenancy.
