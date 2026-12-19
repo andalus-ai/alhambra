@@ -19,6 +19,9 @@ abstract interface class LayoutCollaborationGatewayConformanceFixture {
   /// Commit a change through the host's production application boundary.
   Future<int> commitChange(LayoutCollaborationChange change);
 
+  /// Install deterministic presence through the host's normal presence path.
+  Future<void> setPresence(Iterable<LayoutEditorPresence> participants);
+
   /// Expire replay history through [sequence] inclusive. Replay requests whose
   /// exclusive cursor is older than the retained window must be unavailable.
   Future<void> expireReplayThrough(int sequence);
@@ -70,6 +73,16 @@ void defineLayoutCollaborationGatewayConformance({
 
     test('snapshot returns the checkpoint represented by committed state',
         () async {
+      const participant = 'conformance-participant';
+      const session = 'conformance-session';
+      await fixture.setPresence([
+        LayoutEditorPresence(
+          participantId: participant,
+          sessionId: session,
+          displayName: 'Conformance editor',
+          lastSeenAt: DateTime.utc(2026, 1, 1),
+        ),
+      ]);
       var lastSequence = 0;
       for (var index = 1; index <= eventCount; index++) {
         lastSequence = await fixture.commitChange(
@@ -81,6 +94,10 @@ void defineLayoutCollaborationGatewayConformance({
         fixture.documentId,
       );
       expect(snapshot.presence.documentId, fixture.documentId);
+      expect(
+        snapshot.presence.participants.map((item) => item.sessionId),
+        [session],
+      );
       expect(snapshot.eventCheckpoint, lastSequence);
     });
 
