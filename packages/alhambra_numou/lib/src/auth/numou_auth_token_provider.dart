@@ -60,7 +60,15 @@ final class NumouAuthTokenProvider implements AuthTokenProvider {
     if (updated.accessToken.trim().isEmpty) {
       throw StateError('The identity provider returned an empty access token.');
     }
-    await _tokenStore.write(updated);
+    if (_tokenStore case final NumouVersionedTokenStore versionedStore) {
+      final replaced = await versionedStore.writeIfCurrent(
+        expectedAccessToken: current!.accessToken,
+        tokens: updated,
+      );
+      if (!replaced) return null;
+    } else {
+      await _tokenStore.write(updated);
+    }
     return _toAuthToken(updated);
   }
 
