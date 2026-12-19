@@ -40,3 +40,20 @@
 - Never persist or log credentials, raw request bodies or raw server exceptions.
 - Add contract tests for serialization, status handling, idempotency and
   authorization-context propagation before claiming an integration is complete.
+
+- Keep API error classification transport-neutral and do not guess Numou
+  error-envelope fields. Never copy raw error bodies or server exception text
+  into generic diagnostics; endpoint-owned decoders may expose validated,
+  safe fields explicitly.
+- Preserve the existing `NetworkResponse` return behavior. Fail-fast handling
+  must remain opt-in through `requireNumouSuccess` or an equivalent explicit
+  API.
+- Retries are opt-in. Never retry POST/PATCH unless a non-empty
+  idempotency key is present, and never retry authentication/authorization
+  failures by default. Keep retry decisions bounded and testable.
+- Correlation IDs may be propagated as request metadata. Observability events
+  must exclude authorization headers, tokens, query values, request/response
+  bodies and raw exception messages. Telemetry callback failures must not break
+  application requests.
+- Do not duplicate retry, timeout, interceptor or HTTP transport infrastructure
+  already owned by `alhambra_network`; compose with its contracts.
