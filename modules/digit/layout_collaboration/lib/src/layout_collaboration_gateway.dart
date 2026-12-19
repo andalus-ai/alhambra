@@ -44,7 +44,10 @@ final class LayoutCollaborationSession {
     required this.participantId,
     required this.sessionId,
     this.maxRememberedChangeIds = 512,
-  }) : _gateway = gateway {
+  }) : _gateway = gateway,
+       _eventCursor = LayoutCollaborationEventCursor(
+         maxRememberedEvents: maxRememberedChangeIds,
+       ) {
     if (participantId.trim().isEmpty || sessionId.trim().isEmpty) {
       throw ArgumentError('Participant and session IDs are required.');
     }
@@ -61,10 +64,12 @@ final class LayoutCollaborationSession {
   final Set<String> _busyLeaseKeys = {};
   final Set<String> _seenChangeIds = {};
   final List<String> _changeIdOrder = [];
-  final LayoutCollaborationEventCursor _eventCursor =
-      LayoutCollaborationEventCursor();
-  final List<LayoutCollaborationChange> _bufferedChanges = [];
-  bool _sequenceMode = false;
+  final Set<Future<void>> _inFlight = {};
+  final LayoutCollaborationEventCursor _eventCursor;
+  final List<LayoutCollaborationSequencedEvent> _bufferedSequencedEvents = [];
+  StreamSubscription<LayoutCollaborationSequencedEvent>? _sequencedSubscription;
+  bool _sequencedSnapshotReady = false;
+  int _snapshotEventCheckpoint = 0;
   final _stateController =
       StreamController<LayoutCollaborationConnectionState>.broadcast();
   final _changeController =
@@ -101,13 +106,24 @@ final class LayoutCollaborationSession {
     _sequenceMode = initialChangeSequence != null;
     _bufferedChanges.clear();
     _setState(LayoutCollaborationConnectionState.connecting);
-    try {
-      _subscribe();
-      await _gateway.publishPresence(documentId, initialPresence);
-      final snapshot = await _gateway.loadPresence(documentId);
-      _acceptSnapshot(snapshot);
-      if (initialChangeSequence != null) {
-        _eventCursor.establishSnapshotCheckpoint(initialChangeSequence);
+    return _track(() async {
+      try {
+        _subscribe(epoch);
+        await _gateway.publishPresence(documentId, initialPresence);
+        _ensureCurrent(epoch);
+        final snapshot = await _loadAndInstallSnapshot(epoch);
+        _ensureCurrent(epoch);
+        _setState(LayoutCollaborationConnectionState.connected);
+        return snapshot;
+      } catch (_) {
+        if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+          await _subscription?.cancel();
+          await _sequencedSubscription?.cancel();
+          _subscription = null;
+          _sequencedSubscription = null;
+          _setState(LayoutCollaborationConnectionState.reconnectRequired);
+        }
+        rethrow;
       }
       _setState(LayoutCollaborationConnectionState.connected);
       _drainBufferedChanges();
@@ -311,33 +327,38 @@ final class LayoutCollaborationSession {
     }
     _bufferedChanges.clear();
     _setState(LayoutCollaborationConnectionState.connecting);
-    await _subscription?.cancel();
-    _subscription = null;
-    try {
-      _subscribe();
-      final snapshot = await _gateway.loadPresence(documentId);
-      _acceptSnapshot(snapshot);
-      if (snapshotChangeSequence != null) {
-        _eventCursor.establishSnapshotCheckpoint(snapshotChangeSequence);
-      }
-      for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
-        final current = entry.value;
-        final authoritative = await _gateway.readLease(current.asset);
-        if (authoritative == null ||
-            !authoritative.isOwnedBy(participantId, sessionId) ||
-            authoritative.fencingToken != current.fencingToken ||
-            _assetKey(authoritative.asset) != entry.key ||
-            !authoritative.isActiveAt(nowUtc)) {
-          _leases.remove(entry.key);
-        } else {
-          _leases[entry.key] = authoritative;
+    return _track(() async {
+      try {
+        await _subscription?.cancel();
+        await _sequencedSubscription?.cancel();
+        _ensureCurrent(epoch);
+        _subscription = null;
+        _sequencedSubscription = null;
+        _subscribe(epoch);
+        final snapshot = await _loadAndInstallSnapshot(epoch);
+        _ensureCurrent(epoch);
+        for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
+          final current = entry.value;
+          final authoritative = await _gateway.readLease(current.asset);
+          _ensureCurrent(epoch);
+          if (authoritative == null ||
+              !authoritative.isOwnedBy(participantId, sessionId) ||
+              authoritative.fencingToken != current.fencingToken ||
+              _assetKey(authoritative.asset) != entry.key ||
+              !authoritative.isActiveAt(nowUtc)) {
+            _leases.remove(entry.key);
+          } else {
+            _leases[entry.key] = authoritative;
+          }
         }
         _setState(LayoutCollaborationConnectionState.connected);
         return snapshot;
       } catch (_) {
         if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
           await _subscription?.cancel();
+          await _sequencedSubscription?.cancel();
           _subscription = null;
+          _sequencedSubscription = null;
           _setState(LayoutCollaborationConnectionState.reconnectRequired);
         }
         rethrow;
@@ -373,6 +394,8 @@ final class LayoutCollaborationSession {
     _busyLeaseKeys.clear();
     await _subscription?.cancel();
     _subscription = null;
+    await _sequencedSubscription?.cancel();
+    _sequencedSubscription = null;
     if (!_stateController.isClosed) await _stateController.close();
     if (!_changeController.isClosed) await _changeController.close();
     if (firstError != null) {
@@ -390,6 +413,27 @@ final class LayoutCollaborationSession {
   }
 
   void _subscribe(int epoch) {
+    if (_gateway case final LayoutSequencedCollaborationGateway sequenced) {
+      _sequencedSnapshotReady = false;
+      _bufferedSequencedEvents.clear();
+      _sequencedSubscription = sequenced.watchSequencedChanges(_documentId!).listen(
+        (event) {
+          if (epoch == _epoch) _onSequencedEvent(event);
+        },
+        onError: (Object _, StackTrace __) {
+          if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+            _requireSequencedRecovery();
+          }
+        },
+        onDone: () {
+          if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+            _requireSequencedRecovery();
+          }
+        },
+        cancelOnError: false,
+      );
+      return;
+    }
     _subscription = _gateway.watchChanges(_documentId!).listen(
       (change) {
         if (epoch == _epoch) _onChange(change);
@@ -406,6 +450,86 @@ final class LayoutCollaborationSession {
       },
       cancelOnError: false,
     );
+  }
+
+  Future<LayoutPresenceSnapshot> _loadAndInstallSnapshot(int epoch) async {
+    if (_gateway case final LayoutSequencedCollaborationGateway sequenced) {
+      final result = await sequenced.loadSequencedSnapshot(_documentId!);
+      _ensureCurrent(epoch);
+      _acceptSnapshot(result.presence);
+      _eventCursor.establishSnapshotCheckpoint(result.eventCheckpoint);
+      _snapshotEventCheckpoint = result.eventCheckpoint;
+      final buffered = List<LayoutCollaborationSequencedEvent>.of(
+        _bufferedSequencedEvents,
+      );
+      _bufferedSequencedEvents.clear();
+      _sequencedSnapshotReady = true;
+      for (final event in buffered) {
+        // The atomic snapshot already represents every event at or below
+        // its checkpoint, even if the stream delivered those events first.
+        if (event.sequence <= result.eventCheckpoint) continue;
+        if (!_acceptSequencedEvent(event)) {
+          throw StateError(
+            'Sequenced collaboration stream is discontinuous; authoritative recovery is required.',
+          );
+        }
+      }
+      return result.presence;
+    }
+    final snapshot = await _gateway.loadPresence(_documentId!);
+    _ensureCurrent(epoch);
+    _acceptSnapshot(snapshot);
+    return snapshot;
+  }
+
+  void _onSequencedEvent(LayoutCollaborationSequencedEvent event) {
+    if (_state == LayoutCollaborationConnectionState.closed ||
+        _state == LayoutCollaborationConnectionState.reconnectRequired) {
+      return;
+    }
+    if (!_sequencedSnapshotReady) {
+      if (_bufferedSequencedEvents.length >= maxRememberedChangeIds) {
+        _requireSequencedRecovery();
+        return;
+      }
+      _bufferedSequencedEvents.add(event);
+      return;
+    }
+    _acceptSequencedEvent(event);
+  }
+
+  bool _acceptSequencedEvent(LayoutCollaborationSequencedEvent event) {
+    if (event.sequence <= _snapshotEventCheckpoint) return true;
+    final disposition = _eventCursor.observe(
+      sequence: event.sequence,
+      changeId: event.change.changeId,
+    );
+    switch (disposition) {
+      case LayoutCollaborationCursorDisposition.accepted:
+        _changeController.add(event.change);
+        return true;
+      case LayoutCollaborationCursorDisposition.duplicate:
+        return true;
+      case LayoutCollaborationCursorDisposition.gap:
+      case LayoutCollaborationCursorDisposition.outOfOrder:
+      case LayoutCollaborationCursorDisposition.uninitialized:
+        _requireSequencedRecovery();
+        return false;
+    }
+  }
+
+  void _requireSequencedRecovery() {
+    if (_state == LayoutCollaborationConnectionState.closed ||
+        _state == LayoutCollaborationConnectionState.reconnectRequired) {
+      return;
+    }
+    // Invalidate all pending work and stream callbacks from this connection.
+    _epoch++;
+    _sequencedSnapshotReady = false;
+    _bufferedSequencedEvents.clear();
+    _setState(LayoutCollaborationConnectionState.reconnectRequired);
+    unawaited(_sequencedSubscription?.cancel());
+    _sequencedSubscription = null;
   }
 
   void _onChange(LayoutCollaborationChange change) {
