@@ -112,3 +112,12 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Best-effort cleanup of a late acquire/renew result is not authorization. Hosts must enforce tenant scope and the current fencing token atomically during publication; failed release is bounded by authoritative server expiry.
 - Keep caller-owned renewal/reconnect scheduling and server-authoritative UTC inputs. Do not introduce hidden timers or DateTime.now().
 - Add deterministic completer-driven tests for late gateway responses, overlapping operations, reconnect supersession and repeated close. Report format/analyzer/test execution separately from authored tests.
+
+
+## Session sequenced event continuity (M44)
+
+- Preserve M41 lifecycle epochs, operation draining and close semantics when integrating the M42 cursor and M43 sequenced gateway.
+- Subscribe before loading the host's atomic snapshot/checkpoint pair; buffer events until the checkpoint is installed.
+- Discard buffered events represented by the checkpoint, then accept only contiguous host sequences. Ignore exact duplicates; gaps, stale events and uninitialized cursors require reconnect/reconciliation.
+- On continuity failure, invalidate the current lifecycle epoch and stop emitting notifications. Never silently apply across a gap.
+- Keep legacy gateways source compatible as invalidation-only streams. A host's implementation of the sequenced interface is a promise of stable sequence identity, consistent snapshot/checkpoint reads and replay semantics.
