@@ -57,3 +57,17 @@
   application requests.
 - Do not duplicate retry, timeout, interceptor or HTTP transport infrastructure
   already owned by `alhambra_network`; compose with its contracts.
+
+- Do not generate DTOs or claim schema compatibility without an authoritative,
+  pinned Numou OpenAPI/JSON Schema artifact. Search the owning capability
+  repository for the current published schema before adding endpoint models.
+- Keep generated contract versions distinct from REST route versions such as
+  `/api/v1` and `/api/v2`. Do not infer a schema version from a URL prefix.
+- Use stable, capability-scoped contract identifiers and keep each adapter
+  optional. A host should register only the contracts required by its selected
+  capability set.
+- Treat the M5 `NumouContractCatalog` as local metadata only; it does not
+  discover server capabilities or prove the deployed server's schema version.
+- Pin schema provenance to an immutable artifact revision before code
+  generation. Generated DTOs/codecs belong to the capability that owns the
+  contract; do not centralize unrelated capability models in this package.
