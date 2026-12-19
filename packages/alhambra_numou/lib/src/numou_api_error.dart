@@ -50,7 +50,7 @@ final class NumouApiError {
       kind: kind,
       statusCode: status,
       requestId: _header(response.headers, 'x-request-id') ??
-          _header(response.headers, 'traceparent'),
+          _header(response.headers, 'x-correlation-id'),
       retryAfter: _header(response.headers, 'retry-after'),
     );
   }
