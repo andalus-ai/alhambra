@@ -111,7 +111,16 @@ final class NumouClient {
       try {
         final response = await _network.send<T>(request, decoder: decoder);
         final policy = retryPolicy;
+        final retryAfterHeader = _header(response.headers, 'retry-after');
+        final retryAfterSeconds = retryAfterHeader == null
+            ? null
+            : int.tryParse(retryAfterHeader.trim());
+        final retryAfterIsUsable = retryAfterHeader == null ||
+            (retryAfterSeconds != null &&
+                retryAfterSeconds >= 0 &&
+                retryAfterSeconds <= 86400);
         final retry = _isReplaySafe(request) &&
+            retryAfterIsUsable &&
             (policy?.shouldRetry(
                   attempt: retryCount,
                   error: StateError('HTTP ${response.statusCode}'),
@@ -128,7 +137,9 @@ final class NumouClient {
           retryScheduled: retry,
         ));
         if (!retry) return response;
-        final delay = policy!.delay(attempt: retryCount);
+        final delay = retryAfterSeconds != null
+            ? Duration(seconds: retryAfterSeconds)
+            : policy!.delay(attempt: retryCount);
         if (delay > Duration.zero) await Future<void>.delayed(delay);
         retryCount++;
       } on NetworkException catch (error) {
@@ -185,6 +196,13 @@ final class NumouClient {
       case RequestMethod.patch:
         return request.idempotencyKey?.trim().isNotEmpty ?? false;
     }
+  }
+
+  static String? _header(Map<String, String> headers, String name) {
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == name) return entry.value;
+    }
+    return null;
   }
 
   static bool _containsHeader(Map<String, String> headers, String name) =>
