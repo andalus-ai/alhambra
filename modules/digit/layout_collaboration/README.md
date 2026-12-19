@@ -33,25 +33,51 @@ Implement `LayoutCollaborationGateway` in the application/domain host using its 
 
 The host schedules renewal and reconnect attempts and supplies server-authoritative UTC timestamps. No timers or local clock are hidden in this package. A gateway must atomically enforce identity, tenant/workspace scope, permissions and fencing tokens on every lease operation and again in the durable publication transaction. Integrate that check with M36 optimistic revision validation and M37 catalog validation plus M39 prepare/complete/abort publication; a client-side lease is never sufficient authorization.
 
+
 ## Session lifecycle race safety (M41)
 
-The runtime session invalidates pending work whenever reconnect supersedes the current connection or close begins. Async gateway results are accepted only when their captured lifecycle epoch is still current and the session remains connected.
+The runtime session invalidates pending work whenever reconnect supersedes the
+current connection or close begins. Async gateway results are accepted only
+when their captured lifecycle epoch is still current and the session remains
+connected.
 
-- A lease key can have only one acquire, renew or release operation in flight. Overlapping requests fail immediately instead of racing local lease state.
-- A lease acquired after its session was superseded is never registered locally; the session attempts best-effort release and relies on host expiry if cleanup fails.
-- A renewal result arriving after reconnect/close is not installed. If it still carries this session's fencing token, the session attempts best-effort release.
-- Close moves the session to `closed` synchronously, rejects new work, drains in-flight operations, releases the final tracked lease set and closes streams. Repeated close calls share the same completion future.
-- Stream callbacks from an older connection epoch cannot change current state or emit stale notifications.
+- A lease key can have only one acquire, renew or release operation in flight.
+  Overlapping requests fail immediately instead of racing local lease state.
+- A lease acquired after its session was superseded is never registered locally;
+  the session attempts best-effort release and relies on host expiry if cleanup
+  fails.
+- A renewal result arriving after reconnect/close is not installed. If it still
+  carries this session's fencing token, the session attempts best-effort release.
+- Close moves the session to `closed` synchronously, rejects new work, drains
+  in-flight operations, releases the final tracked lease set and closes streams.
+  Repeated close calls share the same completion future.
+- Stream callbacks from an older connection epoch cannot change current state
+  or emit stale notifications.
 
-These protections prevent stale client-side state; they do not replace atomic host-side fencing-token validation on every durable write. If best-effort release fails, the authoritative host lease must expire naturally.
+These protections prevent stale client-side state; they do not replace atomic
+host-side fencing-token validation on every durable write. If best-effort
+release fails, the authoritative host lease must expire naturally.
+
 
 ## Sequenced event continuity (M42–M44)
 
-When a host implements `LayoutSequencedCollaborationGateway`, the session subscribes before loading the atomic snapshot/checkpoint pair and buffers notifications until that pair is installed. It then discards events represented by the checkpoint and accepts only contiguous host-assigned sequences. Duplicates are ignored using the bounded cursor history.
+When a host implements `LayoutSequencedCollaborationGateway`, the session
+subscribes before loading the atomic snapshot/checkpoint pair and buffers
+notifications until that pair is installed. It then discards events represented
+by the checkpoint and accepts only contiguous host-assigned sequences.
+Duplicates are ignored using the bounded cursor history.
 
-A gap, stale event or stream failure moves the session to `reconnectRequired`; notifications after that point are not emitted. The host must replay or provide a newer consistent snapshot/checkpoint during reconnect. The session never applies notifications as document patches. Legacy gateways remain supported as invalidation-only streams.
+A gap, stale event or stream failure moves the session to
+`reconnectRequired`; notifications after that point are not emitted. The host
+must replay or provide a newer consistent snapshot/checkpoint during reconnect.
+The session never applies notifications as document patches. Legacy gateways
+remain supported as invalidation-only streams.
 
-M44 integrates continuity with M41 lifecycle epochs: reconnect/close and continuity failures invalidate stale callbacks and in-flight operations. The host remains responsible for atomic snapshot consistency, ordered replay, authorization, sequence allocation and durable idempotency.
+M44 integrates continuity with M41 lifecycle epochs: reconnect/close and
+continuity failures invalidate stale callbacks and in-flight operations. The
+host remains responsible for atomic snapshot consistency, ordered replay,
+authorization, sequence allocation and durable idempotency.
+
 
 ## Bounded replay contract (M45)
 
