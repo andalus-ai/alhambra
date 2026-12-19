@@ -103,6 +103,13 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Run `flutter gen-l10n` from the owning package after ARB changes and validate catalog key parity, placeholders, delegate coverage and fallback behavior.
 
 
+## Layout collaboration event continuity (M42)
+
+- Reuse `LayoutCollaborationEventCursor` in `alhambra_layout_collaboration`; do not create a second cursor/deduplication service in editor or host packages.
+- The host owns authoritative per-document sequence assignment, snapshot/checkpoint consistency, buffering, replay and persistence. Advance only on the exact next sequence.
+- The cursor's bounded duplicate window is an optimization only. Older-than-window events require authoritative reconciliation; durable idempotency remains host-owned.
+- A gap, stale event or uninitialized cursor requires authoritative reconciliation; never infer ordering from timestamps or local counters and never silently apply changes across revision gaps.
+- Keep notifications as invalidation hints, not document patches. Test duplicates within and outside the retained window, gaps, conflicting sequence identities, invalid checkpoints and monotonic checkpoint behavior.
 ## Layout collaboration runtime (M41)
 
 - Keep `alhambra_layout_collaboration` pure Dart and transport-neutral. Do not add WebSocket/Firebase/Supabase clients, timers, local clocks, auth providers or persistence to the package.
