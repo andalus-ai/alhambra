@@ -206,6 +206,37 @@ void main() {
     expect(session.state, LayoutCollaborationConnectionState.connected);
     await subscription.cancel();
   });
+
+  test('close supersedes pending replay and waits for reconnect to settle', () async {
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    final received = <String>[];
+    final subscription = session.changes.listen((event) => received.add(event.changeId));
+
+    gateway.events.add(_event(1, 'one', now));
+    await Future<void>.delayed(Duration.zero);
+    gateway.events.add(_event(3, 'gap', now));
+    await Future<void>.delayed(Duration.zero);
+
+    final pending = Completer<LayoutCollaborationReplayResult>();
+    gateway.pendingReplay = pending;
+    final reconnecting = session.reconnect(nowUtc: now);
+    await Future<void>.delayed(Duration.zero);
+    final closing = session.close();
+    expect(session.state, LayoutCollaborationConnectionState.closed);
+
+    pending.complete(LayoutCollaborationReplayResult(
+      requestedAfterSequence: 1,
+      highWatermark: 2,
+      status: LayoutCollaborationReplayStatus.available,
+      events: [_event(2, 'two', now)],
+    ));
+    await expectLater(reconnecting, throwsStateError);
+    await closing;
+
+    expect(session.state, LayoutCollaborationConnectionState.closed);
+    expect(received, ['one']);
+    await subscription.cancel();
+  });
 }
 
 LayoutCollaborationSequencedEvent _event(
