@@ -53,7 +53,8 @@ neighboring implementation and tests. Do not assume a directory name proves curr
   or the owning application.
 - Avoid foundational dependencies when an injected interface, DTO or callback suffices.
 - Keep package dependencies acyclic.
-- Keep `alhambra_numou` optional and transport-reusing: compose `alhambra_network`, do not add a second HTTP/auth stack, and add capability-specific adapters only against verified Numou REST contracts.
+- Keep `alhambra_numou` optional and transport-reusing: compose `alhambra_network` and `alhambra_identity`, do not add a second HTTP stack or identity model, and add capability-specific adapters only against verified Numou REST contracts.
+- Numou auth adapters must delegate OAuth/OIDC flows to injected provider ports, keep tokens in platform secure storage, and never infer tenant membership or authorization from client state.
 - The host supplies authenticated request context. Never treat caller-supplied tenant, actor, organization or workspace IDs as identity, membership or authorization; Numou remains authoritative for every access decision.
 
 ### Domain policy and application adapters
