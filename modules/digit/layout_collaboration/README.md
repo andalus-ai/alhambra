@@ -30,6 +30,29 @@ The cursor retains a bounded window (default 512) of accepted sequence/change-ID
 
 A snapshot and its checkpoint must be atomic from the host's perspective. Subscribe-before-snapshot alone does not prove continuity: buffer events while obtaining the snapshot/checkpoint, discard buffered events at or below the checkpoint, then process only contiguous events above it. If the host cannot provide ordered cursors and replay/snapshot recovery, treat notifications only as invalidation hints and reload authoritative state on every notification/reconnect.
 
+Never infer order from timestamps, local clocks, arrival order across reconnects, or locally generated counters. This cursor is a deterministic validation primitive, not persistence, a replay engine, automatic conflict resolution or document replication. Keep stale revision handling explicit; never silently merge or rebase drafts.
+
+
+## Sequenced gateway contract (M43)
+
+Hosts that can guarantee ordered event continuity may additionally implement
+`LayoutSequencedCollaborationGateway`. This is an opt-in extension of the
+existing gateway, so current host adapters remain source compatible.
+
+- `watchSequencedChanges` emits the original host-assigned per-document
+  sequence with each existing invalidation notification. Retries retain the
+  same sequence; clients never assign or infer it.
+- `loadSequencedSnapshot` returns presence and the exact event checkpoint
+  represented by that snapshot as one consistent read. A separately loaded
+  presence snapshot and cursor value do not satisfy this guarantee.
+- The checkpoint is nonnegative; event sequences are positive. Sequence
+  assignment, transactional snapshot consistency, replay and durable
+  idempotency remain host responsibilities.
+
+This milestone defines the stronger host port only. Session buffering,
+checkpoint installation and contiguous event delivery are a separate runtime
+integration step; until then, consumers must not assume that implementing this
+interface automatically changes legacy session behavior.
 The host schedules renewal and reconnect attempts and supplies server-authoritative UTC timestamps. No timers or local clock are hidden in this package. A gateway must atomically enforce identity, tenant/workspace scope, permissions and fencing tokens on every lease operation and again in the durable publication transaction. Integrate that check with M36 optimistic revision validation and M37 catalog validation plus M39 prepare/complete/abort publication; a client-side lease is never sufficient authorization.
 
 

@@ -120,6 +120,21 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Sequence-mode reconnect requires a fresh authoritative snapshot checkpoint. The host owns replay/snapshot recovery and stale-revision conflict resolution; do not silently merge or apply notifications as patches.
 - Preserve legacy unsequenced transports only as invalidation-only compatibility mode; never claim continuity guarantees for them.
 - Keep notifications as invalidation hints, not document patches. Test duplicates within and outside the retained window, gaps, conflicting sequence identities, invalid checkpoints and monotonic checkpoint behavior.
+
+
+## Sequenced collaboration gateway (M43)
+
+- Keep the existing `LayoutCollaborationGateway` contract source compatible.
+  Ordered event delivery is an opt-in `LayoutSequencedCollaborationGateway`
+  capability, not a replacement required of every host.
+- A sequenced snapshot must pair presence with the exact host event checkpoint
+  from one consistent read boundary. Never sample these independently.
+- Event sequence numbers are host-assigned, per-document, stable across retry,
+  and strictly positive. The client cursor never allocates sequence values.
+- Do not claim session-level gap safety until buffering, checkpoint install and
+  contiguous event processing are integrated and tested in the session runtime.
+- Hosts retain ownership of sequence allocation, authorization, replay,
+  transactional consistency and durable idempotency.
 ## Layout collaboration runtime (M41)
 
 - Keep `alhambra_layout_collaboration` pure Dart and transport-neutral. Do not add WebSocket/Firebase/Supabase clients, timers, local clocks, auth providers or persistence to the package.
