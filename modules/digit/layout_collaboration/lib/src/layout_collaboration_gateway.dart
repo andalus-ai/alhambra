@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:alhambra_layout_core/layout_core.dart';
 
 import 'layout_collaboration_models.dart';
+import 'layout_collaboration_cursor.dart';
 
 /// Host adapter boundary for realtime presence, lease coordination and change
 /// notifications. Implementations own transport, authentication and tenancy.
@@ -61,12 +62,18 @@ final class LayoutCollaborationSession {
   final Set<String> _seenChangeIds = {};
   final List<String> _changeIdOrder = [];
   final Set<Future<void>> _inFlight = {};
+  final LayoutCollaborationEventCursor _eventCursor =
+      LayoutCollaborationEventCursor();
+  final List<LayoutCollaborationSequencedEvent> _bufferedSequencedEvents = [];
+  StreamSubscription<LayoutCollaborationSequencedEvent>? _sequencedSubscription;
+  bool _sequencedSnapshotReady = false;
   final _stateController =
       StreamController<LayoutCollaborationConnectionState>.broadcast();
   final _changeController =
       StreamController<LayoutCollaborationChange>.broadcast();
 
   StreamSubscription<LayoutCollaborationChange>? _subscription;
+  bool get _usesSequencedGateway => _gateway is LayoutSequencedCollaborationGateway;
   LayoutCollaborationConnectionState _state =
       LayoutCollaborationConnectionState.idle;
   LayoutPresenceSnapshot? _presence;
@@ -100,9 +107,8 @@ final class LayoutCollaborationSession {
         _subscribe(epoch);
         await _gateway.publishPresence(documentId, initialPresence);
         _ensureCurrent(epoch);
-        final snapshot = await _gateway.loadPresence(documentId);
+        final snapshot = await _loadAndInstallSnapshot(epoch);
         _ensureCurrent(epoch);
-        _acceptSnapshot(snapshot);
         _setState(LayoutCollaborationConnectionState.connected);
         return snapshot;
       } catch (_) {
@@ -307,9 +313,8 @@ final class LayoutCollaborationSession {
         _ensureCurrent(epoch);
         _subscription = null;
         _subscribe(epoch);
-        final snapshot = await _gateway.loadPresence(documentId);
+        final snapshot = await _loadAndInstallSnapshot(epoch);
         _ensureCurrent(epoch);
-        _acceptSnapshot(snapshot);
         for (final entry in List<MapEntry<String, LayoutEditLease>>.of(_leases.entries)) {
           final current = entry.value;
           final authoritative = await _gateway.readLease(current.asset);
@@ -367,6 +372,8 @@ final class LayoutCollaborationSession {
     _busyLeaseKeys.clear();
     await _subscription?.cancel();
     _subscription = null;
+    await _sequencedSubscription?.cancel();
+    _sequencedSubscription = null;
     if (!_stateController.isClosed) await _stateController.close();
     if (!_changeController.isClosed) await _changeController.close();
     if (firstError != null) {
@@ -384,6 +391,27 @@ final class LayoutCollaborationSession {
   }
 
   void _subscribe(int epoch) {
+    if (_gateway case final LayoutSequencedCollaborationGateway sequenced) {
+      _sequencedSnapshotReady = false;
+      _bufferedSequencedEvents.clear();
+      _sequencedSubscription = sequenced.watchSequencedChanges(_documentId!).listen(
+        (event) {
+          if (epoch == _epoch) _onSequencedEvent(event);
+        },
+        onError: (Object _, StackTrace __) {
+          if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+            _requireSequencedRecovery();
+          }
+        },
+        onDone: () {
+          if (epoch == _epoch && _state != LayoutCollaborationConnectionState.closed) {
+            _requireSequencedRecovery();
+          }
+        },
+        cancelOnError: false,
+      );
+      return;
+    }
     _subscription = _gateway.watchChanges(_documentId!).listen(
       (change) {
         if (epoch == _epoch) _onChange(change);
@@ -400,6 +428,77 @@ final class LayoutCollaborationSession {
       },
       cancelOnError: false,
     );
+  }
+
+  Future<LayoutPresenceSnapshot> _loadAndInstallSnapshot(int epoch) async {
+    if (_gateway case final LayoutSequencedCollaborationGateway sequenced) {
+      final result = await sequenced.loadSequencedSnapshot(_documentId!);
+      _ensureCurrent(epoch);
+      _acceptSnapshot(result.presence);
+      _eventCursor.establishSnapshotCheckpoint(result.eventCheckpoint);
+      final buffered = List<LayoutCollaborationSequencedEvent>.of(
+        _bufferedSequencedEvents,
+      );
+      _bufferedSequencedEvents.clear();
+      _sequencedSnapshotReady = true;
+      for (final event in buffered) {
+        if (!_acceptSequencedEvent(event)) {
+          throw StateError(
+            'Sequenced collaboration stream is discontinuous; authoritative recovery is required.',
+          );
+        }
+      }
+      return result.presence;
+    }
+    final snapshot = await _gateway.loadPresence(_documentId!);
+    _ensureCurrent(epoch);
+    _acceptSnapshot(snapshot);
+    return snapshot;
+  }
+
+  void _onSequencedEvent(LayoutCollaborationSequencedEvent event) {
+    if (_state == LayoutCollaborationConnectionState.closed ||
+        _state == LayoutCollaborationConnectionState.reconnectRequired) {
+      return;
+    }
+    if (!_sequencedSnapshotReady) {
+      _bufferedSequencedEvents.add(event);
+      return;
+    }
+    _acceptSequencedEvent(event);
+  }
+
+  bool _acceptSequencedEvent(LayoutCollaborationSequencedEvent event) {
+    final disposition = _eventCursor.observe(
+      sequence: event.sequence,
+      changeId: event.change.changeId,
+    );
+    switch (disposition) {
+      case LayoutCollaborationCursorDisposition.accepted:
+        _changeController.add(event.change);
+        return true;
+      case LayoutCollaborationCursorDisposition.duplicate:
+        return true;
+      case LayoutCollaborationCursorDisposition.gap:
+      case LayoutCollaborationCursorDisposition.outOfOrder:
+      case LayoutCollaborationCursorDisposition.uninitialized:
+        _requireSequencedRecovery();
+        return false;
+    }
+  }
+
+  void _requireSequencedRecovery() {
+    if (_state == LayoutCollaborationConnectionState.closed ||
+        _state == LayoutCollaborationConnectionState.reconnectRequired) {
+      return;
+    }
+    // Invalidate all pending work and stream callbacks from this connection.
+    _epoch++;
+    _sequencedSnapshotReady = false;
+    _bufferedSequencedEvents.clear();
+    _setState(LayoutCollaborationConnectionState.reconnectRequired);
+    unawaited(_sequencedSubscription?.cancel());
+    _sequencedSubscription = null;
   }
 
   void _onChange(LayoutCollaborationChange change) {
@@ -476,4 +575,68 @@ final class LayoutCollaborationSession {
   static void _requireUtc(DateTime value, String name) {
     if (!value.isUtc) throw ArgumentError('$name must be UTC.');
   }
+}
+
+
+/// One authoritative snapshot paired with the exact event-stream checkpoint
+/// represented by that snapshot.
+///
+/// Hosts must load both values from one consistent read boundary. A presence
+/// snapshot and a separately sampled sequence number are not an equivalent
+/// contract because events committed between those reads can be lost.
+final class LayoutCollaborationSequencedSnapshot {
+  const LayoutCollaborationSequencedSnapshot({
+    required this.presence,
+    required this.eventCheckpoint,
+  }) {
+    if (eventCheckpoint < 0) {
+      throw ArgumentError.value(eventCheckpoint, 'eventCheckpoint');
+    }
+  }
+
+  final LayoutPresenceSnapshot presence;
+  final int eventCheckpoint;
+}
+
+/// A change notification carrying the host-assigned document sequence.
+///
+/// The sequence is scoped to the document stream, not generated by a client.
+/// Notifications remain invalidation hints; consumers reload authorized state.
+final class LayoutCollaborationSequencedEvent {
+  const LayoutCollaborationSequencedEvent({
+    required this.sequence,
+    required this.change,
+  }) {
+    if (sequence <= 0) {
+      throw ArgumentError.value(sequence, 'sequence');
+    }
+  }
+
+  final int sequence;
+  final LayoutCollaborationChange change;
+}
+
+/// Optional stronger gateway contract for hosts that can guarantee ordered
+/// event continuity and an atomic snapshot/checkpoint pair.
+///
+/// Existing [LayoutCollaborationGateway] implementations remain source
+/// compatible and continue to provide best-effort invalidation notifications.
+/// A host should implement this interface only when its storage/transport can
+/// uphold the consistency contract documented by [loadSequencedSnapshot].
+abstract interface class LayoutSequencedCollaborationGateway
+    implements LayoutCollaborationGateway {
+  /// Subscribe to host-sequenced events for [documentId].
+  ///
+  /// Events must retain their assigned sequence across retries and reconnects.
+  /// The host must not silently renumber or omit committed events.
+  Stream<LayoutCollaborationSequencedEvent> watchSequencedChanges(
+    String documentId,
+  );
+
+  /// Atomically returns presence and the exact event checkpoint represented
+  /// by that snapshot. The host may implement this with a transaction,
+  /// consistent database snapshot, or an equivalent durable cursor boundary.
+  Future<LayoutCollaborationSequencedSnapshot> loadSequencedSnapshot(
+    String documentId,
+  );
 }
