@@ -69,6 +69,22 @@ void main() {
     await subscription.cancel();
   });
 
+  test('ignores delayed events already covered by installed checkpoint', () async {
+    gateway.pendingSnapshot = Completer<LayoutCollaborationSequencedSnapshot>()
+      ..complete(_snapshot('doc', 4, now));
+    await session.connect(documentId: 'doc', initialPresence: presence);
+    final received = <LayoutCollaborationChange>[];
+    final subscription = session.changes.listen(received.add);
+
+    gateway.events.add(_event(4, 'covered', now));
+    gateway.events.add(_event(5, 'next', now));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(received.map((event) => event.changeId), ['next']);
+    expect(session.state, LayoutCollaborationConnectionState.connected);
+    await subscription.cancel();
+  });
+
   test('emits contiguous events and ignores exact duplicates', () async {
     await session.connect(documentId: 'doc', initialPresence: presence);
     final received = <LayoutCollaborationChange>[];
