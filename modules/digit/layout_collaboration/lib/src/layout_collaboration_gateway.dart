@@ -44,7 +44,10 @@ final class LayoutCollaborationSession {
     required this.participantId,
     required this.sessionId,
     this.maxRememberedChangeIds = 512,
-  }) : _gateway = gateway {
+  }) : _gateway = gateway,
+       _eventCursor = LayoutCollaborationEventCursor(
+         maxRememberedEvents: maxRememberedChangeIds,
+       ) {
     if (participantId.trim().isEmpty || sessionId.trim().isEmpty) {
       throw ArgumentError('Participant and session IDs are required.');
     }
@@ -62,8 +65,7 @@ final class LayoutCollaborationSession {
   final Set<String> _seenChangeIds = {};
   final List<String> _changeIdOrder = [];
   final Set<Future<void>> _inFlight = {};
-  final LayoutCollaborationEventCursor _eventCursor =
-      LayoutCollaborationEventCursor();
+  final LayoutCollaborationEventCursor _eventCursor;
   final List<LayoutCollaborationSequencedEvent> _bufferedSequencedEvents = [];
   StreamSubscription<LayoutCollaborationSequencedEvent>? _sequencedSubscription;
   bool _sequencedSnapshotReady = false;
