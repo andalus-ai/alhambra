@@ -9,7 +9,7 @@ import 'numou_tenant_context.dart';
 /// or new credentials paired with stale tenant metadata. [clear] must remove
 /// both the tenant context and credentials. Token reads/writes remain
 /// compatible with [NumouAuthTokenProvider].
-abstract interface class NumouTenantContextStore implements NumouTokenStore {
+abstract interface class NumouTenantContextStore implements NumouVersionedTokenStore {
   Future<NumouTenantContext?> readContext();
 
   /// Atomically replaces the active context and the access/refresh tokens
