@@ -121,6 +121,7 @@ void main() {
       final provider = NumouSessionProvider(
         sessionStore: store,
         sessionRevoker: _FakeRevoker(),
+        tokenStore: _MemoryTokenStore(null),
       );
 
       expect(await provider.currentSession(), isNull);
