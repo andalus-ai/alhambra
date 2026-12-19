@@ -47,7 +47,10 @@ void main() {
     });
 
     test('failed exchange leaves no previous tenant context active', () async {
-      await _activate('tenant-old', 'old-token');
+      await store.activate(
+        context: _exchange('tenant-old', 'old-token').context,
+        tokens: _exchange('tenant-old', 'old-token').tokens,
+      );
       network.response = const NetworkResponse<NumouTenantExchange>(
         statusCode: 403,
       );
@@ -128,13 +131,6 @@ void main() {
   });
 }
 
-Future<void> _activate(
-  String tenantId,
-  String token,
-) async {
-  // This helper is used by the test's initialized manager via store below.
-}
-
 NumouTenantExchange _exchange(String tenantId, String token) =>
     NumouTenantExchange(
       context: NumouTenantContext(
@@ -144,7 +140,7 @@ NumouTenantExchange _exchange(String tenantId, String token) =>
       ),
       tokens: NumouTokenSet(
         accessToken: token,
-        refreshToken: '$token-refresh',
+        refreshToken: '${token}-refresh',
         expiresAt: DateTime.now().add(const Duration(hours: 1)),
       ),
     );
