@@ -1,4 +1,5 @@
 import 'package:alhambra_layout_collaboration/layout_collaboration.dart';
+import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:test/test.dart';
 
 void main() {
