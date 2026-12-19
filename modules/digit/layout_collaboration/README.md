@@ -57,3 +57,23 @@ connected.
 These protections prevent stale client-side state; they do not replace atomic
 host-side fencing-token validation on every durable write. If best-effort
 release fails, the authoritative host lease must expire naturally.
+
+
+## Sequenced event continuity (M42–M44)
+
+When a host implements `LayoutSequencedCollaborationGateway`, the session
+subscribes before loading the atomic snapshot/checkpoint pair and buffers
+notifications until that pair is installed. It then discards events represented
+by the checkpoint and accepts only contiguous host-assigned sequences.
+Duplicates are ignored using the bounded cursor history.
+
+A gap, stale event or stream failure moves the session to
+`reconnectRequired`; notifications after that point are not emitted. The host
+must replay or provide a newer consistent snapshot/checkpoint during reconnect.
+The session never applies notifications as document patches. Legacy gateways
+remain supported as invalidation-only streams.
+
+M44 integrates continuity with M41 lifecycle epochs: reconnect/close and
+continuity failures invalidate stale callbacks and in-flight operations. The
+host remains responsible for atomic snapshot consistency, ordered replay,
+authorization, sequence allocation and durable idempotency.
