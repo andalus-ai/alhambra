@@ -110,3 +110,12 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - The cursor's bounded duplicate window is an optimization only. Older-than-window events require authoritative reconciliation; durable idempotency remains host-owned.
 - A gap, stale event or uninitialized cursor requires authoritative reconciliation; never infer ordering from timestamps or local counters and never silently apply changes across revision gaps.
 - Keep notifications as invalidation hints, not document patches. Test duplicates within and outside the retained window, gaps, conflicting sequence identities, invalid checkpoints and monotonic checkpoint behavior.
+## Layout collaboration runtime (M41)
+
+- Keep `alhambra_layout_collaboration` pure Dart and transport-neutral. Do not add WebSocket/Firebase/Supabase clients, timers, local clocks, auth providers or persistence to the package.
+- Treat connect/reconnect/close as lifecycle epochs. Async gateway responses and stream callbacks from a superseded epoch must never restore connected state, install a lease or emit stale changes.
+- Close must reject new work synchronously, drain in-flight gateway operations, release the final tracked leases and close streams idempotently.
+- Serialize lease operations per exact asset-version key. Reject overlapping acquire/renew/release instead of allowing stale completions to overwrite newer local state.
+- Best-effort cleanup of a late acquire/renew result is not authorization. Hosts must enforce tenant scope and the current fencing token atomically during publication; failed release is bounded by authoritative server expiry.
+- Keep caller-owned renewal/reconnect scheduling and server-authoritative UTC inputs. Do not introduce hidden timers or DateTime.now().
+- Add deterministic completer-driven tests for late gateway responses, overlapping operations, reconnect supersession and repeated close. Report format/analyzer/test execution separately from authored tests.
