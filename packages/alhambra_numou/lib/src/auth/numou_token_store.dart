@@ -17,3 +17,16 @@ abstract interface class NumouTokenStore {
 abstract interface class NumouTokenRefresher {
   Future<NumouTokenSet> refresh(String refreshToken);
 }
+
+/// Optional compare-and-set token persistence contract.
+///
+/// Implementations use this to prevent a refresh started under an old tenant
+/// context from overwriting credentials installed by a later tenant switch.
+abstract interface class NumouVersionedTokenStore implements NumouTokenStore {
+  /// Replaces tokens only when the currently stored access token still equals
+  /// [expectedAccessToken]. Returns false when the token context has changed.
+  Future<bool> writeIfCurrent({
+    required String expectedAccessToken,
+    required NumouTokenSet tokens,
+  });
+}
