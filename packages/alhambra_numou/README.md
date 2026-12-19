@@ -218,7 +218,7 @@ Example:
 ```dart
 final client = NumouClient(
   network: networkClient,
-  retryPolicy: const NumouExponentialBackoffRetryPolicy(),
+  retryPolicy: const ExponentialBackoffRetryPolicy(),
   observer: (event) => telemetry.record(event),
 );
 
