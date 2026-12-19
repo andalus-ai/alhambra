@@ -153,3 +153,12 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Discard buffered events represented by the checkpoint, then accept only contiguous host sequences. Ignore exact duplicates; gaps, stale events and uninitialized cursors require reconnect/reconciliation.
 - On continuity failure, invalidate the current lifecycle epoch and stop emitting notifications. Never silently apply across a gap.
 - Keep legacy gateways source compatible as invalidation-only streams. A host's implementation of the sequenced interface is a promise of stable sequence identity, consistent snapshot/checkpoint reads and replay semantics.
+
+
+## Bounded collaboration replay (M45)
+
+- Add replay only as an optional extension of the existing sequenced gateway; preserve legacy and M44 implementations unchanged.
+- A replay response is either the complete contiguous exclusive range after the requested cursor through one atomically sampled high-watermark, or explicitly unavailable with no partial events.
+- Validate sequence continuity and nonblank stable change IDs at the contract boundary. Never infer completeness from event count, timestamps or a live-stream callback.
+- Hosts own replay retention, authorization and race-free replay/live handoff. On unavailable history, consumers must load a new atomic snapshot/checkpoint pair.
+- Keep replay events as invalidation hints. Do not apply them as document patches or introduce a client-side durable event store, transport, timers or hidden retries.

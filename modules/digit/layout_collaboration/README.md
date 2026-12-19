@@ -109,3 +109,13 @@ M44 integrates continuity with M41 lifecycle epochs: reconnect/close and
 continuity failures invalidate stale callbacks and in-flight operations. The
 host remains responsible for atomic snapshot consistency, ordered replay,
 authorization, sequence allocation and durable idempotency.
+
+
+## Bounded replay contract (M45)
+
+Hosts that implement `LayoutReplayableCollaborationGateway` additionally expose bounded replay after a client cursor. The result is validated as either:
+
+- `available`: every sequence in the exclusive range `(requestedAfterSequence, highWatermark]` is present exactly once and in order; or
+- `unavailable`: no partial events are returned, and the caller must obtain a fresh atomic snapshot/checkpoint.
+
+The high-watermark belongs to the same consistent replay read as the returned events. Hosts own retention, authorization and the replay/live handoff; a client must not assume that a live subscription alone closes a replay race. Replay notifications remain invalidation hints, not document patches. This milestone defines the host port and its validated result; it does not add a transport, persistence engine or hidden retry loop.
