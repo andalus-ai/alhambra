@@ -1,7 +1,6 @@
 import 'package:alhambra_network/alhambra_network.dart';
 
 import 'numou_request_event.dart';
-import 'numou_retry_policy.dart';
 
 /// A thin, transport-independent client for the versioned Numou REST API.
 ///
@@ -19,7 +18,7 @@ final class NumouClient {
   }
 
   final NetworkClient _network;
-  final NumouRetryPolicy? retryPolicy;
+  final RetryPolicy? retryPolicy;
   final NumouRequestObserver? observer;
 
   /// Versioned API prefix. Defaults to Numou's `/api/v1` route namespace.
@@ -112,12 +111,13 @@ final class NumouClient {
       try {
         final response = await _network.send<T>(request, decoder: decoder);
         final policy = retryPolicy;
-        final retry = policy?.shouldRetry(
-              request: request,
-              retryCount: retryCount,
-              statusCode: response.statusCode,
-            ) ??
-            false;
+        final retry = _isReplaySafe(request) &&
+            (policy?.shouldRetry(
+                  attempt: retryCount,
+                  error: StateError('HTTP ${response.statusCode}'),
+                  statusCode: response.statusCode,
+                ) ??
+                false);
         _notify(NumouRequestEvent(
           method: method,
           path: request.path,
@@ -133,12 +133,12 @@ final class NumouClient {
         retryCount++;
       } on NetworkException catch (error) {
         final policy = retryPolicy;
-        final retry = policy?.shouldRetry(
-              request: request,
-              retryCount: retryCount,
-              error: error,
-            ) ??
-            false;
+        final retry = _isReplaySafe(request) &&
+            (policy?.shouldRetry(
+                  attempt: retryCount,
+                  error: error,
+                ) ??
+                false);
         _notify(NumouRequestEvent(
           method: method,
           path: request.path,
@@ -171,6 +171,19 @@ final class NumouClient {
       observer?.call(event);
     } catch (_) {
       // Telemetry must never change the result of an API operation.
+    }
+  }
+
+  static bool _isReplaySafe(NetworkRequest request) {
+    switch (request.method) {
+      case RequestMethod.get:
+      case RequestMethod.put:
+      case RequestMethod.delete:
+      case RequestMethod.head:
+        return true;
+      case RequestMethod.post:
+      case RequestMethod.patch:
+        return request.idempotencyKey?.trim().isNotEmpty ?? false;
     }
   }
 
