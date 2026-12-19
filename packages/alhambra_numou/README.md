@@ -159,6 +159,7 @@ The store contract is deliberately strict:
 - `activate` atomically replaces tenant metadata and both credentials;
 - `read` remains compatible with `NumouAuthTokenProvider`;
 - `clear` removes tenant metadata and credentials together;
+- implement `NumouVersionedTokenStore.writeIfCurrent` as an atomic compare-and-set so an old in-flight refresh cannot overwrite a newer tenant's credentials.
 - production implementations use secure storage and must not log token values.
 
 Tenant context metadata is non-authoritative. It may partition local caches or
@@ -166,11 +167,16 @@ drive navigation, but it is never sent as a tenant header and never grants
 membership or permissions. The active credential returned by Numou is the
 authority for subsequent API calls.
 
-Switching is serialized in invocation order to prevent overlapping local writes
-from restoring an older selection. `currentContext` returns null if the
-credential is absent or expired. Hosts must still handle server-side revocation,
-401/403 responses and refresh failures by clearing or reselecting context as
-appropriate.
+Call `beginSwitch` before starting the tenant-exchange request. It clears the
+previous local context and returns a revision ticket. Pass that ticket to
+`activate` with the validated exchange result; a late response from an older
+switch is rejected. `clear` also invalidates outstanding tickets. Writes are
+serialized, and versioned token compare-and-set prevents an older in-flight
+refresh from overwriting a newly activated tenant credential.
+
+`currentContext` returns null if the credential is absent or expired. Hosts
+must still handle server-side revocation, 401/403 responses and refresh failures
+by clearing or reselecting context as appropriate.
 
 ### Workspace boundary
 
