@@ -19,6 +19,20 @@
 - Treat tenant-selection credentials as discovery/exchange-only. Numou's
   server-side filter and verifier remain authoritative; the Alhambra client
   must not claim to enforce this boundary.
+- `NumouTenantContextStore.activate` must atomically persist context metadata
+  and the server-issued tenant-bound credentials. `clear` must clear both.
+- Implement `NumouVersionedTokenStore.writeIfCurrent` as an atomic compare-and-set.
+  A refresh started under an old access token must never overwrite credentials
+  installed by a tenant switch.
+- Keep tenant context metadata non-authoritative; it is for local display/cache
+  partitioning only and must never be interpreted as membership or permission.
+- Do not write selected tenant IDs into request headers as authorization scope.
+- A tenant context may be activated only after a successful, validated Numou
+  tenant-exchange response. Call `beginSwitch` before starting exchange and pass
+  its revision ticket to `activate`; stale exchange responses must be rejected.
+  Never synthesize tenant-bound tokens locally.
+- Keep the existing `alhambra_workspace` lifecycle model separate from the
+  authenticated tenant context. Do not invent workspace API routes or DTOs.
 - Do not couple this package to Alhambra UI, plugin runtime, app routing,
   persistence implementations or product-specific module bundles.
 - Keep capability adapters separately composable; do not make all Numou

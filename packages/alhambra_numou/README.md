@@ -54,7 +54,7 @@ grant a role, and UI capability visibility is not authorization.
 
 No Flutter dependency is required.
 
-## Authentication and session integration
+## Authentication and session integration (M1)
 
 M1 adds adapters over Alhambra's existing identity and network contracts:
 
@@ -145,3 +145,45 @@ an `X-Tenant-ID` header, infer a tenant from local state, or treat a selected
 tenant ID as proof of membership. The tenant-bound access credential returned
 by Numou is the credential used for subsequent requests. Server-side
 authorization remains mandatory for every protected operation.
+
+## Tenant context lifecycle (M3)
+
+M3 adds `NumouTenantContextManager` and the `NumouTenantContextStore` port.
+The host calls `activate` only after it has successfully decoded and validated
+Numou's tenant-exchange response. The manager stores the display/cache context
+and the server-issued tenant-bound access/refresh credentials through one
+atomic persistence operation.
+
+The store contract is deliberately strict:
+
+- `activate` atomically replaces tenant metadata and both credentials;
+- `read` remains compatible with `NumouAuthTokenProvider`;
+- `clear` removes tenant metadata and credentials together;
+- implement `NumouVersionedTokenStore.writeIfCurrent` as an atomic compare-and-set so an old in-flight refresh cannot overwrite a newer tenant's credentials.
+- production implementations use secure storage and must not log token values.
+
+Tenant context metadata is non-authoritative. It may partition local caches or
+drive navigation, but it is never sent as a tenant header and never grants
+membership or permissions. The active credential returned by Numou is the
+authority for subsequent API calls.
+
+Call `beginSwitch` before starting the tenant-exchange request. It clears the
+previous local context and returns a revision ticket. Pass that ticket to
+`activate` with the validated exchange result; a late response from an older
+switch is rejected. `clear` also invalidates outstanding tickets. Writes are
+serialized, and versioned token compare-and-set prevents an older in-flight
+refresh from overwriting a newly activated tenant credential.
+
+`currentContext` returns null if the credential is absent or expired. Hosts
+must still handle server-side revocation, 401/403 responses and refresh failures
+by clearing or reselecting context as appropriate.
+
+### Workspace boundary
+
+Alhambra's existing `alhambra_workspace` package owns generic workspace
+lifecycle, versioning, review and publication behavior. It is not the same
+concept as an authenticated Numou tenant context. Numou's current public
+repository does not yet expose a verified workspace-context REST contract for
+this adapter, so M3 does not invent workspace discovery, membership or
+switching routes. A future workspace adapter must reuse the existing Alhambra
+workspace contracts and wait for a published Numou API schema.
