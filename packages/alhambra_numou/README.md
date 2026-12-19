@@ -298,3 +298,51 @@ OpenAPI/JSON Schema artifact, the next integration step is to pin its immutable
 revision, generate DTOs/codecs per capability, and run CI compatibility checks
 against that artifact. Until then, existing tenant-selection codecs remain
 host-provided.
+
+
+## Tenant switch orchestration (M6)
+
+M6 adds `NumouTenantSwitcher` to coordinate the already separate tenant
+selection client and context manager without taking ownership of Numou's wire
+schema or credential issuance.
+
+The host supplies:
+- `encodeRequest`, which encodes the selected tenant using the deployed
+  tenant-exchange request contract;
+- `decodeResponse`, which validates the successful response and returns a
+  `NumouTenantExchange` containing the server-issued tenant-bound credentials
+  and non-authoritative local context metadata;
+- a `NumouTenantContextManager` backed by an atomic secure store.
+
+The switcher clears the previous local context before making the exchange,
+preserves the original `NetworkResponse`, activates only successful decoded
+results, checks that the decoded tenant matches the requested tenant, and
+relies on the context manager's revision ticket to reject late responses from
+older switches. Failed HTTP responses do not reactivate the old context;
+transport and decoder exceptions propagate after the old context has been
+cleared.
+
+```dart
+final switcher = NumouTenantSwitcher(
+  client: tenantSelection,
+  contextManager: tenantContextManager,
+);
+
+final result = await switcher.switchTenant(
+  tenantId: selectedTenantId,
+  encodeRequest: encodeTenantExchangeRequest,
+  decodeResponse: decodeTenantExchangeResponse,
+  idempotencyKey: switchOperationId,
+  requestId: correlationId,
+);
+
+if (!result.isSuccess || !result.activated) {
+  // Keep the app in tenant selection / recovery state.
+}
+```
+
+This is orchestration, not an authorization boundary. Numou still verifies
+active membership and issues the tenant-bound credential. The host decoder
+must not synthesize credentials or trust client-supplied tenant claims. Use
+platform secure storage for credentials and keep tenant IDs out of
+authorization headers.
