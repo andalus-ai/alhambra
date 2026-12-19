@@ -46,10 +46,10 @@ final class NumouExponentialBackoffRetryPolicy implements NumouRetryPolicy {
   @override
   Duration delay({required int retryCount}) {
     final exponent = retryCount.clamp(0, 30).toInt();
-    final milliseconds = (initialDelay.inMilliseconds * (1 << exponent))\n        .clamp(0, maxDelay.inMilliseconds)\n        .toInt();
-    return Duration(
-      milliseconds: milliseconds.clamp(0, maxDelay.inMilliseconds),
-    );
+    final milliseconds = (initialDelay.inMilliseconds * (1 << exponent))
+        .clamp(0, maxDelay.inMilliseconds)
+        .toInt();
+    return Duration(milliseconds: milliseconds);
   }
 
   static bool _isReplaySafe(NetworkRequest request) {
