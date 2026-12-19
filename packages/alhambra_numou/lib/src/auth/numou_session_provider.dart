@@ -1,5 +1,7 @@
 import 'package:alhambra_identity/alhambra_identity.dart';
 
+import 'numou_token_store.dart';
+
 /// Secure/local session snapshot port used to restore Alhambra identity state.
 abstract interface class NumouSessionStore {
   Future<Session?> read();
@@ -20,11 +22,14 @@ final class NumouSessionProvider implements IdentityProvider {
   const NumouSessionProvider({
     required NumouSessionStore sessionStore,
     required NumouSessionRevoker sessionRevoker,
+    required NumouTokenStore tokenStore,
   })  : _sessionStore = sessionStore,
-        _sessionRevoker = sessionRevoker;
+        _sessionRevoker = sessionRevoker,
+        _tokenStore = tokenStore;
 
   final NumouSessionStore _sessionStore;
   final NumouSessionRevoker _sessionRevoker;
+  final NumouTokenStore _tokenStore;
 
   @override
   Future<Session?> currentSession() async {
@@ -46,7 +51,11 @@ final class NumouSessionProvider implements IdentityProvider {
       }
     } finally {
       // Always remove the local session even if remote revocation is offline.
-      await _sessionStore.clear();
+      try {
+        await _sessionStore.clear();
+      } finally {
+        await _tokenStore.clear();
+      }
     }
   }
 }
