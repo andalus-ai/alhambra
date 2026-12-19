@@ -65,6 +65,36 @@ void main() {
       expect(refresher.calls, 0);
     });
 
+    test('does not overwrite a newer tenant token after stale refresh', () async {
+      final store = _VersionedMemoryTokenStore(_tokens(
+        accessToken: 'tenant-a-expired',
+        refreshToken: 'tenant-a-refresh',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      ));
+      final gate = Completer<NumouTokenSet>();
+      final refresher = _FakeRefresher(completion: gate.future);
+      final provider = NumouAuthTokenProvider(
+        tokenStore: store,
+        tokenRefresher: refresher,
+      );
+
+      final pending = provider.refreshToken();
+      await Future<void>.delayed(Duration.zero);
+      await store.write(_tokens(
+        accessToken: 'tenant-b-access',
+        refreshToken: 'tenant-b-refresh',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+      gate.complete(_tokens(
+        accessToken: 'tenant-a-refreshed',
+        refreshToken: 'tenant-a-refresh-2',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+
+      expect(await pending, isNull);
+      expect(store.tokens?.accessToken, 'tenant-b-access');
+    });
+
     test('coalesces concurrent refresh calls', () async {
       final store = _MemoryTokenStore(_tokens(
         accessToken: 'expired',
@@ -173,6 +203,31 @@ final class _MemoryTokenStore implements NumouTokenStore {
 
   @override
   Future<void> write(NumouTokenSet value) async => tokens = value;
+
+  @override
+  Future<void> clear() async => tokens = null;
+}
+
+
+final class _VersionedMemoryTokenStore implements NumouVersionedTokenStore {
+  _VersionedMemoryTokenStore(this.tokens);
+  NumouTokenSet? tokens;
+
+  @override
+  Future<NumouTokenSet?> read() async => tokens;
+
+  @override
+  Future<void> write(NumouTokenSet value) async => tokens = value;
+
+  @override
+  Future<bool> writeIfCurrent({
+    required String expectedAccessToken,
+    required NumouTokenSet tokens,
+  }) async {
+    if (this.tokens?.accessToken != expectedAccessToken) return false;
+    this.tokens = tokens;
+    return true;
+  }
 
   @override
   Future<void> clear() async => tokens = null;
