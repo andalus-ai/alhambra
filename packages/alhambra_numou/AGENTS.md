@@ -71,3 +71,17 @@
 - Pin schema provenance to an immutable artifact revision before code
   generation. Generated DTOs/codecs belong to the capability that owns the
   contract; do not centralize unrelated capability models in this package.
+
+- Use `NumouTenantSwitcher` when coordinating tenant selection with local
+  context activation. Do not duplicate its begin-switch, response-validation,
+  stale-ticket or activation sequence in product UI code.
+- The switcher must clear the previous local tenant context before exchange,
+  activate only on a successful decoded Numou response, require the decoded
+  tenant ID to match the selected tenant, and preserve stale-response
+  rejection through `NumouTenantContextManager`.
+- A transport or decoder exception after switch initiation must not restore
+  the previous context. Propagate the failure and let the host present recovery
+  or tenant-selection UI.
+- Keep request/response codecs host-provided until an authoritative,
+  versioned Numou schema artifact is published. Never synthesize server-issued
+  access or refresh credentials in the switcher or its decoder.
