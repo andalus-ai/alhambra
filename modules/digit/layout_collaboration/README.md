@@ -130,3 +130,25 @@ The session buffers live notifications while replay is pending. Once replay reac
 If the host reports replay unavailable, the session discards no partial replay (the contract forbids one) and loads a new atomic snapshot/checkpoint. Legacy and sequenced-but-non-replayable gateways continue to use snapshot recovery. Presence is refreshed independently because it is ephemeral; it is not used as an event checkpoint.
 
 Replay is still an invalidation stream, not document replication. The host owns stable sequence assignment, replay retention, authorization, and the atomic replay/live handoff guarantee.
+
+
+## Host adapter conformance suite (M47)
+
+Replay-capable host adapters can reuse
+`test/support/layout_collaboration_gateway_conformance.dart` from their own
+package tests. Implement
+`LayoutCollaborationGatewayConformanceFixture` using the host's production
+commit/publication path, deterministic reset, and replay-retention controls,
+then call `defineLayoutCollaborationGatewayConformance` with a valid change
+factory.
+
+The suite checks monotonic contiguous sequence allocation, stable sequence
+identity on retry, snapshot/checkpoint agreement after committed writes,
+exclusive complete replay, live event sequence preservation, and explicit
+unavailable replay without partial events.
+
+This is a behavioral contract suite, not proof of database isolation. Each
+adapter must additionally test concurrent commit/snapshot races against its
+real storage transaction, tenant/document authorization boundaries, durable
+idempotency under retries, and replay/live handoff under concurrent commits.
+Do not claim those properties from this generic suite alone.

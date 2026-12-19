@@ -175,3 +175,20 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep replay notifications as invalidation hints, not document patches. Hosts own replay/live atomicity, retention, authorization and durable idempotency.
 - Preserve lifecycle epochs, in-flight operation draining, lease fencing and idempotent close. Reconnect must invalidate old callbacks before subscribing to a replacement stream.
 - Test replay overlap, buffered live handoff, retention expiry fallback, cursor mismatch and reconnect/close races. Report SDK/toolchain execution separately from authored tests.
+
+
+## Layout collaboration host conformance (M47)
+
+- Reuse `test/support/layout_collaboration_gateway_conformance.dart` for
+  replay-capable host adapters instead of writing divergent happy-path suites.
+- The fixture must invoke the production durable commit/publication path;
+  retries with the same stable change ID must return the original sequence.
+- Verify strictly monotonic contiguous per-document sequences, atomic
+  snapshot/checkpoint agreement, exclusive complete replay, live sequence
+  preservation, and unavailable replay with no partial events.
+- Add host-specific concurrent storage/transaction tests proving no snapshot
+  or replay watermark can skip a concurrently committed event. The generic
+  suite cannot prove serializable isolation.
+- Add authorization tests for tenant, workspace and document scope, plus
+  durable idempotency and replay/live handoff tests under concurrent commits.
+  These are host responsibilities and must not be inferred from client tests.
