@@ -348,6 +348,119 @@ platform secure storage for credentials and keep tenant IDs out of
 authorization headers.
 
 
+## Secure identity composition (M7)
+
+M7 reuses Alhambra's existing storage and identity packages instead of adding a
+second credential vault or session model:
+
+- `alhambra_data` owns the pure-Dart `SecureStore` contract.
+- `alhambra_data_secure` provides `FlutterSecureStoreAdapter`, backed by
+  `flutter_secure_storage` and the platform Keychain/Keystore.
+- `alhambra_identity` owns the existing `IdentityProvider` and `Session`
+  contracts.
+- `alhambra_identity_oauth` remains the general OAuth token-provider
+  implementation; `alhambra_numou` provides the Numou-specific adapter.
+
+The optional `NumouSecureTenantContextStore` composes the existing
+`SecureStore` contract and stores the tenant metadata and token set in one
+versioned secure record. It implements the Numou token and tenant-context
+store ports, including a serialized compare-and-set refresh write.
+
+A Flutter host that already depends on `alhambra_data_secure` can compose it
+without making this pure-Dart package depend on Flutter:
+
+```dart
+import 'package:alhambra_data_secure/alhambra_data_secure.dart';
+import 'package:alhambra_numou/alhambra_numou.dart';
+
+final secureStore = const FlutterSecureStoreAdapter();
+final tenantStore = NumouSecureTenantContextStore(
+  secureStore: secureStore,
+);
+final tenantContextManager = NumouTenantContextManager(
+  store: tenantStore,
+);
+final tokenProvider = NumouAuthTokenProvider(
+  tokenStore: tenantStore,
+  tokenRefresher: oidcRefreshClient,
+);
+final sessionProvider = NumouSessionProvider(
+  sessionStore: sessionStore, // Host-owned Session codec and persistence.
+  sessionRevoker: oidcSessionRevoker,
+  tokenStore: tenantStore,
+);
+
+// Register tokenProvider with alhambra_network's AuthInterceptor.
+// Register sessionProvider with the existing Alhambra identity composition.
+// Pass tenantContextManager to NumouTenantSwitcher.
+```
+
+The host must share one `NumouSecureTenantContextStore` instance throughout
+the application isolate. The existing `SecureStore` interface provides
+single-key operations, not a cross-isolate/process transaction primitive.
+This adapter serializes operations within its instance and writes one envelope
+key; it does not claim cross-process compare-and-set. Hosts with multiple
+concurrent writers or isolates must provide a coordinated implementation of
+`NumouTenantContextStore` with a durable atomic CAS primitive.
+
+The tenant envelope is versioned. Unknown or malformed records fail closed
+with a format error; the adapter does not silently discard credentials or
+attempt to guess a migration. Future envelope changes require an explicit
+versioned migration. The secure record is never suitable for logging,
+analytics, crash reports or ordinary preferences.
+
+### Refresh and tenant-switch lifecycle
+
+- A refresh writes only if the stored access token still matches the token
+  observed before the refresh request.
+- Tenant activation replaces the tenant metadata and tenant-bound tokens in
+  one envelope write.
+- Clearing the context removes the envelope, so a refresh that subsequently
+  attempts CAS cannot recreate the cleared tenant state.
+- Remote revocation remains the responsibility of the injected identity
+  provider; local sign-out must still clear local credentials if revocation
+  fails.
+- Server-side membership and authorization remain authoritative. The local
+  tenant metadata is never an authorization claim.
+
+
+## Auth lifecycle race guarantees (M8)
+
+Token refresh now requires a `NumouVersionedTokenStore` whenever a refresh
+token is present. A plain `NumouTokenStore` is still sufficient for read-only
+access-token use or a session with no refresh token, but it cannot safely
+persist a refreshed credential. The provider fails closed instead of falling
+back to an unconditional write.
+
+The compare-and-set operation must compare the credential observed before the
+network refresh with the credential currently stored. If sign-out clears the
+record or tenant switching installs another tenant's token while the refresh
+request is in flight, the late refresh result is discarded.
+
+Sign-out attempts both local session and token clears even when reading the
+session snapshot or remote revocation fails. It then rethrows the first
+observed failure so callers can report it; remote revocation failure must not
+leave local credentials active.
+
+### Platform validation gate
+
+The pure-Dart adapter tests validate envelope serialization and lifecycle
+ordering. The existing `alhambra_data_secure` unit tests use a fake
+`FlutterSecureStorage`; they do not prove real Android/iOS Keychain/Keystore
+behavior. Before production rollout, the host app must run device-level checks
+on supported Android and iOS versions for:
+
+- write, read, overwrite and delete of the versioned tenant envelope;
+- app restart and process termination while credentials are present;
+- tenant switch and sign-out while a refresh request is in flight;
+- Keychain/Keystore accessibility while the device is locked, according to
+  the host's selected security policy;
+- backup/restore and reinstall behavior, ensuring credentials are not
+  restored into an invalid session;
+- plugin/platform upgrade and migration behavior.
+
+Do not mark the platform storage gate as passed based solely on fake-backed
+unit tests or a successful Dart package test run.
 ## Production identity composition (M7)
 
 Use Alhambra's existing `alhambra_identity` contracts; do not add another

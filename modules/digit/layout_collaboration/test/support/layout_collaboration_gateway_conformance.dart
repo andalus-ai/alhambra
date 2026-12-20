@@ -14,7 +14,8 @@ abstract interface class LayoutCollaborationGatewayConformanceFixture {
   LayoutReplayableCollaborationGateway get gateway;
   String get documentId;
 
-  /// Reset document state, event log, replay retention and presence.
+  /// Reset the document, event log, replay retention and presence to an empty
+  /// deterministic state before each test.
   Future<void> reset();
 
   /// Commit a change through the host's production application boundary.
