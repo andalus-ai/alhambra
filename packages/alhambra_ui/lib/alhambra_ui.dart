@@ -112,7 +112,12 @@ export 'src/a2ui/a2ui_codec.dart';
 export 'src/a2ui/a2ui_action_guard.dart';
 export 'src/a2ui/intelligence_result_surface.dart';
 
-// Status and metric primitives
+// Canonical short-prefix shared primitives
+export 'src/components/status/ah_status_badge.dart';
+export 'src/components/status/ah_status_pill.dart';
+export 'src/components/chips/ah_metric_chip.dart';
+
+// Deprecated names retained for source compatibility.
 export 'src/components/status/alhambra_status_badge.dart';
 export 'src/components/status/alhambra_status_pill.dart';
 export 'src/components/chips/alhambra_metric_chip.dart';
