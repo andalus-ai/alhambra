@@ -93,3 +93,61 @@ The package integration tests cover:
 Production host adapters must add platform-specific tests for secure-store
 access controls, backup/migration behavior, process death during atomic writes,
 device lock/unlock, and concurrent access from isolates/processes.
+
+
+## Tenant-scoped request lifecycle composition
+
+Create exactly one `NumouTenantContextManager` for the authenticated application
+session and share it across the tenant switcher, auth/token provider and
+tenant-scoped request guard. Do not construct a manager per screen, feature
+module or repository: each instance would have an independent local
+generation counter and could fail to observe another instance's switch or
+sign-out.
+
+Compose the guard beside the existing `NumouClient` in the application
+composition root:
+
+```dart
+final tenantContextManager = NumouTenantContextManager(
+  store: sharedTenantContextStore,
+);
+
+final tenantRequestGuard = NumouTenantRequestGuard(
+  contextManager: tenantContextManager,
+);
+
+final numouClient = NumouClient(network: networkClient);
+
+// In a tenant-protected repository operation:
+final lease = await tenantContextManager.captureRequestLease();
+if (lease == null) {
+  throw StateError('An active tenant session is required.');
+}
+final response = await tenantRequestGuard.run(
+  lease: lease,
+  operation: () => numouClient.get<MyDto>(
+    'orders',
+    decoder: decodeOrderList,
+  ),
+);
+// Publish response data to application state only after run() succeeds.
+```
+
+Wrap only operations that require an already selected tenant. Do not wrap
+tenant discovery, login, tenant exchange, sign-out or other pre-tenant
+lifecycle calls: those operations must remain available when no tenant lease
+exists or while a switch is in progress.
+
+A repository/provider should treat
+`NumouStaleTenantRequestException` as an obsolete result: discard its data
+and do not publish it into the newly selected tenant's state. It may suppress
+a user-facing error when a newer tenant context is already active, while still
+recording safe diagnostic metadata. Never log access tokens, request bodies or
+sensitive response data.
+
+The guard validates before dispatch and after the complete request/decode
+future. It cannot prevent a request already dispatched from reaching the
+server, stop a server-side mutation, or cancel arbitrary downstream work.
+For expensive or cancellable operations, the host may additionally cancel or
+drain its own work on tenant switch/sign-out. The server must independently
+authorize every protected operation using the tenant-bound credential.
