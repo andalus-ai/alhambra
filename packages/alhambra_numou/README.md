@@ -516,3 +516,51 @@ transport, undo a server-side mutation, revoke a credential already attached
 to a request, or establish authorization. Hosts may additionally cancel or
 drain their tenant-scoped work during lifecycle changes; Numou remains the
 server-side authorization authority.
+
+
+## Tenant-scoped application operations (M15)
+
+`NumouTenantRequestGuard.runCurrent` is the preferred convenience boundary for a
+single tenant-scoped remote operation. It captures a fresh lease from the
+shared `NumouTenantContextManager`, validates it before dispatch and after the
+complete request/decode future, and passes the lease to the operation for
+tenant-partitioned local cache or repository keys:
+
+```dart
+final guard = NumouTenantRequestGuard(
+  contextManager: tenantContextManager,
+);
+
+final response = await guard.runCurrent(
+  operation: (lease) async {
+    final result = await numouClient.get<MyDto>(
+      'capability/resources',
+      decoder: decodeMyDto,
+    );
+
+    // Use lease.tenantId only as a local partition key, never as authority.
+    await localRepository.cacheForTenant(lease.tenantId, result.data);
+    return result;
+  },
+);
+
+// Apply response to visible application state only after runCurrent succeeds.
+```
+
+If there is no active, unexpired tenant-bound credential, the operation is
+not dispatched and `NumouTenantContextUnavailableException` is thrown. If the
+tenant changes or the session is cleared before the operation completes,
+`NumouStaleTenantRequestException` is thrown and the result must not be
+published to application state.
+
+This helper deliberately does not implement or decorate `alhambra_data`'s
+generic `Repository`/`SyncRepository` contracts: those abstractions also cover
+local-only and offline-first operations, which do not all require a remote
+tenant lease. Wrap only the remote tenant-protected portion of a repository
+operation. Keep local cache partitioning explicit, and never use the lease's
+tenant ID as a request authorization header or substitute for Numou server
+authorization.
+
+The helper does not cancel transport work or reverse server-side mutations.
+Hosts may separately cancel/drain tenant-scoped work during tenant changes or
+sign-out.
