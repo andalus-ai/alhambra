@@ -95,7 +95,7 @@ jobs:
       - name: Generate Passenger localization API
         run: flutter gen-l10n
       - name: Verify formatting
-        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/core/storage/local_store.dart lib/models/ride_cancellation_model.dart lib/repositories/ride_match_repository.dart lib/providers/driver_matching_provider.dart lib/screens/ride_monitoring_screen.dart lib/widgets/ride/ride_cancellation_sheet.dart test/localization_test.dart test/ride_cancellation_model_test.dart test/ride_match_cancellation_test.dart test/settings_provider_localization_test.dart
+        run: dart format --output=none --set-exit-if-changed lib/localization/passenger_localizations.dart lib/core/storage/local_store.dart lib/models/ride_cancellation_model.dart lib/models/ride_cancellation_api_contract.dart lib/repositories/ride_match_repository.dart lib/providers/driver_matching_provider.dart lib/screens/ride_monitoring_screen.dart lib/widgets/ride/ride_cancellation_sheet.dart test/localization_test.dart test/ride_cancellation_model_test.dart test/ride_cancellation_api_contract_test.dart test/ride_match_cancellation_test.dart test/settings_provider_localization_test.dart
       - name: Enforce generated localization in presentation code
         run: python3 scripts/check_localization_usage.py
       - name: Analyze Passenger
