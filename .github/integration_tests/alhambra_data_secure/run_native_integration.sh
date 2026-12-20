@@ -39,6 +39,9 @@ dev_dependencies:
   integration_test:
     sdk: flutter
 
+dependency_overrides:
+  flutter_secure_storage: 9.2.4
+
 flutter:
   uses-material-design: true
 EOF
@@ -47,6 +50,7 @@ mkdir -p "$HOST_DIR/integration_test"
 cp "$TEST_SOURCE" "$HOST_DIR/integration_test/"
 cd "$HOST_DIR"
 flutter pub get
+flutter pub deps --style=compact
 
 # Phase one writes the envelope through the real platform Keychain/Keystore.
 flutter test integration_test/secure_tenant_envelope_native_test.dart \
