@@ -42,6 +42,7 @@ The focused contract does not replace full application checks. Also run `flutter
 - Ride completion and rating presentation must use generated localization getters. Persist rating tags as `FeedbackTag` identifiers, never translated strings; map identifiers to localized labels only in the UI. Keep star values, free-text comments and trip metrics locale-neutral.
 - Ride cancellation reasons and initiators must be stable `RideCancellationReason` / `RideCancellationInitiator` identifiers with locale-neutral event codes. Resolve reason labels only in the presentation layer; never store translated labels in provider or repository state.
 - Cancellation fee policy must come from an authoritative pricing/backend contract. Do not invent fee amounts, imply a fee waiver, or infer a fee from the UI locale. The current in-memory cancellation record is not a persisted audit record.
+- Remote cancellation requests must carry a ride resource ID and stable idempotency key. The server derives actor identity from authenticated credentials; never send a client-selected initiator as authorization evidence. Keep transport failures mapped to stable sanitized codes, and display fee details only from an unexpired server quote.
 
 ## Settings restoration
 
