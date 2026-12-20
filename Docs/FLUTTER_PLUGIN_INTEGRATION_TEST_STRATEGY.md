@@ -139,6 +139,8 @@ channel.
   test record.
 - Run independently on Android API 35 (Keystore-backed plugin storage) and an
   iPhone simulator (Keychain-backed plugin storage).
+- Pin `flutter_secure_storage` to 9.2.4 in the generated host, matching the
+  package lockfile used by this adapter at implementation time.
 - This test does not establish behavior while the device is locked, across
   app reinstall, or under backup/restore. Those remain separate release gates.
 - Never print secret values, include them in assertion failure messages, or
