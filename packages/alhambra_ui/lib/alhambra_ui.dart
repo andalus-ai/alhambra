@@ -93,6 +93,8 @@ export 'src/components/tables/alhambra_data_table.dart';
 export 'src/components/dialogs/alhambra_dialog.dart';
 export 'src/components/badges/alhambra_badge.dart';
 export 'src/components/feedback/ah_inline_notice.dart';
+export 'src/components/surfaces/ah_section_surface.dart';
+export 'src/components/surfaces/ah_interactive_surface.dart';
 
 // App
 export 'src/app/app_environment.dart';
