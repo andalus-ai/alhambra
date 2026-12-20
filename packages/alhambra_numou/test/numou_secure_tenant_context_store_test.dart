@@ -121,6 +121,53 @@ void main() {
       await expectLater(store.readContext(), throwsFormatException);
     });
 
+
+    test('unsupported envelope version fails closed without deleting data',
+        () async {
+      const raw = '{"version":2,"context":null,"tokens":{}}';
+      await secureStore.write('alhambra.numou.active_tenant.v1', raw);
+
+      await expectLater(store.read(), throwsFormatException);
+      expect(
+        await secureStore.read('alhambra.numou.active_tenant.v1'),
+        raw,
+      );
+    });
+
+    test('missing token fields fail closed without deleting data', () async {
+      const raw = '{"version":1,"context":null,"tokens":{"accessToken":"test"}}';
+      await secureStore.write('alhambra.numou.active_tenant.v1', raw);
+
+      await expectLater(store.read(), throwsFormatException);
+      expect(
+        await secureStore.read('alhambra.numou.active_tenant.v1'),
+        raw,
+      );
+    });
+
+    test('invalid expiry fails closed without deleting data', () async {
+      const raw = '{"version":1,"context":null,"tokens":{"accessToken":"test","refreshToken":null,"tokenType":"Bearer","expiresAt":"not-a-date"}}';
+      await secureStore.write('alhambra.numou.active_tenant.v1', raw);
+
+      await expectLater(store.read(), throwsFormatException);
+      expect(
+        await secureStore.read('alhambra.numou.active_tenant.v1'),
+        raw,
+      );
+    });
+
+    test('invalid tenant metadata fails closed without deleting data',
+        () async {
+      const raw = '{"version":1,"context":{"tenantId":"","activatedAt":"2026-01-01T00:00:00.000Z","displayName":null},"tokens":{"accessToken":"test","refreshToken":null,"tokenType":"Bearer","expiresAt":"2027-01-01T00:00:00.000Z"}}';
+      await secureStore.write('alhambra.numou.active_tenant.v1', raw);
+
+      await expectLater(store.readContext(), throwsFormatException);
+      expect(
+        await secureStore.read('alhambra.numou.active_tenant.v1'),
+        raw,
+      );
+    });
+
     test('serializes operations in invocation order around activation',
         () async {
       await store.activate(
