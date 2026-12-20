@@ -13,6 +13,7 @@ abstract interface class LayoutFencedPublicationConformanceFixture {
     required String idempotencyKey,
     required String contentDigest,
   });
+  Future<void> expireLeaseFor(LayoutFencedPublicationRequest request);
   Future<LayoutFencedPublicationRequest> createStaleLeaseRequest();
   Future<LayoutFencedPublicationRequest> createRevisionConflictRequest();
   Future<LayoutMetadataAssetReference> readCurrentAsset();
@@ -57,6 +58,7 @@ void defineLayoutFencedPublicationConformance({
       );
 
       final first = (await fixture.gateway.publishFenced(request)).validated();
+      await fixture.expireLeaseFor(request);
       final second = (await fixture.gateway.publishFenced(request)).validated();
 
       expect(first.status, LayoutFencedPublicationStatus.published);

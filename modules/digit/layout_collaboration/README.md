@@ -193,9 +193,15 @@ Hosts that publish collaborative edits should implement the optional
 current immutable asset version, expected host revision, lease/fencing token,
 next immutable asset version, content digest and idempotency key.
 
-The host must verify authorization, active lease ownership and fencing token,
-expected version/revision, and idempotency identity in the same transaction
-that commits the new immutable version and appends its sequenced invalidation
+The host first authenticates and authorizes the caller for the tenant/document,
+then checks the idempotency record before lease/revision validation so an exact
+retry can return its original result even after the lease expires or the asset
+advances. The idempotency key must be bound to the full normalized command
+identity (document, actor, expected asset/revision, target version, source
+revision, changed-part set and content digest); same key with any different
+command is a conflict. For a new command, the host must verify active lease
+ownership and fencing token plus expected version/revision in the same
+transaction that commits the new immutable version and appends its sequenced
 event/outbox record. A lease check followed by a separate write is not safe.
 
 Outcomes are explicit: `published`, `alreadyPublished`,
