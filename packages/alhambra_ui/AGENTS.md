@@ -9,3 +9,15 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep profile selection, trusted scope, permissions, data fetching, and persisted user preferences outside this package.
 - Test deterministic ordering, absent optional contributions, duplicate IDs, empty states, responsive constraints and accessibility behavior.
 - Run `dart format`, `flutter analyze` and focused widget tests from this package. Report actual outcomes; do not infer CI success.
+
+
+## Unified design-system boundary
+
+- Treat this package as the canonical shared presentation foundation for every Alhambra capability, including F&B. Do not add a dependency on any vertical module.
+- Keep generic design tokens and reusable controls domain-neutral. Components accept immutable presentation data and callbacks; they do not import domain models/enums, fetch data, own workflows, authorize actions or persist state.
+- Vertical packages retain domain-to-visual mappings and workflow compositions. For example, Kitchen owns the mapping from `FnbServiceStatus` to color/icon and owns ticket/station/production compositions; shared UI may provide the badge, pill, chip, card and layout primitives those compositions use.
+- Prefer theme semantic roles and typography roles over hard-coded brand/status colors. Support light/dark themes, text scaling, RTL, localization, keyboard/focus behavior, semantics and responsive constraints.
+- Do not harvest or bulk-move `design_system/components/**`; it is a legacy/reference source tree, not a package. Promote only audited, domain-neutral components with traced consumers and tests.
+- Preserve the existing public barrel while consolidating implementations. Any future internal package split requires an explicit dependency graph, downstream compatibility facade and evidence that the boundary needs independent versioning.
+- Do not create a second component registry, plugin API, design-token engine or application shell.
+- Follow `Docs/capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M1.md` for the F&B component inventory and staged migration gates.
