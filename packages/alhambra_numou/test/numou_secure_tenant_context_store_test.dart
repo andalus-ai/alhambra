@@ -165,8 +165,7 @@ void main() {
       expect((await store.read())?.accessToken, 'access-b');
     });
 
-    test('late refresh is rejected after sign-out clears the record',
-        () async {
+    test('late refresh is rejected after sign-out clears the record', () async {
       await store.activate(
         context: context('tenant-a'),
         tokens: tokens('access-a', refresh: 'refresh-a'),
