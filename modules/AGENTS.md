@@ -250,3 +250,23 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep concrete persistence, identity, authorization and transaction
   composition in host adapters. Do not add a database dependency to
   `alhambra_layout_collaboration`.
+
+
+## Layout collaboration complete idempotency identity (M51)
+
+- Treat an idempotency key as the identity of the complete normalized
+  publication command, not merely the content digest.
+- After authenticating and authorizing tenant/document scope, compare actor,
+  document, expected asset/version and revision, target immutable version,
+  source revision, changed-part set and content digest before lease/revision
+  checks for a previously recorded key.
+- Reusing a key with any changed command field must return
+  `idempotencyKeyConflict` and must not mutate the asset, host revision or
+  sequenced event/outbox.
+- Reuse
+  `test/support/layout_collaboration_fenced_publication_conformance.dart`
+  and exercise actor, expected-revision, source-revision and changed-part
+  mismatches against the production adapter transaction. Do not use client
+  mocks as evidence of durable idempotency.
+- Preserve exact-retry behavior after lease expiry or later revision changes;
+  the original committed result is returned only after authorization succeeds.
