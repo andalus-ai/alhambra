@@ -145,7 +145,7 @@ void main() {
 
   group('NumouSessionProvider', () {
     test('restores the principal from a non-expired session', () async {
-      const principal = UserPrincipal(userId: UserId('user-1'));
+      const principal = SystemPrincipal();
       final session = Session(
         id: 'session-1',
         principal: principal,
