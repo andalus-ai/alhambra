@@ -47,8 +47,8 @@ jobs:
       - name: Report formatting changes
         if: always()
         run: |
-          git diff --stat -- packages/alhambra_numou
-          git diff -- packages/alhambra_numou
+          git -C ../.. diff --stat -- packages/alhambra_numou
+          git -C ../.. diff -- packages/alhambra_numou
 
       - name: Analyze
         run: dart analyze
