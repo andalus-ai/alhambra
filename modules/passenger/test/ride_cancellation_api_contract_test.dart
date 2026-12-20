@@ -76,15 +76,16 @@ void main() {
     test('receipt accepts server identity and optional fee quote', () {
       final receipt = RideCancellationReceipt(
         cancellationId: 'cancel_789',
-        status: 'accepted',
+        status: RideCancellationServerStatus.accepted,
         recordedAt: DateTime.utc(2026, 12, 20),
       );
       expect(receipt.cancellationId, 'cancel_789');
+      expect(receipt.status, RideCancellationServerStatus.accepted);
       expect(receipt.feeQuote, isNull);
       expect(
         () => RideCancellationReceipt(
           cancellationId: ' ',
-          status: 'accepted',
+          status: RideCancellationServerStatus.accepted,
           recordedAt: DateTime.utc(2026, 12, 20),
         ),
         throwsArgumentError,
