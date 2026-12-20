@@ -346,3 +346,22 @@ active membership and issues the tenant-bound credential. The host decoder
 must not synthesize credentials or trust client-supplied tenant claims. Use
 platform secure storage for credentials and keep tenant IDs out of
 authorization headers.
+
+
+## Production identity composition (M7)
+
+Use Alhambra's existing `alhambra_identity` contracts; do not add another
+principal or session model. For tenant-aware applications, use one shared
+`NumouTenantContextStore` instance for `NumouTenantContextManager`,
+`NumouAuthTokenProvider` and `NumouSessionProvider`. Its atomic
+`writeIfCurrent` prevents a delayed old-tenant refresh from overwriting
+credentials installed by a tenant switch, and its `clear` must remove both
+credentials and tenant metadata during sign-out.
+
+The package does not ship a platform secure-storage implementation. Hosts
+must implement the store using Keychain/Keystore or an approved equivalent,
+and test atomic writes, device lock/unlock, backup/migration and process-death
+recovery. See [the production composition guide](../../docs/integrations/numou-identity-composition.md).
+
+M7 adds integration tests for refresh-versus-switch races, sign-out after
+remote revocation failure, and expired tenant credentials.
