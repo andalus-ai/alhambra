@@ -480,7 +480,7 @@ M7 adds integration tests for refresh-versus-switch races, sign-out after
 remote revocation failure, and expired tenant credentials.
 
 
-## Tenant-scoped request lifecycle guard (M12)
+## Tenant-scoped request lifecycle guard (M13)
 
 For operations whose results must not be applied after a tenant switch or
 sign-out, capture a lease from the shared context manager and wrap the complete
