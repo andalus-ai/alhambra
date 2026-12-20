@@ -178,6 +178,43 @@ void main() {
       expect(await provider.currentPrincipal(), isNull);
     });
 
+    test('a refresh completing after sign-out cannot restore credentials', () async {
+      final tokenStore = _VersionedMemoryTokenStore(_tokens(
+        accessToken: 'expired-access',
+        refreshToken: 'refresh-1',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      ));
+      final gate = Completer<NumouTokenSet>();
+      final refreshProvider = NumouAuthTokenProvider(
+        tokenStore: tokenStore,
+        tokenRefresher: _FakeRefresher(completion: gate.future),
+      );
+      final sessionStore = _MemorySessionStore(Session(
+        id: 'session-1',
+        principal: const SystemPrincipal(),
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+      final sessionProvider = NumouSessionProvider(
+        sessionStore: sessionStore,
+        sessionRevoker: _FakeRevoker(),
+        tokenStore: tokenStore,
+      );
+
+      final pendingRefresh = refreshProvider.refreshToken();
+      await Future<void>.delayed(Duration.zero);
+      await sessionProvider.signOut();
+
+      gate.complete(_tokens(
+        accessToken: 'late-refreshed-access',
+        refreshToken: 'late-refresh-2',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+
+      expect(await pendingRefresh, isNull);
+      expect(tokenStore.tokens, isNull);
+      expect(sessionStore.session, isNull);
+    });
+
     test('clears local credentials even if reading the session fails', () async {
       final store = _MemorySessionStore(null)..readError = StateError('session store unavailable');
       final tokenStore = _MemoryTokenStore(_tokens(
