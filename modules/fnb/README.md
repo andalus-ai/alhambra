@@ -203,3 +203,8 @@ durable journal replay, compare-and-set checkpoints and atomic snapshots.
 See [Kitchen sync session M16](../../Docs/FNB_KITCHEN_SYNC_SESSION_M16.md).
 
 M24 typed receipt source identity: finished production output uses the stable production batch ID and output-line ID; ingredient demand remains a reservation/consumption workflow. See [Supply Chain Inventory M24](../../Docs/SUPPLY_CHAIN_INVENTORY_SOURCE_IDENTITY_M24.md).
+
+
+## Shared design system boundary
+
+F&B screens and widgets consume the canonical shared UI foundation in [`packages/alhambra_ui`](../../packages/alhambra_ui/README.md). Generic controls and visual primitives must not remain F&B-owned merely because they were first developed for Kitchen or Restaurant. F&B retains domain-to-visual mappings and workflow compositions (ticket cards, station boards, reservation/floor surfaces); shared Alhambra UI owns domain-neutral controls and tokens. See [F&B design-system extraction M1](../../Docs/capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M1.md) for the inventory, ownership matrix and migration gates.
