@@ -478,3 +478,41 @@ recovery. See [the production composition guide](../../docs/integrations/numou-i
 
 M7 adds integration tests for refresh-versus-switch races, sign-out after
 remote revocation failure, and expired tenant credentials.
+
+
+## Tenant-scoped request lifecycle guard (M12)
+
+For operations whose results must not be applied after a tenant switch or
+sign-out, capture a lease from the shared context manager and wrap the complete
+request/decode operation:
+
+```dart
+final lease = await tenantContextManager.captureRequestLease();
+if (lease == null) {
+  throw StateError('An active tenant session is required.');
+}
+
+final guard = NumouTenantRequestGuard(
+  contextManager: tenantContextManager,
+);
+final response = await guard.run(
+  lease: lease,
+  operation: () => numouClient.get<MyDto>(
+    'capability/resource',
+    decoder: decodeMyDto,
+  ),
+);
+
+// Only consume/apply response after guard.run has returned successfully.
+```
+
+The guard validates the tenant generation before dispatch and after the
+operation completes. A result that crosses a tenant switch or local sign-out
+raises `NumouStaleTenantRequestException` instead of being returned to the
+caller. Capture a fresh lease for each independently initiated operation.
+
+This is an opt-in result-consumption guard. It does not cancel an in-flight
+transport, undo a server-side mutation, revoke a credential already attached
+to a request, or establish authorization. Hosts may additionally cancel or
+drain their tenant-scoped work during lifecycle changes; Numou remains the
+server-side authorization authority.
