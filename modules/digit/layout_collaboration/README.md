@@ -248,3 +248,16 @@ POS outbox into layout persistence by assumption. Select and trace the actual
 layout-owning application host first. Durable publication requires one
 authoritative transaction for fencing, expected revision, immutable asset
 version, idempotency result and sequenced outbox record.
+
+
+## Product composition boundary (M54)
+
+The retired standalone Kaysir application is not the target host. Alhambra
+products select capabilities and compose them at each product/runtime boundary.
+The Restaurant spatial domain remains in `modules/fnb/ky_restaurant`; Digit
+provides neutral layout/editor/collaboration contracts; each product selects
+local, hosted or hybrid persistence/transport adapters and injects trusted
+identity/tenant context. Do not add a universal host, second plugin manager or
+unconsumed storage adapter. See
+[LAYOUT_COLLABORATION_PRODUCT_COMPOSITION_M54.md](../docs/LAYOUT_COLLABORATION_PRODUCT_COMPOSITION_M54.md)
+for the ownership map and production adapter gate.

@@ -292,3 +292,15 @@ Report exact commands and outcomes. If a check cannot run because the repository
   replay consistency and outbox crash-recovery tests.
 - If the host or storage owner is ambiguous, stop at an explicit audit
   decision; do not invent a host or claim durable fencing.
+
+
+## Layout collaboration product composition (M54)
+
+- Alhambra products are tailored by selecting and composing capabilities. The retired standalone Kaysir app is historical; do not revive it as a universal host or target new adapters to it.
+- Treat `modules/finance/` and other vertical/family folders as organizational capability families, not application runtimes or automatically installable plugins.
+- Keep Restaurant spatial semantics in `modules/fnb/ky_restaurant`; keep generic document/editor/collaboration contracts in Digit; keep concrete persistence and transport in explicitly selected adapters or product services.
+- The product composition root constructs trusted adapters and injects them through typed ports. Reuse the existing Alhambra plugin API/runtime for genuine plugin contributions; do not add a second plugin manager or force every capability to be a plugin.
+- Select local-only, hosted multi-user or hybrid persistence semantics explicitly. SQLite/local storage is not a multi-user authoritative collaboration service by default.
+- Inject authenticated principal and trusted tenant/workspace scope from the product identity boundary. Never trust tenant/actor claims from document payloads, and re-authorize reads, replay, lease operations and publication.
+- Do not create a universal ApplicationHost, generic adapter package without a consumer, or production persistence implementation before a real product profile and authoritative store are selected.
+- See `modules/digit/docs/LAYOUT_COLLABORATION_PRODUCT_COMPOSITION_M54.md` for the composition map and adapter acceptance gate.
