@@ -228,8 +228,8 @@ Report exact commands and outcomes. If a check cannot run because the repository
   authority in editor packages.
 - A host publication transaction must atomically authorize tenant/document
   scope, verify the current lease owner and fencing token, compare expected
-  immutable asset version and host revision, enforce idempotency key plus
-  content digest, commit the new immutable version, and append the sequenced
+  immutable asset version and host revision, enforce the complete idempotency
+  command identity, commit the new immutable version, and append the sequenced
   event/outbox record.
 - Never perform a lease check and durable write as separate operations.
   Stale fencing tokens must fail closed even if the lease holder's process
