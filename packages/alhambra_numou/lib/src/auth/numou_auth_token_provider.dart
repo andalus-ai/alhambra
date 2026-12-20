@@ -53,17 +53,17 @@ final class NumouAuthTokenProvider implements AuthTokenProvider {
   }
 
   Future<AuthToken?> _refreshFromStore() async {
+    final current = await _tokenStore.read();
+    final refreshToken = current?.refreshToken;
+    if (current == null || refreshToken == null || refreshToken.trim().isEmpty) {
+      return null;
+    }
+
     final versionedStore = _tokenStore;
     if (versionedStore is! NumouVersionedTokenStore) {
       throw StateError(
         'Numou token refresh requires a versioned token store with compare-and-set.',
       );
-    }
-
-    final current = await versionedStore.read();
-    final refreshToken = current?.refreshToken;
-    if (current == null || refreshToken == null || refreshToken.trim().isEmpty) {
-      return null;
     }
 
     final updated = await _tokenRefresher.refresh(refreshToken);
