@@ -23,8 +23,7 @@ void main() {
 
     expect(find.byIcon(Icons.verified_outlined), findsOneWidget);
     expect(find.byTooltip('Verified'), findsOneWidget);
-    await tester.ensureVisible(find.byTooltip('Verified'));
-    await tester.tap(find.byTooltip('Verified'));
+    await tester.longPress(find.byTooltip('Verified'));
     await tester.pumpAndSettle();
     expect(find.text('Verified'), findsOneWidget);
   });
