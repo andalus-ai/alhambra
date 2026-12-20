@@ -196,3 +196,26 @@ Report exact commands and outcomes. If a check cannot run because the repository
   document authorization and durable idempotency tests.
 - Keep the production collaboration package transport-neutral. Test barriers
   belong only in host adapter fixtures, not in production gateway interfaces.
+
+
+## Layout collaboration host lease fencing conformance (M49)
+
+- Reuse the existing `LayoutCollaborationGateway` lease contract and
+  `LayoutEditLease.fencingToken`; do not add a second lease manager or token
+  allocator in the editor package.
+- Host adapter tests should reuse
+  `test/support/layout_collaboration_lease_conformance.dart` and coordinate
+  concurrent acquire operations at the real persistence boundary.
+- Exactly one competing acquisition may become the active owner. Fencing
+  tokens must increase after ownership is released or expires.
+- A delayed release or renewal carrying an old fencing token must never mutate
+  a successor lease. Repeated release of the same lease is idempotent.
+- Enforce the current owner and fencing token atomically at the content-write
+  boundary; successful lease acquisition alone is not authorization to publish.
+- Test tenant/workspace/document isolation, transaction rollback, durability
+  and concurrent writes against each actual host storage adapter. The
+  transport-neutral conformance suite is behavioral coverage, not proof of
+  database isolation or durable enforcement.
+- Keep authoritative time and deterministic race barriers in host test
+  fixtures. Do not add clocks, timers, persistence or test hooks to production
+  collaboration interfaces.
