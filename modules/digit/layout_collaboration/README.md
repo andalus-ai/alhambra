@@ -234,3 +234,17 @@ Each mismatch must leave the authoritative asset, revision and durable
 publication event/outbox count unchanged. Bind this suite to the actual
 transaction and durable event path; an in-memory fake is not evidence of
 storage atomicity.
+
+
+## Host persistence boundary audit (M52)
+
+The collaboration package is a host port, not a storage implementation.
+See [LAYOUT_COLLABORATION_HOST_PERSISTENCE_BOUNDARY_M52.md](../docs/LAYOUT_COLLABORATION_HOST_PERSISTENCE_BOUNDARY_M52.md)
+for the repository reuse audit, ownership map, required atomic publication
+boundary and real-database acceptance suite.
+
+Do not adapt the generic resource transaction manager, in-memory database or
+POS outbox into layout persistence by assumption. Select and trace the actual
+layout-owning application host first. Durable publication requires one
+authoritative transaction for fencing, expected revision, immutable asset
+version, idempotency result and sequenced outbox record.
