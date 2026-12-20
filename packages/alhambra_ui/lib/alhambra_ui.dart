@@ -95,6 +95,7 @@ export 'src/components/badges/alhambra_badge.dart';
 export 'src/components/feedback/ah_inline_notice.dart';
 export 'src/components/surfaces/ah_section_surface.dart';
 export 'src/components/surfaces/ah_interactive_surface.dart';
+export 'src/components/chips/ah_filter_chip.dart';
 
 // App
 export 'src/app/app_environment.dart';

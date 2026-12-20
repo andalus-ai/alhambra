@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 class RestaurantFilterChipOption<T> {
@@ -12,6 +13,7 @@ class RestaurantFilterChipOption<T> {
   final int count;
 }
 
+/// F&B adapter that keeps filter values and state in the Restaurant module.
 class RestaurantFilterChipBar<T> extends StatelessWidget {
   const RestaurantFilterChipBar({
     super.key,
@@ -26,31 +28,16 @@ class RestaurantFilterChipBar<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         for (final option in options)
-          ChoiceChip(
+          AHFilterChip(
             selected: option.value == selectedValue,
+            label: option.label,
+            count: option.count,
             onSelected: (_) => onChanged(option.value),
-            label: Text('${option.label} ${option.count}'),
-            labelStyle: theme.textTheme.labelSmall?.copyWith(
-              color: option.value == selectedValue
-                  ? colors.onPrimaryContainer
-                  : colors.onSurfaceVariant,
-              fontWeight: FontWeight.w800,
-            ),
-            selectedColor: colors.primaryContainer.withValues(alpha: .72),
-            backgroundColor: colors.surfaceContainerHighest.withValues(
-              alpha: .42,
-            ),
-            shape: const StadiumBorder(),
-            showCheckmark: false,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
       ],
     );
