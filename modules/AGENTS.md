@@ -219,3 +219,34 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep authoritative time and deterministic race barriers in host test
   fixtures. Do not add clocks, timers, persistence or test hooks to production
   collaboration interfaces.
+
+
+## Layout collaboration atomic publication fencing (M50)
+
+- Reuse `LayoutEditLease.fencingToken` and the optional
+  `LayoutFencedPublicationGateway`; do not add a second lease or revision
+  authority in editor packages.
+- A host publication transaction must atomically authorize tenant/document
+  scope, verify the current lease owner and fencing token, compare expected
+  immutable asset version and host revision, enforce the complete idempotency
+  command identity, commit the new immutable version, and append the sequenced
+  event/outbox record.
+- Never perform a lease check and durable write as separate operations.
+  Stale fencing tokens must fail closed even if the lease holder's process
+  resumes after expiry.
+- Authenticate and authorize tenant/document scope before idempotency lookup;
+  an exact retry then returns the original result even if the lease has since
+  expired or the asset revision has advanced. Bind the key to the complete
+  normalized command (actor, document, expected revision/version, target
+  version, source revision, changed-part set and content digest). Any command
+  mismatch for a reused key is an idempotency conflict with no mutation.
+- For a new command, enforce current lease/fencing and expected revision in the
+  same transaction as immutable publication and outbox append. A revision
+  conflict returns current authoritative state.
+- Run the fenced-publication conformance suite against each real storage
+  adapter and test transaction rollback, concurrent competing publications,
+  tenant/document isolation, durable retry behavior and outbox atomicity.
+  The neutral package contracts do not prove these database guarantees.
+- Keep concrete persistence, identity, authorization and transaction
+  composition in host adapters. Do not add a database dependency to
+  `alhambra_layout_collaboration`.
