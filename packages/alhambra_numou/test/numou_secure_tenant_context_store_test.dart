@@ -161,7 +161,7 @@ void main() {
       const raw = '{"version":1,"context":{"tenantId":"","activatedAt":"2026-01-01T00:00:00.000Z","displayName":null},"tokens":{"accessToken":"test","refreshToken":null,"tokenType":"Bearer","expiresAt":"2027-01-01T00:00:00.000Z"}}';
       await secureStore.write('alhambra.numou.active_tenant.v1', raw);
 
-      await expectLater(store.readContext(), throwsArgumentError);
+      await expectLater(store.readContext(), throwsFormatException);
       expect(
         await secureStore.read('alhambra.numou.active_tenant.v1'),
         raw,
