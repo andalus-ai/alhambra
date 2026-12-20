@@ -1,0 +1,51 @@
+name: Alhambra Numou Adapter
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_numou/**"
+      - "packages/alhambra_network/**"
+      - "packages/alhambra_identity/**"
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_core/**"
+      - ".github/workflows/alhambra-numou.yml"
+  pull_request:
+    paths:
+      - "packages/alhambra_numou/**"
+      - "packages/alhambra_network/**"
+      - "packages/alhambra_identity/**"
+      - "packages/alhambra_data/**"
+      - "packages/alhambra_core/**"
+      - ".github/workflows/alhambra-numou.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  numou-adapter:
+    name: Format, analyze and test Numou adapter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_numou
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Resolve dependencies
+        run: dart pub get
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        run: dart analyze
+
+      - name: Run tests
+        run: dart test
