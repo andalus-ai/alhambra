@@ -1,6 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Rounded text pill for compact FnB status labels.
+/// F&B compatibility facade for the shared Alhambra status pill.
 class FnbStatusPill extends StatelessWidget {
   const FnbStatusPill({
     super.key,
@@ -20,30 +21,12 @@ class FnbStatusPill extends StatelessWidget {
   final double borderAlpha;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: backgroundAlpha),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: borderAlpha)),
-        ),
-        child: Padding(
-          padding: padding,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AlhambraStatusPill(
+    label: label,
+    color: color,
+    padding: padding,
+    maxWidth: maxWidth,
+    backgroundOpacity: backgroundAlpha,
+    borderOpacity: borderAlpha,
+  );
 }

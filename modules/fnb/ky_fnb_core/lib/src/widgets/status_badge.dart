@@ -1,6 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Square icon badge for surfacing FnB readiness or review state.
+/// F&B compatibility facade for the shared Alhambra status badge.
 class FnbStatusBadge extends StatelessWidget {
   const FnbStatusBadge({
     super.key,
@@ -23,20 +24,13 @@ class FnbStatusBadge extends StatelessWidget {
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context) {
-    final badge = DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: backgroundAlpha),
-        borderRadius: BorderRadius.circular(borderRadius),
-      ),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Icon(icon, color: color, size: iconSize),
-      ),
-    );
-
-    if (tooltip == null) return badge;
-    return Tooltip(message: tooltip!, child: badge);
-  }
+  Widget build(BuildContext context) => AlhambraStatusBadge(
+    icon: icon,
+    color: color,
+    tooltip: tooltip,
+    size: size,
+    iconSize: iconSize,
+    backgroundOpacity: backgroundAlpha,
+    borderRadius: borderRadius,
+  );
 }
