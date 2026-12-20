@@ -63,3 +63,18 @@ if (pressureSignal.hasPressure) {
 
 final delayedStations = stations.where(FnbKitchenStationFilter.delayed.includes);
 ```
+
+
+## Shared UI component compatibility
+
+The F&B presentation widgets `FnbStatusBadge`, `FnbStatusPill` and
+`FnbMetricChip` remain exported from the existing `ky_fnb_core` barrel for
+source compatibility. They are now thin presentation facades over
+`AlhambraStatusBadge`, `AlhambraStatusPill` and `AlhambraMetricChip` from
+`alhambra_ui`. New cross-capability UI should depend on `alhambra_ui`
+directly rather than importing `ky_fnb_core` for generic controls.
+
+F&B continues to own the meaning of its statuses, the mapping from
+`FnbServiceStatus` to semantic color/icon, and all Kitchen/Restaurant workflow
+compositions. The shared components only render caller-supplied presentation
+values.
