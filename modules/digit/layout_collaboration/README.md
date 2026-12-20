@@ -119,3 +119,132 @@ Hosts that implement `LayoutReplayableCollaborationGateway` additionally expose 
 - `unavailable`: no partial events are returned, and the caller must obtain a fresh atomic snapshot/checkpoint.
 
 The high-watermark belongs to the same consistent replay read as the returned events. Hosts own retention, authorization and the replay/live handoff; a client must not assume that a live subscription alone closes a replay race. Replay notifications remain invalidation hints, not document patches. This milestone defines the host port and its validated result; it does not add a transport, persistence engine or hidden retry loop.
+
+
+## Replay-assisted reconnect (M46)
+
+When the host implements `LayoutReplayableCollaborationGateway`, a sequenced session reconnects by subscribing to live events first, then requesting the complete replay range after its last accepted cursor. Replay events are delivered through the same contiguous cursor as live events.
+
+The session buffers live notifications while replay is pending. Once replay reaches its atomically sampled high-watermark, buffered notifications at or below that watermark are discarded as overlap; notifications above it must continue contiguously. A gap or conflicting event aborts the reconnect and leaves the session in `reconnectRequired`.
+
+If the host reports replay unavailable, the session discards no partial replay (the contract forbids one) and loads a new atomic snapshot/checkpoint. Legacy and sequenced-but-non-replayable gateways continue to use snapshot recovery. Presence is refreshed independently because it is ephemeral; it is not used as an event checkpoint.
+
+Replay is still an invalidation stream, not document replication. The host owns stable sequence assignment, replay retention, authorization, and the atomic replay/live handoff guarantee.
+
+
+## Host adapter conformance and replay/live race (M47–M48)
+
+Replay-capable host adapters can reuse
+`test/support/layout_collaboration_gateway_conformance.dart` from their own
+package tests. Implement
+`LayoutCollaborationGatewayConformanceFixture` using the host's production
+commit/publication path, deterministic reset, replay-retention controls and
+live-delivery barriers, then call
+`defineLayoutCollaborationGatewayConformance` with a valid change factory.
+
+The suite checks monotonic contiguous sequence allocation, stable sequence
+identity on retry, snapshot/checkpoint agreement, exclusive complete replay,
+live sequence preservation, explicit unavailable replay without partial
+events, and a concurrent replay/live handoff. The handoff test subscribes and
+waits for host-side subscription readiness before racing replay with commits;
+it then verifies that the union of replay and delivered live events contains
+every committed sequence with the same stable change ID. Overlap between the
+two channels is allowed and expected to be deduplicated by the session cursor.
+
+The fixture's `waitForLiveSubscription`, `armReplayReadBarrier`,
+`waitForReplayReadBarrier`, `releaseReplayReadBarrier` and
+`flushLiveDelivery` methods are test synchronization barriers, not production
+APIs. The replay barrier pauses the response only after the host has sampled
+the event range and high-watermark from one consistent read boundary. This
+lets the test commit additional events strictly after that watermark and prove
+the live channel delivers them. Implement barriers against the actual adapter;
+do not replace them with arbitrary sleeps.
+
+This behavioral suite cannot prove database isolation or authorization. Each
+adapter must additionally test snapshot/replay transactions under concurrent
+writes, tenant/workspace/document authorization boundaries and durable
+idempotency against its real persistence and identity adapters.
+
+
+## Host lease fencing conformance (M49)
+
+Host adapters can reuse
+`test/support/layout_collaboration_lease_conformance.dart` to verify lease
+ownership behavior against their production gateway and persistence path.
+Implement `LayoutCollaborationLeaseConformanceFixture` with a controllable
+authoritative host clock and a deterministic concurrent-acquire barrier.
+
+The suite checks that concurrent acquisitions yield one owner, fencing tokens
+increase after release or expiry, delayed stale release cannot affect a
+successor, stale renewal is rejected, and repeated release is harmless.
+Barriers must coordinate the real adapter transactions; do not use sleeps or
+client-side serialization as evidence of atomic storage behavior.
+
+This generic suite does not prove transaction durability, tenant/document
+authorization, or enforcement of the fencing token at content publication.
+Each host must additionally test that every write atomically verifies the
+current owner and fencing token in the same transaction as the durable write.
+
+
+## Atomic fenced publication contract (M50)
+
+Hosts that publish collaborative edits should implement the optional
+`LayoutFencedPublicationGateway`. Its request binds the exact document,
+current immutable asset version, expected host revision, lease/fencing token,
+next immutable asset version, content digest and idempotency key.
+
+The host first authenticates and authorizes the caller for the tenant/document,
+then checks the idempotency record before lease/revision validation so an exact
+retry can return its original result even after the lease expires or the asset
+advances. The idempotency key must be bound to the full normalized command
+identity (document, actor, expected asset/revision, target version, source
+revision, changed-part set and content digest); same key with any different
+command is a conflict. For a new command, the host must verify active lease
+ownership and fencing token plus expected version/revision in the same
+transaction that commits the new immutable version and appends its sequenced
+event/outbox record. A lease check followed by a separate write is not safe.
+
+Outcomes are explicit: `published`, `alreadyPublished`,
+`revisionConflict`, `leaseRejected`, or `idempotencyKeyConflict`.
+A retry with the same key and same digest returns the original committed
+version. Reusing a key with a different digest must not mutate state.
+Revision conflicts return the current authoritative asset and revision.
+Never silently rebase or overwrite.
+
+This is a host port, not a persistence implementation. The conformance suite
+in `test/support/layout_collaboration_fenced_publication_conformance.dart`
+must be bound to the real transaction/write path before an adapter can claim
+fencing guarantees. The transport-neutral package cannot prove storage
+isolation, durability or outbox atomicity by itself.
+
+
+## Complete idempotency command identity (M51)
+
+A durable idempotency key identifies the complete normalized publication
+command, not just its content digest. The host must compare the authenticated
+actor, document, expected asset/version and revision, target immutable version,
+source revision, changed-part set and content digest. A retry that changes any
+one of these fields is an idempotency-key conflict, even if the content digest
+is unchanged and even if the changed request would otherwise fail lease or
+revision validation.
+
+The fenced-publication conformance suite includes same-key/same-digest
+mismatches for actor, expected revision, source revision and changed-part set.
+Each mismatch must leave the authoritative asset, revision and durable
+publication event/outbox count unchanged. Bind this suite to the actual
+transaction and durable event path; an in-memory fake is not evidence of
+storage atomicity.
+
+
+## Host persistence boundary audit (M52)
+
+The collaboration package is a host port, not a storage implementation.
+See [LAYOUT_COLLABORATION_HOST_PERSISTENCE_BOUNDARY_M52.md](../docs/LAYOUT_COLLABORATION_HOST_PERSISTENCE_BOUNDARY_M52.md)
+for the repository reuse audit, ownership map, required atomic publication
+boundary and real-database acceptance suite.
+
+Do not adapt the generic resource transaction manager, in-memory database or
+POS outbox into layout persistence by assumption. Select and trace the actual
+layout-owning application host first. Durable publication requires one
+authoritative transaction for fencing, expected revision, immutable asset
+version, idempotency result and sequenced outbox record.

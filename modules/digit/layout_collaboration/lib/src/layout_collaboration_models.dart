@@ -266,6 +266,115 @@ final class LayoutCollaborationConflict {
   }
 }
 
+
+/// Outcome of an atomic, lease-fenced publication attempt.
+enum LayoutFencedPublicationStatus {
+  published,
+  alreadyPublished,
+  revisionConflict,
+  leaseRejected,
+  idempotencyKeyConflict,
+}
+
+/// Immutable command envelope for publishing one new asset version.
+///
+/// [contentDigest] is a host-verified digest of the exact immutable content
+/// being committed. It is also part of the idempotency identity; a retry with
+/// the same key but a different digest must be rejected.
+final class LayoutFencedPublicationRequest {
+  LayoutFencedPublicationRequest({
+    required this.documentId,
+    required this.lease,
+    required this.expectedAsset,
+    required this.expectedRevision,
+    required this.publishedAsset,
+    required this.sourceRevision,
+    required this.idempotencyKey,
+    required this.contentDigest,
+    Iterable<String> changedPartIds = const [],
+  }) : changedPartIds = List.unmodifiable(changedPartIds);
+
+  final String documentId;
+  final LayoutEditLease lease;
+  final LayoutMetadataAssetReference expectedAsset;
+  final int expectedRevision;
+  final LayoutMetadataAssetReference publishedAsset;
+  final int sourceRevision;
+  final String idempotencyKey;
+  final String contentDigest;
+  final List<String> changedPartIds;
+
+  LayoutFencedPublicationRequest validated() {
+    lease.validated();
+    expectedAsset.validate();
+    publishedAsset.validate();
+    if (documentId.trim().isEmpty ||
+        expectedRevision < 0 ||
+        sourceRevision < 0 ||
+        idempotencyKey.trim().isEmpty ||
+        contentDigest.trim().isEmpty) {
+      throw ArgumentError('Invalid fenced publication request.');
+    }
+    if (lease.asset.assetId != expectedAsset.assetId ||
+        lease.asset.version != expectedAsset.version ||
+        publishedAsset.assetId != expectedAsset.assetId ||
+        publishedAsset.version != expectedAsset.version + 1) {
+      throw ArgumentError(
+        'Lease, expected asset and next published version must share one asset lineage.',
+      );
+    }
+    if (changedPartIds.any((id) => id.trim().isEmpty) ||
+        changedPartIds.toSet().length != changedPartIds.length) {
+      throw ArgumentError('Changed part IDs must be nonblank and unique.');
+    }
+    return this;
+  }
+}
+
+/// Result of a fenced publication transaction.
+///
+/// Successful and idempotent outcomes identify the committed immutable
+/// version. Revision conflicts may include the current authoritative version.
+final class LayoutFencedPublicationResult {
+  const LayoutFencedPublicationResult({
+    required this.status,
+    this.publishedAsset,
+    this.currentAsset,
+    this.currentRevision,
+  });
+
+  final LayoutFencedPublicationStatus status;
+  final LayoutMetadataAssetReference? publishedAsset;
+  final LayoutMetadataAssetReference? currentAsset;
+  final int? currentRevision;
+
+  LayoutFencedPublicationResult validated() {
+    publishedAsset?.validate();
+    currentAsset?.validate();
+    if (currentRevision != null && currentRevision! < 0) {
+      throw ArgumentError.value(currentRevision, 'currentRevision');
+    }
+    final isSuccess =
+        status == LayoutFencedPublicationStatus.published ||
+        status == LayoutFencedPublicationStatus.alreadyPublished;
+    if (isSuccess && publishedAsset == null) {
+      throw ArgumentError('Successful publication must identify its committed asset.');
+    }
+    if (!isSuccess && publishedAsset != null) {
+      throw ArgumentError('Rejected publication must not claim a committed asset.');
+    }
+    if (status == LayoutFencedPublicationStatus.revisionConflict &&
+        (currentAsset == null || currentRevision == null)) {
+      throw ArgumentError('Revision conflict must return the current asset and revision.');
+    }
+    if (status != LayoutFencedPublicationStatus.revisionConflict &&
+        (currentAsset != null || currentRevision != null)) {
+      throw ArgumentError('Only revision conflicts may return current state.');
+    }
+    return this;
+  }
+}
+
 void _requireUtc(DateTime value, String name) {
   if (!value.isUtc) {
     throw ArgumentError('$name must be a UTC DateTime.');
