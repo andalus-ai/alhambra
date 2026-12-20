@@ -92,6 +92,7 @@ export 'src/components/forms/alhambra_text_field.dart';
 export 'src/components/tables/alhambra_data_table.dart';
 export 'src/components/dialogs/alhambra_dialog.dart';
 export 'src/components/badges/alhambra_badge.dart';
+export 'src/components/feedback/ah_inline_notice.dart';
 
 // App
 export 'src/app/app_environment.dart';

@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/kitchen_ticket_action.dart';
@@ -20,53 +21,54 @@ class KitchenTicketActionFeedbackBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final tone = result.applied ? colors.primary : colors.error;
+    final actions = onUndo == null && onDismissed == null
+        ? null
+        : _TicketFeedbackActions(onUndo: onUndo, onDismissed: onDismissed);
 
-    return Semantics(
-      liveRegion: true,
-      label: result.message,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: tone.withValues(alpha: .08),
-          border: Border.all(color: tone.withValues(alpha: .22)),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(_feedbackIcon(result.outcome), color: tone, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  result.message,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              if (onUndo != null) ...[
-                const SizedBox(width: 8),
-                IconButton(
-                  tooltip: 'Undo last ticket action',
-                  onPressed: onUndo,
-                  icon: const Icon(Icons.undo_rounded),
-                ),
-              ],
-              if (onDismissed != null) ...[
-                const SizedBox(width: 4),
-                IconButton(
-                  tooltip: 'Dismiss ticket action feedback',
-                  onPressed: onDismissed,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ],
-          ),
-        ),
+    return AHInlineNotice(
+      icon: Icon(_feedbackIcon(result.outcome), color: tone, size: 20),
+      message: result.message,
+      backgroundColor: tone.withValues(alpha: .08),
+      borderColor: tone.withValues(alpha: .22),
+      foregroundColor: colors.onSurface,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      messageMaxLines: 2,
+      messageStyle: theme.textTheme.bodySmall?.copyWith(
+        color: colors.onSurface,
+        fontWeight: FontWeight.w800,
       ),
+      semanticsLabel: result.message,
+      liveRegion: true,
+      trailing: actions,
+    );
+  }
+}
+
+/// Keeps ticket-specific undo and dismiss actions outside the shared surface.
+class _TicketFeedbackActions extends StatelessWidget {
+  const _TicketFeedbackActions({this.onUndo, this.onDismissed});
+
+  final VoidCallback? onUndo;
+  final VoidCallback? onDismissed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onUndo != null)
+          IconButton(
+            tooltip: 'Undo last ticket action',
+            onPressed: onUndo,
+            icon: const Icon(Icons.undo_rounded),
+          ),
+        if (onDismissed != null)
+          IconButton(
+            tooltip: 'Dismiss ticket action feedback',
+            onPressed: onDismissed,
+            icon: const Icon(Icons.close_rounded),
+          ),
+      ],
     );
   }
 }
