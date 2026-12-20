@@ -1,6 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Inline alert banner for the highest-priority FnB operating issue.
+/// F&B compatibility composition for a high-priority operating notice.
 class FnbAttentionBanner extends StatelessWidget {
   const FnbAttentionBanner({
     super.key,
@@ -20,32 +21,17 @@ class FnbAttentionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .1),
-        border: Border.all(color: color.withValues(alpha: .2)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: padding,
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                maxLines: maxLines,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ),
+    return AHInlineNotice(
+      icon: icon,
+      message: message,
+      foregroundColor: color,
+      backgroundColor: color.withValues(alpha: .1),
+      borderColor: color.withValues(alpha: .2),
+      padding: padding,
+      messageMaxLines: maxLines,
+      messageStyle: theme.textTheme.bodySmall?.copyWith(
+        color: color,
+        fontWeight: FontWeight.w900,
       ),
     );
   }
