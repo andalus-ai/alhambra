@@ -85,20 +85,22 @@ void defineLayoutCollaborationLeaseConformance({
         request('participant-a', 'session-a'),
       );
       expect(first, isNotNull);
-      await fixture.gateway.releaseLease(first!);
+      final firstLease = first!;
+      await fixture.gateway.releaseLease(firstLease);
 
       final successor = await fixture.gateway.acquireLease(
         request('participant-b', 'session-b'),
       );
       expect(successor, isNotNull);
-      expect(successor!.fencingToken, greaterThan(first.fencingToken));
+      final successorLease = successor!;
+      expect(successorLease.fencingToken, greaterThan(firstLease.fencingToken));
 
       // A delayed duplicate release for the old token must not release the
       // successor's lease.
-      await fixture.gateway.releaseLease(first);
+      await fixture.gateway.releaseLease(firstLease);
       final current = await fixture.gateway.readLease(fixture.asset);
-      expect(current?.fencingToken, successor.fencingToken);
-      expect(current?.ownerSessionId, successor.ownerSessionId);
+      expect(current?.fencingToken, successorLease.fencingToken);
+      expect(current?.ownerSessionId, successorLease.ownerSessionId);
     });
 
     test('expiry advances fencing and rejects renewal by the stale owner',
@@ -107,25 +109,27 @@ void defineLayoutCollaborationLeaseConformance({
         request('participant-a', 'session-a'),
       );
       expect(first, isNotNull);
+      final firstLease = first!;
 
-      hostTime = first!.expiresAt.add(const Duration(microseconds: 1));
+      hostTime = firstLease.expiresAt.add(const Duration(microseconds: 1));
       await fixture.setAuthoritativeTime(hostTime);
 
       final successor = await fixture.gateway.acquireLease(
         request('participant-b', 'session-b'),
       );
       expect(successor, isNotNull);
-      expect(successor!.fencingToken, greaterThan(first.fencingToken));
+      final successorLease = successor!;
+      expect(successorLease.fencingToken, greaterThan(firstLease.fencingToken));
 
       final staleRenewal = await fixture.gateway.renewLease(
-        first,
+        firstLease,
         requestedTtl: leaseTtl,
       );
       expect(staleRenewal, isNull);
 
       final current = await fixture.gateway.readLease(fixture.asset);
-      expect(current?.fencingToken, successor.fencingToken);
-      expect(current?.ownerSessionId, successor.ownerSessionId);
+      expect(current?.fencingToken, successorLease.fencingToken);
+      expect(current?.ownerSessionId, successorLease.ownerSessionId);
     });
 
     test('release is idempotent for the same lease token', () async {

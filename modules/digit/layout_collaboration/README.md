@@ -164,23 +164,3 @@ This behavioral suite cannot prove database isolation or authorization. Each
 adapter must additionally test snapshot/replay transactions under concurrent
 writes, tenant/workspace/document authorization boundaries and durable
 idempotency against its real persistence and identity adapters.
-
-
-## Host lease fencing conformance (M49)
-
-Host adapters can reuse
-`test/support/layout_collaboration_lease_conformance.dart` to verify lease
-ownership behavior against their production gateway and persistence path.
-Implement `LayoutCollaborationLeaseConformanceFixture` with a controllable
-authoritative host clock and a deterministic concurrent-acquire barrier.
-
-The suite checks that concurrent acquisitions yield one owner, fencing tokens
-increase after release or expiry, delayed stale release cannot affect a
-successor, stale renewal is rejected, and repeated release is harmless.
-Barriers must coordinate the real adapter transactions; do not use sleeps or
-client-side serialization as evidence of atomic storage behavior.
-
-This generic suite does not prove transaction durability, tenant/document
-authorization, or enforcement of the fencing token at content publication.
-Each host must additionally test that every write atomically verifies the
-current owner and fencing token in the same transaction as the durable write.
