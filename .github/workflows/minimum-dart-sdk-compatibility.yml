@@ -88,6 +88,12 @@ jobs:
           - package: alhambra_api
             working-directory: packages/alhambra_api
             sdk: stable
+          - package: alhambra_profile
+            working-directory: packages/alhambra_profile
+            sdk: "3.0.0"
+          - package: alhambra_profile
+            working-directory: packages/alhambra_profile
+            sdk: stable
     defaults:
       run:
         working-directory: ${{ matrix.working-directory }}
