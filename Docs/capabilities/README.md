@@ -5,6 +5,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 ## Capability landing pages
 
 - [Foundation and composition](foundation/README.md)
+- [Deployment profiles M1](foundation/DEPLOYMENT_PROFILES_M1.md)
 - [Plugin API and runtime](plugin-runtime/README.md)
 - [UI, layouts, Home and Admin](ui/README.md)
 - [Dashboard](dashboard/README.md)
@@ -59,6 +60,8 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Finance module inventory and consolidation baseline M0](../FINANCE_MODULE_CONSOLIDATION_M0.md)
 
 ## Foundation and application composition
+
+- [Deployment profile foundation M1](foundation/DEPLOYMENT_PROFILES_M1.md) — pure-Dart profile registry, resolver, capability preflight and host ownership boundaries.
 
 - [Foundation architecture baseline](../FOUNDATION_ARCHITECTURE_BASELINE.md)
 - [Modular product composition](../MODULAR_PRODUCT_COMPOSITION_M0.md)

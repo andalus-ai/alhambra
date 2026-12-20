@@ -25,6 +25,7 @@ routes, screens, domain aggregates, services, or default plugin bundles to neutr
 | Path | Responsibility |
 |---|---|
 | packages/alhambra_core | UI-independent primitives and neutral types |
+| packages/alhambra_profile | Framework-independent deployment profile contracts and preflight validation |
 | packages/alhambra_ui | Design system, widgets, responsive layouts and shells |
 | packages/alhambra_plugin_api | Stable plugin and extension contracts |
 | packages/alhambra_plugin_runtime | Registration, lifecycle, composition and recovery |
@@ -47,6 +48,7 @@ neighboring implementation and tests. Do not assume a directory name proves curr
 
 ### Dependency inversion and optionality
 - Keep alhambra_core small and independent of Flutter where practical.
+- Keep alhambra_profile pure Dart and policy-only: hosts inject configuration and effective capability identifiers; profiles do not read environment state, own secrets, grant authorization, or replace plugin lifecycle.
 - Keep alhambra_ui presentation-only. It MUST NOT require identity, workspace
   persistence, search, networking, analytics, AI, or a service locator merely to render.
 - Put contracts at neutral boundaries and concrete adapters in optional packages

@@ -15,6 +15,8 @@ README. Documentation is grouped by capability and ownership.
 
 ## Start here
 
+- [Deployment profile foundation M1](capabilities/foundation/DEPLOYMENT_PROFILES_M1.md) — pure-Dart deployment profile contracts, resolver, capability preflight and host integration boundaries.
+
 - [Repository overview](../README.md)
 - [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)
 - [Capability documentation map](capabilities/README.md)
