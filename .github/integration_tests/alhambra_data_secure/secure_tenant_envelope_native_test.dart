@@ -67,6 +67,6 @@ void main() {
       return;
     }
 
-    fail('Unsupported M9_PHASE value.');
+    throw StateError('Unsupported M9_PHASE value.');
   });
 }
