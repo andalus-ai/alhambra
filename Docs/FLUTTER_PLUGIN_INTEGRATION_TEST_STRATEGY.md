@@ -3,7 +3,8 @@
 **Status:** Android native integration is verified for SharedPreferences.
 The `alhambra_data_file_local` Android vertical slice is awaiting its emulator
 CI result. A two-platform Android/iOS native harness for secure storage has
-been added and is awaiting CI evidence. Connectivity remains unverified by
+been added and is awaiting CI evidence. The harness now fails closed if the
+iOS simulator cannot terminate the host process before the verify phase. Connectivity remains unverified by
 device-backed integration tests.
 
 ## Purpose and scope
@@ -133,8 +134,10 @@ channel.
 
 - Write a versioned tenant-and-token envelope using the real platform secure
   storage implementation.
-- Recreate the adapter/store in-process, then terminate the host application
-  process externally and relaunch it under the same application identity.
+- Recreate the adapter/store in-process, then successfully terminate the host application
+  process externally and relaunch it under the same application identity. The
+  iOS harness treats a failed `simctl terminate` as a test failure; it must not
+  suppress termination errors.
 - Verify the envelope remains readable after process restart, then clear the
   test record.
 - Run independently on Android API 35 (Keystore-backed plugin storage) and an
