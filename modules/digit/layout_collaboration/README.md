@@ -151,9 +151,14 @@ it then verifies that the union of replay and delivered live events contains
 every committed sequence with the same stable change ID. Overlap between the
 two channels is allowed and expected to be deduplicated by the session cursor.
 
-The fixture's `waitForLiveSubscription` and `flushLiveDelivery` methods are
-test synchronization barriers, not production APIs. Implement them against
-the actual transport adapter; do not replace them with arbitrary sleeps.
+The fixture's `waitForLiveSubscription`, `armReplayReadBarrier`,
+`waitForReplayReadBarrier`, `releaseReplayReadBarrier` and
+`flushLiveDelivery` methods are test synchronization barriers, not production
+APIs. The replay barrier pauses the response only after the host has sampled
+the event range and high-watermark from one consistent read boundary. This
+lets the test commit additional events strictly after that watermark and prove
+the live channel delivers them. Implement barriers against the actual adapter;
+do not replace them with arbitrary sleeps.
 
 This behavioral suite cannot prove database isolation or authorization. Each
 adapter must additionally test snapshot/replay transactions under concurrent
