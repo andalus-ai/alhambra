@@ -148,3 +148,18 @@
 - Do not duplicate the guard in `alhambra_network` or add cancellation APIs
   there without a separate transport-wide design; this adapter-level guard
   intentionally protects result consumption for Numou tenant-scoped work.
+
+
+- Prefer `NumouTenantRequestGuard.runCurrent` for one independently
+  initiated tenant-protected remote operation. It captures a fresh lease,
+  checks it before dispatch and after the complete request/decode future, and
+  exposes the lease only for local tenant partitioning inside the operation.
+- Do not wrap the entire generic `alhambra_data` `Repository` or
+  `SyncRepository` abstraction: those contracts include local-only and
+  offline-first work. Guard only the remote tenant-protected portion of a
+  repository operation, and publish its result only after the guard succeeds.
+- Treat `NumouTenantContextUnavailableException` as a missing local tenant
+  session and `NumouStaleTenantRequestException` as an obsolete result to
+  discard. Neither exception is a server authorization decision.
+- Never use `NumouTenantRequestLease.tenantId` as an authorization header,
+  membership proof or permission input. Numou remains authoritative.
