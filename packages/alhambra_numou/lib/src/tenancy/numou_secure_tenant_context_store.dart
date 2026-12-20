@@ -133,24 +133,35 @@ final class NumouSecureTenantContextStore implements NumouTenantContextStore {
     final contextData = decoded['context'];
     NumouTenantContext? context;
     if (contextData != null) {
+      final tenantId = contextData is Map<String, dynamic>
+          ? contextData['tenantId']
+          : null;
+      final displayName = contextData is Map<String, dynamic>
+          ? contextData['displayName']
+          : null;
+      final activatedAtValue = contextData is Map<String, dynamic>
+          ? contextData['activatedAt']
+          : null;
       if (contextData is! Map<String, dynamic> ||
-          contextData['tenantId'] is! String ||
-          contextData['activatedAt'] is! String ||
-          (contextData['displayName'] != null &&
-              contextData['displayName'] is! String)) {
+          tenantId is! String ||
+          tenantId.trim().isEmpty ||
+          activatedAtValue is! String ||
+          (displayName != null &&
+              (displayName is! String || displayName.trim().isEmpty))) {
         throw const FormatException(
-            'Stored Numou tenant context is malformed.');
+          'Stored Numou tenant context is malformed.',
+        );
       }
       final activatedAt =
-          DateTime.tryParse(contextData['activatedAt'] as String);
+          DateTime.tryParse(activatedAtValue as String);
       if (activatedAt == null) {
         throw const FormatException(
           'Stored Numou tenant activation time is malformed.',
         );
       }
       context = NumouTenantContext(
-        tenantId: contextData['tenantId'] as String,
-        displayName: contextData['displayName'] as String?,
+        tenantId: tenantId as String,
+        displayName: displayName as String?,
         activatedAt: activatedAt,
       );
     }
