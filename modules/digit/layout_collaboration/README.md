@@ -216,3 +216,21 @@ in `test/support/layout_collaboration_fenced_publication_conformance.dart`
 must be bound to the real transaction/write path before an adapter can claim
 fencing guarantees. The transport-neutral package cannot prove storage
 isolation, durability or outbox atomicity by itself.
+
+
+## Complete idempotency command identity (M51)
+
+A durable idempotency key identifies the complete normalized publication
+command, not just its content digest. The host must compare the authenticated
+actor, document, expected asset/version and revision, target immutable version,
+source revision, changed-part set and content digest. A retry that changes any
+one of these fields is an idempotency-key conflict, even if the content digest
+is unchanged and even if the changed request would otherwise fail lease or
+revision validation.
+
+The fenced-publication conformance suite includes same-key/same-digest
+mismatches for actor, expected revision, source revision and changed-part set.
+Each mismatch must leave the authoritative asset, revision and durable
+publication event/outbox count unchanged. Bind this suite to the actual
+transaction and durable event path; an in-memory fake is not evidence of
+storage atomicity.
