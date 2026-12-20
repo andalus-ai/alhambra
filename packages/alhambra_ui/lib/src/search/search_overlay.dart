@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/spacing.dart';
-import 'search_field.dart';
+import 'ah_search_field.dart';
 import 'search_results.dart';
 import 'ui_search_result.dart';
 
@@ -48,6 +48,19 @@ class _SearchOverlayState extends State<SearchOverlay> {
   bool _isLoading = false;
   String? _errorMessage;
   int _requestGeneration = 0;
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _performSearch(String query) async {
     final generation = ++_requestGeneration;
@@ -88,7 +101,8 @@ class _SearchOverlayState extends State<SearchOverlay> {
       padding: const EdgeInsets.all(AlhambraSpacing.md),
       child: Column(
         children: [
-          SearchField(
+          AHSearchField(
+            controller: _searchController,
             hintText: 'Search workspaces, documents, resources…',
             onChanged: _performSearch,
           ),
