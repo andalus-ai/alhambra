@@ -64,6 +64,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Report toolchain
+        run: flutter --version
+
       - name: Run native integration test
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -90,6 +93,9 @@ jobs:
           flutter-version: "3.50.1"
           channel: stable
           cache: true
+
+      - name: Report toolchain
+        run: flutter --version
 
       - name: Select and boot an iPhone simulator
         id: simulator
