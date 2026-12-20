@@ -132,7 +132,7 @@ If the host reports replay unavailable, the session discards no partial replay (
 Replay is still an invalidation stream, not document replication. The host owns stable sequence assignment, replay retention, authorization, and the atomic replay/live handoff guarantee.
 
 
-## Host adapter conformance and replay/live race (M47–M48)
+## Host adapter conformance suite (M47)
 
 Replay-capable host adapters can reuse
 `test/support/layout_collaboration_gateway_conformance.dart` from their own
