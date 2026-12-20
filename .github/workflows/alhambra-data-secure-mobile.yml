@@ -105,4 +105,4 @@ jobs:
           echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
 
       - name: Run native integration test
-        run: bash .github/integration_tests/alhambra_data_secure/run_native_integration.sh "\${{ steps.simulator.outputs.device_id }}"
+        run: bash .github/integration_tests/alhambra_data_secure/run_native_integration.sh "${{ steps.simulator.outputs.device_id }}"
