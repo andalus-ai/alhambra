@@ -270,3 +270,25 @@ Report exact commands and outcomes. If a check cannot run because the repository
   mocks as evidence of durable idempotency.
 - Preserve exact-retry behavior after lease expiry or later revision changes;
   the original committed result is returned only after authorization succeeds.
+
+
+## Layout collaboration host persistence selection (M52)
+
+- Keep `alhambra_layout_collaboration` transport-neutral and persistence-free.
+- Before implementing a host adapter, read
+  `modules/digit/docs/LAYOUT_COLLABORATION_HOST_PERSISTENCE_BOUNDARY_M52.md`
+  and identify the actual layout-owning host, its consumers, trusted tenant
+  identity, asset repository, transaction engine, migration path and outbox.
+- Do not treat `InMemoryDatabase`, `DefaultResourceTransactionManager`,
+  `LayoutAssetLibrarySnapshot` or POS outbox storage as a durable
+  collaboration adapter. Their current contracts do not establish the
+  required multi-record atomicity and isolation.
+- Reuse existing host-owned database, asset, authorization and outbox
+  capabilities where their real transaction semantics satisfy the contract.
+  Do not add a parallel persistence abstraction or couple the neutral package
+  to a concrete database/broker.
+- Bind M48/M49/M50/M51 conformance suites to the real adapter and add
+  rollback, multi-connection concurrency, restart/retry, tenant isolation,
+  replay consistency and outbox crash-recovery tests.
+- If the host or storage owner is ambiguous, stop at an explicit audit
+  decision; do not invent a host or claim durable fencing.

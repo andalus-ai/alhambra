@@ -51,7 +51,6 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Passenger localization M14 — driver matching and live ride monitoring](../architecture/ALHAMBRA_LOCALIZATION_M14_DRIVER_MATCHING_MONITORING.md)
 - [Passenger localization M15 — ride completion and passenger feedback](../architecture/ALHAMBRA_LOCALIZATION_M15_RIDE_COMPLETION_FEEDBACK.md)
 - [Passenger ride cancellation lifecycle M16](../architecture/ALHAMBRA_LOCALIZATION_M16_RIDE_CANCELLATION.md)
-- [Passenger cancellation backend contract M17](../architecture/ALHAMBRA_LOCALIZATION_M17_CANCELLATION_API_CONTRACT.md)
 
 ## Finance and Accounting
 
