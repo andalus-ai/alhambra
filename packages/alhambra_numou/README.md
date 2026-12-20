@@ -422,3 +422,42 @@ analytics, crash reports or ordinary preferences.
   fails.
 - Server-side membership and authorization remain authoritative. The local
   tenant metadata is never an authorization claim.
+
+
+## Auth lifecycle race guarantees (M8)
+
+Token refresh now requires a `NumouVersionedTokenStore` whenever a refresh
+token is present. A plain `NumouTokenStore` is still sufficient for read-only
+access-token use or a session with no refresh token, but it cannot safely
+persist a refreshed credential. The provider fails closed instead of falling
+back to an unconditional write.
+
+The compare-and-set operation must compare the credential observed before the
+network refresh with the credential currently stored. If sign-out clears the
+record or tenant switching installs another tenant's token while the refresh
+request is in flight, the late refresh result is discarded.
+
+Sign-out attempts both local session and token clears even when reading the
+session snapshot or remote revocation fails. It then rethrows the first
+observed failure so callers can report it; remote revocation failure must not
+leave local credentials active.
+
+### Platform validation gate
+
+The pure-Dart adapter tests validate envelope serialization and lifecycle
+ordering. The existing `alhambra_data_secure` unit tests use a fake
+`FlutterSecureStorage`; they do not prove real Android/iOS Keychain/Keystore
+behavior. Before production rollout, the host app must run device-level checks
+on supported Android and iOS versions for:
+
+- write, read, overwrite and delete of the versioned tenant envelope;
+- app restart and process termination while credentials are present;
+- tenant switch and sign-out while a refresh request is in flight;
+- Keychain/Keystore accessibility while the device is locked, according to
+  the host's selected security policy;
+- backup/restore and reinstall behavior, ensuring credentials are not
+  restored into an invalid session;
+- plugin/platform upgrade and migration behavior.
+
+Do not mark the platform storage gate as passed based solely on fake-backed
+unit tests or a successful Dart package test run.
