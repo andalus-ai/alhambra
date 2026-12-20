@@ -28,3 +28,11 @@ These rules supplement the repository root `AGENTS.md`.
 - Use `AHSearchField` for new shared search-input presentation. Keep query state, controllers, debounce, search execution and result navigation in the consuming capability or host.
 - Treat `SearchField` as a deprecated compatibility API; do not build new consumers on it.
 - Reuse `SearchOverlay`, `SearchResultsView` and `UiSearchResult` where their global-search contract fits. Do not create parallel search registries or result engines.
+
+
+## Form input consolidation
+
+- Use `AHTextFormField` for new domain-neutral Material text-form presentation.
+- Keep controllers, focus lifecycle, parsing, validation rules, persistence and submit workflows in the consuming capability.
+- Keep `AlhambraTextField` as a deprecated compatibility API; do not create new consumers on the legacy name.
+- Do not move vertical-specific number/date/select behavior or validation semantics into this package.
