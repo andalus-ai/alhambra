@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:alhambra_identity/alhambra_identity.dart';
-import 'package:alhambra_network/alhambra_network.dart';
 import 'package:alhambra_numou/alhambra_numou.dart';
 import 'package:test/test.dart';
 
