@@ -1,5 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
+/// Restaurant compatibility facade over the shared search input.
 class RestaurantSearchField extends StatefulWidget {
   const RestaurantSearchField({
     super.key,
@@ -43,39 +45,12 @@ class _RestaurantSearchFieldState extends State<RestaurantSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final hasQuery = widget.value.trim().isNotEmpty;
-
-    return TextField(
+    return AHSearchField(
       controller: _controller,
+      hintText: widget.hintText,
       onChanged: widget.onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: widget.hintText,
-        prefixIcon: const Icon(Icons.search_rounded),
-        suffixIcon: hasQuery
-            ? IconButton(
-                onPressed: () => widget.onChanged(''),
-                icon: const Icon(Icons.close_rounded),
-                tooltip: 'Clear search',
-              )
-            : null,
-        filled: true,
-        fillColor: colors.surfaceContainerHighest.withValues(alpha: .32),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colors.primary, width: 1.5),
-        ),
-        isDense: true,
-      ),
+      clearTooltip: 'Clear search',
+      height: 44,
     );
   }
 }

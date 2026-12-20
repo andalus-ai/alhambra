@@ -80,6 +80,7 @@ export 'src/feedback/toast.dart';
 export 'src/feedback/progress.dart';
 
 // Search
+export 'src/search/ah_search_field.dart';
 export 'src/search/search_field.dart';
 export 'src/search/search_results.dart';
 export 'src/search/ui_search_result.dart';
@@ -95,6 +96,7 @@ export 'src/components/badges/alhambra_badge.dart';
 export 'src/components/feedback/ah_inline_notice.dart';
 export 'src/components/surfaces/ah_section_surface.dart';
 export 'src/components/surfaces/ah_interactive_surface.dart';
+export 'src/components/chips/ah_filter_chip.dart';
 
 // App
 export 'src/app/app_environment.dart';

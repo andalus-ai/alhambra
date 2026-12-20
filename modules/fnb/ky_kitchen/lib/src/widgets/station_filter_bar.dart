@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -18,31 +19,16 @@ class KitchenStationFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         for (final filter in FnbKitchenStationFilter.values)
-          ChoiceChip(
+          AHFilterChip(
             selected: filter == selectedFilter,
-            showCheckmark: false,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            label: filter.label,
+            count: _countFor(filter),
             onSelected: (_) => onChanged(filter),
-            label: Text('${filter.label} ${_countFor(filter)}'),
-            labelStyle: theme.textTheme.labelSmall?.copyWith(
-              color: filter == selectedFilter
-                  ? colors.onPrimaryContainer
-                  : colors.onSurfaceVariant,
-              fontWeight: FontWeight.w800,
-            ),
-            selectedColor: colors.primaryContainer.withValues(alpha: .72),
-            backgroundColor: colors.surfaceContainerHighest.withValues(
-              alpha: .42,
-            ),
-            shape: const StadiumBorder(),
           ),
       ],
     );
