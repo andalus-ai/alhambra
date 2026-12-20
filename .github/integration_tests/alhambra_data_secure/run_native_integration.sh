@@ -11,7 +11,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 SECURE_PACKAGE_PATH="$REPO_ROOT/packages/alhambra_data_secure"
 NUMOU_PACKAGE_PATH="$REPO_ROOT/packages/alhambra_numou"
 TEST_SOURCE="$REPO_ROOT/.github/integration_tests/alhambra_data_secure/secure_tenant_envelope_native_test.dart"
-HOST_PARENT="$(mktemp -d "\${RUNNER_TEMP:-/tmp}/alhambra-secure-storage-host.XXXXXX")"
+HOST_PARENT="$(mktemp -d "${RUNNER_TEMP:-/tmp}/alhambra-secure-storage-host.XXXXXX")"
 HOST_DIR="$HOST_PARENT/host"
 trap 'rm -rf "$HOST_PARENT"' EXIT
 
