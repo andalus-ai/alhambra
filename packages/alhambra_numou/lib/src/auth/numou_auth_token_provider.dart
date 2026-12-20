@@ -55,7 +55,9 @@ final class NumouAuthTokenProvider implements AuthTokenProvider {
   Future<AuthToken?> _refreshFromStore() async {
     final current = await _tokenStore.read();
     final refreshToken = current?.refreshToken;
-    if (current == null || refreshToken == null || refreshToken.trim().isEmpty) {
+    if (current == null ||
+        refreshToken == null ||
+        refreshToken.trim().isEmpty) {
       return null;
     }
 
