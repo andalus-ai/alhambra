@@ -5,8 +5,9 @@ import 'numou_token_store.dart';
 
 /// Bridges secure Numou token storage into Alhambra's network auth contract.
 ///
-/// The host injects the secure store and provider-specific refresh exchange.
-/// Concurrent 401/expiry refresh attempts share one in-flight operation.
+/// Refresh requires compare-and-set persistence so a response started with an
+/// old tenant/session credential cannot overwrite a newer credential after a
+/// tenant switch or sign-out. Concurrent refresh attempts share one request.
 final class NumouAuthTokenProvider implements AuthTokenProvider {
   NumouAuthTokenProvider({
     required NumouTokenStore tokenStore,
@@ -52,23 +53,29 @@ final class NumouAuthTokenProvider implements AuthTokenProvider {
   }
 
   Future<AuthToken?> _refreshFromStore() async {
-    final current = await _tokenStore.read();
+    final versionedStore = _tokenStore;
+    if (versionedStore is! NumouVersionedTokenStore) {
+      throw StateError(
+        'Numou token refresh requires a versioned token store with compare-and-set.',
+      );
+    }
+
+    final current = await versionedStore.read();
     final refreshToken = current?.refreshToken;
-    if (refreshToken == null || refreshToken.trim().isEmpty) return null;
+    if (current == null || refreshToken == null || refreshToken.trim().isEmpty) {
+      return null;
+    }
 
     final updated = await _tokenRefresher.refresh(refreshToken);
     if (updated.accessToken.trim().isEmpty) {
       throw StateError('The identity provider returned an empty access token.');
     }
-    if (_tokenStore case final NumouVersionedTokenStore versionedStore) {
-      final replaced = await versionedStore.writeIfCurrent(
-        expectedAccessToken: current!.accessToken,
-        tokens: updated,
-      );
-      if (!replaced) return null;
-    } else {
-      await _tokenStore.write(updated);
-    }
+
+    final replaced = await versionedStore.writeIfCurrent(
+      expectedAccessToken: current.accessToken,
+      tokens: updated,
+    );
+    if (!replaced) return null;
     return _toAuthToken(updated);
   }
 
