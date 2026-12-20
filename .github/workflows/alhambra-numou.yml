@@ -41,23 +41,15 @@ jobs:
       - name: Resolve dependencies
         run: dart pub get
 
-      - name: Format auth lifecycle files
+      - name: Verify formatting
         run: |
-          dart format \
+          dart format --output=none --set-exit-if-changed \
             lib/alhambra_numou.dart \
             lib/src/auth/numou_auth_token_provider.dart \
             lib/src/auth/numou_session_provider.dart \
             lib/src/tenancy/numou_secure_tenant_context_store.dart \
             test/numou_auth_test.dart \
             test/numou_secure_tenant_context_store_test.dart
-
-      - name: Report formatting changes
-        if: always()
-        run: |
-          git -C ../.. diff -- packages/alhambra_numou/lib/src/auth/numou_auth_token_provider.dart
-          git -C ../.. diff -- packages/alhambra_numou/lib/src/tenancy/numou_secure_tenant_context_store.dart
-          git -C ../.. diff -- packages/alhambra_numou/test/numou_auth_test.dart
-          git -C ../.. diff -- packages/alhambra_numou/test/numou_secure_tenant_context_store_test.dart
 
       - name: Analyze
         run: dart analyze
