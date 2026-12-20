@@ -184,3 +184,29 @@ This generic suite does not prove transaction durability, tenant/document
 authorization, or enforcement of the fencing token at content publication.
 Each host must additionally test that every write atomically verifies the
 current owner and fencing token in the same transaction as the durable write.
+
+
+## Atomic fenced publication contract (M50)
+
+Hosts that publish collaborative edits should implement the optional
+`LayoutFencedPublicationGateway`. Its request binds the exact document,
+current immutable asset version, expected host revision, lease/fencing token,
+next immutable asset version, content digest and idempotency key.
+
+The host must verify authorization, active lease ownership and fencing token,
+expected version/revision, and idempotency identity in the same transaction
+that commits the new immutable version and appends its sequenced invalidation
+event/outbox record. A lease check followed by a separate write is not safe.
+
+Outcomes are explicit: `published`, `alreadyPublished`,
+`revisionConflict`, `leaseRejected`, or `idempotencyKeyConflict`.
+A retry with the same key and same digest returns the original committed
+version. Reusing a key with a different digest must not mutate state.
+Revision conflicts return the current authoritative asset and revision.
+Never silently rebase or overwrite.
+
+This is a host port, not a persistence implementation. The conformance suite
+in `test/support/layout_collaboration_fenced_publication_conformance.dart`
+must be bound to the real transaction/write path before an adapter can claim
+fencing guarantees. The transport-neutral package cannot prove storage
+isolation, durability or outbox atomicity by itself.

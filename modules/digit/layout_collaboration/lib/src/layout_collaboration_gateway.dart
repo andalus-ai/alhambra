@@ -25,6 +25,19 @@ abstract interface class LayoutCollaborationGateway {
   Future<LayoutEditLease?> readLease(LayoutMetadataAssetReference asset);
 }
 
+
+/// Optional atomic publication port for hosts that support collaborative edits.
+///
+/// Implementations must verify tenant/document authorization, current lease
+/// owner and fencing token, expected asset version/revision, idempotency key,
+/// and immutable content digest in the same transaction as the durable
+/// publication and event/outbox append. A check-then-write sequence is unsafe.
+abstract interface class LayoutFencedPublicationGateway {
+  Future<LayoutFencedPublicationResult> publishFenced(
+    LayoutFencedPublicationRequest request,
+  );
+}
+
 /// Lifecycle of one document collaboration connection.
 enum LayoutCollaborationConnectionState {
   idle,
