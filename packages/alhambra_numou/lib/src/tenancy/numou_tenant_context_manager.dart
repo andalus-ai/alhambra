@@ -30,12 +30,15 @@ final class NumouTenantContextManager {
   /// the asynchronous reads so a concurrent switch cannot produce a mixed
   /// tenant/credential snapshot.
   Future<NumouTenantRequestLease?> captureRequestLease() async {
-    await _writeTail.catchError((Object _) {});
+    final pendingWrites = _writeTail;
+    await pendingWrites.catchError((Object _) {});
+    if (!identical(pendingWrites, _writeTail)) return null;
     final revision = _switchRevision;
     final context = await _store.readContext();
     if (context == null) return null;
     final tokens = await _store.read();
-    if (revision != _switchRevision ||
+    if (!identical(pendingWrites, _writeTail) ||
+        revision != _switchRevision ||
         tokens == null ||
         tokens.accessToken.trim().isEmpty ||
         !DateTime.now().isBefore(tokens.expiresAt)) {
@@ -52,12 +55,17 @@ final class NumouTenantContextManager {
   ///
   /// This is a lifecycle check, not an authorization decision.
   Future<bool> isRequestLeaseCurrent(NumouTenantRequestLease lease) async {
-    await _writeTail.catchError((Object _) {});
-    if (lease.revision != _switchRevision) return false;
+    final pendingWrites = _writeTail;
+    await pendingWrites.catchError((Object _) {});
+    if (!identical(pendingWrites, _writeTail) ||
+        lease.revision != _switchRevision) {
+      return false;
+    }
     final context = await _store.readContext();
     if (context == null || context.tenantId != lease.tenantId) return false;
     final tokens = await _store.read();
-    return lease.revision == _switchRevision &&
+    return identical(pendingWrites, _writeTail) &&
+        lease.revision == _switchRevision &&
         tokens != null &&
         tokens.accessToken.trim().isNotEmpty &&
         DateTime.now().isBefore(tokens.expiresAt);
