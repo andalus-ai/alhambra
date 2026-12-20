@@ -1,9 +1,10 @@
 # Flutter Plugin Native Integration Test Strategy
 
-**Status:** Android native integration is verified for SharedPreferences. A
-second vertical slice for `alhambra_data_file_local` is implemented and awaiting
-its Android emulator CI result. Secure storage and connectivity remain
-unverified by device-backed integration tests.
+**Status:** Android native integration is verified for SharedPreferences.
+The `alhambra_data_file_local` Android vertical slice is awaiting its emulator
+CI result. A two-platform Android/iOS native harness for secure storage has
+been added and is awaiting CI evidence. Connectivity remains unverified by
+device-backed integration tests.
 
 ## Purpose and scope
 
@@ -37,7 +38,7 @@ A passing layer does not imply that a higher layer passed.
 |---|---|---|
 | `alhambra_data_file_local` | Temporary-directory filesystem tests; no path-provider channel exercised | Android emulator test added; CI pending |
 | `alhambra_data_prefs` | SharedPreferences mock implementation | Android emulator verified (API 35, Flutter stable) |
-| `alhambra_data_secure` | Injected fake storage implementation | Not established |
+| `alhambra_data_secure` | Injected fake storage implementation | Android Keystore and iOS Keychain process-restart harness added; CI pending |
 | `alhambra_network_connectivity` | Contract assertion and in-memory fallback behavior | Not established |
 
 The SharedPreferences integration test is located at
@@ -122,10 +123,26 @@ uses the real `path_provider` Android implementation (locked to
 
 ### Secure storage adapter
 
-- Round-trip, overwrite and delete a test secret through the real platform
-  secure-storage implementation.
-- Verify behavior across adapter recreation and document platform-specific
-  options and limitations.
+The native harness is located at
+`.github/integration_tests/alhambra_data_secure/secure_tenant_envelope_native_test.dart`
+and runs through
+`.github/integration_tests/alhambra_data_secure/run_native_integration.sh`.
+It exercises the actual `FlutterSecureStoreAdapter` and
+`NumouSecureTenantContextStore` together, not a fake or mocked platform
+channel.
+
+- Write a versioned tenant-and-token envelope using the real platform secure
+  storage implementation.
+- Recreate the adapter/store in-process, then terminate the host application
+  process externally and relaunch it under the same application identity.
+- Verify the envelope remains readable after process restart, then clear the
+  test record.
+- Run independently on Android API 35 (Keystore-backed plugin storage) and an
+  iPhone simulator (Keychain-backed plugin storage).
+- Pin `flutter_secure_storage` to 9.2.4 in the generated host, matching the
+  package lockfile used by this adapter at implementation time.
+- This test does not establish behavior while the device is locked, across
+  app reinstall, or under backup/restore. Those remain separate release gates.
 - Never print secret values, include them in assertion failure messages, or
   persist them as CI artifacts. Use disposable test data only.
 
@@ -163,7 +180,8 @@ uses the real `path_provider` Android implementation (locked to
    **Verified for Android API 35 in workflow run `48914701838`.**
 3. Reuse the verified host/CI pattern for local files and secure storage,
    respecting each upstream plugin's platform support and security properties.
-   **Local-file Android test implemented; CI evidence pending.**
+   **Local-file Android test implemented; CI evidence pending. Secure-storage
+   Android/iOS process-restart harness implemented; CI evidence pending.**
 4. Add connectivity device tests last, with controlled state transitions rather
    than public-internet probes.
 5. Expand platform coverage only after each adapter's first platform passes.
