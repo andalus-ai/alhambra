@@ -41,14 +41,15 @@ jobs:
       - name: Resolve dependencies
         run: dart pub get
 
-      - name: Format package sources
-        run: dart format .
-
-      - name: Report formatting changes
-        if: always()
+      - name: Verify formatting
         run: |
-          git -C ../.. diff --stat -- packages/alhambra_numou
-          git -C ../.. diff -- packages/alhambra_numou
+          dart format --output=none --set-exit-if-changed \
+            lib/alhambra_numou.dart \
+            lib/src/auth/numou_auth_token_provider.dart \
+            lib/src/auth/numou_session_provider.dart \
+            lib/src/tenancy/numou_secure_tenant_context_store.dart \
+            test/numou_auth_test.dart \
+            test/numou_secure_tenant_context_store_test.dart
 
       - name: Analyze
         run: dart analyze
