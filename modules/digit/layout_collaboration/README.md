@@ -130,3 +130,32 @@ The session buffers live notifications while replay is pending. Once replay reac
 If the host reports replay unavailable, the session discards no partial replay (the contract forbids one) and loads a new atomic snapshot/checkpoint. Legacy and sequenced-but-non-replayable gateways continue to use snapshot recovery. Presence is refreshed independently because it is ephemeral; it is not used as an event checkpoint.
 
 Replay is still an invalidation stream, not document replication. The host owns stable sequence assignment, replay retention, authorization, and the atomic replay/live handoff guarantee.
+
+
+## Host adapter conformance and replay/live race (M47–M48)
+
+Replay-capable host adapters can reuse
+`test/support/layout_collaboration_gateway_conformance.dart` from their own
+package tests. Implement
+`LayoutCollaborationGatewayConformanceFixture` using the host's production
+commit/publication path, deterministic reset, replay-retention controls and
+live-delivery barriers, then call
+`defineLayoutCollaborationGatewayConformance` with a valid change factory.
+
+The suite checks monotonic contiguous sequence allocation, stable sequence
+identity on retry, snapshot/checkpoint agreement, exclusive complete replay,
+live sequence preservation, explicit unavailable replay without partial
+events, and a concurrent replay/live handoff. The handoff test subscribes and
+waits for host-side subscription readiness before racing replay with commits;
+it then verifies that the union of replay and delivered live events contains
+every committed sequence with the same stable change ID. Overlap between the
+two channels is allowed and expected to be deduplicated by the session cursor.
+
+The fixture's `waitForLiveSubscription` and `flushLiveDelivery` methods are
+test synchronization barriers, not production APIs. Implement them against
+the actual transport adapter; do not replace them with arbitrary sleeps.
+
+This behavioral suite cannot prove database isolation or authorization. Each
+adapter must additionally test snapshot/replay transactions under concurrent
+writes, tenant/workspace/document authorization boundaries and durable
+idempotency against its real persistence and identity adapters.

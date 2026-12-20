@@ -175,3 +175,24 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Keep replay notifications as invalidation hints, not document patches. Hosts own replay/live atomicity, retention, authorization and durable idempotency.
 - Preserve lifecycle epochs, in-flight operation draining, lease fencing and idempotent close. Reconnect must invalidate old callbacks before subscribing to a replacement stream.
 - Test replay overlap, buffered live handoff, retention expiry fallback, cursor mismatch and reconnect/close races. Report SDK/toolchain execution separately from authored tests.
+
+
+## Layout collaboration replay/live race conformance (M48)
+
+- Carry the reusable host fixture suite forward; do not create a second replay
+  contract or another event cursor.
+- In adapter tests, establish a real live-subscription readiness barrier before
+  racing replay with concurrent production commits. Do not use arbitrary
+  delays as evidence that a network subscription is active.
+- Flush or await delivery of all committed live notifications before asserting
+  the union of replay and live sequences. The union must cover every committed
+  sequence after the initial checkpoint; overlap is allowed only when the
+  sequence retains the same stable change ID.
+- Exercise the race against the actual host transport and persistence adapter.
+  A fake in-memory gateway can test the client algorithm but cannot establish
+  database transaction isolation or broker handoff guarantees.
+- Add separate concurrent transaction tests proving snapshot/checkpoint and
+  replay/high-watermark consistency under writes, plus tenant/workspace/
+  document authorization and durable idempotency tests.
+- Keep the production collaboration package transport-neutral. Test barriers
+  belong only in host adapter fixtures, not in production gateway interfaces.
