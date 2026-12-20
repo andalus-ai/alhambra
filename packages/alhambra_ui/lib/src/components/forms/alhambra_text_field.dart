@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Standard input field for Alhambra forms.
+import 'ah_text_form_field.dart';
+
+/// Backwards-compatible legacy text field.
+///
+/// Prefer [AHTextFormField] for new code.
+@Deprecated('Use AHTextFormField.')
 class AlhambraTextField extends StatelessWidget {
   final String label;
   final String? hint;
@@ -27,24 +32,22 @@ class AlhambraTextField extends StatelessWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.enabled = true,
-  });
+  }) : assert(controller == null || initialValue == null);
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    return AHTextFormField(
+      label: label,
+      hint: hint,
       initialValue: initialValue,
       controller: controller,
       onChanged: onChanged,
       validator: validator,
       obscureText: obscureText,
       maxLines: maxLines,
+      prefixIcon: prefixIcon,
+      suffixIcon: suffixIcon,
       enabled: enabled,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: prefixIcon,
-        suffixIcon: suffixIcon,
-      ),
     );
   }
 }
