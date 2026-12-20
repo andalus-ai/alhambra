@@ -54,6 +54,8 @@ class CancellationFeeQuote {
   bool isValidAt(DateTime instant) => instant.isBefore(expiresAt);
 }
 
+enum RideCancellationServerStatus { accepted, alreadyCancelled }
+
 class RideCancellationReceipt {
   RideCancellationReceipt({
     required this.cancellationId,
@@ -67,7 +69,7 @@ class RideCancellationReceipt {
   }
 
   final String cancellationId;
-  final String status;
+  final RideCancellationServerStatus status;
   final DateTime recordedAt;
   final CancellationFeeQuote? feeQuote;
 }
