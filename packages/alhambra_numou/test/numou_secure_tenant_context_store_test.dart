@@ -46,7 +46,7 @@ void main() {
     test('refresh write preserves the active tenant context', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       await store.write(tokens('access-a2', refresh: 'refresh-a2'));
@@ -58,7 +58,7 @@ void main() {
     test('compare-and-set rejects a refresh from an old credential', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       final replaced = await store.writeIfCurrent(
@@ -73,12 +73,12 @@ void main() {
     test('compare-and-set updates only the matching credential', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       final replaced = await store.writeIfCurrent(
         expectedAccessToken: 'access-a',
-        tokens('access-a2', refresh: 'refresh-a2'),
+        tokens: tokens('access-a2', refresh: 'refresh-a2'),
       );
 
       expect(replaced, isTrue);
@@ -89,7 +89,7 @@ void main() {
     test('clear removes tenant metadata and credentials together', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       await store.clear();
@@ -103,11 +103,11 @@ void main() {
         () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a'),
+        tokens: tokens('access-a'),
       );
       await store.activate(
         context: context('tenant-b'),
-        tokens('access-b'),
+        tokens: tokens('access-b'),
       );
 
       expect((await store.readContext())?.tenantId, 'tenant-b');
@@ -121,11 +121,11 @@ void main() {
       await expectLater(store.readContext(), throwsFormatException);
     });
 
-    test('serialized operations prevent a stale CAS from racing activation',
+    test('serializes operations in invocation order around activation',
         () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a'),
+        tokens: tokens('access-a'),
       );
 
       final oldRefresh = store.writeIfCurrent(
@@ -134,13 +134,53 @@ void main() {
       );
       final switchActivation = store.activate(
         context: context('tenant-b'),
-        tokens('access-b'),
+        tokens: tokens('access-b'),
       );
 
       expect(await oldRefresh, isTrue);
       await switchActivation;
       expect((await store.readContext())?.tenantId, 'tenant-b');
       expect((await store.read())?.accessToken, 'access-b');
+    });
+
+    test('late old-tenant refresh is rejected after new tenant activation',
+        () async {
+      await store.activate(
+        context: context('tenant-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
+      );
+
+      final activation = store.activate(
+        context: context('tenant-b'),
+        tokens: tokens('access-b', refresh: 'refresh-b'),
+      );
+      final staleRefresh = store.writeIfCurrent(
+        expectedAccessToken: 'access-a',
+        tokens: tokens('stale-access-a'),
+      );
+
+      await activation;
+      expect(await staleRefresh, isFalse);
+      expect((await store.readContext())?.tenantId, 'tenant-b');
+      expect((await store.read())?.accessToken, 'access-b');
+    });
+
+    test('late refresh is rejected after sign-out clears the record', () async {
+      await store.activate(
+        context: context('tenant-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
+      );
+
+      final signOut = store.clear();
+      final staleRefresh = store.writeIfCurrent(
+        expectedAccessToken: 'access-a',
+        tokens: tokens('late-access-a'),
+      );
+
+      await signOut;
+      expect(await staleRefresh, isFalse);
+      expect(await store.readContext(), isNull);
+      expect(await store.read(), isNull);
     });
   });
 }

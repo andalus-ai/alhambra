@@ -77,12 +77,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
           return;
         }
         unawaited(
-          _handleStreamError(
-            error,
-            stackTrace,
-            scanner,
-            compositionGeneration,
-          ),
+          _handleStreamError(error, stackTrace, scanner, compositionGeneration),
         );
       },
     );
@@ -141,7 +136,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       // foreground session. Never report an active scan after a lifecycle stop.
       if (!_foreground || lifecycleGenerationAtStart != _lifecycleGeneration) {
         await scanner.stop();
-        if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
+        if (!mounted ||
+            compositionGenerationAtStart != _compositionGeneration) {
           return;
         }
         setState(() {

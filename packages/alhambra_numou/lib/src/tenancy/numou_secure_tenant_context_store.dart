@@ -20,8 +20,7 @@ import '../auth/numou_token_set.dart';
 /// has no cross-isolate/process transaction or compare-and-set primitive, so
 /// applications with multiple writers must supply a stronger coordinated
 /// store instead of assuming this adapter provides cross-process atomicity.
-final class NumouSecureTenantContextStore
-    implements NumouTenantContextStore {
+final class NumouSecureTenantContextStore implements NumouTenantContextStore {
   NumouSecureTenantContextStore({
     required SecureStore secureStore,
     this.storageKey = 'alhambra.numou.active_tenant.v1',
@@ -139,7 +138,8 @@ final class NumouSecureTenantContextStore
           contextData['activatedAt'] is! String ||
           (contextData['displayName'] != null &&
               contextData['displayName'] is! String)) {
-        throw const FormatException('Stored Numou tenant context is malformed.');
+        throw const FormatException(
+            'Stored Numou tenant context is malformed.');
       }
       final activatedAt =
           DateTime.tryParse(contextData['activatedAt'] as String);

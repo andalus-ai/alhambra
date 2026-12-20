@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:alhambra_identity/alhambra_identity.dart';
-import 'package:alhambra_network/alhambra_network.dart';
 import 'package:alhambra_numou/alhambra_numou.dart';
 import 'package:test/test.dart';
 
@@ -26,7 +25,7 @@ void main() {
     });
 
     test('refreshes an expired token and persists the replacement', () async {
-      final store = _MemoryTokenStore(_tokens(
+      final store = _VersionedMemoryTokenStore(_tokens(
         accessToken: 'expired',
         refreshToken: 'refresh-1',
         expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
@@ -65,7 +64,30 @@ void main() {
       expect(refresher.calls, 0);
     });
 
-    test('does not overwrite a newer tenant token after stale refresh', () async {
+    test('refuses refresh when the token store lacks compare-and-set',
+        () async {
+      final store = _MemoryTokenStore(_tokens(
+        accessToken: 'expired',
+        refreshToken: 'refresh-1',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      ));
+      final refresher = _FakeRefresher(
+          result: _tokens(
+        accessToken: 'access-2',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+      final provider = NumouAuthTokenProvider(
+        tokenStore: store,
+        tokenRefresher: refresher,
+      );
+
+      await expectLater(provider.refreshToken(), throwsStateError);
+      expect(refresher.calls, 0);
+      expect(store.tokens?.accessToken, 'expired');
+    });
+
+    test('does not overwrite a newer tenant token after stale refresh',
+        () async {
       final store = _VersionedMemoryTokenStore(_tokens(
         accessToken: 'tenant-a-expired',
         refreshToken: 'tenant-a-refresh',
@@ -96,7 +118,7 @@ void main() {
     });
 
     test('coalesces concurrent refresh calls', () async {
-      final store = _MemoryTokenStore(_tokens(
+      final store = _VersionedMemoryTokenStore(_tokens(
         accessToken: 'expired',
         refreshToken: 'refresh-1',
         expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
@@ -125,7 +147,7 @@ void main() {
 
   group('NumouSessionProvider', () {
     test('restores the principal from a non-expired session', () async {
-      const principal = UserPrincipal(userId: UserId('user-1'));
+      const principal = SystemPrincipal();
       final session = Session(
         id: 'session-1',
         principal: principal,
@@ -156,6 +178,64 @@ void main() {
 
       expect(await provider.currentSession(), isNull);
       expect(await provider.currentPrincipal(), isNull);
+    });
+
+    test('a refresh completing after sign-out cannot restore credentials',
+        () async {
+      final tokenStore = _VersionedMemoryTokenStore(_tokens(
+        accessToken: 'expired-access',
+        refreshToken: 'refresh-1',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      ));
+      final gate = Completer<NumouTokenSet>();
+      final refreshProvider = NumouAuthTokenProvider(
+        tokenStore: tokenStore,
+        tokenRefresher: _FakeRefresher(completion: gate.future),
+      );
+      final sessionStore = _MemorySessionStore(Session(
+        id: 'session-1',
+        principal: const SystemPrincipal(),
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+      final sessionProvider = NumouSessionProvider(
+        sessionStore: sessionStore,
+        sessionRevoker: _FakeRevoker(),
+        tokenStore: tokenStore,
+      );
+
+      final pendingRefresh = refreshProvider.refreshToken();
+      await Future<void>.delayed(Duration.zero);
+      await sessionProvider.signOut();
+
+      gate.complete(_tokens(
+        accessToken: 'late-refreshed-access',
+        refreshToken: 'late-refresh-2',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+
+      expect(await pendingRefresh, isNull);
+      expect(tokenStore.tokens, isNull);
+      expect(sessionStore.session, isNull);
+    });
+
+    test('clears local credentials even if reading the session fails',
+        () async {
+      final store = _MemorySessionStore(null)
+        ..readError = StateError('session store unavailable');
+      final tokenStore = _MemoryTokenStore(_tokens(
+        accessToken: 'access-1',
+        refreshToken: 'refresh-1',
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      ));
+      final provider = NumouSessionProvider(
+        sessionStore: store,
+        sessionRevoker: _FakeRevoker(),
+        tokenStore: tokenStore,
+      );
+
+      await expectLater(provider.signOut(), throwsStateError);
+      expect(store.cleared, isTrue);
+      expect(tokenStore.tokens, isNull);
     });
 
     test('clears local session even if remote revocation fails', () async {
@@ -208,7 +288,6 @@ final class _MemoryTokenStore implements NumouTokenStore {
   Future<void> clear() async => tokens = null;
 }
 
-
 final class _VersionedMemoryTokenStore implements NumouVersionedTokenStore {
   _VersionedMemoryTokenStore(this.tokens);
   NumouTokenSet? tokens;
@@ -252,9 +331,13 @@ final class _MemorySessionStore implements NumouSessionStore {
   _MemorySessionStore(this.session);
   Session? session;
   bool cleared = false;
+  Object? readError;
 
   @override
-  Future<Session?> read() async => session;
+  Future<Session?> read() async {
+    if (readError != null) throw readError!;
+    return session;
+  }
 
   @override
   Future<void> clear() async {

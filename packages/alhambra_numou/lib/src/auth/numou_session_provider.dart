@@ -44,18 +44,48 @@ final class NumouSessionProvider implements IdentityProvider {
 
   @override
   Future<void> signOut() async {
-    final session = await _sessionStore.read();
+    Object? failure;
+    StackTrace? failureStack;
+
+    void captureFailure(Object error, StackTrace stackTrace) {
+      if (failure == null) {
+        failure = error;
+        failureStack = stackTrace;
+      }
+    }
+
+    Session? session;
     try {
-      if (session != null) {
-        await _sessionRevoker.revoke(session);
-      }
-    } finally {
-      // Always remove the local session even if remote revocation is offline.
+      session = await _sessionStore.read();
+    } catch (error, stackTrace) {
+      // A corrupt/unavailable session record must not prevent local credential
+      // cleanup. Preserve the read error after attempting both clear actions.
+      captureFailure(error, stackTrace);
+    }
+
+    if (session != null) {
       try {
-        await _sessionStore.clear();
-      } finally {
-        await _tokenStore.clear();
+        await _sessionRevoker.revoke(session);
+      } catch (error, stackTrace) {
+        captureFailure(error, stackTrace);
       }
+    }
+
+    // Always attempt both local clears, even if reading the session, remote
+    // revocation, or the first clear failed. Preserve the first failure.
+    try {
+      await _sessionStore.clear();
+    } catch (error, stackTrace) {
+      captureFailure(error, stackTrace);
+    }
+    try {
+      await _tokenStore.clear();
+    } catch (error, stackTrace) {
+      captureFailure(error, stackTrace);
+    }
+
+    if (failure != null) {
+      Error.throwWithStackTrace(failure!, failureStack!);
     }
   }
 }

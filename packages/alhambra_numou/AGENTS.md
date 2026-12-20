@@ -106,3 +106,30 @@
 - Share one tenant store instance between `NumouAuthTokenProvider`,
   `NumouSessionProvider` and `NumouTenantContextManager` so refresh,
   sign-out and tenant switching operate on the same credential record.
+
+- Token refresh must use `NumouVersionedTokenStore.writeIfCurrent`; never
+  fall back to unconditional token writes after a network refresh. If a
+  refresh token exists but the store lacks compare-and-set, fail closed.
+- Sign-out must attempt both session and credential clearing even when session
+  reading or remote revocation fails. Preserve and surface the first failure
+  only after all local cleanup attempts have completed.
+- Add race tests for refresh completion after tenant replacement and after
+  sign-out. A late refresh must not resurrect cleared credentials.
+- Fake-backed secure-storage unit tests are not evidence of real Android
+  Keystore or iOS Keychain behavior. Keep device-level storage, restart,
+  locked-device, backup/restore and upgrade checks as explicit release gates.
+- Do not claim that a client can retract an access token already handed to an
+  in-flight HTTP request. Hosts should cancel or drain tenant-scoped requests
+  during sign-out and tenant changes; server-side authorization remains final.
+- For tenant-aware production composition, use one shared
+  `NumouTenantContextStore` instance for the auth token provider, session
+  provider and tenant context manager. Its `writeIfCurrent` must be an atomic
+  compare-and-set; never implement it as an unprotected read-then-write.
+- `NumouTenantContextStore.clear` must atomically clear both credentials and
+  tenant metadata. When sign-out uses this shared store, a remote revocation
+  failure must not preserve local credentials or tenant context.
+- Do not add a platform secure-storage implementation to this pure-Dart
+  package. Host/platform adapters own Keychain/Keystore and must verify
+  process-death recovery, device lock/unlock and backup/migration behavior.
+- Keep identity/session models sourced from `alhambra_identity`; do not add
+  duplicate principal, session, login-state or role models.

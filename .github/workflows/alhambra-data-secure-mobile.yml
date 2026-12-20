@@ -1,0 +1,114 @@
+name: Alhambra Secure Storage Native Integration
+
+on:
+  push:
+    paths:
+      - "packages/alhambra_data_secure/**"
+      - "packages/alhambra_numou/**"
+      - ".github/integration_tests/alhambra_data_secure/**"
+      - ".github/workflows/alhambra-data-secure-mobile.yml"
+      - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
+  pull_request:
+    paths:
+      - "packages/alhambra_data_secure/**"
+      - "packages/alhambra_numou/**"
+      - ".github/integration_tests/alhambra_data_secure/**"
+      - ".github/workflows/alhambra-data-secure-mobile.yml"
+      - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secure-package:
+    name: Secure storage package tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/alhambra_data_secure
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Report toolchain
+        run: flutter --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run package tests
+        run: flutter test
+
+  android-native:
+    name: Android Keystore-backed tenant envelope
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Report toolchain
+        run: flutter --version
+
+      - name: Run native integration test
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: bash .github/integration_tests/alhambra_data_secure/run_native_integration.sh emulator-5554
+
+  ios-native:
+    name: iOS Keychain-backed tenant envelope
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Report toolchain
+        run: flutter --version
+
+      - name: Select and boot an iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[d for group in data["devices"].values() for d in group if d["isAvailable"] and d["name"].startswith("iPhone")]; print(devices[0]["udid"] if devices else "")')"
+          if [[ -z "$DEVICE_ID" ]]; then
+            echo "No available iPhone simulator was found." >&2
+            exit 1
+          fi
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Run native integration test
+        run: bash .github/integration_tests/alhambra_data_secure/run_native_integration.sh "${{ steps.simulator.outputs.device_id }}"

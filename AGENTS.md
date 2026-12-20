@@ -330,3 +330,17 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
 - Treat `alhambra/` as a transitional host. Every local path dependency must resolve to a checked-in package manifest inside this repository and be justified by an actual import or generated-code contract.
 - Never commit path dependencies to absent, planned, sibling-checkout, or machine-specific package directories. Optional capabilities must remain optional and be composed through existing plugin contracts.
 - When removing an obsolete dependency, prune its exact architecture-baseline signature in the same change; do not create replacement stubs or central shims merely to satisfy package resolution.
+
+
+### Secure-storage platform evidence
+- For `alhambra_data_secure`, validate the actual Numou tenant envelope through
+  `FlutterSecureStoreAdapter` on Android Keystore and iOS Keychain using the
+  native integration harness under
+  `.github/integration_tests/alhambra_data_secure/`.
+- The native harness must verify persistence after external host-process
+  termination and relaunch, then remove its namespaced test record.
+- Fake-backed unit tests and adapter recreation alone do not establish native
+  persistence. Device-lock accessibility, reinstall and backup/restore remain
+  separate claims and must not be marked passed unless explicitly tested.
+- Never print test secret values, include them in assertion diagnostics, or
+  upload secure-store contents as CI artifacts.
