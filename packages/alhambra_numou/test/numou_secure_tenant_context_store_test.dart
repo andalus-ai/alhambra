@@ -121,7 +121,7 @@ void main() {
       await expectLater(store.readContext(), throwsFormatException);
     });
 
-    test('serialized operations prevent a stale CAS from racing activation',
+    test('serializes operations in invocation order around activation',
         () async {
       await store.activate(
         context: context('tenant-a'),
@@ -141,6 +141,47 @@ void main() {
       await switchActivation;
       expect((await store.readContext())?.tenantId, 'tenant-b');
       expect((await store.read())?.accessToken, 'access-b');
+    });
+
+    test('late old-tenant refresh is rejected after new tenant activation',
+        () async {
+      await store.activate(
+        context: context('tenant-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
+      );
+
+      final activation = store.activate(
+        context: context('tenant-b'),
+        tokens: tokens('access-b', refresh: 'refresh-b'),
+      );
+      final staleRefresh = store.writeIfCurrent(
+        expectedAccessToken: 'access-a',
+        tokens: tokens('stale-access-a'),
+      );
+
+      await activation;
+      expect(await staleRefresh, isFalse);
+      expect((await store.readContext())?.tenantId, 'tenant-b');
+      expect((await store.read())?.accessToken, 'access-b');
+    });
+
+    test('late refresh is rejected after sign-out clears the record',
+        () async {
+      await store.activate(
+        context: context('tenant-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
+      );
+
+      final signOut = store.clear();
+      final staleRefresh = store.writeIfCurrent(
+        expectedAccessToken: 'access-a',
+        tokens: tokens('late-access-a'),
+      );
+
+      await signOut;
+      expect(await staleRefresh, isFalse);
+      expect(await store.readContext(), isNull);
+      expect(await store.read(), isNull);
     });
   });
 }
