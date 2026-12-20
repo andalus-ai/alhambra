@@ -22,10 +22,12 @@ final class NumouTenantSelectionClient {
   Future<NetworkResponse<T>> discoverTenants<T>({
     required T Function(Object? body) decoder,
     Map<String, String> headers = const {},
+    String? requestId,
   }) =>
       _client.get<T>(
         tenantDiscoveryPath,
         headers: headers,
+        requestId: requestId,
         decoder: decoder,
       );
 
@@ -39,12 +41,14 @@ final class NumouTenantSelectionClient {
     required T Function(Object? body) decoder,
     Map<String, String> headers = const {},
     String? idempotencyKey,
+    String? requestId,
   }) =>
       _client.post<T>(
         tenantExchangePath,
         body: request,
         headers: headers,
         idempotencyKey: idempotencyKey,
+        requestId: requestId,
         decoder: decoder,
       );
 }
