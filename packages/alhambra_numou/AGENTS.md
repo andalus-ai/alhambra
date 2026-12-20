@@ -86,6 +86,26 @@
   versioned Numou schema artifact is published. Never synthesize server-issued
   access or refresh credentials in the switcher or its decoder.
 
+- Reuse `alhambra_data`'s `SecureStore` contract and the existing
+  `alhambra_data_secure` Flutter adapter. Do not add a second Keychain,
+  Keystore or secure-storage abstraction.
+- Reuse `alhambra_identity`'s `IdentityProvider` and `Session` contracts;
+  do not create a parallel identity/session domain.
+- Use `NumouSecureTenantContextStore` when a single-isolate host can share
+  one store instance. It writes tenant metadata and credentials as one
+  versioned secure envelope and serializes operations within that instance.
+- Do not claim cross-isolate or cross-process atomicity from `SecureStore`.
+  Multi-writer hosts must supply a coordinated `NumouTenantContextStore`
+  with durable atomic compare-and-set semantics.
+- Never split a tenant envelope into independent writes for tenant metadata,
+  access token and refresh token. Unknown envelope versions and malformed
+  records must fail closed; migrations must be explicit and versioned.
+- Keep `alhambra_numou` pure Dart. Flutter hosts may compose
+  `FlutterSecureStoreAdapter` from `alhambra_data_secure` at the application
+  boundary; do not add a Flutter dependency to this package.
+- Share one tenant store instance between `NumouAuthTokenProvider`,
+  `NumouSessionProvider` and `NumouTenantContextManager` so refresh,
+  sign-out and tenant switching operate on the same credential record.
 - For tenant-aware production composition, use one shared
   `NumouTenantContextStore` instance for the auth token provider, session
   provider and tenant context manager. Its `writeIfCurrent` must be an atomic
