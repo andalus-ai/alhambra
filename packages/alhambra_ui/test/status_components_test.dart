@@ -10,10 +10,10 @@ void main() {
     );
   }
 
-  testWidgets('status badge renders icon and accessible tooltip', (tester) async {
+  testWidgets('AH status badge renders icon and accessible tooltip', (tester) async {
     await tester.pumpWidget(
       harness(
-        const AlhambraStatusBadge(
+        const AHStatusBadge(
           icon: Icons.verified_outlined,
           color: Colors.green,
           tooltip: 'Verified',
@@ -28,10 +28,10 @@ void main() {
     expect(find.text('Verified'), findsOneWidget);
   });
 
-  testWidgets('status pill truncates long labels within its width', (tester) async {
+  testWidgets('AH status pill truncates long labels within its width', (tester) async {
     await tester.pumpWidget(
       harness(
-        const AlhambraStatusPill(
+        const AHStatusPill(
           label: 'Awaiting quality and compliance review',
           color: Colors.orange,
           maxWidth: 120,
@@ -42,13 +42,13 @@ void main() {
     final text = tester.widget<Text>(find.text('Awaiting quality and compliance review'));
     expect(text.maxLines, 1);
     expect(text.overflow, TextOverflow.ellipsis);
-    expect(tester.getSize(find.byType(AlhambraStatusPill)).width, lessThanOrEqualTo(120));
+    expect(tester.getSize(find.byType(AHStatusPill)).width, lessThanOrEqualTo(120));
   });
 
-  testWidgets('metric chip supports outlined and theme-derived styling', (tester) async {
+  testWidgets('AH metric chip supports outlined and theme-derived styling', (tester) async {
     await tester.pumpWidget(
       harness(
-        const AlhambraMetricChip.outlined(
+        const AHMetricChip.outlined(
           icon: Icons.timer_outlined,
           label: '14m average',
         ),
@@ -60,11 +60,26 @@ void main() {
     expect(find.text('14m average'), findsOneWidget);
     final decoration = tester.widget<DecoratedBox>(
       find.descendant(
-        of: find.byType(AlhambraMetricChip),
+        of: find.byType(AHMetricChip),
         matching: find.byType(DecoratedBox),
       ),
     ).decoration as BoxDecoration;
     expect(decoration.border, isNotNull);
+  });
+
+  testWidgets('legacy Alhambra names remain source-compatible', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        const Wrap(
+          children: [
+            AlhambraStatusBadge(icon: Icons.info_outline, color: Colors.blue),
+            AlhambraStatusPill(label: 'Review', color: Colors.orange),
+            AlhambraMetricChip(icon: Icons.inventory_2_outlined, label: '12 items'),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('generic components render in both light and dark themes', (tester) async {
@@ -73,9 +88,9 @@ void main() {
         harness(
           const Wrap(
             children: [
-              AlhambraStatusBadge(icon: Icons.info_outline, color: Colors.blue),
-              AlhambraStatusPill(label: 'Review', color: Colors.orange),
-              AlhambraMetricChip(icon: Icons.inventory_2_outlined, label: '12 items'),
+              AHStatusBadge(icon: Icons.info_outline, color: Colors.blue),
+              AHStatusPill(label: 'Review', color: Colors.orange),
+              AHMetricChip(icon: Icons.inventory_2_outlined, label: '12 items'),
             ],
           ),
           theme: theme,
