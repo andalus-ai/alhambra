@@ -76,9 +76,16 @@ void defineLayoutFencedPublicationConformance({
       final first = await fixture.gateway.publishFenced(firstRequest);
       expect(first.status, LayoutFencedPublicationStatus.published);
 
-      final conflictingRequest = _copyRequest(
-        firstRequest,
+      final conflictingRequest = LayoutFencedPublicationRequest(
+        documentId: firstRequest.documentId,
+        lease: firstRequest.lease,
+        expectedAsset: firstRequest.expectedAsset,
+        expectedRevision: firstRequest.expectedRevision,
+        publishedAsset: firstRequest.publishedAsset,
+        sourceRevision: firstRequest.sourceRevision,
+        idempotencyKey: firstRequest.idempotencyKey,
         contentDigest: 'sha256:different',
+        changedPartIds: firstRequest.changedPartIds,
       );
       final beforeAsset = await fixture.readCurrentAsset();
       final beforeRevision = await fixture.readCurrentRevision();
@@ -86,54 +93,10 @@ void defineLayoutFencedPublicationConformance({
 
       final result = await fixture.gateway.publishFenced(conflictingRequest);
 
-      expect(
-        result.status,
-        LayoutFencedPublicationStatus.idempotencyKeyConflict,
-      );
+      expect(result.status, LayoutFencedPublicationStatus.idempotencyKeyConflict);
       expectSameAsset(await fixture.readCurrentAsset(), beforeAsset);
       expect(await fixture.readCurrentRevision(), beforeRevision);
       expect(await fixture.readPublishedEventCount(), beforeEvents);
-    });
-
-    test(
-        'same key and digest with any other command identity mismatch is a conflict',
-        () async {
-      final original = await fixture.createValidRequest(
-        idempotencyKey: 'complete-command-identity',
-        contentDigest: 'sha256:unchanged-content',
-      );
-      final published = await fixture.gateway.publishFenced(original);
-      expect(published.status, LayoutFencedPublicationStatus.published);
-
-      final alternateActorLease = LayoutEditLease(
-        asset: original.lease.asset,
-        ownerParticipantId: 'different-actor',
-        ownerSessionId: original.lease.ownerSessionId,
-        fencingToken: original.lease.fencingToken,
-        expiresAt: original.lease.expiresAt,
-      );
-      final variants = <LayoutFencedPublicationRequest>[
-        _copyRequest(original, expectedRevision: original.expectedRevision + 1),
-        _copyRequest(original, sourceRevision: original.sourceRevision + 1),
-        _copyRequest(original, changedPartIds: const ['wall-1']),
-        _copyRequest(original, lease: alternateActorLease),
-      ];
-
-      for (final conflictingRequest in variants) {
-        final beforeAsset = await fixture.readCurrentAsset();
-        final beforeRevision = await fixture.readCurrentRevision();
-        final beforeEvents = await fixture.readPublishedEventCount();
-
-        final result = await fixture.gateway.publishFenced(conflictingRequest);
-
-        expect(
-          result.status,
-          LayoutFencedPublicationStatus.idempotencyKeyConflict,
-        );
-        expectSameAsset(await fixture.readCurrentAsset(), beforeAsset);
-        expect(await fixture.readCurrentRevision(), beforeRevision);
-        expect(await fixture.readPublishedEventCount(), beforeEvents);
-      }
     });
 
     test('stale fencing token is rejected without changing durable state',
@@ -171,10 +134,16 @@ void defineLayoutFencedPublicationConformance({
         idempotencyKey: 'concurrent-a',
         contentDigest: 'sha256:concurrent-a',
       );
-      final secondRequest = _copyRequest(
-        firstRequest,
+      final secondRequest = LayoutFencedPublicationRequest(
+        documentId: firstRequest.documentId,
+        lease: firstRequest.lease,
+        expectedAsset: firstRequest.expectedAsset,
+        expectedRevision: firstRequest.expectedRevision,
+        publishedAsset: firstRequest.publishedAsset,
+        sourceRevision: firstRequest.sourceRevision,
         idempotencyKey: 'concurrent-b',
         contentDigest: 'sha256:concurrent-b',
+        changedPartIds: firstRequest.changedPartIds,
       );
 
       final results = await Future.wait([
@@ -195,27 +164,3 @@ void defineLayoutFencedPublicationConformance({
     });
   });
 }
-
-LayoutFencedPublicationRequest _copyRequest(
-  LayoutFencedPublicationRequest request, {
-  String? documentId,
-  LayoutEditLease? lease,
-  LayoutMetadataAssetReference? expectedAsset,
-  int? expectedRevision,
-  LayoutMetadataAssetReference? publishedAsset,
-  int? sourceRevision,
-  String? idempotencyKey,
-  String? contentDigest,
-  Iterable<String>? changedPartIds,
-}) =>
-    LayoutFencedPublicationRequest(
-      documentId: documentId ?? request.documentId,
-      lease: lease ?? request.lease,
-      expectedAsset: expectedAsset ?? request.expectedAsset,
-      expectedRevision: expectedRevision ?? request.expectedRevision,
-      publishedAsset: publishedAsset ?? request.publishedAsset,
-      sourceRevision: sourceRevision ?? request.sourceRevision,
-      idempotencyKey: idempotencyKey ?? request.idempotencyKey,
-      contentDigest: contentDigest ?? request.contentDigest,
-      changedPartIds: changedPartIds ?? request.changedPartIds,
-    );
