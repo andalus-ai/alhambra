@@ -1,18 +1,5 @@
 import 'numou_tenant_context_manager.dart';
 
-/// Identifies the tenant generation under which an operation was started.
-///
-/// This is local lifecycle metadata, not an authorization credential.
-final class NumouTenantRequestLease {
-  const NumouTenantRequestLease._({
-    required this.tenantId,
-    required this.revision,
-  });
-
-  final String tenantId;
-  final int revision;
-}
-
 /// Raised when a tenant-scoped operation completes after its tenant context
 /// has been switched, cleared, or otherwise invalidated.
 final class NumouStaleTenantRequestException implements Exception {
