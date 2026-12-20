@@ -10,3 +10,5 @@ Optional capabilities must remain independently selectable.
 - [Application host composition](../../APPLICATION_HOST_COMPOSITION.md)
 - [Package architecture guardrails](../../PACKAGE_ARCHITECTURE_GUARDRAILS.md)
 - [Capability map](../README.md)
+
+- [Deployment profile foundation M1](DEPLOYMENT_PROFILES_M1.md)

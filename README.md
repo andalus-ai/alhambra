@@ -19,6 +19,7 @@ universal product bundle.
 | Area | Purpose |
 |---|---|
 | `packages/alhambra_core` | UI-independent primitives |
+| `packages/alhambra_profile` | Framework-independent deployment profile contracts and preflight validation |
 | `packages/alhambra_ui` | Design system, widgets, layouts and shells |
 | `packages/alhambra_plugin_api`, `alhambra_plugin_runtime`, `alhambra_plugin_host` | Plugin contracts, lifecycle and host composition |
 | `packages/alhambra_sdk` | Extension-author API |
