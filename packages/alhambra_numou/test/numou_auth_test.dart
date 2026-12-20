@@ -64,13 +64,15 @@ void main() {
       expect(refresher.calls, 0);
     });
 
-    test('refuses refresh when the token store lacks compare-and-set', () async {
+    test('refuses refresh when the token store lacks compare-and-set',
+        () async {
       final store = _MemoryTokenStore(_tokens(
         accessToken: 'expired',
         refreshToken: 'refresh-1',
         expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
       ));
-      final refresher = _FakeRefresher(result: _tokens(
+      final refresher = _FakeRefresher(
+          result: _tokens(
         accessToken: 'access-2',
         expiresAt: DateTime.now().add(const Duration(hours: 1)),
       ));
@@ -84,7 +86,8 @@ void main() {
       expect(store.tokens?.accessToken, 'expired');
     });
 
-    test('does not overwrite a newer tenant token after stale refresh', () async {
+    test('does not overwrite a newer tenant token after stale refresh',
+        () async {
       final store = _VersionedMemoryTokenStore(_tokens(
         accessToken: 'tenant-a-expired',
         refreshToken: 'tenant-a-refresh',
@@ -177,7 +180,8 @@ void main() {
       expect(await provider.currentPrincipal(), isNull);
     });
 
-    test('a refresh completing after sign-out cannot restore credentials', () async {
+    test('a refresh completing after sign-out cannot restore credentials',
+        () async {
       final tokenStore = _VersionedMemoryTokenStore(_tokens(
         accessToken: 'expired-access',
         refreshToken: 'refresh-1',
@@ -214,8 +218,10 @@ void main() {
       expect(sessionStore.session, isNull);
     });
 
-    test('clears local credentials even if reading the session fails', () async {
-      final store = _MemorySessionStore(null)..readError = StateError('session store unavailable');
+    test('clears local credentials even if reading the session fails',
+        () async {
+      final store = _MemorySessionStore(null)
+        ..readError = StateError('session store unavailable');
       final tokenStore = _MemoryTokenStore(_tokens(
         accessToken: 'access-1',
         refreshToken: 'refresh-1',
@@ -281,7 +287,6 @@ final class _MemoryTokenStore implements NumouTokenStore {
   @override
   Future<void> clear() async => tokens = null;
 }
-
 
 final class _VersionedMemoryTokenStore implements NumouVersionedTokenStore {
   _VersionedMemoryTokenStore(this.tokens);
