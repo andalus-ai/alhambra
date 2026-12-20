@@ -61,7 +61,7 @@ class AHInlineNotice extends StatelessWidget {
     final leadingWidget =
         leading ?? (icon == null ? null : Icon(icon, color: foreground));
 
-    final surface = DecoratedBox(
+    return DecoratedBox(
       decoration: BoxDecoration(
         color:
             backgroundColor ??
@@ -91,7 +91,8 @@ class AHInlineNotice extends StatelessWidget {
                 messageMaxLines: messageMaxLines,
                 titleOverflow: titleOverflow,
                 messageOverflow: messageOverflow,
-                semanticsLabel: liveRegion ? null : semanticsLabel,
+                semanticsLabel: semanticsLabel,
+                liveRegion: liveRegion,
               ),
             ),
             if (trailing != null) ...[const SizedBox(width: 12), trailing!],
@@ -99,17 +100,6 @@ class AHInlineNotice extends StatelessWidget {
         ),
       ),
     );
-
-    final label = semanticsLabel;
-    if (liveRegion || label != null) {
-      return Semantics(
-        container: true,
-        liveRegion: liveRegion,
-        label: liveRegion ? label : null,
-        child: surface,
-      );
-    }
-    return surface;
   }
 }
 
@@ -118,6 +108,7 @@ class _AHInlineNoticeCopy extends StatelessWidget {
     required this.foregroundColor,
     required this.titleOverflow,
     required this.messageOverflow,
+    required this.liveRegion,
     this.title,
     this.message,
     this.titleStyle,
@@ -137,19 +128,19 @@ class _AHInlineNoticeCopy extends StatelessWidget {
   final TextOverflow titleOverflow;
   final TextOverflow messageOverflow;
   final String? semanticsLabel;
+  final bool liveRegion;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final title = this.title;
-    final message = this.message;
     final copy = _buildCopy(theme, title, message);
-
     final label = semanticsLabel;
-    if (label == null) return copy;
+
+    if (label == null && !liveRegion) return copy;
     return Semantics(
       container: true,
-      excludeSemantics: true,
+      excludeSemantics: label != null,
+      liveRegion: liveRegion,
       label: label,
       child: copy,
     );
