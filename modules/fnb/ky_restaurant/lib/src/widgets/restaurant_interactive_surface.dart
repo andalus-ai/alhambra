@@ -1,5 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
+/// Restaurant compatibility facade over the shared interactive surface.
 class RestaurantInteractiveSurface extends StatelessWidget {
   const RestaurantInteractiveSurface({
     super.key,
@@ -27,32 +29,16 @@ class RestaurantInteractiveSurface extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(borderRadius);
-    final button = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: radius,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: radius,
-            border: Border.all(
-              color: isSelected
-                  ? selectedBorderColor ?? colors.primary
-                  : borderColor,
-              width: isSelected ? selectedBorderWidth : borderWidth,
-            ),
-          ),
-          child: child,
-        ),
-      ),
-    );
-    final tooltipMessage = tooltip?.trim();
-    if (tooltipMessage == null || tooltipMessage.isEmpty) return button;
-
-    return Tooltip(message: tooltipMessage, child: button);
-  }
+  Widget build(BuildContext context) => AHInteractiveSurface(
+    backgroundColor: backgroundColor,
+    borderColor: borderColor,
+    selectedBorderColor: selectedBorderColor,
+    borderRadius: borderRadius,
+    borderWidth: borderWidth,
+    selectedBorderWidth: selectedBorderWidth,
+    isSelected: isSelected,
+    tooltip: tooltip,
+    onPressed: onPressed,
+    child: child,
+  );
 }

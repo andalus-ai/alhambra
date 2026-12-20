@@ -21,3 +21,10 @@ These rules supplement the repository root `AGENTS.md`.
 - Preserve the existing public barrel while consolidating implementations. Any future internal package split requires an explicit dependency graph, downstream compatibility facade and evidence that the boundary needs independent versioning.
 - Do not create a second component registry, plugin API, design-token engine or application shell.
 - Follow `Docs/capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M1.md` for the F&B component inventory and staged migration gates.
+
+
+## Search component consolidation
+
+- Use `AHSearchField` for new shared search-input presentation. Keep query state, controllers, debounce, search execution and result navigation in the consuming capability or host.
+- Treat `SearchField` as a deprecated compatibility API; do not build new consumers on it.
+- Reuse `SearchOverlay`, `SearchResultsView` and `UiSearchResult` where their global-search contract fits. Do not create parallel search registries or result engines.

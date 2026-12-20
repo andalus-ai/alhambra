@@ -1,6 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Applies reusable section chrome for grouped restaurant workspace content.
+/// Restaurant compatibility facade over the shared neutral section surface.
 class RestaurantSectionSurface extends StatelessWidget {
   const RestaurantSectionSurface({
     super.key,
@@ -20,21 +21,12 @@ class RestaurantSectionSurface extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color:
-            backgroundColor ??
-            colors.surfaceContainerHighest.withValues(alpha: .28),
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(
-          color: borderColor ?? colors.outlineVariant.withValues(alpha: .55),
-          width: borderWidth,
-        ),
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-  }
+  Widget build(BuildContext context) => AHSectionSurface(
+    backgroundColor: backgroundColor,
+    borderColor: borderColor,
+    borderRadius: borderRadius,
+    borderWidth: borderWidth,
+    padding: padding,
+    child: child,
+  );
 }
