@@ -353,3 +353,12 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
 - Fail closed on malformed, incomplete or unsupported records and preserve the original bytes; never auto-delete, reset or rewrite credentials after decode failure.
 - Keep deserialization errors typed and free of secret material. Never log serialized envelopes or tokens.
 - Add explicit versioned fixtures and interrupted-migration tests before introducing a new envelope version. Do not invent legacy formats or speculative migrations.
+
+
+## Secure-storage configuration and upgrade policy
+
+- Keep `alhambra_data_secure` as a thin optional adapter over the shared `SecureStore` contract; platform policy belongs to the consuming host.
+- Follow `Docs/SECURE_STORAGE_CONFIGURATION_POLICY_M10.md` for Android backup exclusions, iOS Keychain accessibility/synchronization, failure handling and plugin-upgrade gates.
+- Inject an explicitly configured `FlutterSecureStorage` instance into `FlutterSecureStoreAdapter`; do not silently add app-wide manifest, entitlement, backup or biometric policy inside the adapter.
+- Treat secure-store read/decryption errors as failures, not as an empty session. Do not silently reset/delete credentials or enable destructive reset-on-error behavior.
+- Revalidate exact upstream API/options and migration behavior against the locked plugin version before upgrades. Never claim backup, device-lock, reinstall, cross-device migration or hardware-backed guarantees without corresponding platform evidence.
