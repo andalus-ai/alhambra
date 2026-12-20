@@ -1,6 +1,7 @@
 import '../auth/numou_token_set.dart';
 import 'numou_tenant_context.dart';
 import 'numou_tenant_context_store.dart';
+import 'numou_tenant_request_guard.dart';
 
 /// Coordinates tenant switching without introducing a second auth/session
 /// authority. The host begins a switch before requesting tenant exchange and
@@ -15,15 +16,52 @@ final class NumouTenantContextManager {
 
   /// Starts a tenant switch, invalidates the previous local context and
   /// credentials, and returns a revision ticket for the exchange operation.
-  ///
-  /// If another switch starts before an earlier exchange completes, the
-  /// earlier ticket becomes stale and its response cannot activate.
   Future<int> beginSwitch() {
     final revision = ++_switchRevision;
     final operation =
         _writeTail.catchError((Object _) {}).then((_) => _store.clear());
     _writeTail = operation;
     return operation.then((_) => revision);
+  }
+
+  /// Returns a lease for the currently active tenant, or null when there is
+  /// no valid tenant-bound access credential.
+  ///
+  /// The revision is sampled before reading storage and checked again after
+  /// the asynchronous reads so a concurrent switch cannot produce a mixed
+  /// tenant/credential snapshot.
+  Future<NumouTenantRequestLease?> captureRequestLease() async {
+    await _writeTail.catchError((Object _) {});
+    final revision = _switchRevision;
+    final context = await _store.readContext();
+    if (context == null) return null;
+    final tokens = await _store.read();
+    if (revision != _switchRevision ||
+        tokens == null ||
+        tokens.accessToken.trim().isEmpty ||
+        !DateTime.now().isBefore(tokens.expiresAt)) {
+      return null;
+    }
+    return NumouTenantRequestLease._(
+      tenantId: context.tenantId,
+      revision: revision,
+    );
+  }
+
+  /// Checks that [lease] still identifies the active tenant generation and
+  /// that its local tenant-bound access credential remains valid.
+  ///
+  /// This is a lifecycle check, not an authorization decision.
+  Future<bool> isRequestLeaseCurrent(NumouTenantRequestLease lease) async {
+    await _writeTail.catchError((Object _) {});
+    if (lease.revision != _switchRevision) return false;
+    final context = await _store.readContext();
+    if (context == null || context.tenantId != lease.tenantId) return false;
+    final tokens = await _store.read();
+    return lease.revision == _switchRevision &&
+        tokens != null &&
+        tokens.accessToken.trim().isNotEmpty &&
+        DateTime.now().isBefore(tokens.expiresAt);
   }
 
   /// Current metadata is returned only while its corresponding access
@@ -69,19 +107,17 @@ final class NumouTenantContextManager {
       );
     }
 
-    final operation = _writeTail
-        .catchError((Object _) {})
-        .then((_) async {
-          if (switchRevision != _switchRevision) return false;
-          await _store.activate(context: context, tokens: tenantBoundTokens);
-          return true;
-        });
+    final operation = _writeTail.catchError((Object _) {}).then((_) async {
+      if (switchRevision != _switchRevision) return false;
+      await _store.activate(context: context, tokens: tenantBoundTokens);
+      return true;
+    });
     _writeTail = operation.then<void>((_) {});
     return operation;
   }
 
   /// Clears tenant context and credentials and invalidates all outstanding
-  /// exchange tickets. Use for sign-out, revocation or return to tenant choice.
+  /// exchange tickets and request leases.
   Future<void> clear() {
     ++_switchRevision;
     final operation =
@@ -89,4 +125,15 @@ final class NumouTenantContextManager {
     _writeTail = operation;
     return operation;
   }
+}
+
+/// Opaque local identity for a tenant generation; never an authorization token.
+final class NumouTenantRequestLease {
+  const NumouTenantRequestLease._({
+    required this.tenantId,
+    required this.revision,
+  });
+
+  final String tenantId;
+  final int revision;
 }
