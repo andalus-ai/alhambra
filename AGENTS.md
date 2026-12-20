@@ -344,3 +344,12 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
   separate claims and must not be marked passed unless explicitly tested.
 - Never print test secret values, include them in assertion diagnostics, or
   upload secure-store contents as CI artifacts.
+
+
+## Secure envelope format and recovery
+
+- Follow `Docs/SECURE_STORAGE_RECOVERY_M11.md` when changing the Numou tenant credential envelope.
+- Treat the envelope version as a storage-format version distinct from API contract versions.
+- Fail closed on malformed, incomplete or unsupported records and preserve the original bytes; never auto-delete, reset or rewrite credentials after decode failure.
+- Keep deserialization errors typed and free of secret material. Never log serialized envelopes or tokens.
+- Add explicit versioned fixtures and interrupted-migration tests before introducing a new envelope version. Do not invent legacy formats or speculative migrations.
