@@ -121,3 +121,15 @@
 - Do not claim that a client can retract an access token already handed to an
   in-flight HTTP request. Hosts should cancel or drain tenant-scoped requests
   during sign-out and tenant changes; server-side authorization remains final.
+- For tenant-aware production composition, use one shared
+  `NumouTenantContextStore` instance for the auth token provider, session
+  provider and tenant context manager. Its `writeIfCurrent` must be an atomic
+  compare-and-set; never implement it as an unprotected read-then-write.
+- `NumouTenantContextStore.clear` must atomically clear both credentials and
+  tenant metadata. When sign-out uses this shared store, a remote revocation
+  failure must not preserve local credentials or tenant context.
+- Do not add a platform secure-storage implementation to this pure-Dart
+  package. Host/platform adapters own Keychain/Keystore and must verify
+  process-death recovery, device lock/unlock and backup/migration behavior.
+- Keep identity/session models sourced from `alhambra_identity`; do not add
+  duplicate principal, session, login-state or role models.

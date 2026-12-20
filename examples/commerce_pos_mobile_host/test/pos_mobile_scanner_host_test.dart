@@ -134,56 +134,55 @@ void main() {
     expect(driver.disposeCalls, 1);
   });
 
-  testWidgets(
-    'stops a failed scan session and allows explicit recovery',
-    (tester) async {
-      final driver = _FakeDriver();
-      final composition = POSMobileHardwareComposition(
-        scanner: MobilePOSBarcodeScanner(driver: driver),
-      );
+  testWidgets('stops a failed scan session and allows explicit recovery', (
+    tester,
+  ) async {
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: POSMobileScannerHostView(composition: composition),
-          ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
         ),
-      );
+      ),
+    );
 
-      await tester.tap(find.text('Start scanning'));
-      await tester.pumpAndSettle();
-      expect(driver.startCalls, 1);
-      expect(find.text('Stop scanning'), findsOneWidget);
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+    expect(find.text('Stop scanning'), findsOneWidget);
 
-      driver.controller.addError(
-        const MobilePOSBarcodeScannerException(
-          MobilePOSBarcodeScannerFailure.unknown,
-        ),
-      );
-      await tester.pump();
-      await tester.pumpAndSettle();
+    driver.controller.addError(
+      const MobilePOSBarcodeScannerException(
+        MobilePOSBarcodeScannerFailure.unknown,
+      ),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
 
-      expect(driver.stopCalls, 1);
-      expect(
-        find.text(
-          'Unable to start the camera. Check camera access and try again.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Start scanning'), findsOneWidget);
+    expect(driver.stopCalls, 1);
+    expect(
+      find.text(
+        'Unable to start the camera. Check camera access and try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Start scanning'), findsOneWidget);
 
-      // The adapter's running state was cleared by stop(), so a new
-      // explicit user action reaches the native driver again.
-      await tester.tap(find.text('Start scanning'));
-      await tester.pumpAndSettle();
-      expect(driver.startCalls, 2);
-      expect(find.text('Stop scanning'), findsOneWidget);
+    // The adapter's running state was cleared by stop(), so a new
+    // explicit user action reaches the native driver again.
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 2);
+    expect(find.text('Stop scanning'), findsOneWidget);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(driver.disposeCalls, 1);
-    },
-  );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
 
   testWidgets('locks scanner after stream error when camera stop fails', (
     tester,
