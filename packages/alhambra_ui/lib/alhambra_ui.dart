@@ -106,3 +106,8 @@ export 'src/a2ui/ui_renderer.dart';
 export 'src/a2ui/a2ui_codec.dart';
 export 'src/a2ui/a2ui_action_guard.dart';
 export 'src/a2ui/intelligence_result_surface.dart';
+
+// Status and metric primitives
+export 'src/components/status/alhambra_status_badge.dart';
+export 'src/components/status/alhambra_status_pill.dart';
+export 'src/components/chips/alhambra_metric_chip.dart';

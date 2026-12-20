@@ -1,6 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Compact icon-and-label chip for repeated FnB operating metrics.
+/// F&B compatibility facade for the shared Alhambra metric chip.
 class FnbMetricChip extends StatelessWidget {
   const FnbMetricChip({
     super.key,
@@ -40,51 +41,15 @@ class FnbMetricChip extends StatelessWidget {
   final bool outlined;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final foreground = foregroundColor ?? colors.onSurfaceVariant;
-    final effectiveBackground =
-        backgroundColor ??
-        (outlined
-            ? colors.surface.withValues(alpha: .72)
-            : colors.surfaceContainerHighest.withValues(alpha: .42));
-    final effectiveBorder =
-        border ??
-        (outlined
-            ? Border.all(color: colors.outlineVariant.withValues(alpha: .5))
-            : null);
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: effectiveBackground,
-          border: effectiveBorder,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Padding(
-          padding: padding,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: iconSize, color: foreground),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AlhambraMetricChip(
+    icon: icon,
+    label: label,
+    foregroundColor: foregroundColor,
+    backgroundColor: backgroundColor,
+    border: border,
+    padding: padding,
+    iconSize: iconSize,
+    maxWidth: maxWidth,
+    outlined: outlined,
+  );
 }

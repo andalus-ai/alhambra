@@ -1,8 +1,8 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/health.dart';
 import 'health_visuals.dart';
-import 'metric_pill.dart';
 
 class HealthStatusPill extends StatelessWidget {
   const HealthStatusPill({required this.tone, super.key});
@@ -14,10 +14,12 @@ class HealthStatusPill extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = healthToneColors(theme.colorScheme, tone);
 
-    return MetricPill(
-      icon: Icon(healthStatusIcon(tone)),
+    return AlhambraStatusPill(
+      icon: healthStatusIcon(tone),
       label: healthStatusLabel(tone),
-      colors: colors,
+      color: colors.foreground,
+      backgroundColor: colors.background,
+      borderColor: colors.border,
     );
   }
 }
