@@ -177,18 +177,118 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Test replay overlap, buffered live handoff, retention expiry fallback, cursor mismatch and reconnect/close races. Report SDK/toolchain execution separately from authored tests.
 
 
-## Layout collaboration host conformance (M47)
+## Layout collaboration replay/live race conformance (M48)
 
-- Reuse `test/support/layout_collaboration_gateway_conformance.dart` for
-  replay-capable host adapters instead of writing divergent happy-path suites.
-- The fixture must invoke the production durable commit/publication path;
-  retries with the same stable change ID must return the original sequence.
-- Verify strictly monotonic contiguous per-document sequences, atomic
-  snapshot/checkpoint agreement, exclusive complete replay, live sequence
-  preservation, and unavailable replay with no partial events.
-- Add host-specific concurrent storage/transaction tests proving no snapshot
-  or replay watermark can skip a concurrently committed event. The generic
-  suite cannot prove serializable isolation.
-- Add authorization tests for tenant, workspace and document scope, plus
-  durable idempotency and replay/live handoff tests under concurrent commits.
-  These are host responsibilities and must not be inferred from client tests.
+- Carry the reusable host fixture suite forward; do not create a second replay
+  contract or another event cursor.
+- In adapter tests, establish a real live-subscription readiness barrier before
+  racing replay with concurrent production commits. Do not use arbitrary
+  delays as evidence that a network subscription is active.
+- Flush or await delivery of all committed live notifications before asserting
+  the union of replay and live sequences. The union must cover every committed
+  sequence after the initial checkpoint; overlap is allowed only when the
+  sequence retains the same stable change ID.
+- Exercise the race against the actual host transport and persistence adapter.
+  A fake in-memory gateway can test the client algorithm but cannot establish
+  database transaction isolation or broker handoff guarantees.
+- Add separate concurrent transaction tests proving snapshot/checkpoint and
+  replay/high-watermark consistency under writes, plus tenant/workspace/
+  document authorization and durable idempotency tests.
+- Keep the production collaboration package transport-neutral. Test barriers
+  belong only in host adapter fixtures, not in production gateway interfaces.
+
+
+## Layout collaboration host lease fencing conformance (M49)
+
+- Reuse the existing `LayoutCollaborationGateway` lease contract and
+  `LayoutEditLease.fencingToken`; do not add a second lease manager or token
+  allocator in the editor package.
+- Host adapter tests should reuse
+  `test/support/layout_collaboration_lease_conformance.dart` and coordinate
+  concurrent acquire operations at the real persistence boundary.
+- Exactly one competing acquisition may become the active owner. Fencing
+  tokens must increase after ownership is released or expires.
+- A delayed release or renewal carrying an old fencing token must never mutate
+  a successor lease. Repeated release of the same lease is idempotent.
+- Enforce the current owner and fencing token atomically at the content-write
+  boundary; successful lease acquisition alone is not authorization to publish.
+- Test tenant/workspace/document isolation, transaction rollback, durability
+  and concurrent writes against each actual host storage adapter. The
+  transport-neutral conformance suite is behavioral coverage, not proof of
+  database isolation or durable enforcement.
+- Keep authoritative time and deterministic race barriers in host test
+  fixtures. Do not add clocks, timers, persistence or test hooks to production
+  collaboration interfaces.
+
+
+## Layout collaboration atomic publication fencing (M50)
+
+- Reuse `LayoutEditLease.fencingToken` and the optional
+  `LayoutFencedPublicationGateway`; do not add a second lease or revision
+  authority in editor packages.
+- A host publication transaction must atomically authorize tenant/document
+  scope, verify the current lease owner and fencing token, compare expected
+  immutable asset version and host revision, enforce the complete idempotency
+  command identity, commit the new immutable version, and append the sequenced
+  event/outbox record.
+- Never perform a lease check and durable write as separate operations.
+  Stale fencing tokens must fail closed even if the lease holder's process
+  resumes after expiry.
+- Authenticate and authorize tenant/document scope before idempotency lookup;
+  an exact retry then returns the original result even if the lease has since
+  expired or the asset revision has advanced. Bind the key to the complete
+  normalized command (actor, document, expected revision/version, target
+  version, source revision, changed-part set and content digest). Any command
+  mismatch for a reused key is an idempotency conflict with no mutation.
+- For a new command, enforce current lease/fencing and expected revision in the
+  same transaction as immutable publication and outbox append. A revision
+  conflict returns current authoritative state.
+- Run the fenced-publication conformance suite against each real storage
+  adapter and test transaction rollback, concurrent competing publications,
+  tenant/document isolation, durable retry behavior and outbox atomicity.
+  The neutral package contracts do not prove these database guarantees.
+- Keep concrete persistence, identity, authorization and transaction
+  composition in host adapters. Do not add a database dependency to
+  `alhambra_layout_collaboration`.
+
+
+## Layout collaboration complete idempotency identity (M51)
+
+- Treat an idempotency key as the identity of the complete normalized
+  publication command, not merely the content digest.
+- After authenticating and authorizing tenant/document scope, compare actor,
+  document, expected asset/version and revision, target immutable version,
+  source revision, changed-part set and content digest before lease/revision
+  checks for a previously recorded key.
+- Reusing a key with any changed command field must return
+  `idempotencyKeyConflict` and must not mutate the asset, host revision or
+  sequenced event/outbox.
+- Reuse
+  `test/support/layout_collaboration_fenced_publication_conformance.dart`
+  and exercise actor, expected-revision, source-revision and changed-part
+  mismatches against the production adapter transaction. Do not use client
+  mocks as evidence of durable idempotency.
+- Preserve exact-retry behavior after lease expiry or later revision changes;
+  the original committed result is returned only after authorization succeeds.
+
+
+## Layout collaboration host persistence selection (M52)
+
+- Keep `alhambra_layout_collaboration` transport-neutral and persistence-free.
+- Before implementing a host adapter, read
+  `modules/digit/docs/LAYOUT_COLLABORATION_HOST_PERSISTENCE_BOUNDARY_M52.md`
+  and identify the actual layout-owning host, its consumers, trusted tenant
+  identity, asset repository, transaction engine, migration path and outbox.
+- Do not treat `InMemoryDatabase`, `DefaultResourceTransactionManager`,
+  `LayoutAssetLibrarySnapshot` or POS outbox storage as a durable
+  collaboration adapter. Their current contracts do not establish the
+  required multi-record atomicity and isolation.
+- Reuse existing host-owned database, asset, authorization and outbox
+  capabilities where their real transaction semantics satisfy the contract.
+  Do not add a parallel persistence abstraction or couple the neutral package
+  to a concrete database/broker.
+- Bind M48/M49/M50/M51 conformance suites to the real adapter and add
+  rollback, multi-connection concurrency, restart/retry, tenant isolation,
+  replay consistency and outbox crash-recovery tests.
+- If the host or storage owner is ambiguous, stop at an explicit audit
+  decision; do not invent a host or claim durable fencing.

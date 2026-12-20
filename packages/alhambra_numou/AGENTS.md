@@ -71,3 +71,65 @@
 - Pin schema provenance to an immutable artifact revision before code
   generation. Generated DTOs/codecs belong to the capability that owns the
   contract; do not centralize unrelated capability models in this package.
+
+- Use `NumouTenantSwitcher` when coordinating tenant selection with local
+  context activation. Do not duplicate its begin-switch, response-validation,
+  stale-ticket or activation sequence in product UI code.
+- The switcher must clear the previous local tenant context before exchange,
+  activate only on a successful decoded Numou response, require the decoded
+  tenant ID to match the selected tenant, and preserve stale-response
+  rejection through `NumouTenantContextManager`.
+- A transport or decoder exception after switch initiation must not restore
+  the previous context. Propagate the failure and let the host present recovery
+  or tenant-selection UI.
+- Keep request/response codecs host-provided until an authoritative,
+  versioned Numou schema artifact is published. Never synthesize server-issued
+  access or refresh credentials in the switcher or its decoder.
+
+- Reuse `alhambra_data`'s `SecureStore` contract and the existing
+  `alhambra_data_secure` Flutter adapter. Do not add a second Keychain,
+  Keystore or secure-storage abstraction.
+- Reuse `alhambra_identity`'s `IdentityProvider` and `Session` contracts;
+  do not create a parallel identity/session domain.
+- Use `NumouSecureTenantContextStore` when a single-isolate host can share
+  one store instance. It writes tenant metadata and credentials as one
+  versioned secure envelope and serializes operations within that instance.
+- Do not claim cross-isolate or cross-process atomicity from `SecureStore`.
+  Multi-writer hosts must supply a coordinated `NumouTenantContextStore`
+  with durable atomic compare-and-set semantics.
+- Never split a tenant envelope into independent writes for tenant metadata,
+  access token and refresh token. Unknown envelope versions and malformed
+  records must fail closed; migrations must be explicit and versioned.
+- Keep `alhambra_numou` pure Dart. Flutter hosts may compose
+  `FlutterSecureStoreAdapter` from `alhambra_data_secure` at the application
+  boundary; do not add a Flutter dependency to this package.
+- Share one tenant store instance between `NumouAuthTokenProvider`,
+  `NumouSessionProvider` and `NumouTenantContextManager` so refresh,
+  sign-out and tenant switching operate on the same credential record.
+
+- Token refresh must use `NumouVersionedTokenStore.writeIfCurrent`; never
+  fall back to unconditional token writes after a network refresh. If a
+  refresh token exists but the store lacks compare-and-set, fail closed.
+- Sign-out must attempt both session and credential clearing even when session
+  reading or remote revocation fails. Preserve and surface the first failure
+  only after all local cleanup attempts have completed.
+- Add race tests for refresh completion after tenant replacement and after
+  sign-out. A late refresh must not resurrect cleared credentials.
+- Fake-backed secure-storage unit tests are not evidence of real Android
+  Keystore or iOS Keychain behavior. Keep device-level storage, restart,
+  locked-device, backup/restore and upgrade checks as explicit release gates.
+- Do not claim that a client can retract an access token already handed to an
+  in-flight HTTP request. Hosts should cancel or drain tenant-scoped requests
+  during sign-out and tenant changes; server-side authorization remains final.
+- For tenant-aware production composition, use one shared
+  `NumouTenantContextStore` instance for the auth token provider, session
+  provider and tenant context manager. Its `writeIfCurrent` must be an atomic
+  compare-and-set; never implement it as an unprotected read-then-write.
+- `NumouTenantContextStore.clear` must atomically clear both credentials and
+  tenant metadata. When sign-out uses this shared store, a remote revocation
+  failure must not preserve local credentials or tenant context.
+- Do not add a platform secure-storage implementation to this pure-Dart
+  package. Host/platform adapters own Keychain/Keystore and must verify
+  process-death recovery, device lock/unlock and backup/migration behavior.
+- Keep identity/session models sourced from `alhambra_identity`; do not add
+  duplicate principal, session, login-state or role models.
