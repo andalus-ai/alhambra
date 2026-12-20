@@ -1,7 +1,6 @@
 import '../auth/numou_token_set.dart';
 import 'numou_tenant_context.dart';
 import 'numou_tenant_context_store.dart';
-import 'numou_tenant_request_guard.dart';
 
 /// Coordinates tenant switching without introducing a second auth/session
 /// authority. The host begins a switch before requesting tenant exchange and
