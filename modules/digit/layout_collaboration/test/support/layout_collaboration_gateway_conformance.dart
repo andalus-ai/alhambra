@@ -28,6 +28,16 @@ abstract interface class LayoutCollaborationGatewayConformanceFixture {
   /// This is a test synchronization barrier, not a production gateway API.
   Future<void> waitForLiveSubscription();
 
+  /// Pause the next replay response after its event range and high-watermark
+  /// have been sampled atomically, but before the future completes.
+  Future<void> armReplayReadBarrier();
+
+  /// Complete when the armed replay has sampled its consistent read boundary.
+  Future<void> waitForReplayReadBarrier();
+
+  /// Allow the paused replay response to complete.
+  Future<void> releaseReplayReadBarrier();
+
   /// Complete after all live notifications for commits already completed by
   /// this fixture have been delivered to active local stream listeners.
   Future<void> flushLiveDelivery();
@@ -149,7 +159,7 @@ void defineLayoutCollaborationGatewayConformance({
       expect(event.change.changeId, change.changeId);
     });
 
-    test('replay and live delivery have no gaps during concurrent commits',
+    test('replay/live handoff does not lose commits after replay watermark',
         () async {
       final initialSnapshot = await fixture.gateway.loadSequencedSnapshot(
         fixture.documentId,
@@ -161,20 +171,30 @@ void defineLayoutCollaborationGatewayConformance({
       try {
         await fixture.waitForLiveSubscription();
 
-        final changes = [
-          for (var index = 1; index <= eventCount; index++)
-            createChange('handoff-change-$index'),
-        ];
+        final beforeWatermark = createChange('handoff-before-watermark');
+        final beforeSequence = await fixture.commitChange(beforeWatermark);
+
+        // The fixture pauses the response only after the host has sampled the
+        // replay events and high-watermark from one consistent read boundary.
+        await fixture.armReplayReadBarrier();
         final replayFuture = fixture.gateway.replaySequencedChanges(
           fixture.documentId,
           afterSequence: initialSnapshot.eventCheckpoint,
         );
-        final commitFuture = Future.wait(
-          changes.map(fixture.commitChange),
+        await fixture.waitForReplayReadBarrier();
+
+        // These commits occur strictly after the replay watermark was sampled;
+        // the already-active live subscription must carry them to the client.
+        final afterChanges = [
+          for (var index = 1; index <= eventCount; index++)
+            createChange('handoff-after-watermark-$index'),
+        ];
+        final afterSequences = await Future.wait(
+          afterChanges.map(fixture.commitChange),
         );
 
+        await fixture.releaseReplayReadBarrier();
         final replay = await replayFuture;
-        final committedSequences = await commitFuture;
         await fixture.flushLiveDelivery();
 
         expect(replay.isAvailable, isTrue);
@@ -182,11 +202,20 @@ void defineLayoutCollaborationGatewayConformance({
           replay.requestedAfterSequence,
           initialSnapshot.eventCheckpoint,
         );
-        expect(committedSequences.toSet().length, changes.length);
+        expect(replay.highWatermark, beforeSequence);
+        expect(
+          replay.events.map((event) => event.sequence),
+          [beforeSequence],
+        );
+        expect(
+          replay.events.single.change.changeId,
+          beforeWatermark.changeId,
+        );
 
         final expectedBySequence = <int, String>{
-          for (var index = 0; index < changes.length; index++)
-            committedSequences[index]: changes[index].changeId,
+          beforeSequence: beforeWatermark.changeId,
+          for (var index = 0; index < afterChanges.length; index++)
+            afterSequences[index]: afterChanges[index].changeId,
         };
         final observedBySequence = <int, String>{};
 
