@@ -65,7 +65,12 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     echo "Could not determine generated iOS bundle identifier." >&2
     exit 1
   fi
-  xcrun simctl terminate "$DEVICE_ID" "$APP_ID" || true
+  # A failed terminate must fail the harness. Silently ignoring it would allow
+  # the verify phase to pass without proving that the host process was stopped.
+  if ! xcrun simctl terminate "$DEVICE_ID" "$APP_ID"; then
+    echo "Could not terminate iOS host application; process-restart evidence is invalid." >&2
+    exit 1
+  fi
 else
   GRADLE_FILE="$HOST_DIR/android/app/build.gradle"
   if [[ ! -f "$GRADLE_FILE" ]]; then
