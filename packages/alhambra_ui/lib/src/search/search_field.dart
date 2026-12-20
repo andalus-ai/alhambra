@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Reusable search input field with debounce and clear button.
+import 'ah_search_field.dart';
+
+/// Backwards-compatible search field.
+///
+/// Prefer [AHSearchField] for new code. This adapter retains the original
+/// internally-managed controller API for existing callers.
+@Deprecated('Use AHSearchField with a caller-owned TextEditingController.')
 class SearchField extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -29,34 +35,30 @@ class _SearchFieldState extends State<SearchField> {
   }
 
   @override
+  void didUpdateWidget(covariant SearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialValue == widget.initialValue ||
+        _controller.text == widget.initialValue) {
+      return;
+    }
+    _controller.value = TextEditingValue(
+      text: widget.initialValue,
+      selection: TextSelection.collapsed(offset: widget.initialValue.length),
+    );
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
-  void _clear() {
-    _controller.clear();
-    widget.onChanged('');
-  }
-
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return AHSearchField(
       controller: _controller,
-      decoration: InputDecoration(
-        hintText: widget.hintText,
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: _controller.text.isNotEmpty
-            ? IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: _clear,
-              )
-            : null,
-      ),
-      onChanged: (val) {
-        setState(() {});
-        widget.onChanged(val);
-      },
+      hintText: widget.hintText,
+      onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
     );
   }
