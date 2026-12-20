@@ -46,7 +46,7 @@ void main() {
     test('refresh write preserves the active tenant context', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       await store.write(tokens('access-a2', refresh: 'refresh-a2'));
@@ -58,7 +58,7 @@ void main() {
     test('compare-and-set rejects a refresh from an old credential', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       final replaced = await store.writeIfCurrent(
@@ -73,7 +73,7 @@ void main() {
     test('compare-and-set updates only the matching credential', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       final replaced = await store.writeIfCurrent(
@@ -89,7 +89,7 @@ void main() {
     test('clear removes tenant metadata and credentials together', () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a', refresh: 'refresh-a'),
+        tokens: tokens('access-a', refresh: 'refresh-a'),
       );
 
       await store.clear();
@@ -103,11 +103,11 @@ void main() {
         () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a'),
+        tokens: tokens('access-a'),
       );
       await store.activate(
         context: context('tenant-b'),
-        tokens('access-b'),
+        tokens: tokens('access-b'),
       );
 
       expect((await store.readContext())?.tenantId, 'tenant-b');
@@ -125,7 +125,7 @@ void main() {
         () async {
       await store.activate(
         context: context('tenant-a'),
-        tokens('access-a'),
+        tokens: tokens('access-a'),
       );
 
       final oldRefresh = store.writeIfCurrent(
@@ -134,7 +134,7 @@ void main() {
       );
       final switchActivation = store.activate(
         context: context('tenant-b'),
-        tokens('access-b'),
+        tokens: tokens('access-b'),
       );
 
       expect(await oldRefresh, isTrue);
