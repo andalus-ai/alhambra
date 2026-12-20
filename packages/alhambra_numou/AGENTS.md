@@ -133,3 +133,18 @@
   process-death recovery, device lock/unlock and backup/migration behavior.
 - Keep identity/session models sourced from `alhambra_identity`; do not add
   duplicate principal, session, login-state or role models.
+
+
+- Use `NumouTenantRequestGuard` for opt-in tenant-scoped result consumption.
+  Capture a lease from the shared `NumouTenantContextManager` before starting
+  an operation and wrap the complete transport/decode operation; apply its
+  result to application state only after the guard returns successfully.
+- Tenant request leases are local generation markers, never credentials or
+  authorization claims. A tenant switch or `clear()` invalidates earlier
+  leases. Capture a new lease for each independently initiated operation.
+- Do not claim the request guard cancels transport work or reverses server-side
+  effects. Keep host cancellation/draining as a separate lifecycle concern and
+  retain Numou server-side authorization as the security boundary.
+- Do not duplicate the guard in `alhambra_network` or add cancellation APIs
+  there without a separate transport-wide design; this adapter-level guard
+  intentionally protects result consumption for Numou tenant-scoped work.
