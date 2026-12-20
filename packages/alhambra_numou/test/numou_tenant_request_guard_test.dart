@@ -89,6 +89,48 @@ void main() {
       expect(dispatched, isFalse);
     });
 
+
+    test('runCurrent captures the lease and returns current tenant result',
+        () async {
+      var observedTenant = '';
+      final result = await guard.runCurrent(
+        operation: (lease) async {
+          observedTenant = lease.tenantId;
+          return 'data:${lease.tenantId}';
+        },
+      );
+
+      expect(observedTenant, 'tenant-a');
+      expect(result, 'data:tenant-a');
+    });
+
+    test('runCurrent rejects when there is no active tenant credential',
+        () async {
+      await manager.clear();
+
+      await expectLater(
+        guard.runCurrent(operation: (_) async => 'must-not-run'),
+        throwsA(isA<NumouTenantContextUnavailableException>()),
+      );
+    });
+
+    test('runCurrent rejects a result made stale by a tenant switch',
+        () async {
+      final response = Completer<String>();
+      final pending = guard.runCurrent(
+        operation: (_) => response.future,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      await _activate(manager, 'tenant-b', 'token-b');
+      response.complete('tenant-a-data');
+
+      await expectLater(
+        pending,
+        throwsA(isA<NumouStaleTenantRequestException>()),
+      );
+    });
+
     test('cannot capture a lease without active credentials', () async {
       await manager.clear();
       expect(await manager.captureRequestLease(), isNull);
