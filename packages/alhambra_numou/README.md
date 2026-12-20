@@ -538,8 +538,8 @@ final response = await guard.runCurrent(
       decoder: decodeMyDto,
     );
 
-    // Use lease.tenantId only as a local partition key, never as authority.
-    await localRepository.cacheForTenant(lease.tenantId, result.data);
+    // If caching is needed, partition locally with lease.tenantId.
+    // Never send it as an authorization claim.
     return result;
   },
 );
