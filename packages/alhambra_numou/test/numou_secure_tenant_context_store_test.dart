@@ -78,7 +78,7 @@ void main() {
 
       final replaced = await store.writeIfCurrent(
         expectedAccessToken: 'access-a',
-        tokens('access-a2', refresh: 'refresh-a2'),
+        tokens: tokens('access-a2', refresh: 'refresh-a2'),
       );
 
       expect(replaced, isTrue);
