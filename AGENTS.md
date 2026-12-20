@@ -344,3 +344,12 @@ documentation updates and intentionally deferred work. Keep unrelated refactors 
   separate claims and must not be marked passed unless explicitly tested.
 - Never print test secret values, include them in assertion diagnostics, or
   upload secure-store contents as CI artifacts.
+
+
+## Secure-storage configuration and upgrade policy
+
+- Keep `alhambra_data_secure` as a thin optional adapter over the shared `SecureStore` contract; platform policy belongs to the consuming host.
+- Follow `Docs/SECURE_STORAGE_CONFIGURATION_POLICY_M10.md` for Android backup exclusions, iOS Keychain accessibility/synchronization, failure handling and plugin-upgrade gates.
+- Inject an explicitly configured `FlutterSecureStorage` instance into `FlutterSecureStoreAdapter`; do not silently add app-wide manifest, entitlement, backup or biometric policy inside the adapter.
+- Treat secure-store read/decryption errors as failures, not as an empty session. Do not silently reset/delete credentials or enable destructive reset-on-error behavior.
+- Revalidate exact upstream API/options and migration behavior against the locked plugin version before upgrades. Never claim backup, device-lock, reinstall, cross-device migration or hardware-backed guarantees without corresponding platform evidence.
