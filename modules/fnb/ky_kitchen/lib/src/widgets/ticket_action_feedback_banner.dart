@@ -26,7 +26,7 @@ class KitchenTicketActionFeedbackBanner extends StatelessWidget {
         : _TicketFeedbackActions(onUndo: onUndo, onDismissed: onDismissed);
 
     return AHInlineNotice(
-      icon: Icon(_feedbackIcon(result.outcome), color: tone, size: 20),
+      leading: Icon(_feedbackIcon(result.outcome), color: tone, size: 20),
       message: result.message,
       backgroundColor: tone.withValues(alpha: .08),
       borderColor: tone.withValues(alpha: .22),
