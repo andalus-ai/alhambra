@@ -44,5 +44,7 @@ jobs:
         run: python scripts/architecture/check_package_catalog.py
       - name: Validate evidence-backed capability relationships
         run: python scripts/architecture/check_capability_relationships.py
+      - name: Validate product composition profiles
+        run: python scripts/architecture/check_composition_profiles.py
       - name: Test package and capability discovery
         run: python -m unittest discover -s tests/architecture -p 'test_*.py'
