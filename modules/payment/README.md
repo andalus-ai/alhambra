@@ -10,4 +10,4 @@ Payment is an optional, provider-neutral capability. It owns payment instruments
 
 Provider SDKs, credentials, tokenization, durable persistence, trusted tenant/actor scope, authorization, idempotency enforcement and settlement execution belong to host-injected adapters and trusted backends. Finance remains the owner of Money and wallet/ledger records.
 
-See [Payment extraction M5](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M5.md), [Passenger integration M6](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M6.md) and [Stripe adapter M7](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M7.md).
+See [Host/backend integration contract M9](docs/HOST_BACKEND_CONTRACT_M9.md), [Payment extraction M5](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M5.md), [Passenger integration M6](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M6.md), [Stripe adapter M7](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M7.md), and [Payment UI composition M8](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M8.md).
