@@ -117,6 +117,52 @@ void main() {
     expect(changes, ['service-alerts:true']);
   });
 
+  testWidgets(
+    'handoff checklist keeps accessible checkbox targets at large text scale',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(2),
+              ),
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: KitchenTicketDetailPanel(
+                    ticket: _ticket(stage: KitchenTicketStage.ready),
+                    now: _now,
+                    onHandoffVerificationChanged: (_, _) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final checkbox = find.byType(Checkbox).first;
+      await tester.ensureVisible(checkbox);
+      await tester.pump();
+
+      final target = tester.getRect(checkbox);
+      expect(target.width, greaterThanOrEqualTo(48));
+      expect(target.height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(checkbox).label,
+        contains('Verify critical alert'),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('ticket detail panel enables serve after handoff verification', (
     tester,
   ) async {
