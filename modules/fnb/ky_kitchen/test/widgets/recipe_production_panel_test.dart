@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
@@ -36,6 +37,9 @@ void main() {
     expect(find.text('Limited'), findsOneWidget);
     expect(find.text('56% margin'), findsOneWidget);
     expect(find.text('Vegetarian'), findsOneWidget);
+    expect(find.byType(AHStatusBadge), findsWidgets);
+    expect(find.byType(AHStatusPill), findsWidgets);
+    expect(find.byType(AHMetricChip), findsWidgets);
 
     await tester.tap(
       find.byTooltip('Review recipe production for Short Rib Rendang'),

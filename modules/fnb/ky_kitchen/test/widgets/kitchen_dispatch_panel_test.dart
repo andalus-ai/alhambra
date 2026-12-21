@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
@@ -38,6 +39,7 @@ void main() {
     expect(find.text('Bar handoff - 2 items'), findsOneWidget);
     expect(find.text('Review 1 alert'), findsOneWidget);
     expect(find.text('Counter'), findsNothing);
+    expect(find.byType(AHMetricChip), findsNWidgets(3));
 
     await tester.tap(find.text('Table 4'));
     await tester.pump();
