@@ -238,16 +238,31 @@ class WalletScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             AppPrimaryButton(
               label: 'Save display method',
-              onPressed: lastFourController.text.trim().length != 4
-                  ? null
-                  : () {
-                      ref.read(paymentMethodsProvider.notifier).addCard(
-                            lastFourController.text.trim(),
-                            labelController.text.trim(),
-                          );
-                      Navigator.of(sheetContext).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment method added')));
-                    },
+              onPressed: () {
+                final lastFour = lastFourController.text.trim();
+                if (!RegExp(r'^\\d{4}
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+).hasMatch(lastFour)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Enter exactly four digits')),
+                  );
+                  return;
+                }
+                ref.read(paymentMethodsProvider.notifier).addCard(
+                      lastFour,
+                      labelController.text.trim(),
+                    );
+                Navigator.of(sheetContext).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Demo payment method added')),
+                );
+              },
             ),
           ],
         ),
