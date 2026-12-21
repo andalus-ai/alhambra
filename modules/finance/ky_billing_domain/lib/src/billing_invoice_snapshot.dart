@@ -333,7 +333,7 @@ final class BillingInvoiceTaxEvidence {
     this.rateDenominator,
     this.exemptionReason,
     this.sourceReference,
-  }) {
+  }) : taxPointDate = taxPointDate.toUtc() {
     _required(evidenceId, 'evidenceId');
     _required(jurisdictionCode, 'jurisdictionCode');
     _required(taxTypeCode, 'taxTypeCode');
