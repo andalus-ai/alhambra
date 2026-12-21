@@ -7,12 +7,13 @@ import '../models/financial_period_close_audit.dart';
 import '../models/financial_report_evidence_close_task.dart';
 import '../models/financial_report_exception_resolution.dart';
 import '../models/financial_report_pack.dart';
+import '../models/financial_report_release_control.dart';
 import '../models/financial_report_package_integrity.dart';
 import '../models/financial_report_review_exception.dart';
 import '../models/financial_report_standard_transition.dart';
 import '../models/period_closing_entry.dart';
 import 'financial_close_checklist_panel.dart';
-import 'financial_report_compliance_panel.dart';
+import 'financial_report_governance_summary.dart';
 import 'financial_report_exception_register_panel.dart';
 import 'financial_report_notes_panel.dart';
 import 'financial_report_pack_layout_components.dart';
@@ -27,6 +28,7 @@ class FinancialReportPackView extends StatelessWidget {
   final FinancialPeriodCloseRecord? closeRecord;
   final FinancialReportPackageIntegrity? packageIntegrity;
   final FinancialReportStandardTransitionSummary? standardTransitionSummary;
+  final FinancialReportReleaseControlSummary? releaseControlSummary;
   final List<FinancialReportExceptionResolution> exceptionResolutions;
   final List<FinancialReportEvidenceCloseTaskResolution>
   evidenceTaskResolutions;
@@ -60,6 +62,7 @@ class FinancialReportPackView extends StatelessWidget {
     this.closeRecord,
     this.packageIntegrity,
     this.standardTransitionSummary,
+    this.releaseControlSummary,
     this.exceptionResolutions = const [],
     this.evidenceTaskResolutions = const [],
     this.evidenceTaskAuditEvents = const [],
@@ -87,7 +90,11 @@ class FinancialReportPackView extends StatelessWidget {
           metrics: pack.metrics,
           isDarkMode: isDarkMode,
         ),
-        FinancialReportCompliancePanel(pack: pack, isDarkMode: isDarkMode),
+        FinancialReportGovernanceSummary(
+          pack: pack,
+          releaseControlSummary: releaseControlSummary,
+          isDarkMode: isDarkMode,
+        ),
         if (standardTransitionSummary != null)
           FinancialReportStandardTransitionPanel(
             summary: standardTransitionSummary!,

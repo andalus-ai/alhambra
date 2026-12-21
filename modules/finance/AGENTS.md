@@ -446,3 +446,12 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - `FinancialReportDisclosureReviewStatusGroup` is Finance-owned and composes disclosure status, priority, owner, note number and standards references.
 - Keep disclosure lifecycle mappings and required/advisory semantics in Finance. `AHStatusPill` remains a neutral renderer; `FinancialReportDisclosureStatusBadge` is a Finance compatibility adapter.
 - Keep Prepare/Approve/Defer/Clear callbacks and period-close decisions outside the presentation composite. See `Docs/capabilities/finance/M1Z_FINANCIAL_REPORT_DISCLOSURE_COMPOSITE.md`.
+
+
+## M2-A Financial report presentation composition
+
+- Compose report-pack compliance and release governance only as separate panels; do not collapse their states into one `ReportStatus` or infer release readiness from a compliance ratio.
+- `FinancialReportPackView.releaseControlSummary` is optional and must be supplied from the existing Finance release-control workflow. Omitting it preserves the prior view.
+- Disclosure review, release sign-off/distribution and ledger period-close controls retain their own models, status mappings and action boundaries.
+- Keep the composition presentation-only. Do not add persistence, authorization, approval transitions or release mutations to report widgets.
+- See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md`.
