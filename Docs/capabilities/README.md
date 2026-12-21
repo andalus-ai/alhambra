@@ -1,6 +1,6 @@
 # Capability documentation map
 
-This index organizes Alhambra documentation by capability and ownership. Detailed milestone records remain at their existing paths during the incremental reorganization; use the capability landing pages as the first stop.
+This index organizes Alhambra documentation by capability and ownership. Detailed milestone records remain at their existing paths during the incremental reorganization; use the capability landing pages as the first stop.\n\n- [Capability documentation contract template](CAPABILITY_DOCUMENTATION_TEMPLATE.md) — reusable guidance for documenting ownership, core/UI layers, atomic and composite components, dependencies, host composition, platform support, tests, compatibility and lifecycle. Apply proportionately; do not force every legacy module into a migration.
 
 ## Capability landing pages
 

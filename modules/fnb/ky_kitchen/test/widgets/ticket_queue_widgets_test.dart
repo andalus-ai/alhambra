@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
@@ -36,6 +37,9 @@ void main() {
     expect(find.text('Nasi Ulam'), findsOneWidget);
     expect(find.text('No peanuts'), findsOneWidget);
     expect(find.text('Fire together.'), findsOneWidget);
+    expect(find.byType(AHStatusBadge), findsOneWidget);
+    expect(find.byType(AHStatusPill), findsOneWidget);
+    expect(find.byType(AHMetricChip), findsNWidgets(7));
 
     await tester.tap(find.text('Table 12'));
     await tester.pump();
