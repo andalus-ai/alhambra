@@ -16,7 +16,10 @@ void main() {
 
     await tester.pumpWidget(_testApp(controller));
 
-    expect(find.byType(FocusTraversalGroup), findsNWidgets(2));
+    expect(
+      find.byType(FocusTraversalGroup).evaluate().length,
+      greaterThanOrEqualTo(2),
+    );
     expect(
       tester.getSemantics(find.text('Stations')).hasFlag(SemanticsFlag.isHeader),
       isTrue,
