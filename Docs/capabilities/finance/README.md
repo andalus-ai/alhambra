@@ -75,6 +75,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M3-G authoritative posting context](M3G_AUTHORITATIVE_POSTING_CONTEXT.md)
 - [M3-H CoA and period persistence integration audit](M3H_COA_AND_PERIOD_PERSISTENCE_AUDIT.md)
 - [M3-I strict financial-period snapshot import](M3I_STRICT_PERIOD_SNAPSHOT_IMPORT.md)
+- [M3-J-A authoritative posting-context conformance](M3JA_AUTHORITATIVE_CONTEXT_CONFORMANCE.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)
