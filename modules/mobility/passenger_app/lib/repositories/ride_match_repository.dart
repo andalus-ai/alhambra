@@ -1,22 +1,20 @@
 import 'dart:async';
+
+import 'package:alhambra_mobility_ride/alhambra_mobility_ride.dart';
+
 import '../models/driver_model.dart';
-import '../models/ride_cancellation_model.dart';
 
 /// Abstracts "find me a driver and track the trip" away from the UI layer.
-/// [InMemoryRideMatchRepository] simulates dispatch with timers and emits
-/// updates on a stream, the same shape a real WebSocket/Firebase listener
-/// would use — swapping in a real implementation means the UI code in
-/// `driver_matching_provider.dart` doesn't change at all.
+///
+/// This interface and its in-memory implementation remain Passenger-host
+/// composition for now: matching/assignment is a Dispatch concern, while the
+/// lifecycle and cancellation contracts are owned by alhambra_mobility_ride.
+/// The in-memory implementation is a demo adapter, not a production backend.
 abstract class RideMatchRepository {
-  /// Starts a new search and returns a stream of state updates from
-  /// "searching" through to "arrived" (or "cancelled").
   Stream<RideMatchState> startSearch();
 
-  /// Signals that the passenger has been physically picked up, continuing
-  /// the same stream through to "arrived".
   void confirmPickup();
 
-  /// Cancels the in-progress search or trip with a stable reason contract.
   void cancelRide(RideCancellation cancellation);
 
   /// Compatibility entry point for older search-only callers.
@@ -25,8 +23,8 @@ abstract class RideMatchRepository {
   void dispose();
 }
 
-/// Mirrors the state previously defined directly in the provider; kept here
-/// since it's the shape the repository's stream emits.
+/// Passenger presentation state combining Ride lifecycle with Dispatch and
+/// progress data. It deliberately remains host-owned.
 class RideMatchState {
   final RideStatus status;
   final DriverModel? driver;

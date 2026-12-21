@@ -5,7 +5,7 @@ These rules apply to `modules/mobility/**` and supplement `modules/AGENTS.md`.
 ## Ownership
 
 - This directory groups mobility-specific capabilities and product hosts. It is not a single package or mandatory runtime.
-- Ride, Dispatch, Fare, Driver, Vehicle, Location and Navigation are separate only when their contracts have coherent independent ownership and consumers.
+- Ride owns lifecycle and cancellation contracts; Dispatch owns matching and assignment.
 - Passenger is a host/presentation consumer. Reusable packages must never import `passenger_app`.
 - Wallet/stored value is owned by Finance. Reuse `modules/finance/ky_money`; do not add wallet aggregates or ledger state under Mobility.
 - Payment methods and provider attempts are not wallet ledger entries. Provider SDKs are optional adapters.

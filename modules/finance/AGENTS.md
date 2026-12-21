@@ -424,9 +424,18 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - See `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
 
 
-## M1-Y Finance checklist composite
+## M1-X shared status and empty-state validation
 
-- `FinancialCloseChecklistItemStatusGroup` and `FinancialCloseChecklistItemCard` are Finance-owned composites; they map Finance checklist state and metadata into shared atomic UI primitives.
-- Keep `AHStatusPill` domain-neutral. Do not add `FinancialCloseItemStatus`, report release states, Finance colors or checklist rules to `alhambra_ui`.
-- Preserve `FinancialCloseStatusPill` as a Finance compatibility adapter while callers are being audited; its rendering delegates to `AHStatusPill`.
-- Only promote a composite into `alhambra_ui` when the same domain-neutral composition has real consumers in multiple capabilities. See `Docs/capabilities/finance/M1Y_FINANCE_CHECKLIST_COMPOSITE.md`.
+- AHStatusPill is a neutral presentation primitive: the caller owns status meaning and semantic color. Preserve the explicit label, color, optional icon, width constraint and truncation behavior when adapting a domain widget.
+- EmptyState is a generic visual state, not an accounting workflow. Its title/message/icon/action are presentation inputs; keep action authorization and business behavior in the caller.
+- Before migrating a legacy AppStatusPill or AppEmptyState, enumerate actual constructor call sites and compare dark/light theme, dimensions, icon, action, overflow and accessibility behavior. Do not infer drop-in compatibility from names or an import inventory alone.
+- Add package-level widget tests for visible labels, semantics, constrained text, optional fields and caller-owned actions. Keep finance-specific close/report status meaning in Accounting.
+- The current M1-X batch validates the shared primitives and does not claim the missing legacy imports are resolved. See Docs/capabilities/finance/M1X_STATUS_AND_EMPTY_STATE_VALIDATION.md.
+
+
+## UI component composition ownership
+
+- Follow `Docs/architecture/UI_COMPONENT_COMPOSITION_MODEL_M0.md` for the atomic → composite → domain-specific component model.
+- Keep Finance state-to-label/color/icon mappings and workflow-specific compositions in Accounting/Finance. Use `alhambra_ui` atomics such as `AHStatusPill` as rendering primitives.
+- A Finance composite such as a report release status row may compose shared primitives, but must not be moved to `alhambra_ui` unless the same neutral pattern has real consumers in multiple capabilities.
+- Shared components receive presentation values and caller-owned callbacks; authorization, posting, approval and report-release transitions remain in Finance application/domain services.
