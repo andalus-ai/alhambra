@@ -50,6 +50,34 @@ void main() {
     expect(restored.any((value) => value.id == method.id), isFalse);
   });
 
+  test('reads legacy metadata and retains the old key after versioned write', () async {
+    final preferences = await SharedPreferences.getInstance();
+    const legacy = '{"methods":[{"id":"legacy-card","label":"Visa •• 1111","subtitle":"Expires 01/30","type":"card","isDefault":false}]}';
+    await preferences.setString(
+      PassengerLocalPaymentMethodRepository.legacyStorageKey,
+      legacy,
+    );
+
+    final restored = await repository.fetchPaymentMethods();
+    expect(restored.single.id, 'legacy-card');
+
+    await repository.savePaymentMethod(const PaymentMethod(
+      id: 'new-method',
+      label: 'QR payment',
+      subtitle: 'Local metadata',
+      type: PaymentMethodType.qr,
+    ));
+
+    expect(
+      preferences.getString(PassengerLocalPaymentMethodRepository.legacyStorageKey),
+      legacy,
+    );
+    expect(
+      preferences.getString(PassengerLocalPaymentMethodRepository.versionedStorageKey),
+      isNotNull,
+    );
+  });
+
   test('rejects unknown legacy type rather than coercing it', () async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
