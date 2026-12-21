@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:sqflite/sqflite.dart' as sq;
-
 import 'package:alhambra_data/alhambra_data.dart';
+import 'package:sqflite/sqflite.dart' as sq;
 import 'package:alhambra_data_sqflite/alhambra_data_sqflite.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -22,7 +21,6 @@ final class _FailFirstCloseFactory implements sq.DatabaseFactory {
   }) : _plan = _CloseFailurePlan(closeBeforeThrow: closeBeforeThrow);
 
   final sq.DatabaseFactory delegate;
-  final bool closeBeforeThrow;
   final _CloseFailurePlan _plan;
 
   @override
@@ -230,7 +228,6 @@ void main() {
     expect(rows.single['count'], 30);
     await database.close();
   });
-
 
   test('recovers after a close failure without losing a usable handle',
       () async {
