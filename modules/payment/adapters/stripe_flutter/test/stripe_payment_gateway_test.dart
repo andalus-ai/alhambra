@@ -116,7 +116,7 @@ void main() {
   });
 
   test('delegates explicit cancellation to backend authority', () async {
-    final backend = _FakeBackend(_attempt(PaymentStatus.authorized));
+    final backend = _FakeBackend(_attempt(PaymentStatus.processing));
     final gateway = StripePaymentGateway(
       backend: backend,
       presenter: _FakePresenter(),
