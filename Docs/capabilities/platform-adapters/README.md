@@ -6,6 +6,8 @@ and configure concrete implementations.
 
 Keep the layers separate:
 
+- [M7 platform adapter ownership and compatibility proposal](https://github.com/andalus-ai/alhambra/pull/846) — reviewable proposal; not yet merged into main.
+- [Adapter integration and host adoption audit M8](ADAPTER_INTEGRATION_HOST_ADOPTION_AUDIT_M8.md) — compares package docs, CI/native evidence and actual starter-host composition; records documentation and adoption gaps.
 - Contracts: `alhambra_data`, `alhambra_network`, `alhambra_core`.
 - Pure-Dart implementations: SQLite, Sembast and Dio adapters.
 - Flutter/native adapters: filesystem, preferences, secure storage, sqflite
