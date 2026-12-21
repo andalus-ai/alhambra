@@ -69,7 +69,7 @@ Documentation follows ownership; do not accumulate architecture, implementation,
 - Do not bulk-move existing `Docs/*.md` milestone records. Migrate incrementally, update inbound links in the same change and preserve compatibility paths where externally referenced.
 - Update `Docs/README.md`, the capability index and local module/package docs when adding or changing durable contracts.
 
-See [documentation structure and ownership](Docs/DOCUMENTATION_STRUCTURE.md) for canonical locations, lifecycle and writing rules.
+See [documentation structure and ownership](Docs/DOCUMENTATION_STRUCTURE.md) for canonical locations, lifecycle and writing rules. CI checks changed Markdown links, new-document ownership and the root policy-index size budget.
 
 ## Change and PR expectations
 
