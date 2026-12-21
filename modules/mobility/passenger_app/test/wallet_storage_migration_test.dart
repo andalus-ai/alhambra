@@ -53,4 +53,38 @@ void main() {
   test('returns false when no legacy wallet exists', () async {
     expect(await PassengerWalletStorageMigration.migrateIfNeeded(), isFalse);
   });
+  test('copies payment methods into a separate versioned key and retains legacy', () async {
+    final prefs = await SharedPreferences.getInstance();
+    const legacyKey = PassengerWalletStorageMigration.legacyPaymentMethodsKey;
+    const newKey = PassengerWalletStorageMigration.paymentMethodsV1Key;
+    const marker = PassengerWalletStorageMigration.paymentMethodsCompletionKey;
+    final original = jsonEncode({
+      'methods': [
+        {'id': 'card', 'label': 'Visa •• 4821', 'subtitle': 'Expires 08/28', 'type': 'card', 'isDefault': true},
+        {'id': 'qr', 'label': 'QRIS', 'subtitle': 'Scan to pay', 'type': 'qr'},
+      ],
+    });
+    await prefs.setString(legacyKey, original);
+    expect(await PassengerWalletStorageMigration.migratePaymentMethodsIfNeeded(), isTrue);
+    expect(prefs.getString(legacyKey), original);
+    expect(prefs.getString(marker), '1');
+    final migrated = jsonDecode(prefs.getString(newKey)!) as Map;
+    expect(migrated['schemaVersion'], 1);
+    expect((migrated['methods'] as List), hasLength(2));
+  });
+
+  test('rejects malformed payment methods without writing a marker', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      PassengerWalletStorageMigration.legacyPaymentMethodsKey,
+      jsonEncode({'methods': [{'id': 'bad', 'type': 'unknown'}]}),
+    );
+    expect(
+      PassengerWalletStorageMigration.migratePaymentMethodsIfNeeded,
+      throwsFormatException,
+    );
+    expect(prefs.getString(PassengerWalletStorageMigration.paymentMethodsV1Key), isNull);
+    expect(prefs.getString(PassengerWalletStorageMigration.paymentMethodsCompletionKey), isNull);
+  });
+
 }
