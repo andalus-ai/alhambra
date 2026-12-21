@@ -474,7 +474,7 @@ void main() {
     expect(find.text('Menu risk'), findsOneWidget);
     expect(find.text('Protect Short Rib Rendang'), findsOneWidget);
     expect(find.text('72% risk'), findsOneWidget);
-    expect(find.byType(RestaurantInteractiveSurface), findsNWidgets(2));
+    expect(find.byType(AHInteractiveSurface), findsNWidgets(2));
     expect(
       tester
           .widget<RestaurantOperationalInsightCard>(
@@ -529,12 +529,12 @@ void main() {
       expect(find.text('72% risk'), findsOneWidget);
       expect(find.text('Reservation'), findsOneWidget);
       expect(find.text('Wijaya Family'), findsOneWidget);
-      expect(find.byType(RestaurantInteractiveSurface), findsNWidgets(3));
+      expect(find.byType(AHInteractiveSurface), findsNWidgets(3));
       expect(find.byTooltip('Open Menu risk'), findsOneWidget);
       expect(
         tester
-            .widget<RestaurantInteractiveSurface>(
-              find.byType(RestaurantInteractiveSurface).first,
+            .widget<AHInteractiveSurface>(
+              find.byType(AHInteractiveSurface).first,
             )
             .isSelected,
         isTrue,
@@ -573,8 +573,8 @@ void main() {
     expect(find.text(queue.topSignal!.title), findsNothing);
     expect(
       tester
-          .widget<RestaurantInteractiveSurface>(
-            find.byType(RestaurantInteractiveSurface),
+          .widget<AHInteractiveSurface>(
+            find.byType(AHInteractiveSurface),
           )
           .isSelected,
       isTrue,
