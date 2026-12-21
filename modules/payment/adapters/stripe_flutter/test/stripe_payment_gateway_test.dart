@@ -10,17 +10,13 @@ class _FakeBackend implements StripePaymentBackend {
   PaymentRequest? receivedRequest;
   int fetchCount = 0;
   String? returnedAttemptId;
-  String? returnedIdempotencyKey;
-  String? returnedInstrumentId;
   String? returnedClientSecret;
 
   @override
   Future<StripePaymentSession> createSession(PaymentRequest request) async {
     receivedRequest = request;
     return StripePaymentSession(
-      attempt: authoritativeAttempt.copyWith(
-        providerReference: returnedAttemptId,
-      ).copyWith(),
+      attempt: authoritativeAttempt,
       paymentIntentClientSecret:
           returnedClientSecret ?? 'pi_client_secret_ephemeral',
       merchantDisplayName: 'Test Merchant',
