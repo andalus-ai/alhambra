@@ -283,6 +283,7 @@ navigation layer; do not add another long inventory to this file.
 - [sqflite connection lifecycle race safety M27](SQFLITE_CONNECTION_LIFECYCLE_RACES_M27.md) — verifies overlapping open/close/reopen requests remain serialized and leave a usable, predictable adapter state.
 - [sqflite close failure recovery M28](SQFLITE_CLOSE_FAILURE_RECOVERY_M28.md) — verifies a failed close preserves a still-open handle, queued operations remain usable, and a later close/open cycle retains committed data.
 - [sqflite ambiguous close outcome recovery M29](SQFLITE_AMBIGUOUS_CLOSE_RECOVERY_M29.md) — verifies a close that releases the connection but reports an error leaves operations safely rejected until a serialized reopen restores access.
+- [sqflite lifecycle stress and recovery M30](SQFLITE_LIFECYCLE_STRESS_M30.md) — repeats both live-handle and ambiguous-close failure paths, verifies queued operation ordering and checks committed data after each recovery.
 - [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
 - [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
 
