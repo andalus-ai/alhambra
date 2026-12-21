@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -134,15 +135,15 @@ class _KitchenServiceAlertMetrics extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.warning_amber_rounded,
           label: summary.alertCountLabel,
         ),
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.priority_high_rounded,
           label: summary.criticalAlertLabel,
         ),
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.receipt_long_outlined,
           label: summary.ticketCountLabel,
         ),
