@@ -21,6 +21,8 @@ README. Documentation is grouped by capability and ownership.
 
 - [Repository overview](../README.md)
 - [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)
+- [Agent guidance index](agent-guidance/README.md) — detailed repository-wide agent policies split by architecture, security, modules, engineering, localization and operations.
+- [Operations documentation](operations/README.md) — operational runbooks, SDK/platform evidence and release procedures.
 - [Capability documentation map](capabilities/README.md)
 - [Module and capability catalog](../modules/README.md)
 - [Contributor instructions](../AGENTS.md)
@@ -290,3 +292,10 @@ navigation layer; do not add another long inventory to this file.
 - [Commerce POS outbox bootstrap contract M32](COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md) — defines atomic inspect-and-reserve, durable journal/CAS, single-use host authorization and recovery requirements; no concrete backend or key provisioning is implemented.
 
 - [Commerce POS Sembast bootstrap journal M33](COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md) — adds a transaction-backed, scope-partitioned journal store with revision CAS and explicit single-process/durability limits; does not implement new-store detection or key authorization.
+
+
+
+- [F&B Core/UI package separation M2](architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) — defines pure-Dart shared domain and Flutter UI package roles, compatibility-facade migration, atomic/composite component boundaries and source-movement acceptance gates.
+- [F&B Restaurant and Kitchen source/dependency inventory M1](architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) — inventories current package dependencies and public APIs, distinguishes atomic from composite candidates, and gates domain/UI extraction on import, consumer and persistence compatibility evidence.
+
+- [F&B pure-Dart domain extraction M3](architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md) — creates the first Flutter-free shared F&B domain package for dietary vocabulary and preserves the existing core compatibility import path.

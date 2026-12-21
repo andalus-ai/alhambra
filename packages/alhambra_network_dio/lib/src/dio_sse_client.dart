@@ -20,7 +20,8 @@ final class DioSseClient implements SseClient {
         (uri.scheme != 'https' && uri.scheme != 'http') ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty) {
-      throw ArgumentError.value(url, 'url', 'Expected an HTTP(S) URL without embedded credentials.');
+      throw ArgumentError.value(
+          url, 'url', 'Expected an HTTP(S) URL without embedded credentials.');
     }
 
     final cancelToken = CancelToken();
@@ -42,21 +43,26 @@ final class DioSseClient implements SseClient {
 
       final status = response.statusCode ?? 0;
       if (status != 200) {
-        throw SseTransportException('Unexpected SSE HTTP status.', statusCode: status);
+        throw SseTransportException('Unexpected SSE HTTP status.',
+            statusCode: status);
       }
       final contentType = response.headers.value(Headers.contentTypeHeader);
       final mediaType = contentType?.split(';').first.trim().toLowerCase();
       if (mediaType != 'text/event-stream') {
-        throw SseTransportException('Expected text/event-stream content type.', statusCode: status);
+        throw SseTransportException('Expected text/event-stream content type.',
+            statusCode: status);
       }
       final body = response.data;
       if (body == null) {
-        throw SseTransportException('SSE response body was empty.', statusCode: status);
+        throw SseTransportException('SSE response body was empty.',
+            statusCode: status);
       }
 
       final parser = SseFrameParser();
       var firstLine = true;
-      await for (var line in body.stream.transform(utf8.decoder).transform(const LineSplitter())) {
+      await for (var line in body.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())) {
         if (firstLine) {
           firstLine = false;
           if (line.startsWith('\uFEFF')) line = line.substring(1);

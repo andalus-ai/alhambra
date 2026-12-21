@@ -725,3 +725,61 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 
 - `ky_kitchen_network` reuses Flutter-backed Kitchen exports, so its CI must use the Flutter SDK test harness (`flutter analyze` and `flutter test`) rather than the standalone Dart test runner.
 - Keep `packages/alhambra_network` and `packages/alhambra_network_dio` on the standalone Dart toolchain; they are pure Dart packages.
+
+
+## Atomic and composite package extraction
+
+- Use the atomic → composite → application composition model defined in `Docs/FNB_ATOMIC_COMPOSITE_PACKAGE_ARCHITECTURE_M0.md`.
+- Treat `ky_restaurant` and `ky_kitchen` as current composite/compatibility facades, not as proof that every contained model, service or widget belongs in one indivisible package.
+- Atomic domain contracts must be pure Dart where possible. Do not let domain packages depend on Flutter, SQLite, Dio, routing, plugin runtime or application shells.
+- Atomic UI primitives must have narrow typed inputs/callbacks and reuse `alhambra_ui` for generic controls. F&B owns domain semantics and F&B-specific presentation.
+- Composite panels/workflows compose atomic pieces. Workspace and board screens are optional application compositions, not atomic components.
+- Keep Restaurant and Kitchen dependency directions independent. `ky_restaurant_kitchen` is a neutral context/correlation bridge; neither capability may import the other's private implementation or UI.
+- Extract one proven cohesive slice per milestone. Before moving files, trace public exports, imports, manifests, tests, consumers, routes/providers, generated code and serialized/persisted formats. Add forwarding exports and preserve compatibility until downstream evidence supports retirement.
+- Do not create `*_domain` or `*_ui` packages merely to satisfy naming symmetry. Create them only when a pure, independently reusable slice and its dependency boundary are demonstrated.
+- Keep adapter packages optional. Host continues to own trusted scope, authorization, persistence lifecycle, routing, plugin activation and concrete integrations.
+- Every extraction PR records the owner, reuse rationale, dependency graph, compatibility strategy, test evidence and unresolved risks.
+
+
+
+## Shared F&B core and UI separation (M2)
+
+- Separate framework-independent shared contracts from Flutter components. The target is `ky_fnb_domain` (pure Dart) and `ky_fnb_ui` (Flutter components); `ky_fnb_core` remains a transitional compatibility facade and must not be described as the pure domain layer while it re-exports UI.
+- Follow `Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md` for classification and migration gates.
+- Domain/core must not import Flutter, `alhambra_ui`, widgets, BuildContext, routing, state-management, SQLite, Dio, network or application-shell code.
+- UI may depend on domain and `alhambra_ui`; it must not own business lifecycle, persistence, authorization or host routing.
+- Keep atomic shared components (status pill/badge, metric chip, attention indicators) distinct from composite Restaurant/Kitchen workflow panels. Composite UI is assembled from atoms; do not move capability-owned screens into the shared UI package.
+- Do not promote Commerce product/catalog, Inventory stock, Finance, Customer/Identity or Workforce data into F&B core. Do not promote Kitchen station/ticket or Restaurant reservation/venue semantics into shared core without proven multi-capability ownership.
+- Preserve `package:ky_fnb_core/ky_fnb_core.dart` exports during migration. New pure-Dart consumers must depend on `ky_fnb_domain`, not the compatibility facade.
+- Do not duplicate source between packages. Move a canonical implementation once, add forwarding exports/adapters where compatible, and prove tests/serialization/public API behavior before removing old paths.
+## Atomic/composite extraction gate (M1)
+
+- Use `Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md` as the current source inventory and candidate register.
+- Do not create `ky_restaurant_domain`, `ky_kitchen_domain` or UI packages by symmetry. First prove independent reuse, ownership, dependency closure, consumer reachability, test isolation and release lifecycle.
+- `ky_fnb_core` currently depends on Flutter/`alhambra_ui`; a model importing its barrel is not yet suitable for a pure-Dart domain package. Separate the shared-core dependency closure before extracting such models.
+- Keep `ky_restaurant` and `ky_kitchen` as compatibility/composition facades while atomic slices are introduced behind stable public barrels.
+- Preserve every existing public export until package/app/example consumers, routes/providers/plugin registrations and serialized/persisted formats have been traced. Use forwarding exports for verified migrations.
+- First candidate reviews are Kitchen ticket transition/action policy and Restaurant reservation transition policy; candidate status is not approval to move source.
+- Record each audited path as Keep, Canonicalize, Migrate, Forward, Freeze or Retire, with source and consumer evidence. Never infer safe retirement from filename similarity or an unused in-repository search result alone.
+
+
+## Shared F&B domain extraction (M3)
+
+- `modules/fnb/ky_fnb_domain` is the canonical pure-Dart shared vocabulary
+  package. Its dependency boundary is Dart SDK only; tests may use Dart test
+  tooling. It must not import Flutter, `alhambra_ui`, `ky_fnb_core`, storage,
+  network, state management or application-shell packages.
+- `FnbDietaryTag` has one canonical implementation in
+  `ky_fnb_domain`. The former `ky_fnb_core` source path is a forwarding
+  export; do not copy the enum into a second package.
+- Preserve `package:ky_fnb_core/ky_fnb_core.dart` and the legacy model path
+  during migration. New pure-Dart consumers should import
+  `package:ky_fnb_domain/ky_fnb_domain.dart` directly.
+- Dietary tags are descriptive metadata, not a complete allergen catalogue,
+  food-safety assessment, ingredient declaration or certification evidence.
+  `halalFriendly` is not proof of certification.
+- Do not move service alerts/context, attention signals, station, menu/recipe
+  read models or presentation helpers by analogy. Each needs its own owner,
+  import closure and consumer/persistence evidence.
+- Keep `ky_fnb_ui` gated until all six current widget exports and their
+  transitive dependencies, tests and consumers have been traced.

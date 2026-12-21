@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   alhambra_ui:
     path: ../../../packages/alhambra_ui
+  ky_fnb_domain:
+    path: ../ky_fnb_domain
 
 dev_dependencies:
   flutter_test:

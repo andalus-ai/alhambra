@@ -46,7 +46,8 @@ DioNetworkClient _client({
       interceptors: interceptors,
     ),
   );
-  client.dio.httpClientAdapter = _MockAdapter(statusCode: statusCode, body: body);
+  client.dio.httpClientAdapter =
+      _MockAdapter(statusCode: statusCode, body: body);
   return client;
 }
 
@@ -150,8 +151,7 @@ void main() {
         transport: (_) async =>
             const NetworkResponse<Object?>(statusCode: 200, data: 'hello'),
       );
-      final resp = await mock.get<String>('/test',
-          decoder: (b) => b as String);
+      final resp = await mock.get<String>('/test', decoder: (b) => b as String);
       expect(resp.statusCode, 200);
       expect(resp.data, 'hello');
     });

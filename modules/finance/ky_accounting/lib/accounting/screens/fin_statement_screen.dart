@@ -19,6 +19,7 @@ import '../states/fin_statement/financial_report_evidence_task_resolution_provid
 import '../states/fin_statement/financial_report_exception_resolution_provider.dart';
 import '../states/fin_statement/financial_report_package_fingerprint_provider.dart';
 import '../states/fin_statement/financial_report_package_integrity_provider.dart';
+import '../states/fin_statement/financial_report_release_distribution_provider.dart';
 import '../states/fin_statement/financial_report_pack_provider.dart';
 import '../states/fin_statement/financial_report_standard_transition_provider.dart';
 import '../states/fin_statement/financial_provider.dart';
@@ -1556,6 +1557,9 @@ class FinancialStatementsScreen extends ConsumerWidget {
         final standardTransitionSummary = ref.watch(
           currentFinancialReportStandardTransitionProvider,
         );
+        final releaseControlSummary = ref.watch(
+          currentFinancialReportReleaseControlSummaryProvider,
+        );
         final exceptionResolutionLockedReason =
             _exceptionResolutionLockedReason(closeRecord);
         final evidenceTaskResolutionLockedReason =
@@ -1584,6 +1588,7 @@ class FinancialStatementsScreen extends ConsumerWidget {
           closeRecord: closeRecord,
           packageIntegrity: packageIntegrity,
           standardTransitionSummary: standardTransitionSummary,
+          releaseControlSummary: releaseControlSummary,
           exceptionResolutions: exceptionResolutions,
           evidenceTaskResolutions: evidenceTaskResolutions,
           evidenceTaskAuditEvents: evidenceTaskAuditEvents,
