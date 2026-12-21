@@ -8,10 +8,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 
+final class _CloseFailurePlan {
+  _CloseFailurePlan({this.closeBeforeThrow = false});
+
+  final bool closeBeforeThrow;
+  bool failNextClose = true;
+}
+
 final class _FailFirstCloseFactory implements sq.DatabaseFactory {
-  _FailFirstCloseFactory(this.delegate);
+  _FailFirstCloseFactory(
+    this.delegate, {
+    this.closeBeforeThrow = false,
+  }) : _plan = _CloseFailurePlan(closeBeforeThrow: closeBeforeThrow);
 
   final sq.DatabaseFactory delegate;
+  final bool closeBeforeThrow;
+  final _CloseFailurePlan _plan;
 
   @override
   Future<sq.Database> openDatabase(
@@ -19,7 +31,7 @@ final class _FailFirstCloseFactory implements sq.DatabaseFactory {
     sq.OpenDatabaseOptions? options,
   }) async {
     final database = await delegate.openDatabase(path, options: options);
-    return _FailFirstCloseDatabase(database);
+    return _FailFirstCloseDatabase(database, _plan);
   }
 
   @override
@@ -27,18 +39,21 @@ final class _FailFirstCloseFactory implements sq.DatabaseFactory {
 }
 
 final class _FailFirstCloseDatabase implements sq.Database {
-  _FailFirstCloseDatabase(this.delegate);
+  _FailFirstCloseDatabase(this.delegate, this.plan);
 
   final sq.Database delegate;
-  bool _failClose = true;
+  final _CloseFailurePlan plan;
 
   @override
   bool get isOpen => delegate.isOpen;
 
   @override
   Future<void> close() async {
-    if (_failClose) {
-      _failClose = false;
+    if (plan.failNextClose) {
+      plan.failNextClose = false;
+      if (plan.closeBeforeThrow) {
+        await delegate.close();
+      }
       throw StateError('injected close failure');
     }
     await delegate.close();
@@ -246,6 +261,44 @@ void main() {
       await database.query('SELECT value FROM records'),
       [
         {'value': 'before-close'},
+      ],
+    );
+    await database.close();
+  });
+
+  test('recovers after close succeeds but reports an error', () async {
+    final factory = _FailFirstCloseFactory(
+      databaseFactoryFfi,
+      closeBeforeThrow: true,
+    );
+    final database = SqfliteDatabase(
+      path: '${temporaryDirectory.path}/ambiguous_close.sqlite',
+      factory: factory,
+    );
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (value TEXT NOT NULL)',
+    );
+    await database.execute(
+      "INSERT INTO records (value) VALUES ('committed-before-close')",
+    );
+
+    final failedClose = database.close();
+    final operationAgainstClosedHandle = database.query(
+      'SELECT value FROM records',
+    );
+    final recoveryOpen = database.open();
+
+    await expectLater(failedClose, throwsStateError);
+    expect(database.isOpen, isFalse);
+    await expectLater(operationAgainstClosedHandle, throwsStateError);
+
+    await recoveryOpen;
+    expect(database.isOpen, isTrue);
+    expect(
+      await database.query('SELECT value FROM records'),
+      [
+        {'value': 'committed-before-close'},
       ],
     );
     await database.close();
