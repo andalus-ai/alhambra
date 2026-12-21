@@ -44,3 +44,4 @@ See:
 - [M1 family grouping and Passenger host relocation](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M1.md)
 - [M2 Ride capability extraction](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M2.md)
 - [M3 Finance Wallet contracts and migration boundary](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M3.md)
+- [M4 versioned wallet and payment-method storage migration](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M4.md)

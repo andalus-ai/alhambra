@@ -1,6 +1,6 @@
 # Passenger App — Full Spec: Modules 2.1 → 2.22
 
-> **Extraction status:** This directory remains the runnable Passenger presentation/host. Ride lifecycle and cancellation contracts are owned by the pure-Dart `alhambra_mobility_ride` package; this app retains compatibility re-exports and its demo matching adapter. Wallet, Payment, Fare, Dispatch, Location and other concerns remain subject to their separate ownership audits. See [Mobility extraction M0](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md), [M1](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M1.md) and [M2](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M2.md).
+> **Extraction status:** This directory remains the runnable Passenger presentation/host. Ride lifecycle and cancellation contracts are owned by the pure-Dart `alhambra_mobility_ride` package; this app retains compatibility re-exports and its demo matching adapter. Wallet contracts now live in Finance; Passenger retains its local demo adapter and an opt-in, versioned migration. Payment, Fare, Dispatch, Location and other concerns remain subject to their separate ownership audits. See [Mobility extraction M0](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md), [M1](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M1.md) and [M2](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M2.md) and [M4 wallet migration](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M4.md).
 
 Flutter + **flutter_riverpod** (hand-written providers; static UI localization uses Flutter `gen_l10n` with module-owned ARB catalogs).
 
@@ -148,7 +148,7 @@ Each repository provider (`authRepositoryProvider`, `rideMatchRepositoryProvider
 `walletRepositoryProvider`) can be overridden in `ProviderScope(overrides: [...])` for tests or a
 real backend — see `test/provider_test.dart` for the pattern.
 
-### Real Google Maps integration path (2.4)
+### Finance Wallet migration boundary (M4)\n- `lib/repositories/wallet_storage_migration.dart` provides an opt-in migration to exact IDR Money JSON and copies payment methods to a separate versioned key.\n- The legacy `wallet_state` and `wallet_payment_methods` keys remain untouched for rollback and old-app compatibility.\n- Migration is not automatically activated on startup; enable it only after device-level persistence and rollback tests pass. See [M4 architecture](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M4.md).\n\n## Real Google Maps integration path (2.4)
 - `lib/widgets/map/real_google_map_widget.dart` is a genuine `google_maps_flutter`-backed map
   (real markers, polylines, `myLocationEnabled`), built to the same constructor shape as the
   stylized `MapViewWidget` so screens can switch with a one-line change.
