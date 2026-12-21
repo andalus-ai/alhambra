@@ -828,6 +828,20 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See `Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md`.
 
 
+## Kitchen operational-board accessibility (M21)
+
+- Explicit semantics labels on station-load cards must expose the complete
+  operational summary, not only a subset of the visible metrics. Include active,
+  late, ready and item counts plus average-fire context alongside station,
+  lead/queue and status.
+- When a composite adds an explicit parent label, audit it against every
+  visible safety- or workflow-relevant child value so screen-reader users do
+  not lose information that sighted operators receive.
+- Keep large-text/mobile regression coverage for board composites; do not
+  solve text scaling by clipping critical context or by creating duplicate
+  generic design-system primitives.
+- See
+  [F&B Kitchen operational-board accessibility M21](../../Docs/architecture/fnb/FNB_KITCHEN_OPERATIONAL_BOARD_ACCESSIBILITY_M21.md).
 ## Kitchen accessibility and text scaling (M20)
 
 - Actionable handoff checklist rows must expose the checkbox and its visible
