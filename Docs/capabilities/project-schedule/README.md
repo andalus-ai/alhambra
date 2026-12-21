@@ -2,7 +2,9 @@
 
 ## Status
 
-Reserved optional capability. The package directory and implementation do not exist yet. See the [M32 ownership decision](../../PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md) and [M33 domain design](../../PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).
+Reserved optional capability; implementation is **blocked pending Project source-tree and ownership recovery**. The M33 domain design is merged, but the current `main` tree does not contain the Project Core, Project Management or Gantt source packages needed to verify canonical IDs, package conventions and consumers.
+
+See [M34 implementation-readiness audit](../../architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md).
 
 ## Responsibility
 
@@ -25,12 +27,14 @@ The host owns trusted tenant/workspace/principal context, authorization, persist
 - Board columns and Scrumboard sprint membership remain separate.
 - Legacy migration is non-destructive and evidence-gated.
 - Gantt's current single-predecessor model is insufficient for lossless dependency editing.
+- Reuse canonical Project Core identifiers and references; do not create parallel identity abstractions.
+- Do not add storage, migration or a Gantt adapter before the authoritative owner and transaction boundary are verified.
 
 ## Milestones
 
-- M32: [ownership decision](../../PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
-- M33: [domain design](../../PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).
-- M34: pure-Dart value objects, invariants and command/read contracts only, after consumer inventory and package checks. No database adapter or migration.
+- M32: ownership decision (see the M32/M33 source history and current repository documentation).
+- M33: domain design merged in [PR #715](https://github.com/andalus-ai/alhambra/pull/715).
+- M34: source-tree and ownership recovery. Package implementation is gated until canonical Project packages and consumers are available and audited.
 
 ## Readiness
 
