@@ -3,6 +3,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
 
 void main() {
+  testWidgets('board pane focus groups and section headings are explicit', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+    );
+
+    await tester.pumpWidget(_testApp(controller));
+
+    expect(find.byType(FocusTraversalGroup), findsNWidgets(2));
+    expect(
+      tester.getSemantics(find.text('Stations')).hasFlag(SemanticsFlag.isHeader),
+      isTrue,
+    );
+    expect(
+      tester
+          .getSemantics(find.text('All tickets'))
+          .hasFlag(SemanticsFlag.isHeader),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('kitchen board screen renders station and ticket panes', (
     tester,
   ) async {
