@@ -317,3 +317,5 @@ navigation layer; do not add another long inventory to this file.
 - [F&B Kitchen AH primitive alignment M7](architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md) — migrates Kitchen status badges/pills and metric chips to canonical `AH*` primitives while retaining Kitchen-owned status mapping and workflow semantics.
 
 - [Commerce POS bootstrap evidence policy M34](architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_M34.md) — adds a pure-Dart fail-closed evidence inventory classifier; new-store classification requires complete all-absent evidence under an attested atomic host boundary, while concrete locking and one-use authorization remain unimplemented.
+
+- [Project source detachment and provenance M2.28](PROJECT_SOURCE_DETACHMENT_PROVENANCE_M2_28.md) — traces the explicit source-detachment commit and preserves the historical implementation provenance without restoring duplicate packages.
