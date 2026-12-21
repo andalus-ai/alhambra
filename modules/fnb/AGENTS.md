@@ -839,3 +839,19 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   widget tests; assert pane order/placement and absence of layout exceptions.
 - Do not add a second responsive framework or duplicate station/ticket widgets.
   Reuse existing capability composites and global AH* primitives.
+
+
+## Kitchen ticket accessibility (M22)
+
+- Explicit ticket-card semantics must retain every ticket item, quantity,
+  modifier, dietary label and item-level preparation note, even when the visual
+  card limits its preview to a subset. Preserve service alerts and ticket-level
+  preparation notes in the same summary.
+- Dietary tags are descriptive source context, not a substitute for a full
+  allergen catalogue, ingredient declaration or food-safety assessment. Read
+  the supplied labels faithfully; do not infer safety or certification.
+- Keep Kitchen ticket action buttons at least 48 logical pixels high, including
+  primary and secondary/destructive actions, and test at mobile width with
+  large text.
+- See
+  [F&B Kitchen ticket accessibility M22](../../Docs/architecture/fnb/FNB_KITCHEN_TICKET_ACCESSIBILITY_M22.md).
