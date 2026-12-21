@@ -9,7 +9,9 @@ Identity or generic application-shell domains.
 
 | Area | Current role | Direction |
 |---|---|---|
-| `ky_fnb_core/` | Shared F&B models, summaries and small shared widgets | Keep the canonical F&B vocabulary here; progressively separate pure domain contracts from Flutter presentation where evidence warrants it. |
+| `ky_fnb_domain/` | Pure-Dart shared F&B vocabulary | Canonical framework-independent contracts only. |
+| `ky_fnb_ui/` | Shared atomic and small composite F&B Flutter components | Depends on Flutter and `alhambra_ui`; no workflow or persistence logic. |
+| `ky_fnb_core/` | Transitional shared model and UI compatibility facade | Preserve legacy imports; new domain/UI consumers use the dedicated packages. |
 | `ky_restaurant/` | Restaurant workspace, floor, reservations, menu and operational UI | Keep restaurant-specific workflows; consume shared F&B and Commerce contracts through ports. |
 | `ky_kitchen/` | Kitchen board, tickets, stations, handoffs and production UI | Keep kitchen execution and preparation workflow; do not own Commerce orders, inventory or duplicate recipe records. |
 | `ky_restaurant_kitchen/` | Optional Restaurant-to-Kitchen context and ticket-link contracts | Keep cross-capability references here; neither Restaurant nor Kitchen imports the other. |
@@ -236,3 +238,16 @@ The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architect
 - `ky_fnb_ui` remains a planned package, gated on widget dependency, test and
   consumer tracing. Generic design-system primitives stay in `alhambra_ui`.
 - See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md).
+
+
+## Atomic and composite UI separation (M4)
+
+- [`ky_fnb_ui`](ky_fnb_ui/README.md) owns `FnbStatusPill`,
+  `FnbStatusBadge`, `FnbMetricChip` and `FnbAttentionBanner`.
+- The first three are atomic presentation components; the attention banner is
+  a small F&B composite over `alhambra_ui`'s inline notice.
+- Generic visual primitives remain in `alhambra_ui`. Domain logic remains in
+  `ky_fnb_domain`; `ky_fnb_core` is a forwarding compatibility facade.
+- Recipe-production status visuals and Restaurant/Kitchen panels are not
+  moved in this slice because they carry capability-specific semantics.
+- See [M4 shared F&B UI extraction](../../Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md).
