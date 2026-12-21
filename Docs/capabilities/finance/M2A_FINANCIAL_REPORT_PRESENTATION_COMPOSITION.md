@@ -43,3 +43,8 @@ The release-control service now has focused regression coverage for the independ
 The report-pack widget test continues to prove that compliance and release governance are presented as separate summaries, including the compatibility path when no release summary is supplied.
 
 These are deterministic service/widget tests. They do not claim persistence durability, tenant authorization, or provider hydration behavior. Provider-level mutation/invalidation coverage remains a separate gate because the current release repositories are host-injected through Finance snapshot storage.
+## Host composition wiring
+
+The canonical report-pack route in `FinancialStatementsScreen` supplies `currentFinancialReportReleaseControlSummaryProvider` to `FinancialReportPackView.releaseControlSummary`. That provider composes the existing sign-off, distribution, package-integrity and management-measure release inputs through `FinancialReportReleaseControlService`. The view remains a consumer of a completed summary; it does not calculate release readiness itself.
+
+The separate Report Release center continues to use the same provider and retains its dedicated operational controls. This avoids a second release-summary calculation path and keeps mutations in the release workflows.

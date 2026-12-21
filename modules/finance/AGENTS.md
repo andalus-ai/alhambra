@@ -465,3 +465,14 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Keep tests deterministic by exercising the existing `FinancialReportReleaseControlService` with explicit model fixtures. Do not introduce a parallel readiness calculator or weaken service rules to satisfy presentation tests.
 - Provider invalidation tests must override the existing host-injected repositories/storage ports and prove the actual Riverpod dependency chain; do not infer durable persistence from in-memory notifier updates.
 - See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md` for the M2-B regression matrix and validation limits.
+- The canonical report-pack screen must pass `currentFinancialReportReleaseControlSummaryProvider` into `FinancialReportPackView.releaseControlSummary`. Reuse this existing provider; do not reconstruct release readiness in the screen or in the presentation widget.
+## Billing SQLite schema milestone (M2-E2)
+
+- The optional `ky_billing_sqlite` package reuses the host-injected, already-open `alhambra_data.Database`. Never open/close a connection or add a parallel SQLite manager in a Billing adapter.
+- Keep Billing's migration marker and tables separate from Accounting and never mutate SQLite `user_version`.
+- Every authoritative Billing key and relationship repeats tenant and legal entity; enforce composite foreign keys and scoped unique constraints. Missing/blank scope is never a global default.
+- Issued invoice snapshots are immutable evidence. Do not update/delete snapshot rows; corrections require a separately modeled business action/version.
+- Schema creation and its version marker must commit in one host transaction. Reject newer/unknown schema versions and preserve unrelated tables.
+- M2-E2 is schema-only: do not claim that numbering, issuance, idempotency replay, audit/outbox writes, authorization or a production reader are implemented. Define and test the issued snapshot payload before enabling writes.
+- SQLite is an embedded/single-host adapter. Multi-host deployment requires a separate adapter with equivalent transaction and uniqueness guarantees.
+- See `modules/finance/ky_billing_sqlite/README.md` and `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
