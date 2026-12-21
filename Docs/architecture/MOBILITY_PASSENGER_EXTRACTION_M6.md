@@ -25,7 +25,7 @@ Move saved payment-method domain contracts out of Passenger, give Payment Core o
 
 ## Security and compatibility limitations
 
-- The current Add Card screen is still a demo enrollment form. The Passenger notifier reduces the entered number to last-four display metadata before saving; no full number or CVV is persisted or passed to a provider.
+- The current Add Card screen accepts only the last four display digits and an optional label. It does not collect a full card number, expiry credential or CVV; the notifier rejects anything other than four digits.
 - This is not provider tokenization, PCI certification, a secure card vault or a production payment method enrollment flow.
 - Existing Stripe integration remains an unconfigured client-side demo/stub. It is not a production adapter and remains unchanged in this milestone.
 - Existing storage key is preserved for reads and rollback; writes go to the versioned key. No destructive cleanup is performed.
