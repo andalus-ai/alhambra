@@ -9,7 +9,7 @@ This is a repository-state audit, not a change to the M33 domain decisions.
 ## Evidence checked on 2026-12-21
 
 - M33 PR [#715](https://github.com/andalus-ai/alhambra/pull/715) is merged. Its merge commit is `4c99ed0f67c0f354ab07fbcd44a3f6cf5b3fad5c`.
-- The current `main` recursive Git tree resolves to `e7ffecbdc1f57299957f3a0462bec7c7c2587d8a`.
+- The initial audit snapshot resolved to `e7ffecbdc1f57299957f3a0462bec7c7c2587d8a`. Before PR creation, `main` advanced; the latest recursive tree was rechecked at `a7f67b2d9b187a1d0b6ee9df923d005072538bab` and the same Project source directories and M32/M33 document paths remain absent.
 - The tree contains `packages/alhambra_plugin_project` and `packages/alhambra_project_test`, but does not contain `modules/project/`.
 - The tree does not contain `modules/project/ky_project_core`, `modules/project/ky_project_management`, `modules/project/ky_gantt`, or any `ky_project_schedule` package.
 - Direct reads of `modules/project/README.md`, `modules/project/AGENTS.md`, `modules/project/ky_project_core/pubspec.yaml` and `modules/project/ky_project_core/lib/ky_project_core.dart` return 404 on `main`.
@@ -17,7 +17,7 @@ This is a repository-state audit, not a change to the M33 domain decisions.
 - `Docs/capabilities/project/README.md` and `Docs/capabilities/gantt/README.md` still describe the earlier package ownership and point to Project/Gantt source paths that are absent from the current tree.
 - `Docs/capabilities/project-schedule/README.md` exists, but the M32/M33 detailed documents it links to at `Docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md` and `Docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md` are not present at those paths on current `main`.
 
-The source inventory above is based on the current Git tree and direct path reads. It does not prove that the missing source was deleted from Git history or moved to another repository.
+The source inventory above was rechecked against the latest `main` tree SHA recorded above and direct path reads. It does not prove that the missing source was deleted from Git history or moved to another repository.
 
 ## Why package implementation is not safe yet
 
