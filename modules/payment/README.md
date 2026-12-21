@@ -4,7 +4,7 @@ Payment is an optional, provider-neutral capability. It owns payment instruments
 
 ## Packages
 
-- [Core](core/README.md) — pure Dart contracts and lifecycle rules.
+- [Core](core/README.md) — pure Dart saved-method contracts/repository ports, payment instrument and attempt contracts, and lifecycle rules.
 - [UI](ui/README.md) — optional Flutter atomic and composite presentation components.
 
 Provider SDKs, credentials, tokenization, durable persistence, trusted tenant/actor scope, authorization, idempotency enforcement and settlement execution belong to host-injected adapters and trusted backends. Finance remains the owner of Money and wallet/ledger records.
