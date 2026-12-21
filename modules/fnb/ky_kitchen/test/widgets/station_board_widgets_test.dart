@@ -123,6 +123,9 @@ void main() {
     expect(find.text('0 ready'), findsOneWidget);
     expect(find.text('1 items'), findsOneWidget);
     expect(find.text('7m fire'), findsOneWidget);
+    expect(find.byType(AHStatusBadge), findsOneWidget);
+    expect(find.byType(AHStatusPill), findsOneWidget);
+    expect(find.byType(AHMetricChip), findsNWidgets(5));
   });
 
   testWidgets('station load list filters cards and reports selection', (
