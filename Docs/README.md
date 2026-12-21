@@ -21,6 +21,8 @@ README. Documentation is grouped by capability and ownership.
 
 - [Repository overview](../README.md)
 - [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)
+- [Agent guidance index](agent-guidance/README.md) — detailed repository-wide agent policies split by architecture, security, modules, engineering, localization and operations.
+- [Operations documentation](operations/README.md) — operational runbooks, SDK/platform evidence and release procedures.
 - [Capability documentation map](capabilities/README.md)
 - [Module and capability catalog](../modules/README.md)
 - [Contributor instructions](../AGENTS.md)
