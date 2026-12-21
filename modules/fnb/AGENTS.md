@@ -761,3 +761,25 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Preserve every existing public export until package/app/example consumers, routes/providers/plugin registrations and serialized/persisted formats have been traced. Use forwarding exports for verified migrations.
 - First candidate reviews are Kitchen ticket transition/action policy and Restaurant reservation transition policy; candidate status is not approval to move source.
 - Record each audited path as Keep, Canonicalize, Migrate, Forward, Freeze or Retire, with source and consumer evidence. Never infer safe retirement from filename similarity or an unused in-repository search result alone.
+
+
+## Shared F&B domain extraction (M3)
+
+- `modules/fnb/ky_fnb_domain` is the canonical pure-Dart shared vocabulary
+  package. Its dependency boundary is Dart SDK only; tests may use Dart test
+  tooling. It must not import Flutter, `alhambra_ui`, `ky_fnb_core`, storage,
+  network, state management or application-shell packages.
+- `FnbDietaryTag` has one canonical implementation in
+  `ky_fnb_domain`. The former `ky_fnb_core` source path is a forwarding
+  export; do not copy the enum into a second package.
+- Preserve `package:ky_fnb_core/ky_fnb_core.dart` and the legacy model path
+  during migration. New pure-Dart consumers should import
+  `package:ky_fnb_domain/ky_fnb_domain.dart` directly.
+- Dietary tags are descriptive metadata, not a complete allergen catalogue,
+  food-safety assessment, ingredient declaration or certification evidence.
+  `halalFriendly` is not proof of certification.
+- Do not move service alerts/context, attention signals, station, menu/recipe
+  read models or presentation helpers by analogy. Each needs its own owner,
+  import closure and consumer/persistence evidence.
+- Keep `ky_fnb_ui` gated until all six current widget exports and their
+  transitive dependencies, tests and consumers have been traced.

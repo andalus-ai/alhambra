@@ -222,3 +222,17 @@ The [F&B Core/UI package separation M2](../../Docs/architecture/fnb/FNB_CORE_UI_
 ## Atomic/composite source inventory (M1)
 
 The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) records the current package graph, public surfaces, source-size snapshot, candidate atomic domain/UI slices and compatibility gates. It deliberately makes no source moves: the shared F&B core still has a Flutter dependency, and the public consumer/persistence trace must precede extraction.
+
+
+## Pure-Dart domain and Flutter UI separation
+
+- [Pure-Dart shared F&B domain](ky_fnb_domain/README.md) owns only verified,
+  framework-independent shared vocabulary. The first canonical value,
+  `FnbDietaryTag`, is extracted there; new pure-Dart consumers should depend
+  on `ky_fnb_domain`.
+- [Shared F&B core](ky_fnb_core/README.md) remains a transitional compatibility
+  facade for existing model and widget exports. It is not the pure domain
+  layer.
+- `ky_fnb_ui` remains a planned package, gated on widget dependency, test and
+  consumer tracing. Generic design-system primitives stay in `alhambra_ui`.
+- See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md).
