@@ -65,16 +65,11 @@ final delayedStations = stations.where(FnbKitchenStationFilter.delayed.includes)
 ```
 
 
-## Shared UI package
+## Shared design system compatibility
 
-The shared Flutter components now have their canonical implementations in
-[`ky_fnb_ui`](../ky_fnb_ui/README.md). This package retains its former widget
-source paths and `package:ky_fnb_core/ky_fnb_core.dart` barrel exports as
-forwarding compatibility surfaces. New UI consumers should depend on
-`ky_fnb_ui`; generic design-system primitives remain in `alhambra_ui`.
-F&B status-to-color meaning and workflow compositions remain with their
-capability owners.
+Generic presentation primitives belong to `packages/alhambra_ui`. New and migrated consumers should use `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice` directly. The old `FnbStatusPill`, `FnbStatusBadge`, `FnbMetricChip` and `FnbAttentionBanner` classes remain deprecated adapters for their historical constructor/import compatibility; do not add new consumers or new `Fnb*` aliases for generic controls. F&B owns semantic status mapping and domain-facing workflow compositions, not duplicate generic atoms.
 
+A separate F&B UI package is intentionally deferred until a component has verified F&B-specific behavior and independent reuse/lifecycle value.
 
 ## Domain extraction compatibility
 
