@@ -34,5 +34,5 @@ Keep implementation details and long architecture documents in the capability do
 - Classify the directory before changing it: capability, presentation contribution, adapter, vertical/product pack, legacy host, or shared primitive.
 - Keep capabilities independently selectable; verticals compose capabilities rather than fork domain ownership.
 - Do not treat a folder or pubspec.yaml as proof of plugin readiness.
-- Trace imports, exports, routes, providers, persisted data and consumers before moving or deleting legacy code.
+- Trace imports, exports, routes, providers, persisted data and consumers before moving or deleting code.
 - Preserve compatibility facades until migration evidence supports removal.
