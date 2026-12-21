@@ -1,0 +1,9 @@
+name: ky_fnb_domain
+description: Framework-independent shared F&B domain vocabulary.
+version: 0.0.1
+
+environment:
+  sdk: ^3.12.0
+
+dev_dependencies:
+  test: ^1.26.0
