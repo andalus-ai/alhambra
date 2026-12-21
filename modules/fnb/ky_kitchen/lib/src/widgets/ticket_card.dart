@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -55,7 +56,7 @@ class KitchenTicketCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FnbStatusBadge(
+                    AHStatusBadge(
                       icon: kitchenStatusIcon(status),
                       color: statusColor,
                     ),
@@ -86,10 +87,10 @@ class KitchenTicketCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    FnbStatusPill(
+                    AHStatusPill(
                       label: ticket.timingLabel(now),
                       color: statusColor,
-                      borderAlpha: .18,
+                      borderOpacity: .18,
                     ),
                   ],
                 ),
@@ -98,33 +99,33 @@ class KitchenTicketCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.flag_outlined,
                       label: ticket.stage.label,
                     ),
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.restaurant_menu_outlined,
                       label: _itemCountLabel(ticket.itemCount),
                     ),
                     if (serviceContext?.partySizeLabel case final label?)
-                      FnbMetricChip(icon: Icons.group_outlined, label: label),
+                      AHMetricChip(icon: Icons.group_outlined, label: label),
                     if (serviceContext?.reservationTimeLabel case final label?)
-                      FnbMetricChip(
+                      AHMetricChip(
                         icon: Icons.event_available_outlined,
                         label: label,
                       ),
                     if (serviceContext?.vipLabel case final label?)
-                      FnbMetricChip(
+                      AHMetricChip(
                         icon: Icons.star_outline_rounded,
                         label: label,
                       ),
                     if (serviceContext?.alertSummaryLabel case final label?)
-                      FnbMetricChip(
+                      AHMetricChip(
                         icon: Icons.warning_amber_rounded,
                         label: label,
                       ),
                     if (notes != null && notes.isNotEmpty)
-                      const FnbMetricChip(
+                      const AHMetricChip(
                         icon: Icons.sticky_note_2_outlined,
                         label: 'Notes',
                       ),
