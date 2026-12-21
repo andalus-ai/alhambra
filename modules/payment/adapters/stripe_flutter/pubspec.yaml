@@ -1,0 +1,21 @@
+name: alhambra_payment_stripe_flutter
+description: Optional Flutter Stripe PaymentGateway adapter for Alhambra.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+  flutter: '>=3.38.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  alhambra_payment_core:
+    path: ../../core
+  flutter_stripe: ^11.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  ky_money:
+    path: ../../../finance/ky_money

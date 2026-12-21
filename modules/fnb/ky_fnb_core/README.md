@@ -65,16 +65,17 @@ final delayedStations = stations.where(FnbKitchenStationFilter.delayed.includes)
 ```
 
 
-## Shared UI component compatibility
+## Shared design system compatibility
 
-The F&B presentation widgets `FnbStatusBadge`, `FnbStatusPill` and
-`FnbMetricChip` remain exported from the existing `ky_fnb_core` barrel for
-source compatibility. They are now thin presentation facades over
-`AlhambraStatusBadge`, `AlhambraStatusPill` and `AlhambraMetricChip` from
-`alhambra_ui`. New cross-capability UI should depend on `alhambra_ui`
-directly rather than importing `ky_fnb_core` for generic controls.
+Generic presentation primitives belong to `packages/alhambra_ui`. New and migrated consumers should use `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice` directly. The old `FnbStatusPill`, `FnbStatusBadge`, `FnbMetricChip` and `FnbAttentionBanner` classes remain deprecated adapters for their historical constructor/import compatibility; do not add new consumers or new `Fnb*` aliases for generic controls. F&B owns semantic status mapping and domain-facing workflow compositions, not duplicate generic atoms.
 
-F&B continues to own the meaning of its statuses, the mapping from
-`FnbServiceStatus` to semantic color/icon, and all Kitchen/Restaurant workflow
-compositions. The shared components only render caller-supplied presentation
-values.
+A separate F&B UI package is intentionally deferred until a component has verified F&B-specific behavior and independent reuse/lifecycle value.
+
+## Domain extraction compatibility
+
+`FnbDietaryTag` now has its canonical pure-Dart implementation in
+[`ky_fnb_domain`](../ky_fnb_domain/README.md). This package keeps the existing
+`package:ky_fnb_core/ky_fnb_core.dart` export and its previous internal source
+path as forwarding compatibility surfaces. New pure-Dart consumers should
+depend on `ky_fnb_domain` directly; do not add further domain models to this
+Flutter-dependent facade without an explicit ownership and dependency review.

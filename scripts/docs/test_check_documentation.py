@@ -37,6 +37,20 @@ class DocumentationGovernanceTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("Docs/NEW_GUIDE.md", errors[0])
 
+    def test_new_owner_requires_readme(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "packages" / "sample").mkdir(parents=True)
+            original = CHECKER.ROOT
+            try:
+                CHECKER.ROOT = root
+                errors = CHECKER.check_owner_readmes(["packages/sample"])
+                self.assertEqual(len(errors), 1)
+                (root / "packages" / "sample" / "README.md").write_text("# Sample", encoding="utf-8")
+                self.assertEqual(CHECKER.check_owner_readmes(["packages/sample"]), [])
+            finally:
+                CHECKER.ROOT = original
+
     def test_relative_link_must_exist(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

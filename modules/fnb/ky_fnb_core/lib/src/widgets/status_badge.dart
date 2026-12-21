@@ -1,7 +1,8 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// F&B compatibility facade for the shared Alhambra status badge.
+/// @deprecated Use [AHStatusBadge] directly.
+@Deprecated('Use AHStatusBadge directly.')
 class FnbStatusBadge extends StatelessWidget {
   const FnbStatusBadge({
     super.key,
@@ -24,7 +25,7 @@ class FnbStatusBadge extends StatelessWidget {
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context) => AlhambraStatusBadge(
+  Widget build(BuildContext context) => AHStatusBadge(
     icon: icon,
     color: color,
     tooltip: tooltip,

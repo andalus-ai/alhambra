@@ -1,7 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/reservation_qr_expiry_status.dart';
-import 'restaurant_inline_notice.dart';
 
 /// Shows recovery guidance when a reservation QR handoff is near expiry.
 class RestaurantReservationQrLinkExpiryNotice extends StatelessWidget {
@@ -22,7 +22,7 @@ class RestaurantReservationQrLinkExpiryNotice extends StatelessWidget {
     final colors = theme.colorScheme;
     final style = _styleFor(colors, status.urgency);
 
-    return RestaurantInlineNotice(
+    return AHInlineNotice(
       icon: _iconFor(status.urgency),
       title: _titleFor(status.urgency),
       message: _messageFor(status),

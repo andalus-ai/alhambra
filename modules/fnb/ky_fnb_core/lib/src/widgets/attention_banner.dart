@@ -1,7 +1,8 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// F&B compatibility composition for a high-priority operating notice.
+/// @deprecated Use [AHInlineNotice] directly.
+@Deprecated('Use AHInlineNotice directly.')
 class FnbAttentionBanner extends StatelessWidget {
   const FnbAttentionBanner({
     super.key,

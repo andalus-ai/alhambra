@@ -137,6 +137,22 @@ keep the dependency graph acyclic.
   Ticket reads must always be scope-filtered; stage mutations remain on the
   host's authorized command path.
 
+## Shared Alhambra design-system boundary
+
+- Before adding or extracting any UI component, inspect `packages/alhambra_ui` and its public barrel for an existing primitive or composite that already satisfies the behavior.
+- Use the canonical `AH*` prefix and APIs for domain-neutral shared components, including `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice`.
+- Do not create `Fnb*` wrappers or a capability UI package merely to rename or forward a global primitive. New capability-specific UI must add real domain behavior: state-to-visual mapping, workflow composition, specialized interaction/accessibility behavior or capability-owned presentation rules.
+- Keep F&B meaning and state mapping in F&B owners; keep neutral visual behavior and tokens in `alhambra_ui`.
+- Preserve historical `Fnb*` widgets only as deprecated compatibility adapters until consumers migrate. Do not add new consumers.
+- Create a dedicated F&B UI package only when consumer tracing, independent tests/release lifecycle and a genuine specialization justify the boundary.
+
+## Verified Alhambra UI reuse (M5)
+
+- Use `Docs/architecture/fnb/FNB_ALHAMBRA_UI_CONSUMER_AUDIT_M5.md` as the current F&B-to-design-system consumer audit.
+- Migrate one-to-one wrappers to direct `AH*` usage at internal call sites where behavior and API parity are verified. Preserve deprecated wrappers and public exports until downstream consumers are traced.
+- Do not replace capability-specific components just because their visuals resemble a global atom. Confirm behavior, semantics, accessibility, layout constraints and API parity first.
+- Keep Restaurant/Kitchen state-to-visual mapping and domain-facing workflows in their owning capabilities.
+
 ## UI and host integration
 
 - Prefer small screens, widgets, controllers and typed read/command ports over
@@ -741,6 +757,17 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Every extraction PR records the owner, reuse rationale, dependency graph, compatibility strategy, test evidence and unresolved risks.
 
 
+
+## Shared F&B core and UI separation (M2)
+
+- Separate framework-independent shared contracts into `ky_fnb_domain` (pure Dart). Generic Flutter presentation primitives belong to `packages/alhambra_ui`; `ky_fnb_core` remains a transitional compatibility facade for existing F&B vocabulary and deprecated widget adapters.
+- Follow `Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md` for classification and migration gates.
+- Domain/core must not import Flutter, `alhambra_ui`, widgets, BuildContext, routing, state-management, SQLite, Dio, network or application-shell code.
+- Capability UI may consume `ky_fnb_domain` and `alhambra_ui`; it must not own business lifecycle, persistence, authorization or host routing. Do not create a vertical UI package solely to re-export global controls.
+- Use the global `AH*` primitives for generic status pills/badges, metric chips and notices. Capability-specific composites must add domain behavior and remain with their owning capability.
+- Do not promote Commerce product/catalog, Inventory stock, Finance, Customer/Identity or Workforce data into F&B core. Do not promote Kitchen station/ticket or Restaurant reservation/venue semantics into shared core without proven multi-capability ownership.
+- Preserve `package:ky_fnb_core/ky_fnb_core.dart` exports during migration. New pure-Dart consumers must depend on `ky_fnb_domain`, not the compatibility facade.
+- Do not duplicate source between packages. Move a canonical implementation once, add forwarding exports/adapters where compatible, and prove tests/serialization/public API behavior before removing old paths.
 ## Atomic/composite extraction gate (M1)
 
 - Use `Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md` as the current source inventory and candidate register.
@@ -750,3 +777,36 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Preserve every existing public export until package/app/example consumers, routes/providers/plugin registrations and serialized/persisted formats have been traced. Use forwarding exports for verified migrations.
 - First candidate reviews are Kitchen ticket transition/action policy and Restaurant reservation transition policy; candidate status is not approval to move source.
 - Record each audited path as Keep, Canonicalize, Migrate, Forward, Freeze or Retire, with source and consumer evidence. Never infer safe retirement from filename similarity or an unused in-repository search result alone.
+
+
+## Shared F&B domain extraction (M3)
+
+- `modules/fnb/ky_fnb_domain` is the canonical pure-Dart shared vocabulary
+  package. Its dependency boundary is Dart SDK only; tests may use Dart test
+  tooling. It must not import Flutter, `alhambra_ui`, `ky_fnb_core`, storage,
+  network, state management or application-shell packages.
+- `FnbDietaryTag` has one canonical implementation in
+  `ky_fnb_domain`. The former `ky_fnb_core` source path is a forwarding
+  export; do not copy the enum into a second package.
+- Preserve `package:ky_fnb_core/ky_fnb_core.dart` and the legacy model path
+  during migration. New pure-Dart consumers should import
+  `package:ky_fnb_domain/ky_fnb_domain.dart` directly.
+- Dietary tags are descriptive metadata, not a complete allergen catalogue,
+  food-safety assessment, ingredient declaration or certification evidence.
+  `halalFriendly` is not proof of certification.
+- Do not move service alerts/context, attention signals, station, menu/recipe
+  read models or presentation helpers by analogy. Each needs its own owner,
+  import closure and consumer/persistence evidence.
+- Keep `ky_fnb_ui` gated until all six current widget exports and their
+  transitive dependencies, tests and consumers have been traced.
+
+
+## Shared Alhambra design-system alignment (M4)
+
+- Inspect `packages/alhambra_ui` before adding any reusable UI component. It is the canonical owner of domain-neutral visual primitives.
+- Use the `AH*` prefix and public APIs directly: `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice`.
+- Do not create `Fnb*` wrappers or a vertical UI package merely to rename or forward global primitives.
+- F&B owns state-to-visual mapping and genuinely specialized composites such as kitchen ticket/station views and restaurant reservation/floor workflows.
+- The historical `FnbStatusPill`, `FnbStatusBadge`, `FnbMetricChip` and `FnbAttentionBanner` remain deprecated compatibility adapters in `ky_fnb_core`; do not add new consumers.
+- Create a dedicated F&B UI package only when domain specialization, traced consumers, independent tests/release lifecycle and a justified dependency boundary are demonstrated.
+- See `Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md` for the decision and migration policy.

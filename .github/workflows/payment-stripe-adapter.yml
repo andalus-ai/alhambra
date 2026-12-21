@@ -1,0 +1,31 @@
+name: Payment Stripe Flutter Adapter
+
+on:
+  pull_request:
+    paths:
+      - 'modules/payment/adapters/stripe_flutter/**'
+      - 'modules/payment/core/**'
+      - '.github/workflows/payment-stripe-adapter.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'modules/payment/adapters/stripe_flutter/**'
+      - 'modules/payment/core/**'
+      - '.github/workflows/payment-stripe-adapter.yml'
+
+jobs:
+  stripe-flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/payment/adapters/stripe_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test

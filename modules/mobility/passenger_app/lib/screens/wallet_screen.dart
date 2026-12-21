@@ -209,51 +209,68 @@ class WalletScreen extends ConsumerWidget {
   }
 
   void _showAddCardSheet(BuildContext context, WidgetRef ref) {
-    final numberController = TextEditingController();
-    final expiryController = TextEditingController();
+    final lastFourController = TextEditingController();
     final labelController = TextEditingController();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add payment method', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text(
+              'Add payment method (demo metadata)',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
             const SizedBox(height: 16),
             TextField(
-              controller: numberController,
+              controller: lastFourController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'Card number', prefixIcon: Icon(Icons.credit_card_rounded)),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: expiryController,
-              decoration: const InputDecoration(hintText: 'Expiry (MM/YY)', prefixIcon: Icon(Icons.calendar_month_rounded)),
+              maxLength: 4,
+              decoration: const InputDecoration(
+                hintText: 'Last four digits (demo only)',
+                prefixIcon: Icon(Icons.credit_card_rounded),
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: labelController,
-              decoration: const InputDecoration(hintText: 'Label (optional, e.g. "Personal Visa")', prefixIcon: Icon(Icons.label_rounded)),
+              decoration: const InputDecoration(
+                hintText: 'Label (optional, e.g. "Personal Visa")',
+                prefixIcon: Icon(Icons.label_rounded),
+              ),
             ),
             const SizedBox(height: 16),
             AppPrimaryButton(
-              label: 'Save card',
-              onPressed: numberController.text.trim().isEmpty
-                  ? null
-                  : () {
-                      ref.read(paymentMethodsProvider.notifier).addCard(
-                            numberController.text.trim(),
-                            expiryController.text.trim().isEmpty ? '--/--' : expiryController.text.trim(),
-                            labelController.text.trim(),
-                          );
-                      Navigator.of(sheetContext).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment method added')));
-                    },
+              label: 'Save display method',
+              onPressed: () {
+                final lastFour = lastFourController.text.trim();
+                if (!RegExp(r'^\d{4}$').hasMatch(lastFour)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Enter exactly four digits')),
+                  );
+                  return;
+                }
+                ref.read(paymentMethodsProvider.notifier).addCard(
+                      lastFour,
+                      labelController.text.trim(),
+                    );
+                Navigator.of(sheetContext).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Demo payment method added')),
+                );
+              },
             ),
           ],
         ),
