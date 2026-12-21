@@ -9,6 +9,7 @@ The family may contain independently owned capabilities, shared financial primit
 ```text
 modules/finance/                     # family / discovery boundary only
   ky_money/                          # exact Money value contract
+  wallet/                            # exact-money wallet account/transaction contracts
   ky_currency/                       # legacy currency/FX source; migration candidate
   accounting/                         # legacy Accounting UI/source
   ky_accounting/                     # Accounting consolidation candidate
@@ -39,7 +40,8 @@ A directory or `pubspec.yaml` does not prove package readiness, independent rele
 
 There is **no monolithic Finance Foundation package**. Reuse the smallest stable owner:
 
-- `ky_money` owns exact Money, currency-code value semantics and explicit rounding. It stays Flutter-independent and owns no currency catalog, FX provider, ledger, invoice, tax, persistence, tenant authorization or UI.
+- `ky_money` owns exact Money, currency-code value semantics and explicit rounding.
+- `wallet` owns wallet account read models and posted transaction contracts over `ky_money`. Payment methods, provider attempts and payment execution remain Payment-owned; ledger posting and durable balance authority remain trusted Finance services. It stays Flutter-independent and owns no currency catalog, FX provider, ledger, invoice, tax, persistence, tenant authorization or UI.
 - Currency catalog and currency metadata are reference-data concerns. Keep provider/network/UI implementations outside value primitives.
 - FX quotes and conversion policies belong to an explicit FX capability or narrow contract package if multiple consumers require them. Do not make FX mandatory for Money.
 - Fiscal calendars, financial dimensions and legal-entity scope may become shared contracts only after multiple real capability consumers and semantic agreement are demonstrated. Do not pre-emptively centralize domain models.
@@ -66,6 +68,7 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | Source path | Classification | Direction |
 |---|---|---|
 | `ky_money/` | Shared primitive package | Keep small; preserve exact arithmetic and serialization contract |
+| `wallet/` | New Flutter-independent wallet account snapshot and exact transaction contracts | Additive Finance capability over `ky_money`; Passenger migration remains pending |
 | `ky_accounting/`, `accounting/` | Accounting candidate + legacy UI/source | Canonicalize Accounting ownership; keep compatibility while tracing consumers |
 | `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only |
 | `ky_billing_domain/` | New Flutter-independent exact invoice totals contract over `ky_money` | Additive contract; no legacy DTO or persistence migration yet |
@@ -126,6 +129,8 @@ This is a convention, not a requirement to force every layer or nested package i
 ## Canonical documentation
 
 - [Finance capability architecture](../../Docs/capabilities/finance/README.md)
+- [Wallet capability guide](wallet/README.md)
+- [Passenger / Finance Wallet extraction M3](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M3.md)
 - [Finance family boundary proposal and rationale](../../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md)
 - [Finance family source and package map](../../Docs/capabilities/finance/M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
 - [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
