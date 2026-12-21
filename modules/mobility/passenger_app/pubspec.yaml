@@ -19,6 +19,8 @@ dependencies:
     path: ../../finance/wallet
   alhambra_payment_core:
     path: ../../payment/core
+  alhambra_payment_ui:
+    path: ../../payment/ui
   flutter_riverpod: ^2.5.1
   google_fonts: ^6.2.1
   intl: ^0.20.2
@@ -34,7 +36,6 @@ dependencies:
   firebase_messaging: ^15.1.6
   firebase_analytics: ^11.3.6
   firebase_crashlytics: ^4.1.6
-  flutter_stripe: ^11.4.0
 
 dev_dependencies:
   flutter_test:
