@@ -213,3 +213,9 @@ F&B screens and widgets consume the canonical shared UI foundation in [`packages
 ## Atomic and composite package architecture
 
 Restaurant and Kitchen are independently selectable capabilities. Their current packages remain compatibility-preserving composite facades while atomic domain and UI seams are extracted incrementally. Use the atomic → composite → application composition model; keep persistence/network adapters and Restaurant-to-Kitchen integration optional and orthogonal. The target package map, dependency direction, extraction sequence and acceptance gates are documented in [F&B Atomic and Composite Package Architecture M0](../../Docs/FNB_ATOMIC_COMPOSITE_PACKAGE_ARCHITECTURE_M0.md). No package split or source move should proceed without a consumer, import, route, persistence and serialization audit.
+
+
+
+## Shared F&B domain and UI separation
+
+The [F&B Core/UI package separation M2](../../Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) defines the staged split between pure-Dart shared domain contracts (`ky_fnb_domain`) and reusable Flutter atoms/composites (`ky_fnb_ui`). The existing `ky_fnb_core` remains a compatibility facade during migration; it is not the clean domain dependency. Restaurant and Kitchen remain independently owned composite capabilities.
