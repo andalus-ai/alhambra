@@ -35,3 +35,5 @@ jobs:
           python-version: "3.12"
       - name: Validate package manifest and source-only module catalogs
         run: python scripts/architecture/check_package_catalog.py
+      - name: Validate evidence-backed capability relationships
+        run: python scripts/architecture/check_capability_relationships.py
