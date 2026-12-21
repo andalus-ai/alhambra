@@ -29,3 +29,30 @@ The existing `ky_billing` Flutter package remains a legacy migration source.
 Its package manifest, public barrel, host route dependencies and durable
 repositories require separate remediation. This domain contract is additive
 and is not yet wired into the legacy UI or issue-outbox flow.
+
+
+## Issued invoice snapshot contract (M2-E3)
+
+`BillingInvoiceSnapshot` is the immutable, version-1 issue-time document
+evidence envelope. It freezes invoice identity and tenant/legal-entity scope,
+invoice number and dates, seller and bill-to parties, optional payer/recipient/
+beneficiary/provider/sponsor parties, postal/registration identity, line
+descriptions and canonical quantity strings, exact line amounts, invoice
+totals, tax evidence, rounding-policy code and document locale/terms.
+
+The contract strictly validates its JSON shape and schema version. Exact
+`Money` values use the shared coefficient/currency/scale codec. Line
+subtotal/discount/tax/total values must reconcile to invoice totals, and tax
+evidence amounts must reconcile to the invoice tax amount.
+
+This is a snapshot/value contract, not an issue workflow. It does not compute
+quantity × price, allocate discounts, calculate tax, infer legal requirements,
+select a rounding policy, determine tax jurisdiction, convert FX, post AR/GL,
+or authorize issuance. Tax facts are supplied by the Tax capability/source and
+preserved by Billing. Corrections remain separate credit/debit/cancellation
+business records; issued snapshots are never edited.
+
+The canonical quantity is a positive decimal string, not a binary float.
+The unit price and already-calculated line amounts are stored independently;
+the contract intentionally does not recompute them because quantity precision
+and rounding stage belong to the upstream pricing/tax calculation contract.
