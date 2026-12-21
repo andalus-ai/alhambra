@@ -74,6 +74,7 @@ void main() {
       await deleteDatabase(path);
     }
   });
+
   testWidgets('native schema initialization and migration retry safely',
       (tester) async {
     final directory = await getDatabasesPath();
@@ -145,5 +146,4 @@ void main() {
       await deleteDatabase(path);
     }
   });
-
 }
