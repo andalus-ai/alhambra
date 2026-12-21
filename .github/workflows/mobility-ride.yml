@@ -1,0 +1,89 @@
+name: Alhambra Mobility Ride
+
+on:
+  push:
+    paths:
+      - "modules/mobility/ride/**"
+      - "modules/mobility/passenger_app/**"
+      - ".github/workflows/mobility-ride.yml"
+  pull_request:
+    paths:
+      - "modules/mobility/ride/**"
+      - "modules/mobility/passenger_app/**"
+      - ".github/workflows/mobility-ride.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ride-package:
+    name: Ride package / Dart ${{ matrix.sdk }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ["3.3.0", "stable"]
+    defaults:
+      run:
+        working-directory: modules/mobility/ride
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Dart SDK
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+
+      - name: Report SDK version
+        run: dart --version
+
+      - name: Resolve dependencies
+        run: dart pub get
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: dart analyze
+
+      - name: Run tests
+        run: dart test
+
+  passenger-host:
+    name: Passenger host integration / Flutter stable
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/mobility/passenger_app
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate Passenger localization API
+        run: flutter gen-l10n
+
+      - name: Analyze Passenger host
+        run: flutter analyze --fatal-infos
+
+      - name: Run Passenger tests
+        run: flutter test --coverage
+
+      - name: Build Android debug APK
+        run: flutter build apk --debug
