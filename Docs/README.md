@@ -188,6 +188,7 @@ README. Documentation is grouped by capability and ownership.
 
 ## Cross-cutting engineering
 
+- [Platform adapter ownership and compatibility matrix M7](capabilities/platform-adapters/PLATFORM_ADAPTER_OWNERSHIP_COMPATIBILITY_M7.md) — package ownership, SDK boundaries, platform claim rules and native verification gaps.
 - [Flutter SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md)
 - [Native plugin integration strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md)
 - [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md)
