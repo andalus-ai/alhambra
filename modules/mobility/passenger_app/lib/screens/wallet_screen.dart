@@ -215,40 +215,48 @@ class WalletScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add payment method (demo metadata)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text(
+              'Add payment method (demo metadata)',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: lastFourController,
               keyboardType: TextInputType.number,
               maxLength: 4,
-              decoration: const InputDecoration(hintText: 'Last four digits (demo only)', prefixIcon: Icon(Icons.credit_card_rounded)),
+              decoration: const InputDecoration(
+                hintText: 'Last four digits (demo only)',
+                prefixIcon: Icon(Icons.credit_card_rounded),
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: labelController,
-              decoration: const InputDecoration(hintText: 'Label (optional, e.g. "Personal Visa")', prefixIcon: Icon(Icons.label_rounded)),
+              decoration: const InputDecoration(
+                hintText: 'Label (optional, e.g. "Personal Visa")',
+                prefixIcon: Icon(Icons.label_rounded),
+              ),
             ),
             const SizedBox(height: 16),
             AppPrimaryButton(
               label: 'Save display method',
               onPressed: () {
                 final lastFour = lastFourController.text.trim();
-                if (!RegExp(r'^\\d{4}
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-).hasMatch(lastFour)) {
+                if (!RegExp(r'^\d{4}$').hasMatch(lastFour)) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Enter exactly four digits')),
                   );
