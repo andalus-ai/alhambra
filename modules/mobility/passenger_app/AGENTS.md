@@ -64,7 +64,7 @@ The focused contract does not replace full application checks. Also run `flutter
 ## Payment and UI dependency boundaries
 
 - Passenger is a host/presentation consumer, not the owner of Payment domain contracts or provider lifecycle policy.
-- Reuse `modules/payment/core` for provider-neutral instruments, attempts, lifecycle policy and gateway ports after the compatibility migration is explicitly planned and tested.
+- Reuse `modules/payment/core` for saved payment-method metadata/repository ports, provider-neutral instruments, attempts, lifecycle policy and gateway ports. Passenger implements host-owned adapters; never fork these domain contracts.
 - Keep Flutter widgets and screen composition in Passenger or an optional Payment UI package. Never move Payment Core logic into widgets, Riverpod notifiers or repositories.
 - Passenger owns composition: it injects gateway implementations, state orchestration, localization, routing and trusted application context. Payment Core must not import Passenger.
 - Atomic components have one visual responsibility; composites assemble atomics into domain-aware UI. Use `alhambra_payment_ui` only when the product selects Payment UI; do not make it a dependency of Payment Core.
