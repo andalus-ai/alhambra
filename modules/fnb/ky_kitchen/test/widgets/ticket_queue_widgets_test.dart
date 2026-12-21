@@ -122,9 +122,9 @@ void main() {
     expect(selectedIds, ['bar-ready']);
   });
 
-  testWidgets('ticket keyboard focus follows its identity when priority reorders', (
-    tester,
-  ) async {
+  testWidgets(
+    'ticket keyboard focus follows its identity when priority reorders',
+    (tester) async {
     final now = DateTime(2026, 6, 9, 18, 30);
     final initialQueue = _focusRetentionQueue(
       now: now,
@@ -177,7 +177,8 @@ void main() {
       find.byKey(const ValueKey('kitchen-ticket:focus-a')).evaluate(),
       hasLength(1),
     );
-  });
+    },
+  );
 
   testWidgets('ticket queue list can scope tickets to one station', (
     tester,
@@ -233,7 +234,6 @@ void main() {
     expect(find.text('No open kitchen tickets right now.'), findsOneWidget);
   });
 }
-
 
 KitchenTicketQueue _focusRetentionQueue({
   required DateTime now,
