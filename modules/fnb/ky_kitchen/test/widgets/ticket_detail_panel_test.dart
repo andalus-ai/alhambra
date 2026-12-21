@@ -163,6 +163,7 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
   testWidgets('ticket detail panel enables serve after handoff verification', (
     tester,
   ) async {
