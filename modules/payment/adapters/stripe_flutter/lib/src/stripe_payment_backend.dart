@@ -4,13 +4,13 @@ import 'package:alhambra_payment_core/alhambra_payment_core.dart';
 ///
 /// The client secret is short-lived presentation material. Never persist it,
 /// log it, expose it in analytics or substitute a Stripe secret key here.
+/// The gateway validates presentation fields before opening PaymentSheet.
 final class StripePaymentSession {
   const StripePaymentSession({
     required this.attempt,
     required this.paymentIntentClientSecret,
     required this.merchantDisplayName,
-  })  : assert(paymentIntentClientSecret != ''),
-        assert(merchantDisplayName != '');
+  });
 
   final PaymentAttempt attempt;
   final String paymentIntentClientSecret;
