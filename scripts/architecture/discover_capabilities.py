@@ -130,6 +130,14 @@ def main() -> int:
             owner = item.get("logical_owner") or item.get("owner") or "owner not recorded"
             classification = item.get("ownership_layer") or item.get("classification") or item.get("kind", "")
             print(f"- {label} | owner: {owner} | classification: {classification}")
+    if profile:
+        print(f"\nComposition profile: {profile['name']} [{profile['status']}]")
+        print(profile["description"])
+        if profile.get("confirmed_nodes"):
+            print("Confirmed graph nodes: " + ", ".join(profile["confirmed_nodes"]))
+        print("Discovery terms: " + ", ".join(profile.get("lookup_terms", [])))
+        for item in profile.get("unresolved", []):
+            print("Unresolved: " + item)
     if args.related_to:
         print(f"\nRelationships touching {args.related_to}:")
         if not edges:
