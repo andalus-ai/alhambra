@@ -163,13 +163,9 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       final focusedNode = FocusManager.instance.primaryFocus;
-      expect(
-        focusedNode?.context
-            ?.findAncestorWidgetOfExactType<KitchenTicketCard>()
-            ?.ticket
-            .id,
-        'focus-a',
-      );
+      final focusedCard = focusedNode?.context
+          ?.findAncestorWidgetOfExactType<KitchenTicketCard>();
+      expect(focusedCard?.ticket.id, 'focus-a');
 
       await tester.pumpWidget(buildQueue(reorderedQueue));
       await tester.pump();
