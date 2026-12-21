@@ -819,3 +819,10 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Keep `RestaurantIconBadge`, `RestaurantSignalChip`, `RestaurantMiniStat` and `RestaurantMetricCard` capability-owned while their sizing, optional-icon, semantic or composite contracts differ from the available global atoms.
 - Do not flatten metric cards or accessible value/label compositions into generic chips.
 - See `Docs/architecture/fnb/FNB_STATUS_METRIC_PRIMITIVE_ALIGNMENT_M6.md`.
+## Kitchen shared primitive migration (M7)
+
+- Kitchen widgets must use `AHStatusBadge`, `AHStatusPill`, `AHMetricChip` and `AHInlineNotice` directly for neutral presentation. Do not add new `FnbStatusBadge`, `FnbStatusPill` or `FnbMetricChip` usages.
+- Keep `FnbServiceStatus` to color/icon mapping, ticket timing, station pressure, recipe-production meaning and operator workflow composition in `ky_kitchen`.
+- Keep `KitchenTicketActionFeedbackBanner` as a Kitchen semantic composite over `AHInlineNotice`; do not move undo/dismiss behavior or live-region messaging into the global primitive.
+- Deprecated F&B wrappers remain exported by `ky_fnb_core` for downstream compatibility; do not remove them without a consumer migration.
+- See `Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md`.

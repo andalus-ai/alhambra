@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -51,7 +52,7 @@ class KitchenRecipeProductionTile extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FnbStatusBadge(
+                    AHStatusBadge(
                       icon: status.icon,
                       color: status.color,
                       tooltip: status.label,
@@ -59,7 +60,7 @@ class KitchenRecipeProductionTile extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(child: _RecipeProductionTitle(entry: entry)),
                     const SizedBox(width: 10),
-                    FnbStatusPill(label: status.label, color: status.color),
+                    AHStatusPill(label: status.label, color: status.color),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -67,15 +68,15 @@ class KitchenRecipeProductionTile extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.schedule_outlined,
                       label: entry.productionLabel,
                     ),
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.account_tree_outlined,
                       label: entry.stationLabel,
                     ),
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.payments_outlined,
                       label: entry.grossMarginPercentLabel,
                     ),

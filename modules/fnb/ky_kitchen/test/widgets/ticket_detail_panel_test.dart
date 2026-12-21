@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
@@ -44,6 +45,9 @@ void main() {
     expect(find.text('Fire with mains.'), findsOneWidget);
     expect(find.text('Start firing'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
+    expect(find.byType(AHStatusBadge), findsOneWidget);
+    expect(find.byType(AHStatusPill), findsOneWidget);
+    expect(find.byType(AHMetricChip), findsWidgets);
 
     await tester.tap(find.text('Start firing'));
     await tester.pump();
