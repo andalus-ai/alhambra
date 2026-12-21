@@ -52,8 +52,8 @@ The migration deliberately excludes `financial_report_panel_components.dart`: it
 ## Validation
 
 - Existing `packages/alhambra_ui/test/ah_surface_components_test.dart` already exercises `AHSectionSurface` custom background, border, radius and padding behavior.
-- The Finance package workflow must validate dependency resolution, formatting, analysis and tests after this change. The latest preceding Finance package workflow failed at the repository-wide format gate (308 files reported as needing formatting), before analyzer or tests ran. This is an existing broad baseline issue, not a successful validation of the new dependency.
-- Record the exact M1-W head workflow outcomes before merging. Do not claim package compilation until the analyzer and tests actually run successfully.
+- The preceding Finance package workflow failed at the repository-wide format gate (308 files reported as needing formatting), before analyzer or tests ran. This milestone narrows the workflow format check to changed Dart files only; it does not mass-reformat unrelated legacy sources.
+- The M1-W head workflow must still validate dependency resolution, changed-file formatting, analysis and tests. Do not claim package compilation until analyzer and tests actually run successfully.
 
 ## Next gate
 
