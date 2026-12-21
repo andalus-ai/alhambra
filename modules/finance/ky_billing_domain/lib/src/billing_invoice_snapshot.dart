@@ -13,10 +13,10 @@ final class BillingInvoiceSnapshot {
     DateTime? dueAt,
     required this.seller,
     required this.billTo,
-    this.additionalParties = const [],
+    List<BillingInvoicePartySnapshot> additionalParties = const [],
     required List<BillingInvoiceLineSnapshot> lines,
     required this.totals,
-    this.taxEvidence = const [],
+    List<BillingInvoiceTaxEvidence> taxEvidence = const [],
     required this.roundingPolicyCode,
     this.localeCode,
     this.paymentTerms,
@@ -163,7 +163,7 @@ final class BillingInvoicePartySnapshot {
     required this.role,
     required this.partyId,
     required this.displayName,
-    this.registrationIdentifiers = const {},
+    Map<String, String> registrationIdentifiers = const {},
     required this.address,
   }) : registrationIdentifiers = Map.unmodifiable(registrationIdentifiers) {
     _required(partyId, 'partyId');
