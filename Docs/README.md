@@ -28,7 +28,8 @@ README. Documentation is grouped by capability and ownership.
 - [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records why package implementation is blocked until the canonical Project source tree, identifiers and consumers are recovered and verified.
 
 - [Neutral foundation, shared infrastructure and capability boundaries M1](architecture/NEUTRAL_FOUNDATION_AND_CAPABILITY_BOUNDARIES_M1.md) — defines ownership for framework foundation, optional infrastructure, business capabilities and product/application composition; establishes safe consolidation gates without moving packages.
-- [Neutral foundation consolidation M2 inventory](architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md) — refreshes the 115-manifest repository inventory, records provisional package ownership and reconciles existing dependency-scanner/capability audits.
+- [Neutral foundation consolidation M2 inventory](architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md)
+- [Source dependency closure M2b](architecture/SOURCE_DEPENDENCY_CLOSURE_M2B.md) — closes CI trigger gaps for legacy modules, app host and architecture documentation; defines source-graph review and consolidation gates. — refreshes the 115-manifest repository inventory, records provisional package ownership and reconciles existing dependency-scanner/capability audits.
 
 - [Deployment profile foundation M1](capabilities/foundation/DEPLOYMENT_PROFILES_M1.md) — pure-Dart deployment profile contracts, resolver, capability preflight and host integration boundaries.
 
