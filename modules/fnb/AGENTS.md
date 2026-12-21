@@ -783,3 +783,25 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   import closure and consumer/persistence evidence.
 - Keep `ky_fnb_ui` gated until all six current widget exports and their
   transitive dependencies, tests and consumers have been traced.
+
+
+## Shared F&B UI package (M4)
+
+- `ky_fnb_ui` owns the shared F&B-specific Flutter presentation API. It may
+  depend on `alhambra_ui` and Flutter, but must not own generic design-system
+  primitives or domain state.
+- `FnbStatusPill`, `FnbStatusBadge`, and `FnbMetricChip` are narrow atomic
+  components. `FnbAttentionBanner` is a small F&B composite over the shared
+  Alhambra inline notice. Keep their APIs caller-driven; do not hide workflow,
+  authorization, persistence or data-fetching behavior in widgets.
+- Generic primitives remain in `alhambra_ui`. Do not create a second generic
+  status pill, badge, metric chip or notice implementation in F&B.
+- `ky_fnb_core` retains forwarding exports and compatibility source paths.
+  New UI consumers should depend on `ky_fnb_ui`; new pure-Dart consumers
+  should depend on `ky_fnb_domain`.
+- Recipe-production status mapping and attention widgets remain
+  capability-specific until their owning production package has an explicit
+  UI/API boundary. Restaurant and Kitchen composite panels stay in their
+  respective capability packages.
+- Keep UI presentation separate from pure domain/core logic. No domain package
+  may depend on `ky_fnb_ui`, Flutter or `alhambra_ui`.
