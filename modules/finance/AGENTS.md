@@ -367,6 +367,15 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Do not make the adapter depend on the mixed legacy `ky_billing` package until a minimal presentation/application surface has a reviewed public barrel and accurate direct dependencies. Keep `ky_billing_domain` Flutter- and plugin-runtime-independent.
 - Test activation, duplicate registration, cross-owner ID rejection, partial-activation rollback, deactivation cleanup (including thrown deactivation), and invoice scope/authorization at the application boundary.
 - See `Docs/capabilities/finance/BILLING_HOST_ADAPTER_CONTRACT_M2D2.md`.
+## M1-W shared UI primitive migration
+
+- For generic presentation used by Accounting, depend directly on `packages/alhambra_ui` and import its public `package:alhambra_ui/alhambra_ui.dart` barrel. Do not import files from the transitional `alhambra/` host or create Finance-local copies of generic primitives.
+- Replace a legacy surface only when every used constructor property and behavior maps to the shared component. The first safe batch maps non-interactive `AppSurface` call sites to `AHSectionSurface`; preserve caller-owned financial layout, colors and content.
+- Do not map `AppSurface(elevated: true)` to `AHSectionSurface` without an explicit elevation equivalent; do not silently discard shadows or interaction semantics.
+- Treat buttons, info rows, text clusters, metric grids, select fields and dialog action layouts as separate semantic migrations. Similar-looking controls are not interchangeable; preserve focus, validation, disabled/loading states, responsive layout and accessibility.
+- Keep financial metrics, report pack layout, and report workflow composition in Accounting. Only neutral visual primitives belong in `alhambra_ui`.
+- See `Docs/capabilities/finance/M1W_SHARED_UI_PRIMITIVE_MIGRATION.md` for the symbol compatibility matrix and first migrated call sites.
+
 ## M1-T Accounting package boundary
 
 - Treat `ky_accounting` as a transitional Flutter application package, not a pure Dart domain package or publishable plugin.
