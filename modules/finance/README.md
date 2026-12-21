@@ -146,3 +146,8 @@ This is a convention, not a requirement to force every layer or nested package i
 ### M1-Z Financial report disclosure composite
 
 - [M1-Z architecture and migration record](../../Docs/capabilities/finance/M1Z_FINANCIAL_REPORT_DISCLOSURE_COMPOSITE.md) documents the Finance-owned disclosure status composite and its workflow boundaries.
+
+
+### M2-A Financial report presentation composition
+
+- [M2-A report presentation composition](../../Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md) records the optional report release summary composition and the separation of compliance, disclosure and release governance.
