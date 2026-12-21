@@ -455,3 +455,6 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Disclosure review, release sign-off/distribution and ledger period-close controls retain their own models, status mappings and action boundaries.
 - Keep the composition presentation-only. Do not add persistence, authorization, approval transitions or release mutations to report widgets.
 - See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md`.
+
+
+- The canonical report-pack screen must pass `currentFinancialReportReleaseControlSummaryProvider` into `FinancialReportPackView.releaseControlSummary`. Reuse this existing provider; do not reconstruct release readiness in the screen or in the presentation widget.
