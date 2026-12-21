@@ -4,7 +4,8 @@ Pure-Dart, provider-neutral payment contracts. Depends only on Finance's canonic
 
 ## Owns
 
-- Safe metadata for tokenized/external payment instruments.
+- Safe saved payment-method metadata and its repository port.
+- Instrument metadata for tokenized/external payment instruments.
 - Immutable payment attempt snapshots and exact Money amounts.
 - Payment request and host-injected `PaymentGateway` port.
 - Explicit payment-attempt transition policy.
