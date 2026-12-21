@@ -828,6 +828,30 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See `Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md`.
 
 
+## Kitchen operational-board accessibility (M21)
+
+- Explicit semantics labels on station-load cards must expose the complete
+  operational summary, not only a subset of the visible metrics. Include active,
+  late, ready and item counts plus average-fire context alongside station,
+  lead/queue and status.
+- When a composite adds an explicit parent label, audit it against every
+  visible safety- or workflow-relevant child value so screen-reader users do
+  not lose information that sighted operators receive.
+- Keep large-text/mobile regression coverage for board composites; do not
+  solve text scaling by clipping critical context or by creating duplicate
+  generic design-system primitives.
+- See
+  [F&B Kitchen operational-board accessibility M21](../../Docs/architecture/fnb/FNB_KITCHEN_OPERATIONAL_BOARD_ACCESSIBILITY_M21.md).
+## Kitchen accessibility and text scaling (M20)
+
+- Actionable handoff checklist rows must expose the checkbox and its visible
+  step label/description as one coherent semantic control.
+- Preserve at least a 48×48 logical-pixel checkbox target; do not shrink the
+  control with compact visual density or a smaller fixed parent.
+- Test checklist interactions at narrow mobile widths and large text scaling.
+- Keep workflow-specific labels and verification semantics in `ky_kitchen`;
+  do not add generic checkbox or accessibility primitives when Flutter and
+  `alhambra_ui` already provide the needed behavior.
 ## Kitchen board responsive composition (M19)
 
 - Keep KitchenBoardScreen as the canonical responsive composition and
@@ -855,3 +879,22 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   large text.
 - See
   [F&B Kitchen ticket accessibility M22](../../Docs/architecture/fnb/FNB_KITCHEN_TICKET_ACCESSIBILITY_M22.md).
+
+
+## Kitchen board keyboard and screen-reader navigation (M23)
+
+- Keep station controls and ticket operations in separate FocusTraversalGroup
+  boundaries. This preserves a predictable station-pane-then-ticket-pane
+  traversal sequence on wide layouts and the same pane sequence on compact
+  mobile layouts, rather than allowing spatial traversal to interleave controls
+  across columns.
+- Mark major pane section titles as semantic headers. Keep visible labels and
+  counts available; do not replace them with icon-only or visual-only cues.
+- Preserve selected semantics on station and ticket cards and selected state
+  on filter controls. Selection is state, not a live announcement.
+- Announce discrete operator outcomes through the existing
+  KitchenTicketActionFeedbackBanner live region. Do not add a live region to
+  the whole board, queue count, elapsed-time labels or controller rebuilds:
+  routine refreshes and ticking clocks must not produce repeated speech.
+- Test focus-group boundaries and semantic heading flags at mobile and wide
+  breakpoints. Keep focus order aligned with the visual pane order.

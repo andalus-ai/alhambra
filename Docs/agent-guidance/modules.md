@@ -16,6 +16,16 @@ Classify the target as:
 
 Record uncertain ownership as an audit question. Do not silently relocate it.
 
+## Mandatory catalog discovery and registration
+
+Before implementation, read the [Package & Capability Catalog](../PACKAGE_CAPABILITY_CATALOG.md) and search both its machine-readable package inventory and the [source-only module index](../../modules/README.md). The catalog is the required discovery reference; do not rely on memory, folder names or an isolated README.
+
+- Every tracked `pubspec.yaml` must be registered by exact path in the package inventory.
+- Every independently meaningful source-only module/family must be registered in `modules/README.md` with classification, owner, purpose, manifest status, documentation and known caveats.
+- Register additions, removals, renames, ownership/lifecycle changes and new package manifests in the same PR as the implementation change.
+- Keep ownership confidence and plugin/readiness claims evidence-based. Unknown information remains explicitly unknown/review-required.
+- Include a **Catalog and reuse** section in every package/module implementation PR.
+
 ## Mandatory reuse-first decision
 
 Before adding, extracting, renaming or replacing a capability, search the whole repository and inspect its nearest instructions, README, public barrel, package manifest, tests and consumers. Do not start by creating a package, model, service, controller, widget, provider, route, persistence table or plugin contract.
@@ -66,4 +76,4 @@ Before moving or deleting files, search import/export/part references, route nam
 
 Read [modules/AGENTS.md](../../modules/AGENTS.md) before changing anything under `modules/**), plus the nearest package/module `AGENTS.md`. Update the module inventory and local README when ownership or adoption changes.
 
-Canonical references: [capability map](../capabilities/README.md), [module inventory](../../modules/README.md), [component/module consolidation](../COMPONENT_MODULE_CONSOLIDATION.md), [modular product composition](../MODULAR_PRODUCT_COMPOSITION_M0.md).
+Canonical references: [Package & Capability Catalog](../PACKAGE_CAPABILITY_CATALOG.md), [capability map](../capabilities/README.md), [module inventory](../../modules/README.md), [component/module consolidation](../COMPONENT_MODULE_CONSOLIDATION.md), [modular product composition](../MODULAR_PRODUCT_COMPOSITION_M0.md).
