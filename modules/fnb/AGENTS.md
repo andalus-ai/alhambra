@@ -739,3 +739,14 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Do not create `*_domain` or `*_ui` packages merely to satisfy naming symmetry. Create them only when a pure, independently reusable slice and its dependency boundary are demonstrated.
 - Keep adapter packages optional. Host continues to own trusted scope, authorization, persistence lifecycle, routing, plugin activation and concrete integrations.
 - Every extraction PR records the owner, reuse rationale, dependency graph, compatibility strategy, test evidence and unresolved risks.
+
+
+## Atomic/composite extraction gate (M1)
+
+- Use `Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md` as the current source inventory and candidate register.
+- Do not create `ky_restaurant_domain`, `ky_kitchen_domain` or UI packages by symmetry. First prove independent reuse, ownership, dependency closure, consumer reachability, test isolation and release lifecycle.
+- `ky_fnb_core` currently depends on Flutter/`alhambra_ui`; a model importing its barrel is not yet suitable for a pure-Dart domain package. Separate the shared-core dependency closure before extracting such models.
+- Keep `ky_restaurant` and `ky_kitchen` as compatibility/composition facades while atomic slices are introduced behind stable public barrels.
+- Preserve every existing public export until package/app/example consumers, routes/providers/plugin registrations and serialized/persisted formats have been traced. Use forwarding exports for verified migrations.
+- First candidate reviews are Kitchen ticket transition/action policy and Restaurant reservation transition policy; candidate status is not approval to move source.
+- Record each audited path as Keep, Canonicalize, Migrate, Forward, Freeze or Retire, with source and consumer evidence. Never infer safe retirement from filename similarity or an unused in-repository search result alone.
