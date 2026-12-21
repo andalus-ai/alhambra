@@ -26,7 +26,7 @@ Start with [the agent-guidance index](Docs/agent-guidance/README.md), then read 
 |---|---|
 | Package boundaries, dependency direction, host composition, public APIs | [Architecture](Docs/agent-guidance/architecture.md) |
 | Identity, authorization, plugin lifecycle, recovery, secure storage | [Security](Docs/agent-guidance/security.md) |
-| Modules, capability extraction, reuse, consolidation, product composition | [Modules and reuse](Docs/agent-guidance/modules.md) and [modules/AGENTS.md](modules/AGENTS.md) |
+| Package/module discovery, registration, reuse, capability extraction and composition | [Package & Capability Catalog](Docs/PACKAGE_CAPABILITY_CATALOG.md), [Modules and reuse](Docs/agent-guidance/modules.md) and [modules/AGENTS.md](modules/AGENTS.md) |
 | Dart/Flutter implementation, UI composition, tests, validation | [Engineering](Docs/agent-guidance/engineering.md) |
 | ARB catalogs, locale composition, fallback, RTL | [Localization](Docs/agent-guidance/localization.md) |
 | CI, SDK compatibility, platform evidence, release | [Operations](Docs/agent-guidance/operations.md) |
@@ -51,7 +51,7 @@ For a target under `packages/<package>/`, `modules/<module>/`, `examples/<exampl
 | `alhambra/` | Transitional standalone host, not the public package boundary |
 | `Docs/` | Architecture, capability contracts, agent guidance, operations and migration evidence |
 
-Before editing, inspect the target package manifest, README, public exports, neighboring implementation, tests and consumers. A directory name or `pubspec.yaml` alone does not establish ownership or plugin readiness.
+Before editing, read [the Package & Capability Catalog](Docs/PACKAGE_CAPABILITY_CATALOG.md), search its package and module registries, then inspect the target package manifest, README, public exports, neighboring implementation, tests and consumers. Register every new or changed package/module in the appropriate catalog in the same change. A directory name or `pubspec.yaml` alone does not establish ownership or plugin readiness.
 
 ## Documentation policy
 
@@ -88,6 +88,8 @@ Never report a check as passing unless it actually ran and passed. State environ
 - [Agent guidance index](Docs/agent-guidance/README.md)
 - [Documentation structure](Docs/DOCUMENTATION_STRUCTURE.md)
 - [Capability documentation map](Docs/capabilities/README.md)
+- [Package & Capability Catalog](Docs/PACKAGE_CAPABILITY_CATALOG.md) — required discovery and registration index for every package and meaningful module.
+- Validate registration with `python scripts/architecture/check_package_catalog.py`; CI runs the same gate for package/module/catalog changes.
 - [Module inventory](modules/README.md)
 - [Neutral foundation consolidation M2 inventory](Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md) — current manifest inventory and provisional ownership register; not a substitute for source-level consumer tracing.
 - [Contributor workflow](CONTRIBUTING.md)

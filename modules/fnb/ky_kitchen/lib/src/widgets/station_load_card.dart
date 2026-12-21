@@ -30,7 +30,9 @@ class KitchenStationLoadCard extends StatelessWidget {
       selected: selected,
       label:
           '${station.accessibilityLabel}, ${station.status.label}, '
-          '${load.readyTicketCount} ready, ${load.itemCount} items',
+          '${load.activeTicketCount} active, ${load.lateTicketCount} late, '
+          '${load.readyTicketCount} ready, ${load.itemCount} items, '
+          '${station.averageFireMinutes} minutes average fire',
       child: Material(
         color: colors.surface.withValues(alpha: .92),
         shape: RoundedRectangleBorder(
