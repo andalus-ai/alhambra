@@ -241,6 +241,8 @@ The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architect
 
 ## Shared design-system alignment
 
+- See [F&B Alhambra UI consumer audit M5](../../Docs/architecture/fnb/FNB_ALHAMBRA_UI_CONSUMER_AUDIT_M5.md) for verified global primitive migrations and capability-owned widgets retained after behavior/API comparison.
+- See [F&B status and metric primitive alignment M6](../../Docs/architecture/fnb/FNB_STATUS_METRIC_PRIMITIVE_ALIGNMENT_M6.md) for the Restaurant `AHStatusPill` composition and the explicit non-migration decisions for other status/metric components.
 - [F&B Alhambra UI consumer audit M5](../../Docs/architecture/fnb/FNB_ALHAMBRA_UI_CONSUMER_AUDIT_M5.md) records verified global primitive migrations and capability-owned widgets retained after behavior/API comparison.
 - [F&B status and metric primitive alignment M6](../../Docs/architecture/fnb/FNB_STATUS_METRIC_PRIMITIVE_ALIGNMENT_M6.md) records Restaurant's `AHStatusPill` composition and retained domain status mapping.
 - [Kitchen status and metric primitive alignment M7](../../Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md) records direct Kitchen composition with `AHStatusBadge`, `AHStatusPill` and `AHMetricChip`.

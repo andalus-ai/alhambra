@@ -811,6 +811,14 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See `Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md` for the decision and migration policy.
 
 
+## Status and metric primitive alignment (M6)
+
+- Restaurant owns the meaning and mapping of `RestaurantServiceStatus`; the neutral pill layout belongs to `AHStatusPill` in `packages/alhambra_ui`.
+- Use the public `AHStatusPill` options for neutral presentation. `showBorder` defaults to true and `textStyle` is optional; do not add Restaurant-specific options to the global primitive.
+- `RestaurantStatusPill` remains a capability-facing composite that maps status to colors/icons and selects compact/standard density while delegating neutral rendering to `AHStatusPill`.
+- Keep `RestaurantIconBadge`, `RestaurantSignalChip`, `RestaurantMiniStat` and `RestaurantMetricCard` capability-owned while their sizing, optional-icon, semantic or composite contracts differ from the available global atoms.
+- Do not flatten metric cards or accessible value/label compositions into generic chips.
+- See `Docs/architecture/fnb/FNB_STATUS_METRIC_PRIMITIVE_ALIGNMENT_M6.md`.
 ## Kitchen shared primitive migration (M7)
 
 - Kitchen widgets must use `AHStatusBadge`, `AHStatusPill`, `AHMetricChip` and `AHInlineNotice` directly for neutral presentation. Do not add new `FnbStatusBadge`, `FnbStatusPill` or `FnbMetricChip` usages.
