@@ -1,10 +1,13 @@
 # Plugin API and runtime
 
-**Owner:** Alhambra plugin API/runtime/host packages.
+**Owner:** Alhambra plugin API, runtime and host packages.
 
-The host selects compiled plugins, supplies trusted services and owns routing,
-authorization and deployment composition. Plugin visibility is not authorization.
+The API defines contribution and lifecycle contracts; the runtime implements
+plugin activation/composition; the host coordinates application lifecycle and
+resources. The host selects compiled plugins and supplies trusted services.
+Plugin visibility is not authorization.
 
+- [Foundation, UI and plugin package ownership M5](../FOUNDATION_UI_PLUGIN_PACKAGE_MAP_M5.md) — package roles, dependency direction, public entrypoints, host/runtime distinction and current Flutter coupling.
 - [Plugin developer guide](../../PLUGIN_DEVELOPER_GUIDE.md)
 - [Bundle composition](../../PLUGIN_BUNDLE_COMPOSITION.md)
 - [Packaging and discovery conformance](../../PLUGIN_PACKAGING_AND_DISCOVERY_CONFORMANCE.md)

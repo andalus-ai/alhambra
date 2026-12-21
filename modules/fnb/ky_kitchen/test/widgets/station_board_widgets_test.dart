@@ -128,6 +128,57 @@ void main() {
     expect(find.byType(AHMetricChip), findsNWidgets(5));
   });
 
+
+  testWidgets(
+    'station load semantics expose every operating metric at large text scale',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+
+      final board = _testBoard();
+      final grillLoad = board.loads.firstWhere(
+        (load) => load.station.id == 'grill',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) {
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2),
+              ),
+              child: child!,
+            );
+          },
+          home: Scaffold(
+            body: SizedBox(
+              width: 390,
+              child: SingleChildScrollView(
+                child: KitchenStationLoadCard(load: grillLoad),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final card = find.byType(KitchenStationLoadCard);
+      final semanticsNode = tester.getSemantics(
+        find.descendant(
+          of: card,
+          matching: find.byType(Semantics),
+        ).first,
+      );
+
+      expect(semanticsNode.label, contains('Grill'));
+      expect(semanticsNode.label, contains('1 active'));
+      expect(semanticsNode.label, contains('1 late'));
+      expect(semanticsNode.label, contains('0 ready'));
+      expect(semanticsNode.label, contains('2 items'));
+      expect(semanticsNode.label, contains('18 minutes average fire'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('station load list filters cards and reports selection', (
     tester,
   ) async {

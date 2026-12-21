@@ -16,6 +16,16 @@ Before work, classify the target as one of:
 
 Record uncertain ownership as an explicit audit question; do not silently relocate it.
 
+## Mandatory catalog discovery and registration
+
+Before any implementation under `modules/**`, read [the Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) and search both its package manifest inventory and this source-only module index. Identify the canonical owner and exact public contract before creating or extending code.
+
+- Every new or existing package manifest under `modules/**` must have an exact path entry in `Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json`.
+- Every independently meaningful source-only module/family must be registered in `modules/README.md`, with classification, owner, purpose, manifest status, docs and caveats.
+- Update both registries in the same PR when a package is created, removed, moved or reclassified; update the source-only index when module ownership/family structure changes.
+- Never mark a package/plugin as reusable or ready based only on its folder, manifest or README. Record evidence and unknowns explicitly.
+- A PR adding or changing a module/package must include a **Catalog and reuse** section describing searched entries, canonical owners, reused APIs, registration changes and any justified new ownership.
+
 ## Reuse-first implementation policy
 
 Before adding, extracting, renaming or replacing any capability, search the
