@@ -753,11 +753,11 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 
 ## Shared F&B core and UI separation (M2)
 
-- Separate framework-independent shared contracts from Flutter components. The target is `ky_fnb_domain` (pure Dart) and `ky_fnb_ui` (Flutter components); `ky_fnb_core` remains a transitional compatibility facade and must not be described as the pure domain layer while it re-exports UI.
+- Separate framework-independent shared contracts into `ky_fnb_domain` (pure Dart). Generic Flutter presentation primitives belong to `packages/alhambra_ui`; `ky_fnb_core` remains a transitional compatibility facade for existing F&B vocabulary and deprecated widget adapters.
 - Follow `Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md` for classification and migration gates.
 - Domain/core must not import Flutter, `alhambra_ui`, widgets, BuildContext, routing, state-management, SQLite, Dio, network or application-shell code.
-- UI may depend on domain and `alhambra_ui`; it must not own business lifecycle, persistence, authorization or host routing.
-- Keep atomic shared components (status pill/badge, metric chip, attention indicators) distinct from composite Restaurant/Kitchen workflow panels. Composite UI is assembled from atoms; do not move capability-owned screens into the shared UI package.
+- Capability UI may consume `ky_fnb_domain` and `alhambra_ui`; it must not own business lifecycle, persistence, authorization or host routing. Do not create a vertical UI package solely to re-export global controls.
+- Use the global `AH*` primitives for generic status pills/badges, metric chips and notices. Capability-specific composites must add domain behavior and remain with their owning capability.
 - Do not promote Commerce product/catalog, Inventory stock, Finance, Customer/Identity or Workforce data into F&B core. Do not promote Kitchen station/ticket or Restaurant reservation/venue semantics into shared core without proven multi-capability ownership.
 - Preserve `package:ky_fnb_core/ky_fnb_core.dart` exports during migration. New pure-Dart consumers must depend on `ky_fnb_domain`, not the compatibility facade.
 - Do not duplicate source between packages. Move a canonical implementation once, add forwarding exports/adapters where compatible, and prove tests/serialization/public API behavior before removing old paths.
@@ -794,23 +794,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   transitive dependencies, tests and consumers have been traced.
 
 
-## Shared F&B UI package (M4)
+## Shared Alhambra design-system alignment (M4)
 
-- `ky_fnb_ui` owns the shared F&B-specific Flutter presentation API. It may
-  depend on `alhambra_ui` and Flutter, but must not own generic design-system
-  primitives or domain state.
-- `FnbStatusPill`, `FnbStatusBadge`, and `FnbMetricChip` are narrow atomic
-  components. `FnbAttentionBanner` is a small F&B composite over the shared
-  Alhambra inline notice. Keep their APIs caller-driven; do not hide workflow,
-  authorization, persistence or data-fetching behavior in widgets.
-- Generic primitives remain in `alhambra_ui`. Do not create a second generic
-  status pill, badge, metric chip or notice implementation in F&B.
-- `ky_fnb_core` retains forwarding exports and compatibility source paths.
-  New UI consumers should depend on `ky_fnb_ui`; new pure-Dart consumers
-  should depend on `ky_fnb_domain`.
-- Recipe-production status mapping and attention widgets remain
-  capability-specific until their owning production package has an explicit
-  UI/API boundary. Restaurant and Kitchen composite panels stay in their
-  respective capability packages.
-- Keep UI presentation separate from pure domain/core logic. No domain package
-  may depend on `ky_fnb_ui`, Flutter or `alhambra_ui`.
+- Inspect `packages/alhambra_ui` before adding any reusable UI component. It is the canonical owner of domain-neutral visual primitives.
+- Use the `AH*` prefix and public APIs directly: `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice`.
+- Do not create `Fnb*` wrappers or a vertical UI package merely to rename or forward global primitives.
+- F&B owns state-to-visual mapping and genuinely specialized composites such as kitchen ticket/station views and restaurant reservation/floor workflows.
+- The historical `FnbStatusPill`, `FnbStatusBadge`, `FnbMetricChip` and `FnbAttentionBanner` remain deprecated compatibility adapters in `ky_fnb_core`; do not add new consumers.
+- Create a dedicated F&B UI package only when domain specialization, traced consumers, independent tests/release lifecycle and a justified dependency boundary are demonstrated.
+- See `Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md` for the decision and migration policy.
