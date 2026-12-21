@@ -200,6 +200,7 @@ class KitchenTicketSyncSession {
         _bufferOverflowed = false;
         _bufferedNotifications = 0;
       }
+      var currentCursor = checkpoint!;
 
       while (rounds < maxRecoveryRounds) {
         rounds++;
@@ -212,7 +213,7 @@ class KitchenTicketSyncSession {
             applied++;
           },
         );
-        checkpoint = recovery.nextCursor;
+        currentCursor = recovery.nextCursor;
         if (recovery.status == KitchenTicketSyncRecoveryStatus.cursorExpired) {
           final snapshot = await _loadAndApplySnapshot(stationId);
           await _checkpointPort.replaceCheckpointAfterSnapshot(
@@ -224,15 +225,15 @@ class KitchenTicketSyncSession {
         }
         if (recovery.status == KitchenTicketSyncRecoveryStatus.checkpointConflict) {
           _status = KitchenTicketSyncSessionStatus.checkpointConflict;
-          return _result(checkpoint, applied, rounds);
+          return _result(currentCursor, applied, rounds);
         }
         if (recovery.status == KitchenTicketSyncRecoveryStatus.pageLimitReached) {
           _status = KitchenTicketSyncSessionStatus.pageLimitReached;
-          return _result(checkpoint, applied, rounds);
+          return _result(currentCursor, applied, rounds);
         }
 
         final head = await _replayPort.currentCursor(trustedScopeId: trustedScopeId);
-        if (head.trustedScopeId != trustedScopeId || head.position < checkpoint.position) {
+        if (head.trustedScopeId != trustedScopeId || head.position < currentCursor.position) {
           throw StateError('Kitchen journal head regressed or belongs to another scope.');
         }
         if (_bufferOverflowed) {
@@ -245,7 +246,7 @@ class KitchenTicketSyncSession {
           _bufferedNotifications = 0;
           continue;
         }
-        if (head.position > checkpoint.position || _bufferedNotifications > 0) {
+        if (head.position > currentCursor.position || _bufferedNotifications > 0) {
           _bufferedNotifications = 0;
           continue;
         }

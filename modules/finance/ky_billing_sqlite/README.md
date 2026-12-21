@@ -1,0 +1,59 @@
+# ky_billing_sqlite
+
+Optional SQLite schema/migration support for Billing. It reuses the host's
+already-open alhambra_data.Database; it does not own a SQLite connection,
+database lifecycle, encryption, backup or recovery.
+
+## Usage
+
+```dart
+import 'package:alhambra_data_sqlite/alhambra_data_sqlite.dart';
+import 'package:ky_billing_sqlite/ky_billing_sqlite.dart';
+
+final database = Sqlite3Database('host-owned.db');
+await database.open();
+try {
+  await const BillingSqliteMigrator().migrate(database);
+  // Compose separately authorized Billing application services here.
+} finally {
+  await database.close();
+}
+```
+
+The host owns database lifecycle. Production hosts should open the database
+once, inject it into capabilities, and close it only at host shutdown.
+
+## Schema v1
+
+- billing_schema: Billing-owned migration marker; never uses SQLite
+  user_version or mutates Accounting's schema marker.
+- billing_drafts: mutable, revisioned draft payloads, scoped by tenant and
+  legal entity.
+- billing_invoices: invoice identity and lifecycle/numbering metadata.
+- billing_invoice_snapshots: versioned immutable issued-document payloads
+  and content fingerprints.
+- billing_numbering_counters: scoped series/period counters.
+- billing_issue_idempotency: unique scoped source/request identity and
+  fingerprint.
+- billing_audit: append-only invoice audit evidence.
+- billing_outbox: events committed in the same host transaction as invoice
+  state.
+
+Every authoritative key repeats tenant and legal entity. Composite foreign
+keys prevent cross-scope invoice references when SQLite foreign keys are
+enabled by the host database implementation. Snapshot rows reject updates and
+deletes. A new correction must be represented as a new business record/version.
+
+## Important limits
+
+This milestone creates the schema only. It does not implement invoice issue,
+number reservation, idempotency replay/conflict handling, audit/outbox writers,
+a read adapter, authorization or a dispatcher. It does not define the full
+issued snapshot payload contract or parse BillingInvoiceMoneyTotals; the
+payload schema must be reviewed before production writes are enabled.
+
+The migrator requires an already-open database and runs schema creation and
+version-marker update in one Database.transaction. It rejects newer or
+unknown migration versions. SQLite remains an embedded/single-host option;
+multi-host services need a separate relational adapter with equivalent
+locking and uniqueness guarantees.

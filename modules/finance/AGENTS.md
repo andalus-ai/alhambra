@@ -458,3 +458,13 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 
 
 - The canonical report-pack screen must pass `currentFinancialReportReleaseControlSummaryProvider` into `FinancialReportPackView.releaseControlSummary`. Reuse this existing provider; do not reconstruct release readiness in the screen or in the presentation widget.
+## Billing SQLite schema milestone (M2-E2)
+
+- The optional `ky_billing_sqlite` package reuses the host-injected, already-open `alhambra_data.Database`. Never open/close a connection or add a parallel SQLite manager in a Billing adapter.
+- Keep Billing's migration marker and tables separate from Accounting and never mutate SQLite `user_version`.
+- Every authoritative Billing key and relationship repeats tenant and legal entity; enforce composite foreign keys and scoped unique constraints. Missing/blank scope is never a global default.
+- Issued invoice snapshots are immutable evidence. Do not update/delete snapshot rows; corrections require a separately modeled business action/version.
+- Schema creation and its version marker must commit in one host transaction. Reject newer/unknown schema versions and preserve unrelated tables.
+- M2-E2 is schema-only: do not claim that numbering, issuance, idempotency replay, audit/outbox writes, authorization or a production reader are implemented. Define and test the issued snapshot payload before enabling writes.
+- SQLite is an embedded/single-host adapter. Multi-host deployment requires a separate adapter with equivalent transaction and uniqueness guarantees.
+- See `modules/finance/ky_billing_sqlite/README.md` and `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
