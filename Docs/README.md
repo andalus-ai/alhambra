@@ -15,7 +15,8 @@ README. Documentation is grouped by capability and ownership.
 
 ## Start here
 
-- [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records why package implementation is blocked until the canonical Project source tree, identifiers and consumers are recovered and verified.
+- [Project source extraction recovery M35](architecture/project-schedule/PROJECT_SOURCE_EXTRACTION_RECOVERY_M35.md) — traces the `detach project` commit and verifies that the destination repository currently contains only its README.
+- [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records the package implementation gates pending source recovery.
 
 - [Neutral foundation, shared infrastructure and capability boundaries M1](architecture/NEUTRAL_FOUNDATION_AND_CAPABILITY_BOUNDARIES_M1.md) — defines ownership for framework foundation, optional infrastructure, business capabilities and product/application composition; establishes safe consolidation gates without moving packages.
 - [Neutral foundation consolidation M2 inventory](architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md) — refreshes the 115-manifest repository inventory, records provisional package ownership and reconciles existing dependency-scanner/capability audits.
