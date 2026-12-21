@@ -248,3 +248,14 @@ HTTP/SSE implementation. The host must inject its configured implementation,
 provide fresh authorization headers, and own reconnect/backoff and
 connectivity lifecycle. Do not interpret this adapter as a complete production
 SSE client. See [M18](../../../Docs/FNB_KITCHEN_SSE_WAKEUP_M18.md).
+
+
+## Shared design-system primitives (M7)
+
+Kitchen widgets use the canonical `AHStatusBadge`, `AHStatusPill` and
+`AHMetricChip` APIs from `alhambra_ui` for neutral presentation. Kitchen
+continues to own service-status mapping, ticket timing, station pressure,
+recipe-production semantics and workflow composites. The deprecated
+`FnbStatusBadge`, `FnbStatusPill` and `FnbMetricChip` adapters remain
+available through `ky_fnb_core` for downstream compatibility; do not add
+new consumers. See [M7 Kitchen primitive alignment](../../../Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md).
