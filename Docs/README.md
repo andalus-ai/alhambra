@@ -187,6 +187,7 @@ README. Documentation is grouped by capability and ownership.
 
 ## Cross-cutting engineering
 
+- [Adapter integration and host adoption audit M8](capabilities/platform-adapters/ADAPTER_INTEGRATION_HOST_ADOPTION_AUDIT_M8.md) — compares package documentation, CI/native evidence and actual starter-host composition.
 - [Flutter SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md)
 - [Native plugin integration strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md)
 - [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md)
