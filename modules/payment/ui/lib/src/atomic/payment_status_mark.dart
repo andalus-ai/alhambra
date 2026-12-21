@@ -15,6 +15,7 @@ class PaymentStatusMark extends StatelessWidget {
 
   final PaymentStatus status;
   final bool showLabel;
+
   /// Supply a host-localized label when the component is used in an app.
   final String? label;
 
@@ -34,7 +35,7 @@ class PaymentStatusMark extends StatelessWidget {
           Icon(Icons.circle, size: 9, color: color),
           if (showLabel) ...[
             const SizedBox(width: 6),
-            Text(status.name),
+            Text(label ?? status.name),
           ],
         ],
       ),
