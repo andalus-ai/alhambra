@@ -1,5 +1,7 @@
 # Passenger App — Full Spec: Modules 2.1 → 2.22
 
+> **Extraction status:** This directory remains the runnable Passenger presentation/host during the staged Mobility extraction. Ride, Wallet, Payment, Location and other domain contracts must move to their canonical capability owners; do not make this app a dependency of reusable packages. See [Mobility extraction M0](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md).
+
 Flutter + **flutter_riverpod** (hand-written providers; static UI localization uses Flutter `gen_l10n` with module-owned ARB catalogs).
 
 ## Screens included
