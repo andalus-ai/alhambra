@@ -14,7 +14,6 @@ on:
       - "AGENTS.md"
       - "scripts/architecture/**"
       - "tests/architecture/**"
-      - "Docs/PACKAGE_CAPABILITY_CATALOG.md"
       - "scripts/architecture/check_package_catalog.py"
       - ".github/workflows/package-catalog.yml"
   push:
@@ -24,8 +23,13 @@ on:
       - "**/pubspec.yaml"
       - "modules/**"
       - "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json"
+      - "Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json"
+      - "Docs/architecture/PRODUCT_COMPOSITION_PROFILES_M3.json"
       - "Docs/PACKAGE_CAPABILITY_CATALOG.md"
-      - "scripts/architecture/check_package_catalog.py"
+      - "Docs/agent-guidance/**"
+      - "AGENTS.md"
+      - "scripts/architecture/**"
+      - "tests/architecture/**"
       - ".github/workflows/package-catalog.yml"
 
 permissions:
