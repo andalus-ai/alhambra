@@ -137,4 +137,153 @@ void main() {
       );
     });
   });
+
+  group('POS new-store reservation evidence gate', () {
+    final scope = POSOutboxBootstrapScope(
+      tenantId: 'tenant-1',
+      storeId: 'store-1',
+    );
+
+    POSOutboxBootstrapEvidenceInventory inventory({
+      bool atomic = true,
+      POSOutboxBootstrapEvidenceStatus status =
+          POSOutboxBootstrapEvidenceStatus.absent,
+      bool omitLast = false,
+    }) {
+      final kinds = POSOutboxBootstrapEvidenceKind.values;
+      return POSOutboxBootstrapEvidenceInventory(
+        inspectionWasAtomic: atomic,
+        observations: [
+          for (final kind in (omitLast ? kinds.take(kinds.length - 1) : kinds))
+            POSOutboxBootstrapEvidenceObservation(
+              kind: kind,
+              status: status,
+            ),
+        ],
+      );
+    }
+
+    POSOutboxBootstrapReserved reservation({
+      required POSOutboxBootstrapEvidenceInventory evidence,
+      POSOutboxBootstrapState state = POSOutboxBootstrapState.reservedNew,
+      String storeUuid = 'uuid-1',
+      String intentId = 'intent-1',
+      POSOutboxBootstrapScope? authorizationScope,
+      String? authorizationStoreUuid,
+      String? authorizationIntentId,
+    }) {
+      final journal = POSOutboxBootstrapJournal(
+        scope: scope,
+        storeUuid: storeUuid,
+        intentId: intentId,
+        revision: 0,
+        state: state,
+      );
+      return POSOutboxBootstrapReserved(
+        journal: journal,
+        evidence: evidence,
+        authorization: _TestAuthorization(
+          authorizationScope ?? scope,
+          authorizationStoreUuid ?? storeUuid,
+          authorizationIntentId ?? intentId,
+        ),
+      );
+    }
+
+    test('requires a complete atomic all-absent evidence inventory', () {
+      expect(
+        reservation(evidence: inventory()).evidence,
+        isA<POSOutboxBootstrapEvidenceInventory>(),
+      );
+    });
+
+    test('rejects incomplete evidence', () {
+      expect(
+        () => reservation(evidence: inventory(omitLast: true)),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects unknown or positive evidence', () {
+      expect(
+        () => reservation(
+          evidence: inventory(status: POSOutboxBootstrapEvidenceStatus.unknown),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => reservation(
+          evidence: inventory(status: POSOutboxBootstrapEvidenceStatus.present),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects non-atomic inspection', () {
+      expect(
+        () => reservation(evidence: inventory(atomic: false)),
+        throwsArgumentError,
+      );
+    });
+
+    test('authorization must match exact scope, store and intent', () {
+      expect(
+        () => reservation(
+          evidence: inventory(),
+          authorizationScope: POSOutboxBootstrapScope(
+            tenantId: 'other-tenant',
+            storeId: 'store-1',
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => reservation(
+          evidence: inventory(),
+          authorizationStoreUuid: 'other-uuid',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => reservation(
+          evidence: inventory(),
+          authorizationIntentId: 'other-intent',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('journal must be in reservedNew state', () {
+      expect(
+        () => reservation(
+          evidence: inventory(),
+          state: POSOutboxBootstrapState.existing,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+}
+
+class _TestAuthorization implements POSOutboxNewStoreAuthorization {
+  const _TestAuthorization(this.scope, this.storeUuid, this.intentId);
+
+  @override
+  final POSOutboxBootstrapScope scope;
+
+  @override
+  final String storeUuid;
+
+  @override
+  final String intentId;
+
+  @override
+  Future<bool> consume({
+    required POSOutboxBootstrapScope scope,
+    required String storeUuid,
+    required String intentId,
+  }) async =>
+      this.scope == scope &&
+      this.storeUuid == storeUuid &&
+      this.intentId == intentId;
 }
