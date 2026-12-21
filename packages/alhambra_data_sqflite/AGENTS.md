@@ -106,3 +106,11 @@ These rules supplement the repository root `AGENTS.md`.
   integration tests; report those evidence lanes separately.
 - Do not infer multi-process lifecycle coordination, abrupt process-death
   recovery or hardware-failure behavior from same-instance request tests.
+
+
+## Close failure recovery M28
+
+- Inject a deterministic failure on the first adapter close attempt without closing the delegated connection. Verify the adapter retains an accurate open state and queued operations can still use the connection.
+- Verify a later close succeeds, a subsequent open succeeds, and committed data remains available.
+- Keep close-failure injection in tests; do not add runtime fault flags or a production-only close abstraction solely for testability.
+- Distinguish a close request that fails while the underlying handle remains open from an ambiguous native close failure where the backend may already have released the handle. Do not claim the latter is covered by the FFI decorator test.
