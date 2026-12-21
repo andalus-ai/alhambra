@@ -221,6 +221,9 @@ final class BillingInvoiceAddressSnapshot {
     this.administrativeArea,
     this.postalCode,
   }) : addressLines = List.unmodifiable(addressLines) {
+    _optionalRequired(locality, 'locality');
+    _optionalRequired(administrativeArea, 'administrativeArea');
+    _optionalRequired(postalCode, 'postalCode');
     if (!RegExp(r'^[A-Z]{2}$').hasMatch(countryCode)) {
       throw ArgumentError.value(countryCode, 'countryCode', 'Expected uppercase two-letter country code.');
     }
@@ -342,6 +345,8 @@ final class BillingInvoiceTaxEvidence {
     _required(jurisdictionCode, 'jurisdictionCode');
     _required(taxTypeCode, 'taxTypeCode');
     _required(policyVersion, 'policyVersion');
+    _optionalRequired(exemptionReason, 'exemptionReason');
+    _optionalRequired(sourceReference, 'sourceReference');
     if ((rateNumerator == null) != (rateDenominator == null)) {
       throw ArgumentError('Tax rate numerator and denominator must be supplied together.');
     }
