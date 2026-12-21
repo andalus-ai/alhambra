@@ -330,3 +330,5 @@ navigation layer; do not add another long inventory to this file.
 - [Commerce POS bootstrap evidence policy M34](architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_M34.md) — adds a pure-Dart fail-closed evidence inventory classifier; new-store classification requires complete all-absent evidence under an attested atomic host boundary, while concrete locking and one-use authorization remain unimplemented.
 
 - [Project source detachment and provenance M2.28](PROJECT_SOURCE_DETACHMENT_PROVENANCE_M2_28.md) — traces the explicit source-detachment commit and preserves the historical implementation provenance without restoring duplicate packages.
+
+- [Commerce POS bootstrap reservation evidence gate M35](architecture/commerce/COMMERCE_POS_BOOTSTRAP_RESERVATION_EVIDENCE_GATE_M35.md) — requires complete all-absent evidence and exact journal/authorization identity before a reservation result can be constructed; records why the current host/storage graph cannot yet provide a real atomic coordinator.

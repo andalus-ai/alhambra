@@ -103,13 +103,40 @@ final class POSOutboxBootstrapNotNew extends POSOutboxBootstrapInspection {
 
 /// Only a backend-created reservation may carry a new-store authorization.
 final class POSOutboxBootstrapReserved extends POSOutboxBootstrapInspection {
-  const POSOutboxBootstrapReserved({
+  POSOutboxBootstrapReserved({
     required this.journal,
     required this.authorization,
-  });
+    required this.evidence,
+  }) {
+    if (classifyPOSOutboxBootstrapEvidence(evidence) !=
+        POSOutboxBootstrapEvidenceClassification.newStore) {
+      throw ArgumentError(
+        'A POS new-store reservation requires complete atomic all-absent evidence.',
+      );
+    }
+    if (authorization.scope != journal.scope ||
+        authorization.storeUuid != journal.storeUuid ||
+        authorization.intentId != journal.intentId) {
+      throw ArgumentError(
+        'POS bootstrap authorization must match the reserved journal identity.',
+      );
+    }
+    if (journal.state != POSOutboxBootstrapState.reservedNew) {
+      throw ArgumentError(
+        'A POS new-store reservation must carry a reservedNew journal.',
+      );
+    }
+  }
 
   final POSOutboxBootstrapJournal journal;
   final POSOutboxNewStoreAuthorization authorization;
+
+  /// Complete evidence inventory captured under the backend's atomic boundary.
+  ///
+  /// The classifier verifies completeness and the host's atomicity attestation.
+  /// It cannot independently prove that the backend actually enforced a lock
+  /// or serializable transaction; that implementation still requires audit.
+  final POSOutboxBootstrapEvidenceInventory evidence;
 }
 
 /// Host-issued, exact-intent, single-use capability.
