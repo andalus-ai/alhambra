@@ -1,7 +1,10 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Restaurant compatibility facade over the shared interactive surface.
+/// @deprecated Use [AHInteractiveSurface] directly.
+///
+/// Preserved for existing package consumers during the migration.
+@Deprecated('Use AHInteractiveSurface directly.')
 class RestaurantInteractiveSurface extends StatelessWidget {
   const RestaurantInteractiveSurface({
     super.key,
