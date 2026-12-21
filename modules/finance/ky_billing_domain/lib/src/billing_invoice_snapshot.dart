@@ -325,7 +325,7 @@ final class BillingInvoiceTaxEvidence {
     required this.evidenceId,
     required this.jurisdictionCode,
     required this.taxTypeCode,
-    required this.taxPointDate,
+    required DateTime taxPointDate,
     required this.taxableBase,
     required this.taxAmount,
     required this.policyVersion,
