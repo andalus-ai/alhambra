@@ -37,9 +37,17 @@ class PaymentInstrumentTile extends StatelessWidget {
       leading: Icon(_iconFor(instrument.type)),
       title: Text(instrument.displayName),
       subtitle: subtitle.isEmpty ? null : Text(subtitle),
-      trailing: selected
-          ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)
-          : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (status != null)
+            PaymentStatusMark(status: status!, label: statusLabel),
+          if (selected) ...[
+            if (status != null) const SizedBox(width: 8),
+            Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary),
+          ],
+        ],
+      ),
     );
   }
 
