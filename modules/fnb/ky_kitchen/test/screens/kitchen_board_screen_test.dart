@@ -3,6 +3,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
 
 void main() {
+  testWidgets('board pane focus groups and section headings are explicit', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+    );
+
+    await tester.pumpWidget(_testApp(controller));
+
+    expect(
+      find.byType(FocusTraversalGroup).evaluate().length,
+      greaterThanOrEqualTo(2),
+    );
+    expect(
+      tester.getSemantics(find.text('Stations')).hasFlag(SemanticsFlag.isHeader),
+      isTrue,
+    );
+    expect(
+      tester
+          .getSemantics(find.text('All tickets'))
+          .hasFlag(SemanticsFlag.isHeader),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('kitchen board screen renders station and ticket panes', (
     tester,
   ) async {
@@ -325,6 +355,78 @@ void main() {
     expect(controller.selectedStationId, 'grill');
     expect(find.text('Station grill - 1 recipe'), findsOneWidget);
   });
+  testWidgets('kitchen board stays usable on a narrow mobile viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+    );
+
+    await tester.pumpWidget(_testApp(controller));
+
+    expect(find.text('Stations'), findsOneWidget);
+    expect(find.text('Ready to serve'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final stationHeader = tester.getRect(find.text('Stations'));
+    final dispatchHeader = tester.getRect(find.text('Ready to serve'));
+    expect(dispatchHeader.top, greaterThan(stationHeader.top));
+  });
+
+  testWidgets('kitchen board keeps the compact layout on tablet widths', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+    );
+
+    await tester.pumpWidget(_testApp(controller));
+
+    expect(find.text('Stations'), findsOneWidget);
+    expect(find.text('Ready to serve'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final stationHeader = tester.getRect(find.text('Stations'));
+    final dispatchHeader = tester.getRect(find.text('Ready to serve'));
+    expect(dispatchHeader.top, greaterThan(stationHeader.top));
+  });
+
+  testWidgets('kitchen board uses side-by-side panes on desktop widths', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+    );
+
+    await tester.pumpWidget(_testApp(controller));
+
+    expect(find.text('Stations'), findsOneWidget);
+    expect(find.text('Ready to serve'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final stationHeader = tester.getRect(find.text('Stations'));
+    final dispatchHeader = tester.getRect(find.text('Ready to serve'));
+    expect(dispatchHeader.left, greaterThan(stationHeader.right));
+  });
+
 }
 
 Widget _testApp(

@@ -1,9 +1,70 @@
 import 'dart:io';
 
+import 'package:sqflite/sqflite.dart' as sq;
+
 import 'package:alhambra_data/alhambra_data.dart';
 import 'package:alhambra_data_sqflite/alhambra_data_sqflite.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+
+final class _FailFirstCloseFactory implements sq.DatabaseFactory {
+  _FailFirstCloseFactory(this.delegate);
+
+  final sq.DatabaseFactory delegate;
+
+  @override
+  Future<sq.Database> openDatabase(
+    String path, {
+    sq.OpenDatabaseOptions? options,
+  }) async {
+    final database = await delegate.openDatabase(path, options: options);
+    return _FailFirstCloseDatabase(database);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _FailFirstCloseDatabase implements sq.Database {
+  _FailFirstCloseDatabase(this.delegate);
+
+  final sq.Database delegate;
+  bool _failClose = true;
+
+  @override
+  bool get isOpen => delegate.isOpen;
+
+  @override
+  Future<void> close() async {
+    if (_failClose) {
+      _failClose = false;
+      throw StateError('injected close failure');
+    }
+    await delegate.close();
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> rawQuery(
+    String sql, [
+    List<Object?>? arguments,
+  ]) =>
+      delegate.rawQuery(sql, arguments);
+
+  @override
+  Future<void> execute(String sql, [List<Object?>? arguments]) =>
+      delegate.execute(sql, arguments);
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function(sq.Transaction txn) action, {
+    bool? exclusive,
+  }) =>
+      delegate.transaction<T>(action, exclusive: exclusive);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   late Directory temporaryDirectory;
@@ -152,6 +213,41 @@ void main() {
     await database.open();
     final rows = await database.query('SELECT COUNT(*) AS count FROM records');
     expect(rows.single['count'], 30);
+    await database.close();
+  });
+
+
+  test('recovers after a close failure without losing a usable handle',
+      () async {
+    final database = SqfliteDatabase(
+      path: '${temporaryDirectory.path}/close_failure.sqlite',
+      factory: _FailFirstCloseFactory(databaseFactoryFfi),
+    );
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (value TEXT NOT NULL)',
+    );
+    await database.execute(
+      "INSERT INTO records (value) VALUES ('before-close')",
+    );
+
+    final failedClose = database.close();
+    final queuedQuery = database.query('SELECT value FROM records');
+    await expectLater(failedClose, throwsStateError);
+    expect(database.isOpen, isTrue);
+    expect(await queuedQuery, [
+      {'value': 'before-close'},
+    ]);
+
+    await database.close();
+    expect(database.isOpen, isFalse);
+    await database.open();
+    expect(
+      await database.query('SELECT value FROM records'),
+      [
+        {'value': 'before-close'},
+      ],
+    );
     await database.close();
   });
 
@@ -338,6 +434,61 @@ void main() {
       containsAll(['id', 'value', 'archived']),
     );
     await upgraded.close();
+  });
+
+  test('serializes overlapping open close and reopen requests', () async {
+    final configureStarted = Completer<void>();
+    final releaseConfigure = Completer<void>();
+    var configureCalls = 0;
+    final database = SqfliteDatabase(
+      path: '${temporaryDirectory.path}/lifecycle_race.sqlite',
+      factory: databaseFactoryFfi,
+      onConfigure: (connection) async {
+        configureCalls++;
+        if (configureCalls == 1) {
+          configureStarted.complete();
+          await releaseConfigure.future;
+        }
+      },
+    );
+
+    final firstOpen = database.open();
+    await configureStarted.future;
+    final duplicateOpen = database.open();
+    final closeAfterOpen = database.close();
+    final reopenAfterClose = database.open();
+    releaseConfigure.complete();
+
+    await Future.wait([
+      firstOpen,
+      duplicateOpen,
+      closeAfterOpen,
+      reopenAfterClose,
+    ]);
+    expect(configureCalls, 2);
+    expect(database.isOpen, isTrue);
+
+    await database.execute(
+      'CREATE TABLE lifecycle (value TEXT NOT NULL)',
+    );
+    await database.execute(
+      "INSERT INTO lifecycle (value) VALUES ('ready')",
+    );
+    expect(
+      (await database.query('SELECT value FROM lifecycle')).single['value'],
+      'ready',
+    );
+
+    await Future.wait([database.close(), database.close()]);
+    expect(database.isOpen, isFalse);
+    await Future.wait([database.open(), database.open(), database.open()]);
+    expect(configureCalls, 3);
+    expect(database.isOpen, isTrue);
+    expect(
+      (await database.query('SELECT value FROM lifecycle')).single['value'],
+      'ready',
+    );
+    await database.close();
   });
 
   test('independent connections serialize competing write transactions',

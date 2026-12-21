@@ -1,6 +1,6 @@
 # Capability documentation map
 
-This index organizes Alhambra documentation by capability and ownership. Detailed milestone records remain at their existing paths during the incremental reorganization; use the capability landing pages as the first stop.\n\n- [Capability documentation contract template](CAPABILITY_DOCUMENTATION_TEMPLATE.md) — reusable guidance for documenting ownership, core/UI layers, atomic and composite components, dependencies, host composition, platform support, tests, compatibility and lifecycle. Apply proportionately; do not force every legacy module into a migration.
+This index organizes Alhambra documentation by capability and ownership. Detailed milestone records remain at their existing paths during the incremental reorganization; use the capability landing pages as the first stop.\n\n- [Capability documentation contract template](CAPABILITY_DOCUMENTATION_TEMPLATE.md) — reusable guidance for documenting ownership, core/UI layers, atomic and composite components, dependencies, host composition, platform support, tests, compatibility and lifecycle. Apply proportionately; do not force every legacy module into a migration.\n- [Capability documentation adoption audit M4](CAPABILITY_DOCUMENTATION_ADOPTION_AUDIT_M4.md) — baseline assessment of current capability landing pages, selected module/package READMEs and a prioritized, evidence-driven adoption sequence.
 
 ## Capability landing pages
 
@@ -11,7 +11,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Dashboard](dashboard/README.md)
 - [Commerce and POS](commerce/README.md)
 - [Project](project/README.md)
-- [Project Schedule](project-schedule/README.md) — reserved capability; implementation readiness and source-recovery gate.
+- [Project Schedule](project-schedule/README.md) — reserved capability; source extraction recovery and implementation gates.
 - [Gantt](gantt/README.md)
 - [Finance and Accounting](finance/README.md)
 - [Identity, security and authorization](identity-security/README.md)

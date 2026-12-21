@@ -55,6 +55,41 @@ void main() {
     expect(actions, [KitchenTicketAction.startFiring]);
   });
 
+  testWidgets(
+    'ticket action buttons retain 48px targets on mobile at large text',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) {
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2),
+              ),
+              child: child!,
+            );
+          },
+          home: Scaffold(
+            body: SizedBox(
+              width: 390,
+              child: SingleChildScrollView(
+                child: KitchenTicketDetailPanel(
+                  ticket: _ticket(),
+                  now: _now,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final primaryAction = find.widgetWithText(FilledButton, 'Start firing');
+      final secondaryAction = find.widgetWithText(OutlinedButton, 'Cancel');
+      expect(tester.getSize(primaryAction).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(secondaryAction).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('ticket detail panel renders empty state', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
