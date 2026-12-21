@@ -1,3 +1,8 @@
+import 'package:alhambra_mobility_ride/alhambra_mobility_ride.dart';
+
+export 'package:alhambra_mobility_ride/alhambra_mobility_ride.dart'
+    show RideStatus;
+
 /// Driver + vehicle info shown during matching & ride monitoring (2.9 / 2.10).
 class DriverModel {
   final String id;
@@ -78,18 +83,8 @@ class BookingRequest {
   }
 }
 
-/// Ride lifecycle status used across matching + monitoring screens.
-enum RideStatus {
-  searching,
-  driverAssigned,
-  driverArriving,
-  driverWaiting,
-  pickedUp,
-  enRoute,
-  arrived,
-  cancelled,
-}
-
+/// Presentation labels remain in the Passenger host; lifecycle ownership is
+/// re-exported from the reusable Ride capability.
 extension RideStatusX on RideStatus {
   String get label {
     switch (this) {
