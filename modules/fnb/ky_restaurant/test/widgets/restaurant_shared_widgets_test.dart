@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_restaurant/ky_restaurant.dart';
@@ -65,7 +66,7 @@ void main() {
       expect(find.text('2 warm'), findsOneWidget);
       expect(find.text('20 tickets'), findsOneWidget);
       expect(find.text('12m avg'), findsOneWidget);
-      expect(find.byType(RestaurantSectionSurface), findsOneWidget);
+      expect(find.byType(AHSectionSurface), findsOneWidget);
       expect(find.byType(RestaurantSectionHeader), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
@@ -412,7 +413,7 @@ void main() {
     );
 
     expect(find.text('Status content'), findsOneWidget);
-    expect(find.byType(RestaurantSectionSurface), findsOneWidget);
+    expect(find.byType(AHSectionSurface), findsOneWidget);
 
     final decoratedBox = tester.widget<DecoratedBox>(
       find.byType(DecoratedBox).first,
