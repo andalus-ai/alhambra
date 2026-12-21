@@ -52,7 +52,9 @@ jobs:
         run: python scripts/architecture/check_capability_relationships.py
       - name: Validate product composition profiles
         run: python scripts/architecture/check_composition_profiles.py
-      - name: Test package and capability discovery and source audit
+      - name: Test package and capability discovery
+        run: python -m unittest discover -s tests/architecture -p 'test_*.py'
+      - name: Test source dependency audit
         run: python -m unittest discover -s scripts/architecture -p 'test_*.py'
       - name: Audit observed package dependencies
         run: python scripts/architecture/audit_package_dependencies.py
