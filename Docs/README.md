@@ -307,3 +307,5 @@ navigation layer; do not add another long inventory to this file.
 - [F&B shared UI alignment M4](architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md) — reuses canonical `AH*` design-system primitives, preserves deprecated F&B compatibility adapters and defers a duplicate vertical UI package.
 
 - [F&B Alhambra UI consumer audit M5](architecture/fnb/FNB_ALHAMBRA_UI_CONSUMER_AUDIT_M5.md) — traces global `AH*` primitives against Restaurant/Kitchen components, migrates verified one-to-one wrappers and records capability-specific UI that remains local.
+
+- [F&B Kitchen AH primitive alignment M7](architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md) — migrates Kitchen status badges/pills and metric chips to canonical `AH*` primitives while retaining Kitchen-owned status mapping and workflow semantics.
