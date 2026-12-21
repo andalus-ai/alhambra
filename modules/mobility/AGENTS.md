@@ -27,3 +27,12 @@ These rules apply to `modules/mobility/**` and supplement `modules/AGENTS.md`.
 - Update CI working directories and path filters in the same change as a package move.
 - For each extracted package, add a public barrel, README, tests and explicit dependency/version policy.
 - Run formatting, analyzer, focused tests, host integration and mobile build checks. Report unavailable SDK checks honestly.
+
+## Core and UI separation
+
+- Mobility domain/application contracts remain pure Dart and must not import Flutter, Riverpod, GoRouter, localization, storage plugins, network clients or provider SDKs.
+- Put optional Flutter presentation in a separate UI/presentation package that depends on public core contracts; core must never depend on UI.
+- Follow the repository atomic → composite → domain/page composition model. Atomic widgets render one concern; composites assemble atomics for mobility tasks; screens/flows remain in a host or optional presentation contribution.
+- Keep ride/dispatch/fare/payment policy and lifecycle transitions in core/application services. Widgets render typed state and emit host-owned intents only.
+- Do not move domain-specific ride/payment composites into `alhambra_ui`; shared UI owns only neutral primitives.
+

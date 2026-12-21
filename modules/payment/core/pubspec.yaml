@@ -1,0 +1,14 @@
+name: alhambra_payment_core
+description: Provider-neutral payment instruments, attempt contracts and lifecycle policy for Alhambra.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+
+dependencies:
+  ky_money:
+    path: ../../finance/ky_money
+
+dev_dependencies:
+  test: ^1.25.8

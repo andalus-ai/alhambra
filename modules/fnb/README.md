@@ -215,6 +215,24 @@ F&B screens and widgets consume the canonical shared UI foundation in [`packages
 Restaurant and Kitchen are independently selectable capabilities. Their current packages remain compatibility-preserving composite facades while atomic domain and UI seams are extracted incrementally. Use the atomic → composite → application composition model; keep persistence/network adapters and Restaurant-to-Kitchen integration optional and orthogonal. The target package map, dependency direction, extraction sequence and acceptance gates are documented in [F&B Atomic and Composite Package Architecture M0](../../Docs/FNB_ATOMIC_COMPOSITE_PACKAGE_ARCHITECTURE_M0.md). No package split or source move should proceed without a consumer, import, route, persistence and serialization audit.
 
 
+
+## Shared F&B domain and UI separation
+
+The [F&B Core/UI package separation M2](../../Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) defines the staged split between pure-Dart shared domain contracts (`ky_fnb_domain`) and reusable Flutter atoms/composites (`ky_fnb_ui`). The existing `ky_fnb_core` remains a compatibility facade during migration; it is not the clean domain dependency. Restaurant and Kitchen remain independently owned composite capabilities.
 ## Atomic/composite source inventory (M1)
 
 The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) records the current package graph, public surfaces, source-size snapshot, candidate atomic domain/UI slices and compatibility gates. It deliberately makes no source moves: the shared F&B core still has a Flutter dependency, and the public consumer/persistence trace must precede extraction.
+
+
+## Pure-Dart domain and Flutter UI separation
+
+- [Pure-Dart shared F&B domain](ky_fnb_domain/README.md) owns only verified,
+  framework-independent shared vocabulary. The first canonical value,
+  `FnbDietaryTag`, is extracted there; new pure-Dart consumers should depend
+  on `ky_fnb_domain`.
+- [Shared F&B core](ky_fnb_core/README.md) remains a transitional compatibility
+  facade for existing model and widget exports. It is not the pure domain
+  layer.
+- `ky_fnb_ui` remains a planned package, gated on widget dependency, test and
+  consumer tracing. Generic design-system primitives stay in `alhambra_ui`.
+- See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md).

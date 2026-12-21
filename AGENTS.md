@@ -90,3 +90,21 @@ Never report a check as passing unless it actually ran and passed. State environ
 - [Capability documentation map](Docs/capabilities/README.md)
 - [Module inventory](modules/README.md)
 - [Contributor workflow](CONTRIBUTING.md)
+- Keep `alhambra_data_secure` as a thin optional adapter over the shared `SecureStore` contract; platform policy belongs to the consuming host.
+- Follow `Docs/SECURE_STORAGE_CONFIGURATION_POLICY_M10.md` for Android backup exclusions, iOS Keychain accessibility/synchronization, failure handling and plugin-upgrade gates.
+- Inject an explicitly configured `FlutterSecureStorage` instance into `FlutterSecureStoreAdapter`; do not silently add app-wide manifest, entitlement, backup or biometric policy inside the adapter.
+- Treat secure-store read/decryption errors as failures, not as an empty session. Do not silently reset/delete credentials or enable destructive reset-on-error behavior.
+- Revalidate exact upstream API/options and migration behavior against the locked plugin version before upgrades. Never claim backup, device-lock, reinstall, cross-device migration or hardware-backed guarantees without corresponding platform evidence.
+
+## Atomic/composite UI and core/presentation boundaries
+
+- Classify each reusable UI component as atomic, composite or domain/page composition.
+- Atomic components implement one visual or interaction responsibility. They receive typed values and caller-owned callbacks; they do not own business rules, persistence, authorization or workflow state.
+- Composite components assemble atomic components and neutral layout primitives into a domain-aware reusable pattern. They may render domain read models, but must not duplicate domain policy or own authoritative state transitions.
+- Domain/page compositions assemble composites into workflows and responsive screens in an optional capability UI package or application host.
+- Keep shared design-system packages domain-neutral. Promote a component there only when multiple independent capabilities need the same semantics and behavior; do not move domain-specific composites into the shared UI package merely because they look reusable.
+- Separate pure domain/core logic from UI: core owns values, invariants, policies, lifecycle and ports and must not import Flutter, Riverpod, routing, localization, storage plugins, provider SDKs or UI packages.
+- Optional UI packages may depend on core public APIs. Core must never depend on UI. Hosts compose selected core/UI packages and inject state management, routing, localization, responsive layout, authorization and concrete adapters.
+- Widgets render state and emit caller-owned intents. They must not execute payment, posting, approval, authorization or persistence operations.
+- Keep packages capability-oriented rather than creating one package per widget. Test core policies independently from atomic/composite widget behavior.
+
