@@ -1,0 +1,35 @@
+name: Alhambra Finance Wallet
+
+on:
+  push:
+    paths:
+      - "modules/finance/wallet/**"
+      - "modules/finance/ky_money/**"
+      - ".github/workflows/finance-wallet.yml"
+  pull_request:
+    paths:
+      - "modules/finance/wallet/**"
+      - "modules/finance/ky_money/**"
+      - ".github/workflows/finance-wallet.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wallet-package:
+    name: Wallet contracts / Dart stable
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modules/finance/wallet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart --version
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart analyze
+      - run: dart test
