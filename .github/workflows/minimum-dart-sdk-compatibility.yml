@@ -11,6 +11,7 @@ on:
       - "packages/alhambra_intelligence/**"
       - "packages/alhambra_services/**"
       - "packages/alhambra_api/**"
+      - "packages/alhambra_profile/**"
       - ".github/workflows/minimum-dart-sdk-compatibility.yml"
       - "Docs/MINIMUM_DART_SDK_COMPATIBILITY.md"
   pull_request:
@@ -23,6 +24,7 @@ on:
       - "packages/alhambra_intelligence/**"
       - "packages/alhambra_services/**"
       - "packages/alhambra_api/**"
+      - "packages/alhambra_profile/**"
       - ".github/workflows/minimum-dart-sdk-compatibility.yml"
       - "Docs/MINIMUM_DART_SDK_COMPATIBILITY.md"
   workflow_dispatch:
@@ -85,6 +87,12 @@ jobs:
             sdk: "3.0.0"
           - package: alhambra_api
             working-directory: packages/alhambra_api
+            sdk: stable
+          - package: alhambra_profile
+            working-directory: packages/alhambra_profile
+            sdk: "3.0.0"
+          - package: alhambra_profile
+            working-directory: packages/alhambra_profile
             sdk: stable
     defaults:
       run:
