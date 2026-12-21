@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -83,7 +84,7 @@ class KitchenTicketDetailPanel extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FnbStatusBadge(
+                AHStatusBadge(
                   icon: kitchenStatusIcon(status),
                   color: statusColor,
                 ),
@@ -114,10 +115,10 @@ class KitchenTicketDetailPanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                FnbStatusPill(
+                AHStatusPill(
                   label: ticket.timingLabel(now),
                   color: statusColor,
-                  borderAlpha: .18,
+                  borderOpacity: .18,
                 ),
               ],
             ),
@@ -126,15 +127,15 @@ class KitchenTicketDetailPanel extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.flag_outlined,
                   label: ticket.stage.label,
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.confirmation_number_outlined,
                   label: ticket.orderId,
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.restaurant_menu_outlined,
                   label: _itemCountLabel(ticket.itemCount),
                 ),
@@ -239,7 +240,7 @@ class _TicketServiceContextPanel extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final label in labels)
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: _serviceContextIcon(label),
                   label: label,
                 ),

@@ -26,7 +26,7 @@ README. Documentation is grouped by capability and ownership.
 - [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)
 - [Agent guidance index](agent-guidance/README.md) — detailed repository-wide agent policies split by architecture, security, modules, engineering, localization and operations.
 - [Operations documentation](operations/README.md) — operational runbooks, SDK/platform evidence and release procedures.
-- [Capability documentation map](capabilities/README.md)
+- [Capability documentation map](capabilities/README.md)\n- [Capability documentation contract template](capabilities/CAPABILITY_DOCUMENTATION_TEMPLATE.md) — reusable contract outline for capability ownership, layering, composition and verification.
 - [Module and capability catalog](../modules/README.md)
 - [Contributor instructions](../AGENTS.md)
 - [Developer guidelines](DEVELOPER_GUIDELINES.md)
@@ -307,3 +307,6 @@ navigation layer; do not add another long inventory to this file.
 - [F&B shared UI alignment M4](architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md) — reuses canonical `AH*` design-system primitives, preserves deprecated F&B compatibility adapters and defers a duplicate vertical UI package.
 
 - [F&B Alhambra UI consumer audit M5](architecture/fnb/FNB_ALHAMBRA_UI_CONSUMER_AUDIT_M5.md) — traces global `AH*` primitives against Restaurant/Kitchen components, migrates verified one-to-one wrappers and records capability-specific UI that remains local.
+
+- [F&B status and metric primitive alignment M6](architecture/fnb/FNB_STATUS_METRIC_PRIMITIVE_ALIGNMENT_M6.md) — composes Restaurant service status with the global `AHStatusPill` while preserving Restaurant-owned status mapping and documenting why other metric/status widgets remain capability-specific.
+- [F&B Kitchen AH primitive alignment M7](architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md) — migrates Kitchen status badges/pills and metric chips to canonical `AH*` primitives while retaining Kitchen-owned status mapping and workflow semantics.

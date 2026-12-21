@@ -9,3 +9,4 @@ These rules supplement `modules/AGENTS.md` and `modules/payment/AGENTS.md`.
 - Accept data and callbacks from the host. The host owns state management, commands, routing, localization, responsive page layout and accessibility policy.
 - Keep UI usable in a product that does not include Payment; the host imports this package only when Payment UI is selected.
 - Test semantics, labels, selected/disabled states, text scaling and narrow/wide constraints. Avoid embedding untranslated domain copy in reusable components; expose labels or use the host's localization context.
+- For saved-method presentation, compose `PaymentMethodTile` from `PaymentMethodTypeIcon`; never duplicate the payment-type icon mapping in host screens.

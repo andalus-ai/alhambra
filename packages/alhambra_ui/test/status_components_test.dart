@@ -58,6 +58,32 @@ void main() {
     expect(find.bySemanticsLabel('Awaiting approval'), findsOneWidget);
   });
 
+  testWidgets('AH status pill supports borderless domain presentation overrides', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        const AHStatusPill(
+          label: 'Busy',
+          color: Colors.orange,
+          backgroundColor: Color(0xFFFFF3D6),
+          showBorder: false,
+          textStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+
+    final decoration = tester.widget<DecoratedBox>(
+      find.descendant(
+        of: find.byType(AHStatusPill),
+        matching: find.byType(DecoratedBox),
+      ),
+    ).decoration as BoxDecoration;
+    expect(decoration.border, isNull);
+    expect(decoration.color, const Color(0xFFFFF3D6));
+    final text = tester.widget<Text>(find.text('Busy'));
+    expect(text.style?.fontSize, 14);
+    expect(text.style?.fontWeight, FontWeight.w700);
+  });
+
   testWidgets('AH metric chip supports outlined and theme-derived styling', (tester) async {
     await tester.pumpWidget(
       harness(

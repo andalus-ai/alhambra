@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/wallet_model.dart';
-import '../repositories/payment_gateway_repository.dart';
 import '../repositories/payment_method_repository.dart';
 import '../repositories/wallet_repository.dart';
 
@@ -13,12 +12,6 @@ final walletRepositoryProvider =
 final paymentMethodRepositoryProvider =
     Provider<PaymentMethodRepository>(
   (ref) => PassengerLocalPaymentMethodRepository(),
-);
-
-/// Unconfigured demo adapter. It must not be treated as a production provider.
-final paymentGatewayRepositoryProvider =
-    Provider<PaymentGatewayRepository>(
-  (ref) => StripePaymentGatewayRepository(),
 );
 
 /// Manages Passenger's Payment Core method metadata through an injected

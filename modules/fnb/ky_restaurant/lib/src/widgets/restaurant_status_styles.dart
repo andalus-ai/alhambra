@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/restaurant_models.dart';
@@ -44,6 +45,10 @@ RestaurantStatusStyle restaurantStatusStyle(
 }
 
 /// Displays a compact or standard status pill for operational cards.
+///
+/// Restaurant owns the status-to-color/icon/label mapping. The neutral visual
+/// treatment is delegated to [AHStatusPill] so Restaurant does not maintain a
+/// second generic pill implementation.
 class RestaurantStatusPill extends StatelessWidget {
   const RestaurantStatusPill({
     super.key,
@@ -62,39 +67,26 @@ class RestaurantStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = restaurantStatusStyle(theme.colorScheme, status);
-    final textStyle = compact
-        ? theme.textTheme.labelSmall
-        : theme.textTheme.labelMedium;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: style.background,
-        borderRadius: BorderRadius.circular(999),
+    return AHStatusPill(
+      label: label ?? status.label,
+      color: style.foreground,
+      icon: icon ?? style.icon,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 10,
+        vertical: compact ? 5 : 6,
       ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 9 : 10,
-          vertical: compact ? 5 : 6,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon ?? style.icon,
-              color: style.foreground,
-              size: compact ? 14 : 15,
-            ),
-            SizedBox(width: compact ? 5 : 6),
-            Text(
-              label ?? status.label,
-              style: textStyle?.copyWith(
-                color: style.foreground,
-                fontWeight: compact ? FontWeight.w800 : FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
+      backgroundColor: style.background,
+      showBorder: false,
+      iconSize: compact ? 14 : 15,
+      iconGap: compact ? 5 : 6,
+      textStyle: (compact
+              ? theme.textTheme.labelSmall
+              : theme.textTheme.labelMedium)
+          ?.copyWith(
+            color: style.foreground,
+            fontWeight: compact ? FontWeight.w800 : FontWeight.w700,
+          ),
     );
   }
 }
