@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../widgets/ui/app_surface.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 import '../helper/format_currency.dart';
 import '../models/financial_report_pack.dart';
 
@@ -72,7 +72,7 @@ class FinancialReportMetricCard extends StatelessWidget {
       isDarkMode,
     );
 
-    return AppSurface(
+    return AHSectionSurface(
       padding: const EdgeInsets.all(16),
       backgroundColor: isDarkMode ? const Color(0xFF2C2C44) : Colors.white,
       borderColor: isDarkMode ? Colors.white12 : Colors.grey.shade200,

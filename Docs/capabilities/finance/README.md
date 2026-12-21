@@ -65,6 +65,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M1-P dependency edge disposition and targeted repairs](M1P_EDGE_DISPOSITION_AND_TARGETED_REPAIRS.md)
 - [M1-Q comment-aware Dart source scanner](M1Q_COMMENT_AWARE_SOURCE_SCANNER.md)
 - [M1-V Accounting UI boundary inventory](M1V_ACCOUNTING_UI_BOUNDARY_INVENTORY.md)
+- [M1-W shared UI primitive migration](M1W_SHARED_UI_PRIMITIVE_MIGRATION.md)
 - [M3-A atomic posting ports](M3A_ATOMIC_POSTING_PORTS.md)
 - [M3-B SQLite posting adapter](M3B_SQLITE_POSTING_ADAPTER.md)
 - [M3-C exact Money journal contract](M3C_EXACT_MONEY_JOURNAL_CONTRACT.md)

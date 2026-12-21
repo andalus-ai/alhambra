@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../widgets/ui/app_surface.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 import '../models/financial_report_pack.dart';
 import 'financial_report_statement_components.dart';
 import 'financial_report_supporting_schedule_rows.dart';
@@ -26,7 +26,7 @@ class FinancialReportSupportingScheduleCard extends StatelessWidget {
         final useColumns =
             schedule.hasComparativeAmounts && constraints.maxWidth >= 720;
 
-        return AppSurface(
+        return AHSectionSurface(
           padding: const EdgeInsets.all(14),
           backgroundColor:
               isDarkMode ? const Color(0xFF2C2C44) : const Color(0xFFF8FAFC),
