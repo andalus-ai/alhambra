@@ -48,3 +48,15 @@ These are deterministic service/widget tests. They do not claim persistence dura
 The canonical report-pack route in `FinancialStatementsScreen` supplies `currentFinancialReportReleaseControlSummaryProvider` to `FinancialReportPackView.releaseControlSummary`. That provider composes the existing sign-off, distribution, package-integrity and management-measure release inputs through `FinancialReportReleaseControlService`. The view remains a consumer of a completed summary; it does not calculate release readiness itself.
 
 The separate Report Release center continues to use the same provider and retains its dedicated operational controls. This avoids a second release-summary calculation path and keeps mutations in the release workflows.
+
+
+## M2-C — Riverpod release-summary invalidation
+
+The provider-level regression test composes the real release-sign-off and release-distribution StateNotifier providers with in-memory repository implementations, while overriding the host snapshot repositories and unrelated report inputs. It verifies:
+
+- A sign-off write updates the sign-off stage of the canonical release summary.
+- A distribution acknowledgement updates distribution readiness and completes the release only after all other gates are satisfied.
+- Removing the distribution resolution invalidates the same summary and returns release readiness to incomplete.
+- Sign-off and distribution remain independent inputs throughout the sequence.
+
+This test proves in-process Riverpod dependency invalidation against the in-memory repository contract. It does not prove snapshot durability, tenant authorization, encryption, hydration recovery, or persistence transaction semantics. The report-pack route and Report Release center both consume the canonical currentFinancialReportReleaseControlSummaryProvider; the test protects that shared provider's state composition, not screen navigation/rendering.
