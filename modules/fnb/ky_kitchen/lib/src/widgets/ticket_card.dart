@@ -299,10 +299,26 @@ String _ticketSemanticsLabel(KitchenTicket ticket, DateTime now) {
   final serviceContext = ticket.serviceContext;
   final serviceLabel = serviceContext == null || !serviceContext.hasGuestContext
       ? ''
-      : ', ${serviceContext.accessibilityLabel}';
+      : ', service context: ${serviceContext.accessibilityLabel}';
+  final itemLabels = ticket.items.map((item) {
+    final details = [
+      '${item.quantity} x ${item.name}',
+      if (item.modifiers.isNotEmpty)
+        'modifiers: ${item.modifiers.join(', ')}',
+      if (item.dietaryTags.isNotEmpty)
+        'dietary labels: ${item.dietaryTags.map((tag) => tag.label).join(', ')}',
+      if (item.notes?.trim().isNotEmpty ?? false)
+        'item note: ${item.notes!.trim()}',
+    ];
+    return details.join(', ');
+  }).join('; ');
+
+  final preparationNote = ticket.notes?.trim();
+  final itemSummary = itemLabels.isEmpty ? 'no items' : itemLabels;
 
   return '${ticket.customerLabel}, ${ticket.stationName}, '
-      '${ticket.orderId}, ${ticket.stage.label}, '
+      'order ${ticket.orderId}, ${ticket.stage.label}, '
       '${ticket.timingLabel(now)}, ${_itemCountLabel(ticket.itemCount)}'
-      '$serviceLabel';
+      '$serviceLabel, ticket items: $itemSummary'
+      '${preparationNote == null || preparationNote.isEmpty ? '' : ', preparation note: $preparationNote'}';
 }
