@@ -59,12 +59,13 @@ jobs:
           if [[ -z "${base_sha}" || "${base_sha}" =~ ^0+$ ]]; then
             base_sha="$(git rev-parse HEAD^)"
           fi
+          git fetch --no-tags --depth=1 origin "${base_sha}"
           changed_files="$(git diff --name-only "${base_sha}" "${GITHUB_SHA}" -- modules/finance/ky_accounting/lib modules/finance/ky_accounting/test | sed 's#^modules/finance/ky_accounting/##')"
           if [[ -z "${changed_files}" ]]; then
             echo "No changed Accounting Dart files to format-check."
             exit 0
           fi
-          printf '%s\\n' "${changed_files}" | xargs -r dart format --output=none --set-exit-if-changed
+          printf '%s\n' "${changed_files}" | xargs -r dart format --output=none --set-exit-if-changed
 
       - name: Analyze package
         run: flutter analyze --fatal-infos
