@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
@@ -27,6 +28,7 @@ void main() {
     expect(find.text('1 late'), findsOneWidget);
     expect(find.text('2 ready'), findsOneWidget);
     expect(find.text('3m avg delay'), findsOneWidget);
+    expect(find.byType(AHMetricChip), findsNWidgets(4));
 
     await tester.tap(find.byTooltip('Select Table 12'));
     await tester.pump();
