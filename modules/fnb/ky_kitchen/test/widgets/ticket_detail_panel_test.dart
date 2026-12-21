@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets(
-    'ticket action buttons retain 48 logical pixel targets on mobile at large text',
+    'ticket action buttons retain 48px targets on mobile at large text',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
