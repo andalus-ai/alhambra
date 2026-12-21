@@ -44,6 +44,58 @@ routes, screens, domain aggregates, services, or default plugin bundles to neutr
 Before editing, inspect the target package's pubspec.yaml, README, public exports,
 neighboring implementation and tests. Do not assume a directory name proves current status.
 
+## Neutral foundation, shared infrastructure and capability ownership
+
+Alhambra is a neutral application framework foundation. It is not a Commerce,
+ERP, Finance, F&B or Supply Chain framework. Apply the detailed classification
+and migration gates in
+[Neutral Foundation and Capability Boundaries M1](Docs/architecture/NEUTRAL_FOUNDATION_AND_CAPABILITY_BOUNDARIES_M1.md).
+
+Use these ownership levels consistently:
+
+- **Neutral foundation:** minimal framework primitives and extension contracts;
+  no business-domain vocabulary, aggregates or workflows.
+- **Shared infrastructure:** optional, domain-neutral technical contracts and
+  adapters reusable across unrelated capabilities (for example persistence,
+  networking, localization, device and observability infrastructure).
+- **Domain capability:** independently selectable business functionality.
+  It owns its domain rules and use-cases, with optional adapters and UI
+  contributions. Commerce/POS and Supply Chain/Inventory are capabilities,
+  not foundation packages.
+- **Product/application:** deployable composition that selects capabilities,
+  profiles, integrations and product-specific workflows. The host is the
+  composition root.
+
+Additional rules:
+
+- A domain is the owner of business meaning and invariants; a capability is an
+  independently selectable unit that may span domain, application,
+  infrastructure-adapter and presentation packages.
+- Keep optional infrastructure optional. Do not make every application depend
+  on identity, workspace, storage, networking, localization, intelligence or
+  device integrations by default.
+- Keep business aggregates and policies in their canonical capability owner.
+  Reuse them through public contracts/read models; do not duplicate them in
+  POS, F&B, Project or product packs.
+- `alhambra_commerce_pos_*` packages belong to the Commerce/POS capability.
+  The POS bootstrap is POS-specific composition, not a generic framework
+  bootstrap.
+- `alhambra_supply_chain_inventory_*` packages belong to the
+  Supply Chain/Inventory capability. Inventory can be composed by Commerce,
+  F&B, warehouse and other products without making those products dependencies
+  of Inventory.
+- `modules/*` is a heterogeneous legacy area, not a single domain or package
+  layer. Classify each module by owner and role before changing it.
+- Keep existing paths stable until manifests, imports, exports, generated
+  sources, routes, providers, persisted formats and consumers are audited.
+  Do not perform broad directory moves or delete duplicate-looking code based
+  only on names or hashes.
+- Product packs compose capabilities; they must not become canonical owners of
+  shared domain models. Cross-capability collaboration uses explicit contracts,
+  events or host-owned adapters, not cyclic peer dependencies.
+- A bootstrap configures a named application composition. It must not contain
+  canonical business rules or silently register unrelated capabilities.
+
 ## Architecture rules
 
 ### Dependency inversion and optionality
