@@ -23,10 +23,10 @@ universal product bundle.
 | `packages/alhambra_ui` | Design system, widgets, layouts and shells |
 | `packages/alhambra_plugin_api`, `alhambra_plugin_runtime`, `alhambra_plugin_host` | Plugin contracts, lifecycle and host composition |
 | `packages/alhambra_sdk` | Extension-author API |
-| `packages/alhambra_identity*`, `alhambra_workspace`, `alhambra_services` | Optional capabilities |
+| `packages/alhambra_identity*`, `alhambra_workspace`, `alhambra_services`, `alhambra_localization` | Optional shared application infrastructure |
 | `packages/alhambra_data*`, `packages/alhambra_network*` | Optional infrastructure adapters |
-| `packages/alhambra_intelligence` | Optional AI/intelligence integration |
-| `modules/` | Transitional legacy capabilities, UI contributions and vertical/product packs |
+| `packages/alhambra_intelligence` | Optional intelligence integration (not a required foundation dependency) |\n| `packages/alhambra_commerce_pos_*` | Optional Commerce/POS capability packages |\n| `packages/alhambra_supply_chain_inventory_*` | Optional Supply Chain/Inventory capability packages |
+| `modules/` | Transitional legacy capabilities and product/vertical contributions; classify each module before migration |
 | `examples/` | Runnable host and integration examples |
 | `alhambra/` | Transitional standalone host; not the reusable package boundary |
 
