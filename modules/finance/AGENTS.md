@@ -422,3 +422,12 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - SQLite is an optional embedded/single-host profile only. The host may provide `Sqlite3Database` from `alhambra_data_sqlite`; do not create another raw sqlite3 manager. Multi-host deployments need a server-grade adapter with equivalent transaction/uniqueness guarantees.
 - No production reader or issue workflow is enabled by the M2-E1 architecture decision. Implement schema and adapter only after the M2-E2 acceptance tests are defined and pass.
 - See `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
+
+
+## M1-X shared status and empty-state validation
+
+- AHStatusPill is a neutral presentation primitive: the caller owns status meaning and semantic color. Preserve the explicit label, color, optional icon, width constraint and truncation behavior when adapting a domain widget.
+- EmptyState is a generic visual state, not an accounting workflow. Its title/message/icon/action are presentation inputs; keep action authorization and business behavior in the caller.
+- Before migrating a legacy AppStatusPill or AppEmptyState, enumerate actual constructor call sites and compare dark/light theme, dimensions, icon, action, overflow and accessibility behavior. Do not infer drop-in compatibility from names or an import inventory alone.
+- Add package-level widget tests for visible labels, semantics, constrained text, optional fields and caller-owned actions. Keep finance-specific close/report status meaning in Accounting.
+- The current M1-X batch validates the shared primitives and does not claim the missing legacy imports are resolved. See Docs/capabilities/finance/M1X_STATUS_AND_EMPTY_STATE_VALIDATION.md.
