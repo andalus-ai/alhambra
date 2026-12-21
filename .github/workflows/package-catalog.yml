@@ -7,7 +7,13 @@ on:
       - "**/pubspec.yaml"
       - "modules/**"
       - "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json"
+      - "Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json"
+      - "Docs/architecture/PRODUCT_COMPOSITION_PROFILES_M3.json"
       - "Docs/PACKAGE_CAPABILITY_CATALOG.md"
+      - "Docs/agent-guidance/**"
+      - "AGENTS.md"
+      - "scripts/architecture/**"
+      - "tests/architecture/**"
       - "scripts/architecture/check_package_catalog.py"
       - ".github/workflows/package-catalog.yml"
   push:
@@ -17,8 +23,13 @@ on:
       - "**/pubspec.yaml"
       - "modules/**"
       - "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json"
+      - "Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json"
+      - "Docs/architecture/PRODUCT_COMPOSITION_PROFILES_M3.json"
       - "Docs/PACKAGE_CAPABILITY_CATALOG.md"
-      - "scripts/architecture/check_package_catalog.py"
+      - "Docs/agent-guidance/**"
+      - "AGENTS.md"
+      - "scripts/architecture/**"
+      - "tests/architecture/**"
       - ".github/workflows/package-catalog.yml"
 
 permissions:
@@ -37,3 +48,7 @@ jobs:
         run: python scripts/architecture/check_package_catalog.py
       - name: Validate evidence-backed capability relationships
         run: python scripts/architecture/check_capability_relationships.py
+      - name: Validate product composition profiles
+        run: python scripts/architecture/check_composition_profiles.py
+      - name: Test package and capability discovery
+        run: python -m unittest discover -s tests/architecture -p 'test_*.py'

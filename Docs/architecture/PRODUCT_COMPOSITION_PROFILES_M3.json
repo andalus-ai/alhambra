@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "description": "Planning profiles for common Alhambra product combinations. These profiles express composition intent; they are not dependency manifests or readiness certifications.",
+  "semantics": {
+    "status_values": [
+      "documented-intent",
+      "discovery-required",
+      "blocked-source-review"
+    ],
+    "rule": "Only documented graph nodes and relationships are confirmed. Requested capability labels and lookup terms in discovery-required profiles are research targets, not ownership claims.",
+    "host_responsibilities": [
+      "trusted identity and tenant/workspace scope",
+      "authorization and policy enforcement",
+      "routing and navigation composition",
+      "persistence and transaction boundaries",
+      "concrete platform/device/service adapters",
+      "deployment profile and observability"
+    ]
+  },
+  "profiles": [
+    {
+      "id": "fnb",
+      "name": "Food and Beverage",
+      "status": "documented-intent",
+      "description": "Documented vertical composition intent; individual workflows and runtime integrations still require host-specific verification.",
+      "confirmed_nodes": [
+        "module:fnb"
+      ],
+      "relationship_types_to_inspect": [
+        "composes"
+      ],
+      "lookup_terms": [
+        "commerce",
+        "inventory",
+        "finance",
+        "restaurant",
+        "kitchen"
+      ],
+      "host_responsibilities": [
+        "tenant-scoped operations",
+        "inventory transaction and outbox adapters",
+        "payment provider selection",
+        "device integrations where required"
+      ],
+      "evidence": [
+        "modules/README.md",
+        "modules/fnb/README.md"
+      ]
+    },
+    {
+      "id": "pos",
+      "name": "Point of Sale",
+      "status": "discovery-required",
+      "description": "Planning target only. Resolve each requested capability to registered package owners and verify contracts before composition.",
+      "confirmed_nodes": [],
+      "requested_capabilities": [
+        "Product",
+        "Catalog",
+        "Cart",
+        "Checkout",
+        "Order",
+        "Payment",
+        "Inventory"
+      ],
+      "lookup_terms": [
+        "commerce",
+        "catalog",
+        "cart",
+        "checkout",
+        "order",
+        "payment",
+        "inventory"
+      ],
+      "host_responsibilities": [
+        "trusted operator/session context",
+        "authorization",
+        "terminal/device integration",
+        "offline synchronization and conflict policy",
+        "payment provider and settlement integration"
+      ],
+      "unresolved": [
+        "Exact canonical package owner for every capability",
+        "Current public API and dependency closure",
+        "Offline and device readiness",
+        "Payment and inventory transaction integration"
+      ],
+      "evidence": [
+        "Docs/agent-guidance/modules.md",
+        "Docs/capabilities/commerce/README.md"
+      ]
+    },
+    {
+      "id": "accounting-only",
+      "name": "Accounting-only service",
+      "status": "discovery-required",
+      "description": "Planning target for a standalone accounting product; do not assume the entire Finance family is one deployable package.",
+      "confirmed_nodes": [],
+      "requested_capabilities": [
+        "Accounting domain",
+        "Ledger and journal",
+        "Posting and period controls",
+        "Financial reporting"
+      ],
+      "lookup_terms": [
+        "finance",
+        "accounting",
+        "ledger",
+        "journal",
+        "posting",
+        "chart of accounts"
+      ],
+      "host_responsibilities": [
+        "tenant and legal-entity scope",
+        "authorization and segregation of duties",
+        "transactional persistence and audit/outbox",
+        "period close and reporting adapters"
+      ],
+      "unresolved": [
+        "Canonical accounting package and public contracts",
+        "Required versus optional Finance capabilities",
+        "Persistence and posting transaction boundaries",
+        "Standalone host and deployment requirements"
+      ],
+      "evidence": [
+        "modules/README.md",
+        "Docs/capabilities/README.md"
+      ]
+    },
+    {
+      "id": "project-finance",
+      "name": "Project plus Finance",
+      "status": "blocked-source-review",
+      "description": "Planning target only. Project source is currently catalogued as source-absent; do not restore or recreate it from this profile.",
+      "confirmed_nodes": [
+        "module:finance"
+      ],
+      "requested_capabilities": [
+        "Project management",
+        "Finance"
+      ],
+      "lookup_terms": [
+        "project",
+        "finance",
+        "portfolio",
+        "schedule",
+        "budget",
+        "cost"
+      ],
+      "host_responsibilities": [
+        "project ownership and access scope",
+        "finance posting and budget integration",
+        "schedule persistence and authorization",
+        "cross-capability audit and reporting"
+      ],
+      "unresolved": [
+        "Project source recovery and provenance audit",
+        "Current Project package/module owner",
+        "Project-to-Finance contracts and transaction boundaries"
+      ],
+      "evidence": [
+        "modules/catalog.json",
+        "Docs/capabilities/project/README.md",
+        "modules/README.md"
+      ]
+    }
+  ]
+}

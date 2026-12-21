@@ -51,7 +51,7 @@ For a target under `packages/<package>/`, `modules/<module>/`, `examples/<exampl
 | `alhambra/` | Transitional standalone host, not the public package boundary |
 | `Docs/` | Architecture, capability contracts, agent guidance, operations and migration evidence |
 
-Before editing, read [the Package & Capability Catalog](Docs/PACKAGE_CAPABILITY_CATALOG.md), search its package and module registries and inspect the [capability relationship graph](Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json) for providers, consumers, composition, dependencies and host requirements, then inspect the target package manifest, README, public exports, neighboring implementation, tests and consumers. Register every new or changed package/module in the appropriate catalog in the same change. A directory name or `pubspec.yaml` alone does not establish ownership or plugin readiness.
+Before editing, read [the Package & Capability Catalog](Docs/PACKAGE_CAPABILITY_CATALOG.md), search its package and module registries, use [capability discovery](scripts/architecture/discover_capabilities.py) for metadata search and product planning profiles and inspect the [capability relationship graph](Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json) for providers, consumers, composition, dependencies and host requirements, then inspect the target package manifest, README, public exports, neighboring implementation, tests and consumers. Register every new or changed package/module in the appropriate catalog in the same change. A directory name or `pubspec.yaml` alone does not establish ownership or plugin readiness.
 
 ## Documentation policy
 
@@ -89,7 +89,7 @@ Never report a check as passing unless it actually ran and passed. State environ
 - [Documentation structure](Docs/DOCUMENTATION_STRUCTURE.md)
 - [Capability documentation map](Docs/capabilities/README.md)
 - [Package & Capability Catalog](Docs/PACKAGE_CAPABILITY_CATALOG.md) — required discovery and registration index for every package and meaningful module.
-- Validate registration with `python scripts/architecture/check_package_catalog.py`; CI runs the same gate for package/module/catalog changes.
+- Validate registration with `python scripts/architecture/check_package_catalog.py`; validate relationships with `python scripts/architecture/check_capability_relationships.py`; search reusable owners with `python scripts/architecture/discover_capabilities.py --search <term>`. CI runs the validators and discovery tests.
 - [Module inventory](modules/README.md)
 - [Neutral foundation consolidation M2 inventory](Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md) — current manifest inventory and provisional ownership register; not a substitute for source-level consumer tracing.
 - [Contributor workflow](CONTRIBUTING.md)

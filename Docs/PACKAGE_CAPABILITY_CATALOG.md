@@ -20,6 +20,8 @@ The catalog is an index and ownership contract, not a replacement for package RE
 | Package ownership analysis | [PACKAGE_CAPABILITY_OWNERSHIP_M2.md](architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md) | Inventory methodology, classification meanings, known review questions and source-level closure gates. |
 | Source-only and legacy module index | [modules/README.md](../modules/README.md) | Module families and source trees, including entries without their own package manifest. |
 | Capability relationship graph | [CAPABILITY_RELATIONSHIPS_M2.json](architecture/CAPABILITY_RELATIONSHIPS_M2.json) | Evidence-backed relationships between packages, capabilities, module families, adapters and hosts. |
+| Capability discovery CLI | [discover_capabilities.py](../scripts/architecture/discover_capabilities.py) | Search registered package/module metadata and inspect explicit graph relationships. |
+| Product composition profile contract | [PRODUCT_COMPOSITION_PROFILES_M3.json](architecture/PRODUCT_COMPOSITION_PROFILES_M3.json) | Reusable, evidence-backed product composition profiles and explicit unresolved requirements. |
 | Capability contract index | [Capabilities](capabilities/README.md) | Durable capability contracts and vertical composition guidance. |
 | Package-local adoption contract | Each package's `README.md` and nearest `AGENTS.md` | Public entry points, setup, API ownership, dependencies, usage and local constraints. |
 | Repository agent policy | [AGENTS.md](../AGENTS.md), [module guidance](agent-guidance/modules.md), [modules/AGENTS.md](../modules/AGENTS.md) | Mandatory registration, discovery and reuse workflow. |
@@ -113,6 +115,33 @@ Every PR that creates or changes a package/module must include a **Catalog and r
 - [ ] Maturity, plugin readiness, tests and platform claims backed by evidence.
 - [ ] Inbound links and compatibility/migration notes updated.
 
+## Discovery and product composition planning
+
+Use the standard-library discovery CLI from the repository root:
+
+```sh
+# Search packages, source-only modules and graph nodes
+python scripts/architecture/discover_capabilities.py --search inventory
+
+# Restrict discovery to registered packages or source-only modules
+python scripts/architecture/discover_capabilities.py --search payment --kind package
+python scripts/architecture/discover_capabilities.py --search finance --kind module
+
+# Inspect documented composition/dependency edges for a graph node
+python scripts/architecture/discover_capabilities.py --related-to module:fnb --relation-type composes
+
+# Inspect a product composition planning profile
+python scripts/architecture/discover_capabilities.py --profile fnb
+python scripts/architecture/discover_capabilities.py --profile pos
+
+# Machine-readable output for agent/tool integration
+python scripts/architecture/discover_capabilities.py --search inventory --json
+```
+
+The CLI reads the canonical registries directly; it does not maintain a duplicate package list. Search results are candidates for source inspection, not recommendations that a package is production-ready. The graph query reports only explicitly registered edges. An empty result means the relationship is not currently documented in the graph, not that the relationship is impossible or absent in code.
+
+The M3 profile contract records known product composition intents separately from verified dependency edges. Profiles may contain required capabilities, optional integrations, host responsibilities and unresolved evidence gates. A profile is a planning aid, not an install manifest or a guarantee that every capability is currently available.
+
 ## Validation and automation
 
 The package and module registries are validated by `python scripts/architecture/check_package_catalog.py`; capability relationship references are validated by `python scripts/architecture/check_capability_relationships.py`. Both run in the [Package and module catalog workflow](../.github/workflows/package-catalog.yml). The validator uses only the Python standard library and checks:
@@ -124,7 +153,7 @@ The package and module registries are validated by `python scripts/architecture/
 3. Validate source-only module stable IDs, names, classifications, owners, statuses, documentation fields and path existence against `modules/catalog.json`.
 4. Fail when a `source-absent` path reappears without an explicit catalog reconciliation.
 
-The package validator intentionally does not infer ownership from package names, verify Markdown link reachability, inspect source dependency closure or prove plugin readiness. The relationship validator checks stable node/edge IDs, allowed relation types, endpoint integrity, evidence paths and referenced repository paths; it does not prove runtime reachability or automatically infer source imports. Continue using the existing source dependency graph and package-boundary scanners for those separate concerns. A passing catalog check proves registration parity and structural metadata only.
+The package validator intentionally does not infer ownership from package names, verify Markdown link reachability, inspect source dependency closure or prove plugin readiness. The discovery CLI is covered by standard-library unit tests in `tests/architecture/` and is not a package dependency resolver. The relationship validator checks stable node/edge IDs, allowed relation types, endpoint integrity, evidence paths and referenced repository paths; it does not prove runtime reachability or automatically infer source imports. Continue using the existing source dependency graph and package-boundary scanners for those separate concerns. A passing catalog check proves registration parity and structural metadata only.
 
 ## Current repository coverage
 
