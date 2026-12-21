@@ -45,7 +45,7 @@ Every implementation PR includes a concise **Reuse and ownership** section listi
 
 ## Plugin boundary
 
-- Reuse existing `AlhambraPlugin`, `PluginMetadata`, `PluginContext`, `PluginPackageManifest` and contribution registrars.
+- Reuse existing `alhambra_plugin_api`, `alhambra_plugin_runtime`, `alhambra_plugin_host` and `alhambra_sdk` contracts, including `AlhambraPlugin`, `PluginMetadata`, `PluginContext`, `PluginPackageManifest` and contribution registrars. Do not introduce a parallel module manager, manifest schema, lifecycle coordinator or contribution registry.
 - Plugin implementations are trusted compiled Dart code selected by the host. Do not imply downloaded code execution or sandbox isolation.
 - Keep plugin contracts independent of the transitional `alhambra/` app, global Riverpod providers, GoRouter configuration, app service locators and persistence entities.
 - Inject narrow read/command ports and immutable DTOs. The host owns concrete services, trusted identity/tenant scope, authorization, routing, persistence and deployment composition.
