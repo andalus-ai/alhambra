@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_CATALOG = Path("Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json")
 MODULE_CATALOG = Path("modules/catalog.json")
 RELATIONSHIP_GRAPH = Path("Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json")
+PROFILE_CATALOG = Path("Docs/architecture/PRODUCT_COMPOSITION_PROFILES_M3.json")
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -77,6 +78,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--search", default="", help="Case-insensitive search across catalog metadata.")
     parser.add_argument("--kind", choices=("all", "package", "module"), default="all")
+    parser.add_argument("--profile", metavar="PROFILE_ID", help="Show a product composition planning profile.")
     parser.add_argument("--related-to", metavar="NODE_ID", help="Show graph edges touching a stable node ID.")
     parser.add_argument(
         "--relation-type", action="append", default=[],
@@ -90,6 +92,12 @@ def main() -> int:
     try:
         results = discover(args.search, args.kind)
         edges = related(args.related_to, set(args.relation_type), args.include_candidates) if args.related_to else []
+        profile = None
+        if args.profile:
+            profiles = load(PROFILE_CATALOG).get("profiles", [])
+            profile = next((item for item in profiles if item.get("id") == args.profile), None)
+            if profile is None:
+                raise ValueError(f"Unknown composition profile: {args.profile}")
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
@@ -100,6 +108,7 @@ def main() -> int:
         "results": results,
         "related_to": args.related_to,
         "relationships": edges,
+        "profile": profile,
         "limitations": [
             "Package inventory classifications are provisional and are not proof of runtime reachability or plugin readiness.",
             "Only relationships explicitly recorded in the graph are returned; missing edges mean unknown, not necessarily absent.",
