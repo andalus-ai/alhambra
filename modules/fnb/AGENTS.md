@@ -752,3 +752,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Do not promote Commerce product/catalog, Inventory stock, Finance, Customer/Identity or Workforce data into F&B core. Do not promote Kitchen station/ticket or Restaurant reservation/venue semantics into shared core without proven multi-capability ownership.
 - Preserve `package:ky_fnb_core/ky_fnb_core.dart` exports during migration. New pure-Dart consumers must depend on `ky_fnb_domain`, not the compatibility facade.
 - Do not duplicate source between packages. Move a canonical implementation once, add forwarding exports/adapters where compatible, and prove tests/serialization/public API behavior before removing old paths.
+## Atomic/composite extraction gate (M1)
+
+- Use `Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md` as the current source inventory and candidate register.
+- Do not create `ky_restaurant_domain`, `ky_kitchen_domain` or UI packages by symmetry. First prove independent reuse, ownership, dependency closure, consumer reachability, test isolation and release lifecycle.
+- `ky_fnb_core` currently depends on Flutter/`alhambra_ui`; a model importing its barrel is not yet suitable for a pure-Dart domain package. Separate the shared-core dependency closure before extracting such models.
+- Keep `ky_restaurant` and `ky_kitchen` as compatibility/composition facades while atomic slices are introduced behind stable public barrels.
+- Preserve every existing public export until package/app/example consumers, routes/providers/plugin registrations and serialized/persisted formats have been traced. Use forwarding exports for verified migrations.
+- First candidate reviews are Kitchen ticket transition/action policy and Restaurant reservation transition policy; candidate status is not approval to move source.
+- Record each audited path as Keep, Canonicalize, Migrate, Forward, Freeze or Retire, with source and consumer evidence. Never infer safe retirement from filename similarity or an unused in-repository search result alone.

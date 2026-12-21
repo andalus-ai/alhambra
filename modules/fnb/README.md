@@ -219,3 +219,6 @@ Restaurant and Kitchen are independently selectable capabilities. Their current 
 ## Shared F&B domain and UI separation
 
 The [F&B Core/UI package separation M2](../../Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) defines the staged split between pure-Dart shared domain contracts (`ky_fnb_domain`) and reusable Flutter atoms/composites (`ky_fnb_ui`). The existing `ky_fnb_core` remains a compatibility facade during migration; it is not the clean domain dependency. Restaurant and Kitchen remain independently owned composite capabilities.
+## Atomic/composite source inventory (M1)
+
+The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) records the current package graph, public surfaces, source-size snapshot, candidate atomic domain/UI slices and compatibility gates. It deliberately makes no source moves: the shared F&B core still has a Flutter dependency, and the public consumer/persistence trace must precede extraction.

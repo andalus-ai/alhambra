@@ -294,3 +294,4 @@ navigation layer; do not add another long inventory to this file.
 
 
 - [F&B Core/UI package separation M2](architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) — defines pure-Dart shared domain and Flutter UI package roles, compatibility-facade migration, atomic/composite component boundaries and source-movement acceptance gates.
+- [F&B Restaurant and Kitchen source/dependency inventory M1](architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) — inventories current package dependencies and public APIs, distinguishes atomic from composite candidates, and gates domain/UI extraction on import, consumer and persistence compatibility evidence.
