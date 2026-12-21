@@ -15,7 +15,7 @@ README. Documentation is grouped by capability and ownership.
 
 ## Start here
 
-- [Kitchen board responsive composition M19](architecture/fnb/FNB_KITCHEN_RESPONSIVE_COMPOSITION_M19.md) — verifies mobile, tablet and desktop station/ticket pane composition without adding a new layout abstraction.
+- [Kitchen board responsive composition M19](architecture/fnb/FNB_KITCHEN_RESPONSIVE_COMPOSITION_M19.md) — verifies mobile, tablet and desktop station/ticket pane composition without adding a new layout abstraction.\n- [Kitchen board focus order and semantic navigation M23](architecture/fnb/FNB_KITCHEN_FOCUS_ORDER_SEMANTIC_NAVIGATION_M23.md) — groups station and ticket pane keyboard traversal, marks pane headings semantically and avoids noisy live announcements.
 
 - [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records why package implementation is blocked until the canonical Project source tree, identifiers and consumers are recovered and verified.
 
