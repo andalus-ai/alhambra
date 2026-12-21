@@ -476,3 +476,12 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - M2-E2 is schema-only: do not claim that numbering, issuance, idempotency replay, audit/outbox writes, authorization or a production reader are implemented. Define and test the issued snapshot payload before enabling writes.
 - SQLite is an embedded/single-host adapter. Multi-host deployment requires a separate adapter with equivalent transaction and uniqueness guarantees.
 - See `modules/finance/ky_billing_sqlite/README.md` and `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
+
+
+## M2-C Report release provider integration
+
+- The canonical release summary is currentFinancialReportReleaseControlSummaryProvider; both the report-pack presentation and Report Release center must consume it rather than building separate summary calculations.
+- Provider tests should override financialReportReleaseSignOffRepositoryProvider and financialReportReleaseDistributionRepositoryProvider with explicit repository fixtures, plus override unrelated report inputs such as package integrity and management-measure reconciliations when isolating the dependency graph.
+- Exercise the real sign-off and distribution StateNotifier providers. Assert that writes and removals update the canonical summary through Riverpod invalidation; do not manually invalidate or recompute the summary in tests.
+- In-memory repository tests prove only the in-process provider dependency contract. They do not establish snapshot durability, tenant/legal-entity isolation, encryption, hydration recovery or transaction guarantees.
+- See Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md for the M2-C scope and validation boundaries.
