@@ -60,3 +60,13 @@ The focused contract does not replace full application checks. Also run `flutter
 - Keep device location and map/navigation SDKs in optional adapters. Domain contracts must not import Google Maps, Geolocator, Dio, Firebase, Flutter or Riverpod.
 - Preserve routes, deep links, local storage keys, JSON schemas, stable enum codes and Passenger ARB ownership during additive migration. Do not move/delete source until all consumers and persisted payloads have been traced.
 - Keep demo/in-memory repositories explicitly demo-only. Do not describe local wallet persistence or in-memory ride matching as authoritative or production durable.
+
+## Payment and UI dependency boundaries
+
+- Passenger is a host/presentation consumer, not the owner of Payment domain contracts or provider lifecycle policy.
+- Reuse `modules/payment/core` for provider-neutral instruments, attempts, lifecycle policy and gateway ports after the compatibility migration is explicitly planned and tested.
+- Keep Flutter widgets and screen composition in Passenger or an optional Payment UI package. Never move Payment Core logic into widgets, Riverpod notifiers or repositories.
+- Passenger owns composition: it injects gateway implementations, state orchestration, localization, routing and trusted application context. Payment Core must not import Passenger.
+- Atomic components have one visual responsibility; composites assemble atomics into domain-aware UI. Use `alhambra_payment_ui` only when the product selects Payment UI; do not make it a dependency of Payment Core.
+- Do not collect or persist raw card number/CVV in app models or preferences. Use a trusted provider tokenization flow and opaque references supplied by the backend.
+
