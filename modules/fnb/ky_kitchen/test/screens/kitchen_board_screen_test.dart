@@ -325,8 +325,6 @@ void main() {
     expect(controller.selectedStationId, 'grill');
     expect(find.text('Station grill - 1 recipe'), findsOneWidget);
   });
-}
-
   testWidgets('kitchen board stays usable on a narrow mobile viewport', (
     tester,
   ) async {
@@ -398,6 +396,8 @@ void main() {
     final dispatchHeader = tester.getRect(find.text('Ready to serve'));
     expect(dispatchHeader.left, greaterThan(stationHeader.right));
   });
+
+}
 
 Widget _testApp(
   KitchenBoardController controller, {
