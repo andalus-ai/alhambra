@@ -150,6 +150,32 @@ def check_document_ownership(added_paths: list[str]) -> list[str]:
     return errors
 
 
+
+def newly_added_owner_directories(base_ref: str, head_ref: str) -> list[str]:
+    """Find newly introduced package/module/example roots that need an owner README."""
+    added = git("diff", "--name-only", "--diff-filter=A", base_ref, head_ref).splitlines()
+    owners: set[str] = set()
+    for relative in added:
+        parts = Path(relative).parts
+        if len(parts) < 2 or parts[0] not in ("packages", "modules", "examples"):
+            continue
+        owner = "/".join(parts[:2])
+        if not git("ls-tree", "--name-only", base_ref, owner).strip():
+            owners.add(owner)
+    return sorted(owners)
+
+
+def check_owner_readmes(owner_directories: list[str]) -> list[str]:
+    errors: list[str] = []
+    for owner in owner_directories:
+        readme = ROOT / owner / "README.md"
+        if not readme.is_file():
+            errors.append(
+                f"{owner}: new package/module/example must include a README.md "
+                "describing ownership, adoption and validation"
+            )
+    return errors
+
 def check_root_agents() -> list[str]:
     path = ROOT / "AGENTS.md"
     if not path.is_file():
@@ -180,7 +206,7 @@ def main() -> int:
             added: list[str] = []
         elif args.base_ref:
             paths, added = changed_paths(args.base_ref, args.head_ref)
-            errors.extend(check_document_ownership(added))
+            errors.extend(check_document_ownership(added))\n            errors.extend(check_owner_readmes(newly_added_owner_directories(args.base_ref, args.head_ref)))
         else:
             paths, added = [], []
 
