@@ -300,4 +300,4 @@ navigation layer; do not add another long inventory to this file.
 
 - [F&B pure-Dart domain extraction M3](architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md) — creates the first Flutter-free shared F&B domain package for dietary vocabulary and preserves the existing core compatibility import path.
 
-- [F&B shared UI extraction M4](architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md) — creates `ky_fnb_ui` for reusable F&B Flutter components while retaining `ky_fnb_core` forwarding exports.
+- [F&B shared UI alignment M4](architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md) — reuses canonical `AH*` design-system primitives, preserves deprecated F&B compatibility adapters and defers a duplicate vertical UI package.
