@@ -3,6 +3,8 @@
 This is the navigation entry point, not a second copy of the repository
 README. Documentation is grouped by capability and ownership.
 
+- [Package & Capability Catalog](PACKAGE_CAPABILITY_CATALOG.md) — required central registry and reuse reference for all packages, source-only modules, adapters, UI contributions and vertical compositions.
+
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
 
 - [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
@@ -11,11 +13,15 @@ README. Documentation is grouped by capability and ownership.
 
 - [Project portfolio filtering and cursor pagination M2.25](PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md) — optional versioned page-read contract, cursor integrity, ordering and rollout gates.
 
-- [Project portfolio keyset pagination implementation M2.26](PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md) — optional page-read API, authenticated host cursor codec, bounded SQLite keyset queries and conformance tests.
+- [Project portfolio keyset pagination implementation M2.26](PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md) — optional page-read API, authenticated host cursor codec, bounded SQLite keyset queries and conformance tests.\n- [Project portfolio pagination host-integration audit M2.27](PROJECT_PORTFOLIO_PAGINATION_HOST_INTEGRATION_AUDIT_M2_27.md) — records the current source/CI blockers and the acceptance gates before host authorization, stale-request fencing and incremental UI integration.
 
 ## Start here
 
+- [Project source extraction recovery M35](architecture/project-schedule/PROJECT_SOURCE_EXTRACTION_RECOVERY_M35.md) — traces the `detach project` commit and verifies that the destination repository currently contains only its README.
+- [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records the package implementation gates pending source recovery.
 - [Kitchen board responsive composition M19](architecture/fnb/FNB_KITCHEN_RESPONSIVE_COMPOSITION_M19.md) — verifies mobile, tablet and desktop station/ticket pane composition without adding a new layout abstraction.
+- [Kitchen ticket accessibility M22](architecture/fnb/FNB_KITCHEN_TICKET_ACCESSIBILITY_M22.md) — preserves full item, modifier, dietary and note context in ticket-card semantics and enforces 48px action targets under large-text mobile layouts.
+- [Kitchen board focus order and semantic navigation M23](architecture/fnb/FNB_KITCHEN_FOCUS_ORDER_SEMANTIC_NAVIGATION_M23.md) — groups station and ticket pane keyboard traversal, marks pane headings semantically and avoids noisy live announcements.
 
 - [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records why package implementation is blocked until the canonical Project source tree, identifiers and consumers are recovered and verified.
 
@@ -187,6 +193,8 @@ README. Documentation is grouped by capability and ownership.
 
 ## Cross-cutting engineering
 
+- [Adapter integration and host adoption audit M8](capabilities/platform-adapters/ADAPTER_INTEGRATION_HOST_ADOPTION_AUDIT_M8.md) — compares package documentation, CI/native evidence and actual starter-host composition.
+- [Platform adapter ownership and compatibility matrix M7](capabilities/platform-adapters/PLATFORM_ADAPTER_OWNERSHIP_COMPATIBILITY_M7.md) — package ownership, SDK boundaries, platform claim rules and native verification gaps.
 - [Flutter SDK compatibility](FLUTTER_UI_SDK_COMPATIBILITY.md)
 - [Native plugin integration strategy](FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md)
 - [Minimum Dart SDK compatibility](MINIMUM_DART_SDK_COMPATIBILITY.md)
@@ -304,6 +312,8 @@ navigation layer; do not add another long inventory to this file.
 
 
 
+- [Kitchen accessibility and text scaling M20](architecture/fnb/FNB_KITCHEN_ACCESSIBILITY_M20.md) — preserves 48×48 handoff checklist touch targets and merges visible step text with checkbox semantics.
+
 - [F&B Core/UI package separation M2](architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) — defines pure-Dart shared domain and Flutter UI package roles, compatibility-facade migration, atomic/composite component boundaries and source-movement acceptance gates.
 - [F&B Restaurant and Kitchen source/dependency inventory M1](architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) — inventories current package dependencies and public APIs, distinguishes atomic from composite candidates, and gates domain/UI extraction on import, consumer and persistence compatibility evidence.
 
@@ -315,3 +325,7 @@ navigation layer; do not add another long inventory to this file.
 
 - [F&B status and metric primitive alignment M6](architecture/fnb/FNB_STATUS_METRIC_PRIMITIVE_ALIGNMENT_M6.md) — composes Restaurant service status with the global `AHStatusPill` while preserving Restaurant-owned status mapping and documenting why other metric/status widgets remain capability-specific.
 - [F&B Kitchen AH primitive alignment M7](architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md) — migrates Kitchen status badges/pills and metric chips to canonical `AH*` primitives while retaining Kitchen-owned status mapping and workflow semantics.
+
+- [Commerce POS bootstrap evidence policy M34](architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_M34.md) — adds a pure-Dart fail-closed evidence inventory classifier; new-store classification requires complete all-absent evidence under an attested atomic host boundary, while concrete locking and one-use authorization remain unimplemented.
+
+- [Project source detachment and provenance M2.28](PROJECT_SOURCE_DETACHMENT_PROVENANCE_M2_28.md) — traces the explicit source-detachment commit and preserves the historical implementation provenance without restoring duplicate packages.

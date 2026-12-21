@@ -1,13 +1,15 @@
 # Module and capability catalog
 
-modules/ is a transitional, heterogeneous source area. It contains legacy application modules, capability candidates, adapters, shared UI, and vertical compositions. A directory is not automatically a package or installable plugin.
+The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the repository-wide discovery and registration contract. This page is the human-readable index for source-only module families and module paths, including entries without a Dart package manifest. The structured source-only registry is [modules/catalog.json](catalog.json); keep both in sync.
+
+`modules/` is a transitional, heterogeneous source area. It contains legacy application modules, capability candidates, adapters, shared UI, and vertical compositions. A directory is not automatically a package or installable plugin.
 
 ## Capability and vertical index
 
 | Area | Classification | Local documentation |
 |---|---|---|
 | `commerce/` | Commerce capability family; POS is a composition over shared capabilities | [Commerce module guide](commerce/README.md), [local rules](commerce/AGENTS.md) |
-| `project/` | Referenced legacy Project capability family; source directory is absent from the current `main` tree and must be recovered/reconciled before implementation | [Project architecture](../Docs/capabilities/project/README.md), [Project Schedule M34 readiness audit](../Docs/architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) |
+| `project/` | Project source extracted from this repository by commit `f489d89`; destination transfer is incomplete (destination currently README-only) | [Project architecture](../Docs/capabilities/project/README.md), [Project source extraction recovery M35](../Docs/architecture/project-schedule/PROJECT_SOURCE_EXTRACTION_RECOVERY_M35.md) |
 | `finance/` | Organizational family grouping independent financial capabilities, shared primitives, adapters and legacy migration sources; not one package or runtime dependency | [Finance family guide](finance/README.md), [Wallet capability](finance/wallet/README.md), [family/foundation boundaries](../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md), [local rules](finance/AGENTS.md) |
 | `mobility/` | Mobility capability family with reusable Ride contracts and a Passenger host | [Mobility family guide](mobility/README.md), [Ride package](mobility/ride/README.md), [Passenger host](mobility/passenger_app/README.md), [local rules](mobility/AGENTS.md) |
 | `payment/` | Optional Payment capability with provider-neutral core, Flutter UI and separately selectable provider adapters | [Payment family guide](payment/README.md), [Core](payment/core/README.md), [UI](payment/ui/README.md), [Stripe Flutter adapter](payment/adapters/stripe_flutter/README.md), [local rules](payment/AGENTS.md) |
@@ -22,6 +24,16 @@ modules/ is a transitional, heterogeneous source area. It contains legacy applic
 | `gallery/`, `household/`, `job/`, `consul/`, `tools/`, `common/` | Legacy or shared areas requiring ownership review before extraction | [Module organization rules](AGENTS.md) |
 
 This table is a navigation aid, not a claim that every listed folder is a standalone package, supported plugin or independently releasable product.
+
+## Registration requirements
+
+- Keep [catalog.json](catalog.json) synchronized with this index. It records stable IDs, exact source paths, classification, owner, status, purpose and documentation links; CI validates path existence and identity uniqueness.
+
+- Register every independently meaningful source-only module or capability family here, even when it has no `pubspec.yaml`.
+- Register every `pubspec.yaml` package, including manifests under `modules/`, in the [machine-readable package inventory](../Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json). A package inside a listed family is not automatically registered unless its exact manifest path is present there.
+- For a new family, add its path, classification, canonical owner, concise purpose, manifest status, local docs and unresolved ownership caveats. For a package, update its exact path and ownership metadata in the package inventory.
+- Update this index and the package inventory in the same PR as creation, extraction, rename, removal or ownership/lifecycle change. Keep stable IDs and links when paths change; record compatibility aliases and migration notes.
+- Before adding anything, search the [central catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) and reuse the canonical owner unless a documented boundary proves a new owner is required.
 
 ## How to add module documentation
 

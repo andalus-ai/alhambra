@@ -2,6 +2,9 @@
 
 ## CI and architecture gates
 
+- Validate package/module registration with `python scripts/architecture/check_package_catalog.py`; the `Package and module catalog` workflow runs this check for relevant pull requests and pushes to `main`.
+- This gate proves manifest-path parity and source-only registry structure only. It does not prove ownership correctness, dependency closure, plugin readiness, runtime reachability or Markdown link validity.
+
 - Keep architecture checkers enabled. Never remove or broadly weaken a rule to make CI green.
 - The exact-signature migration baseline at `scripts/architecture/package_architecture_baseline.json` is temporary debt tracking, not an exemption policy.
 - New issue signatures fail CI. When an issue is fixed, remove its stale signature in the same change; stale entries are intentionally reported as failures.
