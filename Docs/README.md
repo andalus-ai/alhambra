@@ -313,3 +313,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [F&B status and metric primitive alignment M6](architecture/fnb/FNB_STATUS_METRIC_PRIMITIVE_ALIGNMENT_M6.md) — composes Restaurant service status with the global `AHStatusPill` while preserving Restaurant-owned status mapping and documenting why other metric/status widgets remain capability-specific.
 - [F&B Kitchen AH primitive alignment M7](architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md) — migrates Kitchen status badges/pills and metric chips to canonical `AH*` primitives while retaining Kitchen-owned status mapping and workflow semantics.
+
+- [Commerce POS bootstrap evidence policy M34](architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_M34.md) — adds a pure-Dart fail-closed evidence inventory classifier; new-store classification requires complete all-absent evidence under an attested atomic host boundary, while concrete locking and one-use authorization remain unimplemented.
