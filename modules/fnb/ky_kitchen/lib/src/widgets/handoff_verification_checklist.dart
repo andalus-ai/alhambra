@@ -112,20 +112,16 @@ class _HandoffVerificationStepRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 32,
-          height: 32,
-          child: Checkbox(
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Checkbox(
             value: verified,
             onChanged: onChanged == null
                 ? null
                 : (value) => onChanged!(step.id, value ?? false),
-            visualDensity: VisualDensity.compact,
           ),
-        ),
         const SizedBox(width: 6),
         Expanded(
           child: Column(
@@ -176,7 +172,8 @@ class _HandoffVerificationStepRow extends StatelessWidget {
             ],
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 }
