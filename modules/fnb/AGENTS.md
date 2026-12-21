@@ -725,3 +725,17 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 
 - `ky_kitchen_network` reuses Flutter-backed Kitchen exports, so its CI must use the Flutter SDK test harness (`flutter analyze` and `flutter test`) rather than the standalone Dart test runner.
 - Keep `packages/alhambra_network` and `packages/alhambra_network_dio` on the standalone Dart toolchain; they are pure Dart packages.
+
+
+## Atomic and composite package extraction
+
+- Use the atomic → composite → application composition model defined in `Docs/FNB_ATOMIC_COMPOSITE_PACKAGE_ARCHITECTURE_M0.md`.
+- Treat `ky_restaurant` and `ky_kitchen` as current composite/compatibility facades, not as proof that every contained model, service or widget belongs in one indivisible package.
+- Atomic domain contracts must be pure Dart where possible. Do not let domain packages depend on Flutter, SQLite, Dio, routing, plugin runtime or application shells.
+- Atomic UI primitives must have narrow typed inputs/callbacks and reuse `alhambra_ui` for generic controls. F&B owns domain semantics and F&B-specific presentation.
+- Composite panels/workflows compose atomic pieces. Workspace and board screens are optional application compositions, not atomic components.
+- Keep Restaurant and Kitchen dependency directions independent. `ky_restaurant_kitchen` is a neutral context/correlation bridge; neither capability may import the other's private implementation or UI.
+- Extract one proven cohesive slice per milestone. Before moving files, trace public exports, imports, manifests, tests, consumers, routes/providers, generated code and serialized/persisted formats. Add forwarding exports and preserve compatibility until downstream evidence supports retirement.
+- Do not create `*_domain` or `*_ui` packages merely to satisfy naming symmetry. Create them only when a pure, independently reusable slice and its dependency boundary are demonstrated.
+- Keep adapter packages optional. Host continues to own trusted scope, authorization, persistence lifecycle, routing, plugin activation and concrete integrations.
+- Every extraction PR records the owner, reuse rationale, dependency graph, compatibility strategy, test evidence and unresolved risks.
