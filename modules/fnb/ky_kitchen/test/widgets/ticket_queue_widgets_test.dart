@@ -125,58 +125,58 @@ void main() {
   testWidgets(
     'ticket keyboard focus follows its identity when priority reorders',
     (tester) async {
-    final now = DateTime(2026, 6, 9, 18, 30);
-    final initialQueue = _focusRetentionQueue(
-      now: now,
-      firstDueAt: now.add(const Duration(minutes: 5)),
-      secondDueAt: now.add(const Duration(minutes: 10)),
-    );
-    final reorderedQueue = _focusRetentionQueue(
-      now: now,
-      firstDueAt: now.add(const Duration(minutes: 20)),
-      secondDueAt: now.add(const Duration(minutes: 1)),
-    );
+      final now = DateTime(2026, 6, 9, 18, 30);
+      final initialQueue = _focusRetentionQueue(
+        now: now,
+        firstDueAt: now.add(const Duration(minutes: 5)),
+        secondDueAt: now.add(const Duration(minutes: 10)),
+      );
+      final reorderedQueue = _focusRetentionQueue(
+        now: now,
+        firstDueAt: now.add(const Duration(minutes: 20)),
+        secondDueAt: now.add(const Duration(minutes: 1)),
+      );
 
-    Widget buildQueue(KitchenTicketQueue queue) {
-      return MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: KitchenTicketQueueList(
-              queue: queue,
-              onTicketSelected: (_) {},
+      Widget buildQueue(KitchenTicketQueue queue) {
+        return MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: KitchenTicketQueueList(
+                queue: queue,
+                onTicketSelected: (_) {},
+              ),
             ),
           ),
-        ),
+        );
+      }
+
+      await tester.pumpWidget(buildQueue(initialQueue));
+      expect(
+        find.byKey(const ValueKey('kitchen-ticket:focus-a')).evaluate(),
+        hasLength(1),
       );
-    }
+      expect(
+        tester.getTopLeft(find.text('Grill - order-a')).dy,
+        lessThan(tester.getTopLeft(find.text('Grill - order-b')).dy),
+      );
 
-    await tester.pumpWidget(buildQueue(initialQueue));
-    expect(
-      find.byKey(const ValueKey('kitchen-ticket:focus-a')).evaluate(),
-      hasLength(1),
-    );
-    expect(
-      tester.getTopLeft(find.text('Grill - order-a')).dy,
-      lessThan(tester.getTopLeft(find.text('Grill - order-b')).dy),
-    );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focusedNode = FocusManager.instance.primaryFocus;
+      expect(focusedNode, isNotNull);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-    final focusedNode = FocusManager.instance.primaryFocus;
-    expect(focusedNode, isNotNull);
+      await tester.pumpWidget(buildQueue(reorderedQueue));
+      await tester.pump();
 
-    await tester.pumpWidget(buildQueue(reorderedQueue));
-    await tester.pump();
-
-    expect(
-      tester.getTopLeft(find.text('Grill - order-b')).dy,
-      lessThan(tester.getTopLeft(find.text('Grill - order-a')).dy),
-    );
-    expect(FocusManager.instance.primaryFocus, same(focusedNode));
-    expect(
-      find.byKey(const ValueKey('kitchen-ticket:focus-a')).evaluate(),
-      hasLength(1),
-    );
+      expect(
+        tester.getTopLeft(find.text('Grill - order-b')).dy,
+        lessThan(tester.getTopLeft(find.text('Grill - order-a')).dy),
+      );
+      expect(FocusManager.instance.primaryFocus, same(focusedNode));
+      expect(
+        find.byKey(const ValueKey('kitchen-ticket:focus-a')).evaluate(),
+        hasLength(1),
+      );
     },
   );
 
