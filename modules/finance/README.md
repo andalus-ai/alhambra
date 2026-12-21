@@ -141,3 +141,8 @@ This is a convention, not a requirement to force every layer or nested package i
 
 - M1-W: [Shared UI primitive migration](../../Docs/capabilities/finance/M1W_SHARED_UI_PRIMITIVE_MIGRATION.md)
 - M1-X: [Status and empty-state validation](../../Docs/capabilities/finance/M1X_STATUS_AND_EMPTY_STATE_VALIDATION.md)
+
+
+### M1-Z Financial report disclosure composite
+
+- [M1-Z architecture and migration record](../../Docs/capabilities/finance/M1Z_FINANCIAL_REPORT_DISCLOSURE_COMPOSITE.md) documents the Finance-owned disclosure status composite and its workflow boundaries.
