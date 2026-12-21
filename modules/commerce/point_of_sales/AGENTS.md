@@ -248,3 +248,29 @@ repository-level `AGENTS.md`.
 - Do not claim cross-process locking, mobile crash durability, encryption or backup/restore consistency from Sembast transaction tests. Keep the adapter optional and do not enable it in production POS composition.
 - The Sembast POS snapshot adapter remains plaintext and prohibited for production sales/customer data.
 - See [POS Sembast bootstrap journal M33](../../../Docs/COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md).
+
+
+## POS bootstrap evidence policy (M34)
+
+- Use the evidence inventory and deterministic classifier in
+  `package:alhambra_commerce_pos_bootstrap/alhambra_commerce_pos_bootstrap.dart`;
+  do not create a parallel POS-specific evidence vocabulary.
+- A store is new only when every required evidence category is authoritatively
+  absent and the complete inspection occurred under one verified host-owned
+  exclusive lock or serializable transaction.
+- Existing-but-empty databases, outbox records, manifests, journals, legacy
+  persistence, schema markers, restored/imported backups and prior store/key
+  metadata are all part of the evidence inventory.
+- Missing categories, null/unavailable reads, permission/I/O failures,
+  malformed/unknown schemas and incomplete restore provenance are unknown,
+  never absent. Any positive evidence means existing.
+- `inspectionWasAtomic` is a host attestation, not proof of atomicity. Do not
+  set it to true unless the concrete host implementation has a verified
+  concurrency boundary covering every evidence source.
+- The M33 Sembast journal transaction does not cover legacy files, external
+  manifests, backup provenance or native key stores; it cannot alone authorize
+  new-store bootstrap.
+- M34 does not implement authorization issuance/consumption or key provisioning.
+  Keep replay/expiry/scope/store/intent protection host-owned and fail-closed;
+  do not generate keys or activate plaintext Sembast snapshots.
+- See [POS bootstrap evidence policy M34](../../../Docs/architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_M34.md).

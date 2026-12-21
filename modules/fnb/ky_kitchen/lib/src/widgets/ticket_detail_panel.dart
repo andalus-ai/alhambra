@@ -554,7 +554,10 @@ class _TicketActionButton extends StatelessWidget {
 
     final button = isPrimary && !action.isDestructive
         ? FilledButton.icon(
-            style: FilledButton.styleFrom(shape: shape),
+            style: FilledButton.styleFrom(
+              shape: shape,
+              minimumSize: const Size(64, 48),
+            ),
             onPressed: onPressed,
             icon: Icon(_actionIcon(action)),
             label: Text(action.label),
@@ -563,6 +566,7 @@ class _TicketActionButton extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               shape: shape,
               foregroundColor: action.isDestructive ? colors.error : null,
+              minimumSize: const Size(64, 48),
             ),
             onPressed: onPressed,
             icon: Icon(_actionIcon(action)),
