@@ -86,6 +86,7 @@ void main() {
       expect(restored.seller.role, BillingInvoicePartyRole.seller);
       expect(restored.taxEvidence.single.taxAmount, money('9'));
       expect(restored.issuedAt.isUtc, isTrue);
+      expect(restored.taxEvidence.single.taxPointDate.isUtc, isTrue);
     });
 
     test('rejects unsupported schema versions and unknown fields', () {
@@ -96,6 +97,10 @@ void main() {
       );
       expect(
         () => BillingInvoiceSnapshot.fromJson({...json, 'legacyAmount': 99.0}),
+        throwsFormatException,
+      );
+      expect(
+        () => BillingInvoiceSnapshot.fromJson({...json, 'issuedAt': '2026-12-21T09:00:00'}),
         throwsFormatException,
       );
     });
