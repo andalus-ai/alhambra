@@ -476,3 +476,15 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - M2-E2 is schema-only: do not claim that numbering, issuance, idempotency replay, audit/outbox writes, authorization or a production reader are implemented. Define and test the issued snapshot payload before enabling writes.
 - SQLite is an embedded/single-host adapter. Multi-host deployment requires a separate adapter with equivalent transaction and uniqueness guarantees.
 - See `modules/finance/ky_billing_sqlite/README.md` and `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
+
+
+## Billing immutable invoice snapshot contract (M2-E3)
+
+- Treat `BillingInvoiceSnapshot` as immutable issue-time legal/business evidence, not a mutable invoice aggregate or a calculation service.
+- Preserve tenant AND legal-entity scope, invoice number/dates, seller/bill-to and distinct optional party roles, party registration/address snapshots, line descriptions, canonical decimal quantity strings, exact Money line amounts, exact invoice totals, tax evidence, and explicit rounding-policy identity.
+- All authoritative monetary fields use shared `ky_money`; never use `double`, infer currency/scale, or recompute line amounts from quantity × unit price in the snapshot layer.
+- Line subtotal/discount/tax/total values must reconcile exactly to invoice totals. Tax evidence amounts must reconcile exactly to invoice tax. Evidence is supplied by Tax/source authority; Billing preserves it and does not calculate tax or decide jurisdiction.
+- Snapshot JSON is strict and versioned. Unknown fields/versions and malformed values fail closed. Add a new versioned reader/migration before changing persisted snapshot shape.
+- Corrections use linked credit/debit notes or governed cancellation; never mutate issued snapshots.
+- This package contract does not authorize or issue invoices, allocate numbers, post receivables/GL, or replace host actor authorization. Keep it Flutter/database/provider independent.
+- See `Docs/capabilities/finance/BILLING_IMMUTABLE_SNAPSHOT_CONTRACT_M2E3.md`.
