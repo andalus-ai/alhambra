@@ -137,6 +137,15 @@ keep the dependency graph acyclic.
   Ticket reads must always be scope-filtered; stage mutations remain on the
   host's authorized command path.
 
+## Shared Alhambra design-system boundary
+
+- Before adding or extracting any UI component, inspect `packages/alhambra_ui` and its public barrel for an existing primitive or composite that already satisfies the behavior.
+- Use the canonical `AH*` prefix and APIs for domain-neutral shared components, including `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice`.
+- Do not create `Fnb*` wrappers or a capability UI package merely to rename or forward a global primitive. New capability-specific UI must add real domain behavior: state-to-visual mapping, workflow composition, specialized interaction/accessibility behavior or capability-owned presentation rules.
+- Keep F&B meaning and state mapping in F&B owners; keep neutral visual behavior and tokens in `alhambra_ui`.
+- Preserve historical `Fnb*` widgets only as deprecated compatibility adapters until consumers migrate. Do not add new consumers.
+- Create a dedicated F&B UI package only when consumer tracing, independent tests/release lifecycle and a genuine specialization justify the boundary.
+
 ## UI and host integration
 
 - Prefer small screens, widgets, controllers and typed read/command ports over
