@@ -59,7 +59,7 @@ When moving a document:
 - update `Docs/README.md` and the relevant capability/module README;
 - validate all Markdown links and code/path references affected by the move.
 
-## Writing rules
+## Automated governance\n\nThe `.github/workflows/documentation-governance.yml` workflow runs the standard-library validator in `scripts/docs/check_documentation.py`. It checks the root `AGENTS.md` size budget, relative links and heading anchors in changed Markdown files, and ownership placement for newly added Markdown documents. The validator has focused unit tests under `scripts/docs/`. It deliberately checks changed documentation rather than requiring an immediate cleanup of every historical link. Use `python scripts/docs/check_documentation.py --all-markdown` for an opt-in whole-repository audit; legacy debt discovered by that broader scan should be fixed incrementally and not hidden by weakening the changed-file gate.\n\n## Writing rules
 
 - Prefer relative links within the repository.
 - Use capability names and package names consistently with code ownership.
