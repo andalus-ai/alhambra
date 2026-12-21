@@ -431,3 +431,11 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Before migrating a legacy AppStatusPill or AppEmptyState, enumerate actual constructor call sites and compare dark/light theme, dimensions, icon, action, overflow and accessibility behavior. Do not infer drop-in compatibility from names or an import inventory alone.
 - Add package-level widget tests for visible labels, semantics, constrained text, optional fields and caller-owned actions. Keep finance-specific close/report status meaning in Accounting.
 - The current M1-X batch validates the shared primitives and does not claim the missing legacy imports are resolved. See Docs/capabilities/finance/M1X_STATUS_AND_EMPTY_STATE_VALIDATION.md.
+
+
+## UI component composition ownership
+
+- Follow `Docs/architecture/UI_COMPONENT_COMPOSITION_MODEL_M0.md` for the atomic → composite → domain-specific component model.
+- Keep Finance state-to-label/color/icon mappings and workflow-specific compositions in Accounting/Finance. Use `alhambra_ui` atomics such as `AHStatusPill` as rendering primitives.
+- A Finance composite such as a report release status row may compose shared primitives, but must not be moved to `alhambra_ui` unless the same neutral pattern has real consumers in multiple capabilities.
+- Shared components receive presentation values and caller-owned callbacks; authorization, posting, approval and report-release transitions remain in Finance application/domain services.
