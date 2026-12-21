@@ -235,9 +235,12 @@ The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architect
 - [Shared F&B core](ky_fnb_core/README.md) remains a transitional compatibility
   facade for existing model and widget exports. It is not the pure domain
   layer.
-- `ky_fnb_ui` remains a planned package, gated on widget dependency, test and
-  consumer tracing. Generic design-system primitives stay in `alhambra_ui`.
-- See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md).
+- `ky_fnb_ui` is now the canonical home for the first shared atomic/composite
+  F&B presentation components. Further widget moves still require dependency,
+  test and consumer tracing. Generic design-system primitives stay in
+  `alhambra_ui`.
+- See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md)
+  and [M4 shared UI extraction](../../Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md).
 
 
 ## Atomic and composite UI separation (M4)
