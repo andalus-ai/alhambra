@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alhambra_data_sqflite/alhambra_data_sqflite.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -146,4 +148,67 @@ void main() {
       await deleteDatabase(path);
     }
   });
+  testWidgets('native connection serializes overlapping lifecycle requests',
+      (tester) async {
+    final directory = await getDatabasesPath();
+    final path = '$directory/alhambra_native_lifecycle_race.sqlite';
+    await deleteDatabase(path);
+
+    final configureStarted = Completer<void>();
+    final releaseConfigure = Completer<void>();
+    var configureCalls = 0;
+    final database = SqfliteDatabase(
+      path: path,
+      onConfigure: (connection) async {
+        configureCalls++;
+        if (configureCalls == 1) {
+          configureStarted.complete();
+          await releaseConfigure.future;
+        }
+      },
+    );
+
+    try {
+      final firstOpen = database.open();
+      await configureStarted.future;
+      final duplicateOpen = database.open();
+      final closeAfterOpen = database.close();
+      final reopenAfterClose = database.open();
+      releaseConfigure.complete();
+
+      await Future.wait([
+        firstOpen,
+        duplicateOpen,
+        closeAfterOpen,
+        reopenAfterClose,
+      ]);
+      expect(configureCalls, 2);
+      expect(database.isOpen, isTrue);
+
+      await database.execute(
+        'CREATE TABLE lifecycle (value TEXT NOT NULL)',
+      );
+      await database.execute(
+        "INSERT INTO lifecycle (value) VALUES ('native-ready')",
+      );
+      expect(
+        (await database.query('SELECT value FROM lifecycle')).single['value'],
+        'native-ready',
+      );
+
+      await Future.wait([database.close(), database.close()]);
+      expect(database.isOpen, isFalse);
+      await Future.wait([database.open(), database.open(), database.open()]);
+      expect(configureCalls, 3);
+      expect(database.isOpen, isTrue);
+      expect(
+        (await database.query('SELECT value FROM lifecycle')).single['value'],
+        'native-ready',
+      );
+    } finally {
+      await database.close();
+      await deleteDatabase(path);
+    }
+  });
+
 }

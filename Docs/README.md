@@ -271,6 +271,7 @@ navigation layer; do not add another long inventory to this file.
 - [Dashboard preference SQLite contention M24](DASHBOARD_PREFERENCE_SQLITE_CONTENTION_M24.md) — verifies busy/locked writes fail visibly without unsafe automatic retries, preserve committed state, and can be deliberately retried after contention clears.
 - [sqflite adapter error recovery M25](SQFLITE_ADAPTER_ERROR_RECOVERY_M25.md) — verifies queued reads continue after SQL/transaction failures, rollback preserves committed rows, and the adapter remains reusable across close/open.
 - [sqflite initialization and migration failure recovery M26](SQFLITE_INITIALIZATION_RECOVERY_M26.md) — verifies failed initial schema creation and upgrades roll back cleanly and can be retried on the same adapter instance.
+- [sqflite connection lifecycle race safety M27](SQFLITE_CONNECTION_LIFECYCLE_RACES_M27.md) — verifies overlapping open/close/reopen requests remain serialized and leave a usable, predictable adapter state.
 - [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
 - [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
 
