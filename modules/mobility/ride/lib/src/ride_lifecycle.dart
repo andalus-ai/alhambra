@@ -52,19 +52,19 @@ class RideLifecycle {
   }
 
   /// Applies a valid forward transition or throws [StateError].
+  ///
+  /// Use [cancel] to enter the cancelled state so cancellation facts cannot
+  /// be silently omitted.
   RideLifecycle transitionTo(RideStatus next) {
-    if (!canTransitionTo(next)) {
+    if (next == RideStatus.cancelled || !canTransitionTo(next)) {
       throw StateError('Invalid ride transition: $status -> $next.');
     }
-    return RideLifecycle(
-      status: next,
-      cancellation: next == RideStatus.cancelled ? cancellation : null,
-    );
+    return RideLifecycle(status: next);
   }
 
   /// Applies cancellation without inventing an authoritative ride ID or actor.
   RideLifecycle cancel(RideCancellation reason) {
-    if (!canTransitionTo(RideStatus.cancelled)) {
+    if (isTerminal) {
       throw StateError('A terminal ride cannot be cancelled.');
     }
     return RideLifecycle(
