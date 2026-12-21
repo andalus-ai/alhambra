@@ -15,7 +15,7 @@ This repository contains a neutral foundation, independently selectable capabili
 | Capability implementation | `modules/<capability>/README.md` | Current state, ownership, public entry points, dependencies, adoption and local links |
 | Capability-specific agent rules | `modules/<capability>/AGENTS.md` | Constraints that apply only to that capability |
 | Package contract and adoption | `packages/<package>/README.md` | Package purpose, install/use, public API, platform support and package-local examples |
-| Detailed architecture/contract | `Docs/capabilities/<capability>/` | Stable architecture, boundaries, lifecycle, data/command contracts and integration |
+| Detailed architecture/contract | `Docs/capabilities/<capability>/` | Stable architecture, boundaries, lifecycle, data/command contracts and integration |\n| Capability documentation template | `Docs/capabilities/CAPABILITY_DOCUMENTATION_TEMPLATE.md` | Reusable structure for ownership, layers, contracts, composition, evidence and lifecycle |
 | Cross-cutting architecture | `Docs/architecture/` | Composition, dependency direction, security, compatibility and governance |
 | Operations and release | `Docs/operations/` | CI, SDK matrix, release, recovery, observability and support procedures |
 | Historical milestone evidence | `Docs/migrations/<capability>/` | Dated/milestone implementation notes, audit results and migration evidence |
@@ -34,7 +34,7 @@ This repository contains a neutral foundation, independently selectable capabili
 
 Keep root `AGENTS.md` concise: only repository-wide mandatory invariants, task-to-guidance routing, a small repository map and PR expectations belong there. Do not append detailed procedures or capability-specific implementation notes. A new topic should get a focused guidance document only when it has a distinct owner/audience and durable rules; avoid one-file-per-screen fragmentation.
 
-## Required module README sections
+## Capability contract template\n\nUse [`Docs/capabilities/CAPABILITY_DOCUMENTATION_TEMPLATE.md`](capabilities/CAPABILITY_DOCUMENTATION_TEMPLATE.md) when a capability needs a durable, independently maintained contract. It covers identity/status, owns/does-not-own boundaries, canonical reuse, core/application/atomic UI/composite UI/adapter layers, public contracts, dependency optionality, host lifecycle, security/data ownership, localization/accessibility, platform support, verification evidence, adoption, compatibility and retirement.\n\nThe template is intentionally adaptable: small adapters and presentation contributions may mark irrelevant sections N/A with a reason. Do not create a package, plugin or a separate document folder merely to satisfy the template. Keep a concise capability README as the landing page and link to focused detailed contracts where appropriate.\n\n## Required module README sections
 
 A capability README should stay concise and answer:
 1. What capability this is and whether it is production-ready, experimental or still a legacy migration.
