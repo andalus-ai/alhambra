@@ -1,7 +1,10 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Restaurant-specific compatibility facade over the shared inline notice.
+/// @deprecated Use [AHInlineNotice] directly.
+///
+/// Preserved for existing package consumers during the migration.
+@Deprecated('Use AHInlineNotice directly.')
 class RestaurantInlineNotice extends StatelessWidget {
   const RestaurantInlineNotice({
     super.key,

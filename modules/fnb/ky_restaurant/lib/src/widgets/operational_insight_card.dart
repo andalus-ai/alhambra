@@ -1,8 +1,8 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/restaurant_operational_insight.dart';
 import 'restaurant_icon_badge.dart';
-import 'restaurant_interactive_surface.dart';
 import 'restaurant_status_styles.dart';
 
 /// Displays one actionable operational insight with status-aware selection.
@@ -36,7 +36,7 @@ class RestaurantOperationalInsightCard extends StatelessWidget {
       label:
           '${selected ? 'Selected. ' : ''}${insight.kind.label}. '
           '${insight.title}. ${insight.valueLabel}. ${insight.detail}.',
-      child: RestaurantInteractiveSurface(
+      child: AHInteractiveSurface(
         backgroundColor: backgroundColor,
         borderColor: borderColor,
         selectedBorderColor: statusStyle.foreground.withValues(alpha: .54),

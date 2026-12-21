@@ -1,8 +1,8 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../services/reservation_qr_action_feedback_presenter.dart';
 import '../services/reservation_qr_action_handler.dart';
-import 'restaurant_inline_notice.dart';
 
 /// Shows operator-facing feedback after a reservation QR action is routed.
 class RestaurantReservationQrActionFeedbackNotice extends StatelessWidget {
@@ -23,7 +23,7 @@ class RestaurantReservationQrActionFeedbackNotice extends StatelessWidget {
     final style = _styleFor(colors, result.status);
     final presentation = presenter.build(result);
 
-    return RestaurantInlineNotice(
+    return AHInlineNotice(
       icon: style.icon,
       title: presentation.title,
       message: presentation.message,

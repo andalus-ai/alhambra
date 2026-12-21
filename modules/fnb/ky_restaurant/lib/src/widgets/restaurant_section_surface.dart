@@ -1,7 +1,10 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Restaurant compatibility facade over the shared neutral section surface.
+/// @deprecated Use [AHSectionSurface] directly.
+///
+/// Preserved for existing package consumers during the migration.
+@Deprecated('Use AHSectionSurface directly.')
 class RestaurantSectionSurface extends StatelessWidget {
   const RestaurantSectionSurface({
     super.key,
