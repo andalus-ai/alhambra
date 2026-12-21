@@ -219,7 +219,7 @@ Restaurant and Kitchen are independently selectable capabilities. Their current 
 
 ## Shared F&B domain and UI separation
 
-The [F&B Core/UI package separation M2](../../Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) defines the staged split between pure-Dart shared domain contracts (`ky_fnb_domain`) and reusable Flutter atoms/composites (`ky_fnb_ui`). The existing `ky_fnb_core` remains a compatibility facade during migration; it is not the clean domain dependency. Restaurant and Kitchen remain independently owned composite capabilities.
+The [F&B Core/UI package separation M2](../../Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md) defines the staged separation of pure-Dart shared contracts (`ky_fnb_domain`) from Flutter-dependent compatibility APIs. Generic visual primitives remain in `packages/alhambra_ui`; F&B does not create a duplicate UI package without verified specialization. Restaurant and Kitchen remain independently owned composite capabilities.
 ## Atomic/composite source inventory (M1)
 
 The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) records the current package graph, public surfaces, source-size snapshot, candidate atomic domain/UI slices and compatibility gates. It deliberately makes no source moves: the shared F&B core still has a Flutter dependency, and the public consumer/persistence trace must precede extraction.
@@ -236,7 +236,7 @@ The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architect
   layer.
 - Generic domain-neutral presentation primitives are owned by `packages/alhambra_ui` and use the `AH*` API. F&B retains domain mapping and workflow-specific composites; a separate F&B UI package is deferred until genuine specialization and consumer evidence justify it.
 - See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md)
-  and [M4 shared UI extraction](../../Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md).
+  and [M4 shared UI alignment](../../Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md).
 
 
 ## Shared design-system alignment (M4)
