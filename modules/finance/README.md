@@ -131,3 +131,9 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
+
+
+### Shared UI migration
+
+- M1-W: [Shared UI primitive migration](../../Docs/capabilities/finance/M1W_SHARED_UI_PRIMITIVE_MIGRATION.md)
+- M1-X: [Status and empty-state validation](../../Docs/capabilities/finance/M1X_STATUS_AND_EMPTY_STATE_VALIDATION.md)
