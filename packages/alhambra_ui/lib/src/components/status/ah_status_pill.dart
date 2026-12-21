@@ -17,6 +17,8 @@ class AHStatusPill extends StatelessWidget {
     this.borderRadius = 999,
     this.backgroundColor,
     this.borderColor,
+    this.showBorder = true,
+    this.textStyle,
     this.iconSize = 13,
     this.iconGap = 4,
   }) : assert(maxWidth > 0, 'maxWidth must be greater than zero.'),
@@ -35,6 +37,15 @@ class AHStatusPill extends StatelessWidget {
   final double borderRadius;
   final Color? backgroundColor;
   final Color? borderColor;
+
+  /// Whether to draw the default or caller-supplied outline.
+  ///
+  /// Defaults to true to preserve the original component appearance.
+  final bool showBorder;
+
+  /// Optional typography override for contexts with a distinct density scale.
+  final TextStyle? textStyle;
+
   final double iconSize;
   final double iconGap;
 
@@ -47,9 +58,11 @@ class AHStatusPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: backgroundColor ?? color.withValues(alpha: backgroundOpacity),
           borderRadius: BorderRadius.circular(borderRadius),
-          border: Border.all(
-            color: borderColor ?? color.withValues(alpha: borderOpacity),
-          ),
+          border: showBorder
+              ? Border.all(
+                  color: borderColor ?? color.withValues(alpha: borderOpacity),
+                )
+              : null,
         ),
         child: Padding(
           padding: padding,
@@ -65,10 +78,12 @@ class AHStatusPill extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style:
+                      textStyle ??
+                      theme.textTheme.labelSmall?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w900,
+                      ),
                 ),
               ),
             ],
