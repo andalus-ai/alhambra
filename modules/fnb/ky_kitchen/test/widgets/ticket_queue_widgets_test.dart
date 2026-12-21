@@ -47,6 +47,44 @@ void main() {
     expect(tapped, isTrue);
   });
 
+  testWidgets(
+    'ticket semantics retain every item and dietary detail beyond visual preview',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final queue = _testQueue();
+      final ticket = queue.priorityTickets.first;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: KitchenTicketCard(
+              ticket: ticket,
+              now: queue.now,
+              maxVisibleItems: 1,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Short Rib Rendang'), findsOneWidget);
+      expect(find.text('+1 more'), findsOneWidget);
+      final semanticCard = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            (widget.properties.label ?? '').startsWith('Table 12'),
+      );
+      final label = tester.getSemantics(semanticCard).label;
+      expect(label, contains('2 x Short Rib Rendang'));
+      expect(label, contains('1 x Nasi Ulam'));
+      expect(label, contains('modifiers: No peanuts'));
+      expect(label, contains('dietary labels: Contains shellfish'));
+      expect(label, contains('item note: Keep separate utensils'));
+      expect(label, contains('Peanut allergy'));
+      expect(label, contains('preparation note: Fire together.'));
+    },
+  );
+
   testWidgets('ticket queue list renders priority order and selection', (
     tester,
   ) async {
@@ -183,6 +221,8 @@ KitchenTicketQueue _testQueue() {
             name: 'Nasi Ulam',
             quantity: 1,
             modifiers: ['No peanuts'],
+            dietaryTags: [FnbDietaryTag.containsShellfish],
+            notes: 'Keep separate utensils',
           ),
         ],
       ),
