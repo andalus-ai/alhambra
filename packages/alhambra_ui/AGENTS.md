@@ -36,3 +36,12 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep controllers, focus lifecycle, parsing, validation rules, persistence and submit workflows in the consuming capability.
 - Keep `AlhambraTextField` as a deprecated compatibility API; do not create new consumers on the legacy name.
 - Do not move vertical-specific number/date/select behavior or validation semantics into this package.
+
+
+## Atomic, composite and domain-specific components
+
+- Follow `Docs/architecture/UI_COMPONENT_COMPOSITION_MODEL_M0.md`: atomic primitives own neutral visual behavior; composites combine atomics into domain-neutral patterns only when real cross-capability reuse exists; domain-specific components map capability state/policy to presentation and remain in the owning capability.
+- Do not promote one-capability compositions into `alhambra_ui` merely because they contain shared primitives. Keep capability semantics and workflow mapping out of this package.
+- Shared composites accept presentation data and caller-owned callbacks/actions. They do not fetch data, authorize, persist, route or mutate domain state.
+- Example: `AHStatusPill` is atomic; a neutral `AHReportStatus` pattern could be composite if multiple capabilities need the same report-status presentation; `FinancialReportReleaseStatus` remains Finance-owned and maps Finance states to shared visual primitives.
+- Names in the architecture document are illustrative proposals, not existing public APIs. Add them only after consumer evidence and tests.
