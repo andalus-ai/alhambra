@@ -11,7 +11,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Dashboard](dashboard/README.md)
 - [Commerce and POS](commerce/README.md)
 - [Project](project/README.md)
-- [Project Schedule](project-schedule/README.md) — reserved capability; implementation readiness and source-recovery gate.
+- [Project Schedule](project-schedule/README.md) — reserved capability; source extraction recovery and implementation gates.
 - [Gantt](gantt/README.md)
 - [Finance and Accounting](finance/README.md)
 - [Identity, security and authorization](identity-security/README.md)

@@ -2,9 +2,9 @@
 
 ## Status
 
-Reserved optional capability; implementation is **blocked pending Project source-tree and ownership recovery**. The M33 domain design is merged, but the current `main` tree does not contain the Project Core, Project Management or Gantt source packages needed to verify canonical IDs, package conventions and consumers.
+Reserved optional capability; implementation is deferred until the incomplete Project source extraction is repaired in [`andalus-ai/alhambra-project`](https://github.com/andalus-ai/alhambra-project). The source was removed from Alhambra by the 2026-12-18 `detach project` commit, but the destination repository currently contains only its README, not the listed package directories.
 
-See [M34 implementation-readiness audit](../../architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md).
+See [M35 Project source extraction recovery audit](../../architecture/project-schedule/PROJECT_SOURCE_EXTRACTION_RECOVERY_M35.md) and [M34 implementation-readiness audit](../../architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md).
 
 ## Responsibility
 
@@ -27,14 +27,16 @@ The host owns trusted tenant/workspace/principal context, authorization, persist
 - Board columns and Scrumboard sprint membership remain separate.
 - Legacy migration is non-destructive and evidence-gated.
 - Gantt's current single-predecessor model is insufficient for lossless dependency editing.
-- Reuse canonical Project Core identifiers and references; do not create parallel identity abstractions.
+- Reuse canonical Project Core identifiers and references from the recovered Project source; do not create parallel identity abstractions.
 - Do not add storage, migration or a Gantt adapter before the authoritative owner and transaction boundary are verified.
 
 ## Milestones
 
 - M32: ownership decision (see the M32/M33 source history and current repository documentation).
 - M33: domain design merged in [PR #715](https://github.com/andalus-ai/alhambra/pull/715).
-- M34: source-tree and ownership recovery. Package implementation is gated until canonical Project packages and consumers are available and audited.
+- M34: implementation-readiness gate; blocked by missing source package tree.
+- M35: source extraction recovery audit; confirmed the destination repository is README-only.
+- Next: restore the historical Project source family into `andalus-ai/alhambra-project`, validate it, then implement Schedule there.
 
 ## Readiness
 
