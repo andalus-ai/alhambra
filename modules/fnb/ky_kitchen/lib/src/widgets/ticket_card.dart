@@ -306,7 +306,8 @@ String _ticketSemanticsLabel(KitchenTicket ticket, DateTime now) {
       if (item.modifiers.isNotEmpty)
         'modifiers: ${item.modifiers.join(', ')}',
       if (item.dietaryTags.isNotEmpty)
-        'dietary labels: ${item.dietaryTags.map((tag) => tag.label).join(', ')}',
+        'dietary labels: '
+            '${item.dietaryTags.map((tag) => tag.label).join(', ')}',
       if (item.notes?.trim().isNotEmpty ?? false)
         'item note: ${item.notes!.trim()}',
     ];
@@ -320,5 +321,6 @@ String _ticketSemanticsLabel(KitchenTicket ticket, DateTime now) {
       'order ${ticket.orderId}, ${ticket.stage.label}, '
       '${ticket.timingLabel(now)}, ${_itemCountLabel(ticket.itemCount)}'
       '$serviceLabel, ticket items: $itemSummary'
-      '${preparationNote == null || preparationNote.isEmpty ? '' : ', preparation note: $preparationNote'}';
+      '${preparationNote == null || preparationNote.isEmpty ? '' : ', '}'
+      '${preparationNote == null || preparationNote.isEmpty ? '' : 'preparation note: $preparationNote'}';
 }
