@@ -91,3 +91,18 @@ These rules supplement the repository root `AGENTS.md`.
 - Do not claim recovery from process death during an open/migration, power loss,
   filesystem-full conditions, corruption or hardware faults from callback
   exception tests.
+
+
+## Connection lifecycle race safety M27
+
+- Exercise overlapping `open()`, `close()` and reopen requests against one
+  adapter instance, including an open held inside `onConfigure` while later
+  lifecycle requests are queued.
+- Verify the serialized request order, connection configuration count, final
+  `isOpen` state and ability to query persisted data after each sequence.
+- Verify repeated concurrent closes are safe and concurrent opens do not
+  create duplicate configured connections.
+- Run the lifecycle scenario in file-backed FFI tests and native Android/iOS
+  integration tests; report those evidence lanes separately.
+- Do not infer multi-process lifecycle coordination, abrupt process-death
+  recovery or hardware-failure behavior from same-instance request tests.
