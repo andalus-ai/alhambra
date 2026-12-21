@@ -182,8 +182,8 @@ def main() -> int:
     result = audit(args.root)
     if args.json_output:
         args.json_output.parent.mkdir(parents=True, exist_ok=True)
-        args.json_output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
-    print("Package dependency audit: " + json.dumps(result["summary"], sort_keys=True))
+        args.json_output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        args.json_output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     for finding in result["undeclaredProductionImports"]:
         print("UNDECLARED: " + json.dumps(finding, sort_keys=True))
     for cycle in result["observedDependencyCycles"]:
