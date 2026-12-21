@@ -114,15 +114,16 @@ Every PR that creates or changes a package/module must include a **Catalog and r
 
 ## Validation and automation
 
-The inventory must be checked against the repository tree in CI. At minimum, automation should:
+The package and module registries are validated by `python scripts/architecture/check_package_catalog.py` and the [Package and module catalog workflow](../.github/workflows/package-catalog.yml). The validator uses only the Python standard library and checks:
 
-1. Enumerate every tracked `pubspec.yaml` and compare its path set with the package inventory.
-2. Fail on an unregistered manifest, stale path, duplicate stable ID or malformed required metadata.
-3. Check that source-only module index entries have a real path and a documented manifest status.
-4. Check catalog links and required package-local README/agent guidance where policy requires them.
-5. Reuse the existing source dependency graph and package-boundary scanners; do not build a second scanner or claim lexical results prove runtime reachability.
 
-Until the parity check is implemented and passing, contributors and agents must perform and report the inventory parity check as part of the change. Never claim automated enforcement exists before CI contains and passes it.
+
+1. Enumerate every `pubspec.yaml` outside generated/build directories and compare exact paths with the package inventory.
+2. Fail on unregistered manifests, stale paths, duplicate registrations, malformed ownership metadata or a mismatched declared manifest count.
+3. Validate source-only module stable IDs, names, classifications, owners, statuses, documentation fields and path existence against `modules/catalog.json`.
+4. Fail when a `source-absent` path reappears without an explicit catalog reconciliation.
+
+The validator intentionally does not infer ownership from package names, verify Markdown link reachability, inspect source dependency closure or prove plugin readiness. Continue using the existing source dependency graph and package-boundary scanners for those separate concerns. A passing catalog check proves registration parity and structural metadata only.
 
 ## Current repository coverage
 

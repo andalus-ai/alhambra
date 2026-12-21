@@ -1,0 +1,37 @@
+name: Package and module catalog
+
+on:
+  pull_request:
+    paths:
+      - "pubspec.yaml"
+      - "**/pubspec.yaml"
+      - "modules/**"
+      - "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json"
+      - "Docs/PACKAGE_CAPABILITY_CATALOG.md"
+      - "scripts/architecture/check_package_catalog.py"
+      - ".github/workflows/package-catalog.yml"
+  push:
+    branches: [main]
+    paths:
+      - "pubspec.yaml"
+      - "**/pubspec.yaml"
+      - "modules/**"
+      - "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json"
+      - "Docs/PACKAGE_CAPABILITY_CATALOG.md"
+      - "scripts/architecture/check_package_catalog.py"
+      - ".github/workflows/package-catalog.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate package and module registration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate package manifest and source-only module catalogs
+        run: python scripts/architecture/check_package_catalog.py

@@ -1,6 +1,6 @@
 # Module and capability catalog
 
-The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the repository-wide discovery and registration contract. This page is the canonical index for source-only module families and module paths, including entries without a Dart package manifest.
+The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the repository-wide discovery and registration contract. This page is the human-readable index for source-only module families and module paths, including entries without a Dart package manifest. The structured source-only registry is [modules/catalog.json](catalog.json); keep both in sync.
 
 `modules/` is a transitional, heterogeneous source area. It contains legacy application modules, capability candidates, adapters, shared UI, and vertical compositions. A directory is not automatically a package or installable plugin.
 
@@ -26,6 +26,8 @@ The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the
 This table is a navigation aid, not a claim that every listed folder is a standalone package, supported plugin or independently releasable product.
 
 ## Registration requirements
+
+- Keep [catalog.json](catalog.json) synchronized with this index. It records stable IDs, exact source paths, classification, owner, status, purpose and documentation links; CI validates path existence and identity uniqueness.
 
 - Register every independently meaningful source-only module or capability family here, even when it has no `pubspec.yaml`.
 - Register every `pubspec.yaml` package, including manifests under `modules/`, in the [machine-readable package inventory](../Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json). A package inside a listed family is not automatically registered unless its exact manifest path is present there.
