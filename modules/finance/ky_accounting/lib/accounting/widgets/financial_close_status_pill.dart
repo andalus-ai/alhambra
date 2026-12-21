@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'financial_report_tinted_surface_components.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 
+/// Finance-owned compatibility adapter for compact checklist labels.
+///
+/// Status meaning and color selection stay with the Finance caller. The
+/// shared AHStatusPill owns only the neutral visual rendering.
 class FinancialCloseStatusPill extends StatelessWidget {
   const FinancialCloseStatusPill({
     required this.label,
@@ -16,22 +20,14 @@ class FinancialCloseStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FinancialReportTintedSurface(
+    return AHStatusPill(
+      label: label,
       color: color,
+      maxWidth: 320,
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      fillAlpha: isDarkMode ? 0.14 : 0.1,
-      borderAlpha: 0.25,
+      backgroundOpacity: isDarkMode ? 0.14 : 0.1,
+      borderOpacity: 0.25,
       borderRadius: 999,
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
     );
   }
 }

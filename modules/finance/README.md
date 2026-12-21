@@ -133,6 +133,10 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Repository module catalog](../README.md)
 
 
+### Atomic and composite components
+
+- Component ownership follows atomic → composite → domain-specific layering. See [M1-Y Finance checklist composite](../../Docs/capabilities/finance/M1Y_FINANCE_CHECKLIST_COMPOSITE.md).
+- Finance checklist status mapping and metadata composition remain Finance-owned; `alhambra_ui` supplies the atomic `AHStatusPill` renderer.
 ### Shared UI migration
 
 - M1-W: [Shared UI primitive migration](../../Docs/capabilities/finance/M1W_SHARED_UI_PRIMITIVE_MIGRATION.md)
