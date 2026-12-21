@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -51,7 +52,7 @@ class KitchenStationLoadCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FnbStatusBadge(
+                    AHStatusBadge(
                       icon: kitchenStatusIcon(station.status),
                       color: statusColor,
                     ),
@@ -82,10 +83,10 @@ class KitchenStationLoadCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    FnbStatusPill(
+                    AHStatusPill(
                       label: station.status.label,
                       color: statusColor,
-                      borderAlpha: .18,
+                      borderOpacity: .18,
                     ),
                   ],
                 ),
@@ -94,23 +95,23 @@ class KitchenStationLoadCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.receipt_long_outlined,
                       label: '${load.activeTicketCount} active',
                     ),
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.timer_outlined,
                       label: '${load.lateTicketCount} late',
                     ),
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.room_service_outlined,
                       label: '${load.readyTicketCount} ready',
                     ),
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.restaurant_menu_outlined,
                       label: '${load.itemCount} items',
                     ),
-                    FnbMetricChip(
+                    AHMetricChip(
                       icon: Icons.local_fire_department_outlined,
                       label: station.fireTimeLabel,
                     ),
