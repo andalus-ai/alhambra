@@ -6,8 +6,6 @@ and configure concrete implementations.
 
 Keep the layers separate:
 
-- [M7 platform adapter ownership and compatibility proposal](https://github.com/andalus-ai/alhambra/pull/846) — reviewable proposal; not yet merged into main.
-- [Adapter integration and host adoption audit M8](ADAPTER_INTEGRATION_HOST_ADOPTION_AUDIT_M8.md) — compares package docs, CI/native evidence and actual starter-host composition; records documentation and adoption gaps.
 - Contracts: `alhambra_data`, `alhambra_network`, `alhambra_core`.
 - Pure-Dart implementations: SQLite, Sembast and Dio adapters.
 - Flutter/native adapters: filesystem, preferences, secure storage, sqflite
@@ -15,9 +13,10 @@ Keep the layers separate:
 - Capability-specific adapters remain owned by their capability; hosts own
   platform configuration, lifecycle, backup and recovery.
 
-## Compatibility and evidence
+## Compatibility and adoption evidence
 
-- [Platform adapter ownership and compatibility matrix M7](PLATFORM_ADAPTER_OWNERSHIP_COMPATIBILITY_M7.md) — package ownership, declared SDK boundaries, platform claim rules, evidence levels and remaining gates.
+- [Platform adapter ownership and compatibility matrix M7](PLATFORM_ADAPTER_OWNERSHIP_COMPATIBILITY_M7.md) — package ownership, declared SDK boundaries, platform claim rules and native verification gaps.
+- [Adapter integration and host adoption audit M8](ADAPTER_INTEGRATION_HOST_ADOPTION_AUDIT_M8.md) — compares package docs, CI/native evidence and actual starter-host composition; records missing docs and adoption gates.
 - [Flutter SDK compatibility](../../FLUTTER_UI_SDK_COMPATIBILITY.md)
 - [Native plugin integration strategy](../../FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md)
 - [Minimum Dart SDK compatibility](../../MINIMUM_DART_SDK_COMPATIBILITY.md)
@@ -27,4 +26,6 @@ Keep the layers separate:
 
 A package manifest, successful Dart compilation, FFI test, upstream plugin
 platform list or workflow definition is not by itself proof of native support.
-Record the exact SDK, OS runner/device and CI run for every verified claim.
+Likewise, package-level tests do not prove that a consuming host configures and
+manages the adapter correctly. Record exact SDK, OS runner/device and CI run
+for every verified claim.
