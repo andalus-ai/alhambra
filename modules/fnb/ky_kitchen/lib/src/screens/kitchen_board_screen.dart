@@ -140,23 +140,27 @@ class _WideKitchenBoardLayout extends StatelessWidget {
       children: [
         Expanded(
           flex: 5,
-          child: _StationBoardPane(
-            controller: controller,
-            showRecipeProductionPanel: showRecipeProductionPanel,
+          child: FocusTraversalGroup(
+            child: _StationBoardPane(
+              controller: controller,
+              showRecipeProductionPanel: showRecipeProductionPanel,
+            ),
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
           flex: 6,
-          child: _TicketQueuePane(
-            controller: controller,
-            onTicketActionSelected: onTicketActionSelected,
-            operatorContext: operatorContext,
-            showPacingStrip: showPacingStrip,
-            showServiceAlertPanel: showServiceAlertPanel,
-            showDispatchPanel: showDispatchPanel,
-            showHandoffAudit: showHandoffAudit,
-            showActionHistory: showActionHistory,
+          child: FocusTraversalGroup(
+            child: _TicketQueuePane(
+              controller: controller,
+              onTicketActionSelected: onTicketActionSelected,
+              operatorContext: operatorContext,
+              showPacingStrip: showPacingStrip,
+              showServiceAlertPanel: showServiceAlertPanel,
+              showDispatchPanel: showDispatchPanel,
+              showHandoffAudit: showHandoffAudit,
+              showActionHistory: showActionHistory,
+            ),
           ),
         ),
       ],
@@ -193,20 +197,24 @@ class _NarrowKitchenBoardLayout extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _StationBoardPane(
-          controller: controller,
-          showRecipeProductionPanel: showRecipeProductionPanel,
+        FocusTraversalGroup(
+          child: _StationBoardPane(
+            controller: controller,
+            showRecipeProductionPanel: showRecipeProductionPanel,
+          ),
         ),
         const SizedBox(height: 16),
-        _TicketQueuePane(
-          controller: controller,
-          onTicketActionSelected: onTicketActionSelected,
-          operatorContext: operatorContext,
-          showPacingStrip: showPacingStrip,
-          showServiceAlertPanel: showServiceAlertPanel,
-          showDispatchPanel: showDispatchPanel,
-          showHandoffAudit: showHandoffAudit,
-          showActionHistory: showActionHistory,
+        FocusTraversalGroup(
+          child: _TicketQueuePane(
+            controller: controller,
+            onTicketActionSelected: onTicketActionSelected,
+            operatorContext: operatorContext,
+            showPacingStrip: showPacingStrip,
+            showServiceAlertPanel: showServiceAlertPanel,
+            showDispatchPanel: showDispatchPanel,
+            showHandoffAudit: showHandoffAudit,
+            showActionHistory: showActionHistory,
+          ),
         ),
       ],
     );
@@ -443,12 +451,15 @@ class _BoardSectionHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
         ),
@@ -491,12 +502,15 @@ class _TicketQueueHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                stationName,
-                maxLines: 1,
+              Semantics(
+                header: true,
+                child: Text(
+                  stationName,
+                  maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
               const SizedBox(height: 3),

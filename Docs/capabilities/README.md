@@ -1,6 +1,10 @@
 # Capability documentation map
 
-This index organizes Alhambra documentation by capability and ownership. Detailed milestone records remain at their existing paths during the incremental reorganization; use the capability landing pages as the first stop.\n\n- [Capability documentation contract template](CAPABILITY_DOCUMENTATION_TEMPLATE.md) — reusable guidance for documenting ownership, core/UI layers, atomic and composite components, dependencies, host composition, platform support, tests, compatibility and lifecycle. Apply proportionately; do not force every legacy module into a migration.
+This index organizes Alhambra documentation by capability and ownership. Detailed milestone records remain at their existing paths during the incremental reorganization; use the capability landing pages as the first stop.
+
+- [Capability documentation contract template](CAPABILITY_DOCUMENTATION_TEMPLATE.md) — reusable guidance for documenting ownership, core/UI layers, atomic and composite components, dependencies, host composition, platform support, tests, compatibility and lifecycle. Apply proportionately; do not force every legacy module into a migration.
+
+- [Foundation, UI and plugin package ownership M5](FOUNDATION_UI_PLUGIN_PACKAGE_MAP_M5.md) — source-backed package map and dependency boundaries for foundation, presentation and plugin host/runtime.
 
 ## Capability landing pages
 
@@ -11,7 +15,7 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Dashboard](dashboard/README.md)
 - [Commerce and POS](commerce/README.md)
 - [Project](project/README.md)
-- [Project Schedule](project-schedule/README.md) — reserved capability; implementation readiness and source-recovery gate.
+- [Project Schedule](project-schedule/README.md) — reserved capability; source extraction recovery and implementation gates.
 - [Gantt](gantt/README.md)
 - [Finance and Accounting](finance/README.md)
 - [Identity, security and authorization](identity-security/README.md)
