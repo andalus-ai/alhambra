@@ -1,6 +1,6 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-import 'restaurant_section_surface.dart';
 import 'restaurant_status_styles.dart';
 
 /// Applies the shared status-aware surface treatment used by operating cards.
@@ -24,7 +24,7 @@ class RestaurantStatusCardSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return RestaurantSectionSurface(
+    return AHSectionSurface(
       backgroundColor: colors.surface.withValues(alpha: surfaceAlpha),
       borderColor: isFocused
           ? colors.primary.withValues(alpha: .58)
