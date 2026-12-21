@@ -130,6 +130,10 @@ python scripts/architecture/discover_capabilities.py --search finance --kind mod
 # Inspect documented composition/dependency edges for a graph node
 python scripts/architecture/discover_capabilities.py --related-to module:fnb --relation-type composes
 
+# Inspect a product composition planning profile
+python scripts/architecture/discover_capabilities.py --profile fnb
+python scripts/architecture/discover_capabilities.py --profile pos
+
 # Machine-readable output for agent/tool integration
 python scripts/architecture/discover_capabilities.py --search inventory --json
 ```
