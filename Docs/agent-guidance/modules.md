@@ -18,13 +18,14 @@ Record uncertain ownership as an audit question. Do not silently relocate it.
 
 ## Mandatory catalog discovery and registration
 
-Before implementation, read the [Package & Capability Catalog](../PACKAGE_CAPABILITY_CATALOG.md) and search both its machine-readable package inventory and the [source-only module index](../../modules/README.md). The catalog is the required discovery reference; do not rely on memory, folder names or an isolated README.
+Before implementation, read the [Package & Capability Catalog](../PACKAGE_CAPABILITY_CATALOG.md) and search both its machine-readable package inventory and the [source-only module index](../../modules/README.md). The catalog is the required discovery reference; do not rely on memory, folder names or an isolated README. Also inspect the [capability relationship graph](../architecture/CAPABILITY_RELATIONSHIPS_M2.json) to find documented providers, consumers, compositions, dependencies, adapters and host requirements. Treat candidate/review-required edges as audit leads, not confirmed contracts.
 
 - Every tracked `pubspec.yaml` must be registered by exact path in the package inventory.
 - Every independently meaningful source-only module/family must be registered in `modules/README.md` with classification, owner, purpose, manifest status, documentation and known caveats.
 - Register additions, removals, renames, ownership/lifecycle changes and new package manifests in the same PR as the implementation change.
 - Keep ownership confidence and plugin/readiness claims evidence-based. Unknown information remains explicitly unknown/review-required.
 - Include a **Catalog and reuse** section in every package/module implementation PR.
+- Update the relationship graph in the same PR when a package/module begins or ceases to provide, consume, compose, depend on, replace or extend another capability, or when host requirements change. Cite tracked evidence for every edge; do not infer edges from names or directory proximity.
 
 ## Mandatory reuse-first decision
 

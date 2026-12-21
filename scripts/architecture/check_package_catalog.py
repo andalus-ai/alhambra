@@ -131,11 +131,20 @@ def validate_modules(errors: list[str]) -> int:
                 errors.append(f"{prefix}: path must remain inside repository: {path}")
                 continue
             exists = (ROOT / candidate).is_dir()
+            source_suffixes = {
+                ".dart", ".yaml", ".yml", ".json", ".kt", ".swift", ".java",
+                ".rs", ".ts", ".tsx", ".js", ".py", ".gradle", ".toml",
+            }
+            has_source = exists and any(
+                child.is_file() and child.suffix.lower() in source_suffixes
+                for child in (ROOT / candidate).rglob("*")
+                if not any(part in EXCLUDED_PARTS for part in child.relative_to(ROOT).parts)
+            )
             if status == "present" and not exists:
                 errors.append(f"{prefix}: registered module directory does not exist: {path}")
-            if status == "source-absent" and exists:
+            if status == "source-absent" and has_source:
                 errors.append(
-                    f"{prefix}: source-absent path now exists; reconcile catalog status and module docs: {path}"
+                    f"{prefix}: source-absent path now contains source files; reconcile catalog status and module docs: {path}"
                 )
             if status == "review-required" and not isinstance(entry.get("review_note"), str):
                 errors.append(f"{prefix}.review_note is required for review-required entries")

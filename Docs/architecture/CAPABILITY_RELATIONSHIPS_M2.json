@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "repository": "andalus-ai/alhambra",
+  "purpose": "Evidence-backed capability relationship index. This graph complements, and does not replace, the package manifest inventory or source-only module registry.",
+  "semantics": {
+    "node_identity": "Stable IDs identify catalog entities; package nodes use exact package manifest paths.",
+    "relationship_types": [
+      "provides",
+      "consumes",
+      "composes",
+      "depends_on",
+      "replaces",
+      "extends",
+      "host_requires",
+      "integrates_with"
+    ],
+    "evidence_rule": "Every edge must cite one or more tracked repository paths and describe the claim supported.",
+    "confidence_levels": [
+      "documented",
+      "candidate",
+      "review-required"
+    ],
+    "runtime_caveat": "Documented composition intent does not prove a Dart import edge, runtime activation, plugin readiness, deployment availability or production compatibility."
+  },
+  "nodes": [
+    {
+      "id": "module:commerce",
+      "kind": "module-family",
+      "catalog_ref": "modules/catalog.json#commerce",
+      "name": "Commerce",
+      "status": "present",
+      "owner": "commerce",
+      "paths": [
+        "modules/commerce",
+        "Docs/capabilities/commerce/README.md"
+      ],
+      "evidence": [
+        "modules/README.md"
+      ]
+    },
+    {
+      "id": "module:fnb",
+      "kind": "module-family",
+      "catalog_ref": "modules/catalog.json#fnb",
+      "name": "Food and Beverage",
+      "status": "present",
+      "owner": "fnb",
+      "paths": [
+        "modules/fnb",
+        "modules/coffee"
+      ],
+      "evidence": [
+        "modules/README.md",
+        "modules/catalog.json"
+      ]
+    },
+    {
+      "id": "module:finance",
+      "kind": "module-family",
+      "catalog_ref": "modules/catalog.json#finance",
+      "name": "Finance",
+      "status": "present",
+      "owner": "finance",
+      "paths": [
+        "modules/finance"
+      ],
+      "evidence": [
+        "modules/README.md",
+        "modules/finance/README.md"
+      ]
+    },
+    {
+      "id": "package:supply-chain-inventory-domain",
+      "kind": "package",
+      "catalog_ref": "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json#packages/alhambra_supply_chain_inventory_domain/pubspec.yaml",
+      "name": "Supply Chain Inventory Domain",
+      "status": "present",
+      "owner": "supply-chain-inventory",
+      "paths": [
+        "packages/alhambra_supply_chain_inventory_domain"
+      ],
+      "evidence": [
+        "packages/alhambra_supply_chain_inventory_domain/README.md"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "fnb-composes-commerce",
+      "from": "module:fnb",
+      "type": "composes",
+      "to": "module:commerce",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/README.md",
+          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Commerce, Inventory and Finance capabilities."
+        }
+      ]
+    },
+    {
+      "id": "fnb-composes-inventory-domain",
+      "from": "module:fnb",
+      "type": "composes",
+      "to": "package:supply-chain-inventory-domain",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/README.md",
+          "claim": "The F&B family guide describes F&B as composing shared Inventory capability."
+        },
+        {
+          "path": "packages/alhambra_supply_chain_inventory_domain/README.md",
+          "claim": "The Inventory package identifies Supply Chain Inventory as owner of warehouses, stock, receipts, lots, reservations and movements, and documents an F&B integration seam."
+        }
+      ]
+    },
+    {
+      "id": "fnb-composes-finance",
+      "from": "module:fnb",
+      "type": "composes",
+      "to": "module:finance",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/README.md",
+          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Finance capability."
+        }
+      ]
+    }
+  ]
+}
