@@ -1,6 +1,6 @@
 # Module and capability catalog
 
-The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the repository-wide discovery and registration contract. This page is the human-readable index for source-only module families and module paths, including entries without a Dart package manifest. The structured source-only registry is [modules/catalog.json](catalog.json); keep both in sync.
+The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the repository-wide discovery and registration contract. This page is the human-readable index for source-only module families and module paths, including entries without a Dart package manifest. The structured source-only registry is [modules/catalog.json](catalog.json); keep both in sync. Cross-module composition and dependency evidence is indexed in the [capability relationship graph](../Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json).
 
 `modules/` is a transitional, heterogeneous source area. It contains legacy application modules, capability candidates, adapters, shared UI, and vertical compositions. A directory is not automatically a package or installable plugin.
 
