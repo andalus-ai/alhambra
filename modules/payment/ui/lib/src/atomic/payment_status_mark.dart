@@ -10,10 +10,13 @@ class PaymentStatusMark extends StatelessWidget {
     super.key,
     required this.status,
     this.showLabel = true,
+    this.label,
   });
 
   final PaymentStatus status;
   final bool showLabel;
+  /// Supply a host-localized label when the component is used in an app.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
