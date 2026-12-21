@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/wallet_model.dart';
 import '../repositories/payment_gateway_repository.dart';
+import '../repositories/payment_method_repository.dart';
 import '../repositories/wallet_repository.dart';
 
-/// Own provider so a real payments backend can be substituted later without
-/// touching either notifier below.
+/// Wallet demo storage is independent from saved payment-method storage.
 final walletRepositoryProvider = Provider<WalletRepository>((ref) => InMemoryWalletRepository());
+
+/// Host-selected implementation of Payment Core's repository port.
+final paymentMethodRepositoryProvider = Provider<PaymentMethodRepository>(
+  (ref) => PassengerLocalPaymentMethodRepository(),
+);
 
 /// Real Stripe integration (see the class doc comment for the one backend
 /// endpoint it needs to actually process a charge).
@@ -16,7 +21,7 @@ final paymentGatewayRepositoryProvider = Provider<PaymentGatewayRepository>((ref
 /// immediately; [_loadPersisted] then quietly swaps in whatever was
 /// actually persisted (added cards, removed methods) once it resolves.
 class PaymentMethodsNotifier extends StateNotifier<List<PaymentMethod>> {
-  final WalletRepository _repository;
+  final PaymentMethodRepository _repository;
 
   PaymentMethodsNotifier(this._repository)
       : super(const [
@@ -34,17 +39,31 @@ class PaymentMethodsNotifier extends StateNotifier<List<PaymentMethod>> {
     if (mounted) state = methods;
   }
 
+  /// Demo-only compatibility path. The raw number is reduced to last-four
+  /// metadata before persistence; it is never passed to a provider or stored.
+  /// Production enrollment must use a provider-hosted tokenization flow.
   Future<void> addCard(String cardNumber, String expiry, String label) async {
-    state = await _repository.addCard(cardNumber, expiry, label);
+    final lastFour = cardNumber.length >= 4
+        ? cardNumber.substring(cardNumber.length - 4)
+        : cardNumber;
+    final method = PaymentMethod(
+      id: 'card_${DateTime.now().microsecondsSinceEpoch}',
+      label: label.isEmpty ? 'Card •• $lastFour' : label,
+      subtitle: 'Expires $expiry',
+      type: PaymentMethodType.card,
+    );
+    await _repository.savePaymentMethod(method);
+    state = await _repository.fetchPaymentMethods();
   }
 
   Future<void> removeMethod(String id) async {
-    state = await _repository.removeMethod(id);
+    await _repository.removePaymentMethod(id);
+    state = await _repository.fetchPaymentMethods();
   }
 }
 
 final paymentMethodsProvider = StateNotifierProvider<PaymentMethodsNotifier, List<PaymentMethod>>((ref) {
-  return PaymentMethodsNotifier(ref.watch(walletRepositoryProvider));
+  return PaymentMethodsNotifier(ref.watch(paymentMethodRepositoryProvider));
 });
 
 /// Manages wallet balance, top-ups, and transaction history (2.15). Same
