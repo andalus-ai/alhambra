@@ -6,9 +6,9 @@
 
 | Path | Role | Status |
 |---|---|---|
-| `passenger_app/` | Runnable Passenger Flutter host and presentation | Existing application, grouped here without changing its domain behavior |
-| `ride/` | Ride lifecycle and booking capability | Planned; extract after M1 source/consumer audit |
-| `dispatch/` | Matching and assignment capability | Planned; do not create until ownership and contract are proven |
+| `passenger_app/` | Runnable Passenger Flutter host and presentation | Existing application host |
+| `ride/` | Ride lifecycle and cancellation capability | Implemented pure-Dart package: `alhambra_mobility_ride` |
+| `dispatch/` | Matching and assignment capability | Future extraction; current Passenger simulator remains host/demo-owned |
 | `fare/` | Fare quote and pricing contracts | Planned; keep pricing policy distinct from display |
 | `driver/`, `vehicle/` | Mobility-specific driver/vehicle operational capabilities | Planned; reuse shared identity/profile where appropriate |
 | `location/`, `navigation/` | Neutral place/location contracts and optional map/routing adapters | Planned; SDKs remain optional adapters |
@@ -17,8 +17,8 @@ Do not create empty placeholder packages for planned rows. A capability package 
 
 ## Ownership and reuse
 
-- **Ride** owns ride requests, booking lifecycle, cancellation and ride-specific trip state.
-- **Dispatch** owns matching and assignment workflows.
+- **Ride** owns ride lifecycle states, forward transition policy and cancellation contracts.
+- **Dispatch** owns matching and assignment workflows. Passenger's current in-memory simulator is not a production dispatch service.
 - **Fare** owns reusable quote/breakdown/expiry contracts when independently consumed.
 - **Driver/Vehicle** own only mobility-specific operational facts. Identity and person/company profile remain with shared identity/profile capabilities.
 - **Location** owns neutral coordinates/place references. Google Maps, Geolocator and routing providers are optional adapters.
@@ -37,8 +37,9 @@ Do not create empty placeholder packages for planned rows. A capability package 
 
 ## Migration
 
-The former `modules/passenger/` app now lives at `modules/mobility/passenger_app/`. The move is organizational only; the app remains the first host and the compatibility surface while capability extraction proceeds incrementally.
+The former `modules/passenger/` app now lives at `modules/mobility/passenger_app/`. The Ride lifecycle/cancellation contract is extracted into `ride/`; Passenger retains compatibility facades and the demo matching adapter.
 
 See:
 - [M0 ownership and source inventory](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md)
 - [M1 family grouping and Passenger host relocation](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M1.md)
+- [M2 Ride capability extraction](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M2.md)
