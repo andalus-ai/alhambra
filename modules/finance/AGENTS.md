@@ -455,3 +455,13 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Disclosure review, release sign-off/distribution and ledger period-close controls retain their own models, status mappings and action boundaries.
 - Keep the composition presentation-only. Do not add persistence, authorization, approval transitions or release mutations to report widgets.
 - See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md`.
+
+
+## M2-B Financial report release governance tests
+
+- Keep report compliance, package integrity, required sign-off, management-measure readiness and distribution as independent inputs; never collapse them into one synthetic report status.
+- Required sign-off and package-integrity checks are release gates. A completed distribution must not mask an incomplete required sign-off, and a changed/unverified package must block distribution.
+- Distribution completion must respect recipient acknowledgement requirements; a sent-but-unacknowledged recipient remains incomplete when acknowledgement is required.
+- Keep tests deterministic by exercising the existing `FinancialReportReleaseControlService` with explicit model fixtures. Do not introduce a parallel readiness calculator or weaken service rules to satisfy presentation tests.
+- Provider invalidation tests must override the existing host-injected repositories/storage ports and prove the actual Riverpod dependency chain; do not infer durable persistence from in-memory notifier updates.
+- See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md` for the M2-B regression matrix and validation limits.
