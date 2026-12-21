@@ -96,7 +96,7 @@ def check_link(source: Path, raw_target: str) -> str | None:
         return None
     path_part = unquote(parsed.path)
     fragment = unquote(parsed.fragment)
-    destination = (source.parent / path_part).resolve() if path_part else source.resolve()
+    destination = (ROOT / path_part.lstrip("/")).resolve() if path_part.startswith("/") else ((source.parent / path_part).resolve() if path_part else source.resolve())
     if not destination.exists():
         return f"{source.relative_to(ROOT)}: broken link '{target}'"
     if fragment and destination.is_file() and destination.suffix.lower() in (".md", ".mdx"):
@@ -124,7 +124,7 @@ def check_markdown_links(paths: list[str]) -> list[str]:
 
 def check_document_ownership(added_paths: list[str]) -> list[str]:
     errors: list[str] = []
-    allowed_root_docs = {"README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md"}
+    allowed_root_docs = {"README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "Docs/README.md", "Docs/DOCUMENTATION_STRUCTURE.md", "modules/README.md"}
     allowed_prefixes = (
         "Docs/agent-guidance/",
         "Docs/architecture/",
