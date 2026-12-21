@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -156,15 +157,15 @@ class _KitchenDispatchMetrics extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.check_circle_outline_rounded,
           label: summary.readyItemCountLabel,
         ),
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.timer_outlined,
           label: summary.lateReadyLabel,
         ),
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.local_fire_department_outlined,
           label: summary.productionCountLabel,
         ),

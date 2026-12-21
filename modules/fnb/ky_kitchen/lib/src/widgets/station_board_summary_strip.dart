@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -67,23 +68,23 @@ class KitchenStationBoardSummaryStrip extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.receipt_long_outlined,
                   label: '${board.activeTicketCount} active',
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.timer_outlined,
                   label: '${board.lateTicketCount} late',
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.room_service_outlined,
                   label: '${board.readyTicketCount} ready',
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.restaurant_menu_outlined,
                   label: '${board.itemCount} items',
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.local_fire_department_outlined,
                   label: '${summary.averageFireMinutes}m avg fire',
                 ),

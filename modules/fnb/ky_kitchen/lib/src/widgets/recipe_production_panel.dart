@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -79,7 +80,7 @@ class _RecipeProductionHeader extends StatelessWidget {
 
     return Row(
       children: [
-        FnbStatusBadge(
+        AHStatusBadge(
           icon: Icons.menu_book_outlined,
           color: colors.primary,
           tooltip: 'Recipe production',
@@ -135,19 +136,19 @@ class _RecipeProductionMetrics extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.link_outlined,
           label: summary.linkedItemCountLabel,
         ),
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.point_of_sale_outlined,
           label: summary.orderableCountLabel,
         ),
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.rule_outlined,
           label: summary.attentionCountLabel,
         ),
-        FnbMetricChip(
+        AHMetricChip(
           icon: Icons.health_and_safety_outlined,
           label: summary.allergenCountLabel,
         ),

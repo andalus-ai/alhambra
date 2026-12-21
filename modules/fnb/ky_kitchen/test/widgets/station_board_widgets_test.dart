@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
@@ -21,6 +22,7 @@ void main() {
     expect(find.text('0 ready'), findsOneWidget);
     expect(find.text('3 items'), findsOneWidget);
     expect(find.text('10m avg fire'), findsOneWidget);
+    expect(find.byType(AHMetricChip), findsNWidgets(5));
   });
 
   testWidgets('station pressure callout surfaces top station action', (
@@ -121,6 +123,9 @@ void main() {
     expect(find.text('0 ready'), findsOneWidget);
     expect(find.text('1 items'), findsOneWidget);
     expect(find.text('7m fire'), findsOneWidget);
+    expect(find.byType(AHStatusBadge), findsOneWidget);
+    expect(find.byType(AHStatusPill), findsOneWidget);
+    expect(find.byType(AHMetricChip), findsNWidgets(5));
   });
 
   testWidgets('station load list filters cards and reports selection', (

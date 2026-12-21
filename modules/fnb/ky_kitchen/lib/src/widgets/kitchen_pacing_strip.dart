@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:ky_fnb_core/ky_fnb_core.dart';
 
@@ -57,19 +58,19 @@ class KitchenPacingStrip extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.receipt_long_outlined,
                   label: summary.activeCountLabel,
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.timer_outlined,
                   label: summary.lateCountLabel,
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.room_service_outlined,
                   label: summary.readyCountLabel,
                 ),
-                FnbMetricChip.outlined(
+                AHMetricChip.outlined(
                   icon: Icons.speed_outlined,
                   label: summary.averageDelayLabel,
                 ),
