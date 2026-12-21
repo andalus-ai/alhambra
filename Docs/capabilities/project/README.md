@@ -56,7 +56,7 @@ Use immutable read models and narrow host-injected ports. Never treat a tenant/w
 
 ### Persistence adapter
 
-- [M2.26 optional keyset pagination implementation](../../PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md)
+- [M2.26 optional keyset pagination implementation](../../PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md)\n- [M2.27 pagination host-integration audit](../../PROJECT_PORTFOLIO_PAGINATION_HOST_INTEGRATION_AUDIT_M2_27.md)
 
 - [M2.25 filtering and cursor pagination contract](../../PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md)
 
