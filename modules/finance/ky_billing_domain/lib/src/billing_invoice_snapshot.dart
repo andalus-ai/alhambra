@@ -429,9 +429,17 @@ String? _optionalString(Object? value, String field) {
 }
 
 DateTime _date(Object? value, String field) {
-  if (value is! String) throw FormatException(field + ' must be an ISO-8601 string.', value);
+  if (value is! String) {
+    throw FormatException(field + ' must be an ISO-8601 string.', value);
+  }
   final parsed = DateTime.tryParse(value);
-  if (!RegExp(r'(Z|[+-]\\d{2}:\\d{2})  return parsed.toUtc();
+  if (!RegExp(r'(Z|[+-]\d{2}:\d{2})$').hasMatch(value) || parsed == null) {
+    throw FormatException(
+      field + ' must be a valid timezone-qualified ISO-8601 date.',
+      value,
+    );
+  }
+  return parsed.toUtc();
 }
 
 Map<String, Object?> _object(Object? value, String field) {
