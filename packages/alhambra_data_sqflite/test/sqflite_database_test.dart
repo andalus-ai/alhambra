@@ -8,17 +8,31 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 
 final class _CloseFailurePlan {
-  _CloseFailurePlan({this.closeBeforeThrow = false});
+  _CloseFailurePlan({
+    this.closeBeforeThrow = false,
+    List<bool?>? closeOutcomes,
+  }) : closeOutcomes = closeOutcomes ?? [closeBeforeThrow];
 
   final bool closeBeforeThrow;
-  bool failNextClose = true;
+  final List<bool?> closeOutcomes;
+  var _closeAttempt = 0;
+
+  /// null means this close attempt should complete normally.
+  bool? nextOutcome() {
+    if (_closeAttempt >= closeOutcomes.length) return null;
+    return closeOutcomes[_closeAttempt++];
+  }
 }
 
 final class _FailFirstCloseFactory implements sq.DatabaseFactory {
   _FailFirstCloseFactory(
     this.delegate, {
     this.closeBeforeThrow = false,
-  }) : _plan = _CloseFailurePlan(closeBeforeThrow: closeBeforeThrow);
+    List<bool?>? closeOutcomes,
+  }) : _plan = _CloseFailurePlan(
+          closeBeforeThrow: closeBeforeThrow,
+          closeOutcomes: closeOutcomes,
+        );
 
   final sq.DatabaseFactory delegate;
   final _CloseFailurePlan _plan;
@@ -47,9 +61,9 @@ final class _FailFirstCloseDatabase implements sq.Database {
 
   @override
   Future<void> close() async {
-    if (plan.failNextClose) {
-      plan.failNextClose = false;
-      if (plan.closeBeforeThrow) {
+    final outcome = plan.nextOutcome();
+    if (outcome != null) {
+      if (outcome) {
         await delegate.close();
       }
       throw StateError('injected close failure');
@@ -299,6 +313,71 @@ void main() {
       ],
     );
     await database.close();
+  });
+
+  test('survives repeated close failure and ambiguous close recovery', () async {
+    const cycles = 8;
+    final closeOutcomes = <bool?>[
+      for (var cycle = 0; cycle < cycles; cycle++) ...[
+        false,
+        null,
+        true,
+        null,
+      ],
+    ];
+    final database = SqfliteDatabase(
+      path: '${temporaryDirectory.path}/lifecycle_stress.sqlite',
+      factory: _FailFirstCloseFactory(
+        databaseFactoryFfi,
+        closeOutcomes: closeOutcomes,
+      ),
+    );
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (cycle INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+    );
+
+    for (var cycle = 0; cycle < cycles; cycle++) {
+      await database.execute(
+        'INSERT INTO records (cycle, value) VALUES (:cycle, :value)',
+        parameters: {'cycle': cycle, 'value': 'committed-$cycle'},
+      );
+
+      final failedLiveClose = database.close();
+      final readAfterLiveCloseFailure = database.query(
+        'SELECT COUNT(*) AS count FROM records',
+      );
+      await expectLater(failedLiveClose, throwsStateError);
+      expect(database.isOpen, isTrue);
+      expect((await readAfterLiveCloseFailure).single['count'], cycle + 1);
+
+      await database.close();
+      expect(database.isOpen, isFalse);
+      await database.open();
+      expect(database.isOpen, isTrue);
+
+      final ambiguousClose = database.close();
+      final readBeforeRecovery = database.query(
+        'SELECT value FROM records ORDER BY cycle',
+      );
+      final recoveryOpen = database.open();
+      await expectLater(ambiguousClose, throwsStateError);
+      expect(database.isOpen, isFalse);
+      await expectLater(readBeforeRecovery, throwsStateError);
+
+      await recoveryOpen;
+      expect(database.isOpen, isTrue);
+      final rows = await database.query(
+        'SELECT cycle, value FROM records ORDER BY cycle',
+      );
+      expect(rows, [
+        for (var index = 0; index <= cycle; index++)
+          {'cycle': index, 'value': 'committed-$index'},
+      ]);
+    }
+
+    await database.close();
+    expect(database.isOpen, isFalse);
   });
 
   test('operations after close fail with a predictable state error',

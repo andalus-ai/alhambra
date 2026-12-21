@@ -122,3 +122,18 @@ These rules supplement the repository root `AGENTS.md`.
 - Verify `isOpen` reflects the closed delegate, operations queued before recovery fail predictably, and a subsequent serialized `open()` replaces the stale closed handle.
 - Verify committed file-backed data remains available after reopening the same adapter instance.
 - Keep the failure injection test-only and distinguish this FFI scenario from native plugin close semantics; do not infer arbitrary native error timing or physical-device recovery.
+
+
+## Repeated lifecycle stress and recovery M30
+
+- Repeatedly exercise close failures both before handle release and after
+  handle release, followed by deliberate retry or serialized reopen.
+- Queue reads behind close/reopen operations and assert the expected success
+  or closed-handle failure according to FIFO request order.
+- After every recovery, verify all previously committed rows and the final
+  adapter state; do not treat an exception as proof that the underlying handle
+  remains open or has been released.
+- Keep injected close outcomes test-only. Stress coverage does not establish
+  native plugin close-error behavior, physical-device reliability, power-loss
+  durability, multi-process lifecycle coordination or filesystem-fault
+  recovery.
