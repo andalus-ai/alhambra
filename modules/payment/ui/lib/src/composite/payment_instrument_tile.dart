@@ -1,6 +1,8 @@
 import 'package:alhambra_payment_core/alhambra_payment_core.dart';
 import 'package:flutter/material.dart';
 
+import '../atomic/payment_status_mark.dart';
+
 /// Domain-aware composite that assembles instrument identity, default marker
 /// and caller-owned selection into one reusable presentation row.
 ///
