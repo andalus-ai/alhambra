@@ -238,7 +238,7 @@ void main() {
     expect(createAttempts, 2);
     expect(
       await database.query('PRAGMA user_version'),
-      [ {'user_version': 1} ],
+      [{'user_version': 1}],
     );
     await database.execute(
       'INSERT INTO records (value) VALUES (:value)',
@@ -290,7 +290,7 @@ void main() {
     expect(upgradeAttempts, 2);
     expect(
       await upgraded.query('PRAGMA user_version'),
-      [ {'user_version': 2} ],
+      [{'user_version': 2}],
     );
     final columns = await upgraded.query('PRAGMA table_info(records)');
     expect(
