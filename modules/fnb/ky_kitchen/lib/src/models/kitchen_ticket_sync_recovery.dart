@@ -1,3 +1,4 @@
+import 'kitchen_ticket_sync.dart';
 import 'kitchen_ticket_sync_replay.dart';
 
 /// Host-owned durable checkpoint storage for one authorized Kitchen scope.

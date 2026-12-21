@@ -26,7 +26,7 @@ class KitchenTicketSyncCursor {
 /// Result of replaying a bounded page after a durable cursor.
 class KitchenTicketSyncReplayPage {
   KitchenTicketSyncReplayPage({
-    required this.events,
+    required List<KitchenTicketSyncEvent> events,
     required this.nextCursor,
     required this.hasMore,
     required this.cursorExpired,
