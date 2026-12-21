@@ -1,0 +1,58 @@
+name: Documentation Governance
+
+on:
+  pull_request:
+    paths:
+      - "AGENTS.md"
+      - "Docs/**"
+      - "modules/**"
+
+      - "packages/**"
+
+      - "examples/**"
+
+      - "scripts/docs/**"
+      - ".github/workflows/documentation-governance.yml"
+  push:
+    paths:
+      - "AGENTS.md"
+      - "Docs/**"
+      - "modules/**"
+
+      - "packages/**"
+
+      - "examples/**"
+
+      - "scripts/docs/**"
+      - ".github/workflows/documentation-governance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation-governance:
+    name: Validate documentation ownership and links
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test documentation validator
+        run: python -m unittest discover -s scripts/docs -p 'test_*.py' -v
+      - name: Validate changed documentation
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin ${{ github.base_ref }} --depth=1
+          python scripts/docs/check_documentation.py --base-ref FETCH_HEAD --head-ref HEAD
+      - name: Validate changed documentation on push
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: python scripts/docs/check_documentation.py --base-ref ${{ github.event.before }} --head-ref HEAD
+      - name: Validate root policy index
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/docs/check_documentation.py
