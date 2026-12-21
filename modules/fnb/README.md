@@ -208,3 +208,8 @@ M24 typed receipt source identity: finished production output uses the stable pr
 ## Shared design system boundary
 
 F&B screens and widgets consume the canonical shared UI foundation in [`packages/alhambra_ui`](../../packages/alhambra_ui/README.md). Generic controls and visual primitives must not remain F&B-owned merely because they were first developed for Kitchen or Restaurant. F&B retains domain-to-visual mappings and workflow compositions (ticket cards, station boards, reservation/floor surfaces); shared Alhambra UI owns domain-neutral controls and tokens. See [F&B design-system extraction M1](../../Docs/capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M1.md) for the inventory, ownership matrix and migration gates.
+
+
+## Atomic and composite package architecture
+
+Restaurant and Kitchen are independently selectable capabilities. Their current packages remain compatibility-preserving composite facades while atomic domain and UI seams are extracted incrementally. Use the atomic → composite → application composition model; keep persistence/network adapters and Restaurant-to-Kitchen integration optional and orthogonal. The target package map, dependency direction, extraction sequence and acceptance gates are documented in [F&B Atomic and Composite Package Architecture M0](../../Docs/FNB_ATOMIC_COMPOSITE_PACKAGE_ARCHITECTURE_M0.md). No package split or source move should proceed without a consumer, import, route, persistence and serialization audit.
