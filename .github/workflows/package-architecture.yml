@@ -5,17 +5,25 @@ on:
     paths:
       - "**/pubspec.yaml"
       - "packages/**"
+      - "modules/**"
       - "examples/**"
       - "alhambra/**"
+      - "alhambra_app/**"
       - "scripts/architecture/**"
+      - "Docs/architecture/**"
+      - "Docs/SOURCE_DEPENDENCY_GRAPH_M1A.md"
       - ".github/workflows/package-architecture.yml"
   pull_request:
     paths:
       - "**/pubspec.yaml"
       - "packages/**"
+      - "modules/**"
       - "examples/**"
       - "alhambra/**"
+      - "alhambra_app/**"
       - "scripts/architecture/**"
+      - "Docs/architecture/**"
+      - "Docs/SOURCE_DEPENDENCY_GRAPH_M1A.md"
       - ".github/workflows/package-architecture.yml"
   workflow_dispatch:
 
