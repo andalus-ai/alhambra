@@ -3,7 +3,7 @@
 These rules supplement `modules/AGENTS.md`.
 
 - Payment is optional and provider-neutral. Do not make it a mandatory dependency of Alhambra foundations, Finance Wallet, Ride or Passenger.
-- Payment owns instrument metadata, payment-attempt contracts, lifecycle policy and gateway ports. Finance owns wallet balances, stored value and posted ledger movements.
+- Payment owns safe saved-method metadata and its repository port, instrument metadata, payment-attempt contracts, lifecycle policy and gateway ports. Finance owns wallet balances, stored value and posted ledger movements.
 - Keep `core/` pure Dart: no Flutter, Riverpod, UI, provider SDK, HTTP client, storage plugin, app routing or global service locator.
 - Keep `ui/` an optional Flutter presentation package. It may depend on Payment Core and shared neutral UI primitives, never the reverse.
 - Keep provider SDKs and network/persistence implementations in optional host adapters. Never ship secret keys or collect/store raw PAN, CVV or other sensitive payment credentials in UI/domain models.
