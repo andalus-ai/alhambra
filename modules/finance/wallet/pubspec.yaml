@@ -1,0 +1,14 @@
+name: alhambra_finance_wallet
+description: Framework-independent wallet account and transaction contracts for Alhambra Finance.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  ky_money:
+    path: ../ky_money
+
+dev_dependencies:
+  test: ^1.25.8
