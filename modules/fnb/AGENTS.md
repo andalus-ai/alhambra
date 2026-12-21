@@ -826,3 +826,15 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Keep `KitchenTicketActionFeedbackBanner` as a Kitchen semantic composite over `AHInlineNotice`; do not move undo/dismiss behavior or live-region messaging into the global primitive.
 - Deprecated F&B wrappers remain exported by `ky_fnb_core` for downstream compatibility; do not remove them without a consumer migration.
 - See `Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md`.
+
+
+## Kitchen accessibility and text scaling (M20)
+
+- Actionable handoff checklist rows must expose the checkbox and its visible
+  step label/description as one coherent semantic control.
+- Preserve at least a 48×48 logical-pixel checkbox target; do not shrink the
+  control with compact visual density or a smaller fixed parent.
+- Test checklist interactions at narrow mobile widths and large text scaling.
+- Keep workflow-specific labels and verification semantics in `ky_kitchen`;
+  do not add generic checkbox or accessibility primitives when Flutter and
+  `alhambra_ui` already provide the needed behavior.
