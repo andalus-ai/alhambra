@@ -37,8 +37,7 @@ class RideLifecycle {
   /// Cancellation is allowed from any non-terminal state. A completed or
   /// cancelled ride cannot be reopened; a new booking creates a new ride.
   bool canTransitionTo(RideStatus next) {
-    if (isTerminal) return false;
-    if (next == RideStatus.cancelled) return true;
+    if (isTerminal || next == RideStatus.cancelled) return false;
 
     return switch (status) {
       RideStatus.searching => next == RideStatus.driverAssigned,
