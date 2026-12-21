@@ -9,13 +9,20 @@ class _FakeBackend implements StripePaymentBackend {
   PaymentAttempt authoritativeAttempt;
   PaymentRequest? receivedRequest;
   int fetchCount = 0;
+  String? returnedAttemptId;
+  String? returnedIdempotencyKey;
+  String? returnedInstrumentId;
+  String? returnedClientSecret;
 
   @override
   Future<StripePaymentSession> createSession(PaymentRequest request) async {
     receivedRequest = request;
     return StripePaymentSession(
-      attempt: authoritativeAttempt,
-      paymentIntentClientSecret: 'pi_client_secret_ephemeral',
+      attempt: authoritativeAttempt.copyWith(
+        providerReference: returnedAttemptId,
+      ).copyWith(),
+      paymentIntentClientSecret:
+          returnedClientSecret ?? 'pi_client_secret_ephemeral',
       merchantDisplayName: 'Test Merchant',
     );
   }
@@ -23,6 +30,16 @@ class _FakeBackend implements StripePaymentBackend {
   @override
   Future<PaymentAttempt> fetchAttempt(String attemptId) async {
     fetchCount++;
+    if (returnedAttemptId != null) {
+      return PaymentAttempt(
+        id: returnedAttemptId!,
+        idempotencyKey: authoritativeAttempt.idempotencyKey,
+        amount: authoritativeAttempt.amount,
+        instrumentId: authoritativeAttempt.instrumentId,
+        status: authoritativeAttempt.status,
+        createdAt: authoritativeAttempt.createdAt,
+      );
+    }
     return authoritativeAttempt;
   }
 
@@ -125,5 +142,60 @@ void main() {
     final result = await gateway.cancelAttempt('attempt_1');
 
     expect(result.status, PaymentStatus.cancelled);
+  });
+
+  test('rejects a session whose idempotency key differs from the request', () async {
+    final backend = _FakeBackend(_attempt(PaymentStatus.created));
+    final gateway = StripePaymentGateway(
+      backend: backend,
+      presenter: _FakePresenter(),
+    );
+
+    await expectLater(
+      gateway.createAttempt(
+        PaymentRequest(
+          amount: _attempt(PaymentStatus.created).amount,
+          instrument: instrument,
+          idempotencyKey: 'different_checkout',
+        ),
+      ),
+      throwsA(isA<StripePaymentBackendContractException>()),
+    );
+  });
+
+  test('rejects a backend attempt read with a different identifier', () async {
+    final backend = _FakeBackend(_attempt(PaymentStatus.processing))
+      ..returnedAttemptId = 'attempt_other';
+    final gateway = StripePaymentGateway(
+      backend: backend,
+      presenter: _FakePresenter(),
+    );
+
+    await expectLater(
+      gateway.fetchAttempt('attempt_1'),
+      throwsA(isA<StripePaymentBackendContractException>()),
+    );
+  });
+
+  test('rejects blank PaymentSheet client secrets before presentation', () async {
+    final backend = _FakeBackend(_attempt(PaymentStatus.created))
+      ..returnedClientSecret = '   ';
+    final presenter = _FakePresenter();
+    final gateway = StripePaymentGateway(
+      backend: backend,
+      presenter: presenter,
+    );
+
+    await expectLater(
+      gateway.createAttempt(
+        PaymentRequest(
+          amount: _attempt(PaymentStatus.created).amount,
+          instrument: instrument,
+          idempotencyKey: 'checkout_1',
+        ),
+      ),
+      throwsA(isA<StripePaymentBackendContractException>()),
+    );
+    expect(presenter.receivedClientSecret, isNull);
   });
 }
