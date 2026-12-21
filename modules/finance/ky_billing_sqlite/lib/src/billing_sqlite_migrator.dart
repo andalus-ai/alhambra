@@ -179,6 +179,21 @@ final class BillingSqliteMigrator {
     ''');
 
     await tx.execute('''
+      CREATE TRIGGER billing_audit_no_update
+      BEFORE UPDATE ON billing_audit
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing audit records are append-only');
+      END
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_audit_no_delete
+      BEFORE DELETE ON billing_audit
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing audit records are append-only');
+      END
+    ''');
+
+    await tx.execute('''
       CREATE TABLE billing_outbox (
         tenant_id TEXT NOT NULL,
         legal_entity_id TEXT NOT NULL,
