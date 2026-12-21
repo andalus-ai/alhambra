@@ -826,3 +826,16 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Keep `KitchenTicketActionFeedbackBanner` as a Kitchen semantic composite over `AHInlineNotice`; do not move undo/dismiss behavior or live-region messaging into the global primitive.
 - Deprecated F&B wrappers remain exported by `ky_fnb_core` for downstream compatibility; do not remove them without a consumer migration.
 - See `Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md`.
+
+
+## Kitchen board responsive composition (M19)
+
+- Keep KitchenBoardScreen as the canonical responsive composition and
+  KitchenBoardOperationalScreen as its durable host-integrated wrapper.
+- Preserve the compact vertical layout below the configurable wide breakpoint
+  and the bounded side-by-side layout at/above it unless viewport tests and
+  operator workflows justify a change.
+- Validate narrow mobile, compact tablet and desktop logical viewports in
+  widget tests; assert pane order/placement and absence of layout exceptions.
+- Do not add a second responsive framework or duplicate station/ticket widgets.
+  Reuse existing capability composites and global AH* primitives.
