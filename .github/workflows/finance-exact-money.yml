@@ -7,7 +7,6 @@ on:
       - "modules/finance/ky_billing_domain/**"
       - "modules/finance/ky_billing_application/**"
       - "modules/finance/ky_billing_sqlite/**"
-      - "modules/finance/ky_billing_sqlite/**"
       - ".github/workflows/finance-exact-money.yml"
   pull_request:
     paths:
