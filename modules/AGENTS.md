@@ -304,3 +304,17 @@ Report exact commands and outcomes. If a check cannot run because the repository
 - Inject authenticated principal and trusted tenant/workspace scope from the product identity boundary. Never trust tenant/actor claims from document payloads, and re-authorize reads, replay, lease operations and publication.
 - Do not create a universal ApplicationHost, generic adapter package without a consumer, or production persistence implementation before a real product profile and authoritative store are selected.
 - See `modules/digit/docs/LAYOUT_COLLABORATION_PRODUCT_COMPOSITION_M54.md` for the composition map and adapter acceptance gate.
+
+## Atomic and composite UI component architecture
+
+- Every UI component must be classified as **atomic**, **composite** or **domain/page composition** before implementation.
+- **Atomic components** express one reusable visual/interaction primitive (for example, a status mark, field, icon-label pair or action control). They receive typed presentation values and caller-owned callbacks; they do not own business policy, persistence, authorization or cross-screen workflow state.
+- **Composite components** assemble atomics and neutral layout primitives into a recognizable task/domain pattern (for example, a payment-method tile, invoice summary row or report-status group). They may understand domain read models for presentation, but must not duplicate domain rules or become a second owner of state transitions.
+- **Domain/page compositions** arrange composites into workflows and responsive screens. Keep these in the capability's optional UI/presentation package or host, not in a neutral shared primitive package.
+- Promote a component to `packages/alhambra_ui` only when its semantics are genuinely domain-neutral and multiple independent capabilities need the same behavior. Similar appearance alone is not sufficient.
+- Do not create one package per widget or move domain-specific composites into the shared design system.
+- Keep dependency direction one-way: domain/core → no UI dependencies; optional UI → domain/core public contracts; host → selected core, UI and adapters. Never let core import Flutter, Riverpod, routing, localization, provider SDKs or a presentation package.
+- Core owns values, invariants, policies, lifecycle and ports. UI owns rendering, accessibility semantics and interaction affordances. Application/host owns state orchestration, authorization, routing, localization, responsive page composition and concrete adapter injection.
+- UI emits intents through callbacks; it does not execute payment, posting, approval, authorization or persistence itself.
+- Test atomic components independently and composites for composition, semantics, responsive constraints, localization inputs and caller-owned actions. Keep business-policy tests in core/application packages.
+
