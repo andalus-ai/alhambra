@@ -48,3 +48,15 @@ The focused contract does not replace full application checks. Also run `flutter
 - `SettingsNotifier` restores asynchronously. Preserve fields edited before restoration completes; merge restored values only into fields that have not been edited locally.
 - Keep persistence behind the injectable settings load/save boundary so restore-order behavior can be tested deterministically.
 - Do not bypass `LocalStore` from presentation code.
+
+
+## Capability extraction boundaries
+
+- Treat this app as the first Passenger host/consumer, not the canonical owner of Ride, Wallet, Payment, Fare, Dispatch, Driver, Vehicle, Location, Communication, Safety, Feedback or Support domain logic.
+- Before extracting code, follow the repository `modules/AGENTS.md` reuse audit and the [Mobility extraction M0](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md) ownership map.
+- Wallet/stored value belongs to the Finance capability family and must build on `modules/finance/ky_money`; never create a Passenger-owned wallet package or a second Money type.
+- Keep payment methods separate from wallet ledger/balance state. Provider SDKs belong in optional host adapters, not domain packages.
+- Ride lifecycle and cancellation belong to Mobility/Ride. Keep `RideCancellationGateway` host-injected until a real backend contract is verified; the proposed M17 route is not a deployed endpoint.
+- Keep device location and map/navigation SDKs in optional adapters. Domain contracts must not import Google Maps, Geolocator, Dio, Firebase, Flutter or Riverpod.
+- Preserve routes, deep links, local storage keys, JSON schemas, stable enum codes and Passenger ARB ownership during additive migration. Do not move/delete source until all consumers and persisted payloads have been traced.
+- Keep demo/in-memory repositories explicitly demo-only. Do not describe local wallet persistence or in-memory ride matching as authoritative or production durable.
