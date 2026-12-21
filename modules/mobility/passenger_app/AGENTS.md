@@ -67,6 +67,8 @@ The focused contract does not replace full application checks. Also run `flutter
 - Reuse `modules/payment/core` for saved payment-method metadata/repository ports, provider-neutral instruments, attempts, lifecycle policy and gateway ports. Passenger implements host-owned adapters; never fork these domain contracts.
 - Keep Flutter widgets and screen composition in Passenger or an optional Payment UI package. Never move Payment Core logic into widgets, Riverpod notifiers or repositories.
 - Passenger owns composition: it injects gateway implementations, state orchestration, localization, routing and trusted application context. Payment Core must not import Passenger.
+- Keep payment-method persistence in a dedicated `PaymentMethodRepository` adapter, not in `WalletRepository`. Read the legacy `wallet_payment_methods` key for compatibility; write the versioned `passenger_payment_methods_v1` schema and retain the legacy key for rollback.
+- Do not collect full card numbers or CVV in Passenger demo flows. Until a provider-hosted tokenization flow is injected, allow only non-sensitive display metadata such as last four digits and clearly label it demo-only.
 - Atomic components have one visual responsibility; composites assemble atomics into domain-aware UI. Use `alhambra_payment_ui` only when the product selects Payment UI; do not make it a dependency of Payment Core.
 - Do not collect or persist raw card number/CVV in app models or preferences. Use a trusted provider tokenization flow and opaque references supplied by the backend.
 

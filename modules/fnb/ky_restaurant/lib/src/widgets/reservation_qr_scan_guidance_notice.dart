@@ -1,7 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/reservation_qr_scan_guidance.dart';
-import 'restaurant_inline_notice.dart';
 
 /// Renders a host-facing next step for a resolved reservation QR scan.
 class RestaurantReservationQrScanGuidanceNotice extends StatelessWidget {
@@ -17,7 +17,7 @@ class RestaurantReservationQrScanGuidanceNotice extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final style = _styleFor(colors, guidance.tone);
 
-    return RestaurantInlineNotice(
+    return AHInlineNotice(
       icon: style.icon,
       title: guidance.title,
       message: guidance.message,

@@ -1,5 +1,5 @@
 name: alhambra_payment_core
-description: Provider-neutral payment instruments, attempt contracts and lifecycle policy for Alhambra.
+description: Provider-neutral payment method, instrument, attempt and lifecycle contracts for Alhambra.
 version: 0.1.0
 publish_to: none
 

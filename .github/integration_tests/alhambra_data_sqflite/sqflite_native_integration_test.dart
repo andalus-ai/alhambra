@@ -74,4 +74,76 @@ void main() {
       await deleteDatabase(path);
     }
   });
+
+  testWidgets('native schema initialization and migration retry safely',
+      (tester) async {
+    final directory = await getDatabasesPath();
+    final path = '$directory/alhambra_schema_recovery.sqlite';
+    await deleteDatabase(path);
+
+    var createAttempts = 0;
+    final database = SqfliteDatabase(
+      path: path,
+      version: 1,
+      onCreate: (transaction, version) async {
+        createAttempts++;
+        await transaction.execute(
+          'CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+        );
+        if (createAttempts == 1) {
+          throw StateError('injected native onCreate failure');
+        }
+      },
+    );
+
+    try {
+      await expectLater(database.open(), throwsStateError);
+      expect(database.isOpen, isFalse);
+      await database.open();
+      expect(createAttempts, 2);
+      await database.execute(
+        'INSERT INTO records (value) VALUES (:value)',
+        parameters: {'value': 'native-created'},
+      );
+      await database.close();
+
+      var upgradeAttempts = 0;
+      final upgraded = SqfliteDatabase(
+        path: path,
+        version: 2,
+        onUpgrade: (transaction, oldVersion, newVersion) async {
+          upgradeAttempts++;
+          expect(oldVersion, 1);
+          expect(newVersion, 2);
+          await transaction.execute(
+            'ALTER TABLE records ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
+          );
+          if (upgradeAttempts == 1) {
+            throw StateError('injected native onUpgrade failure');
+          }
+        },
+      );
+      try {
+        await expectLater(upgraded.open(), throwsStateError);
+        expect(upgraded.isOpen, isFalse);
+        await upgraded.open();
+        expect(upgradeAttempts, 2);
+        expect(
+          await upgraded.query('PRAGMA user_version'),
+          [{'user_version': 2}],
+        );
+        final rows = await upgraded.query(
+          'SELECT value, archived FROM records',
+        );
+        expect(rows, [
+          {'value': 'native-created', 'archived': 0},
+        ]);
+      } finally {
+        await upgraded.close();
+      }
+    } finally {
+      await database.close();
+      await deleteDatabase(path);
+    }
+  });
 }

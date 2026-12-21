@@ -19,7 +19,7 @@ void main() {
     expect(methods.first.type, PaymentMethodType.cash);
   });
 
-  test('round-trips safe method metadata under the legacy key', () async {
+  test('round-trips safe method metadata under the versioned key', () async {
     const method = PaymentMethod(
       id: 'card_2',
       label: 'Personal Visa •• 4321',

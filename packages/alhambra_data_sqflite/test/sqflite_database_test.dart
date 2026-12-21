@@ -214,6 +214,96 @@ void main() {
     await database.close();
   });
 
+  test('retries initialization after onCreate failure without partial schema',
+      () async {
+    var createAttempts = 0;
+    final database = SqfliteDatabase(
+      path: '${temporaryDirectory.path}/create_recovery.sqlite',
+      factory: databaseFactoryFfi,
+      version: 1,
+      onCreate: (transaction, version) async {
+        createAttempts++;
+        await transaction.execute(
+          'CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+        );
+        if (createAttempts == 1) {
+          throw StateError('injected initial schema failure');
+        }
+      },
+    );
+
+    await expectLater(database.open(), throwsStateError);
+    expect(database.isOpen, isFalse);
+    await database.open();
+    expect(createAttempts, 2);
+    expect(
+      await database.query('PRAGMA user_version'),
+      [{'user_version': 1}],
+    );
+    await database.execute(
+      'INSERT INTO records (value) VALUES (:value)',
+      parameters: {'value': 'created-after-retry'},
+    );
+    expect(
+      (await database.query('SELECT value FROM records')).single['value'],
+      'created-after-retry',
+    );
+    await database.close();
+  });
+
+  test('retries schema upgrade after transactional migration failure', () async {
+    final path = '${temporaryDirectory.path}/upgrade_recovery.sqlite';
+    final initial = SqfliteDatabase(
+      path: path,
+      factory: databaseFactoryFfi,
+      version: 1,
+      onCreate: (transaction, version) async {
+        await transaction.execute(
+          'CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)',
+        );
+      },
+    );
+    await initial.open();
+    await initial.close();
+
+    var upgradeAttempts = 0;
+    final upgraded = SqfliteDatabase(
+      path: path,
+      factory: databaseFactoryFfi,
+      version: 2,
+      onUpgrade: (transaction, oldVersion, newVersion) async {
+        upgradeAttempts++;
+        expect(oldVersion, 1);
+        expect(newVersion, 2);
+        await transaction.execute(
+          'ALTER TABLE records ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
+        );
+        if (upgradeAttempts == 1) {
+          throw StateError('injected migration failure');
+        }
+      },
+    );
+
+    await expectLater(upgraded.open(), throwsStateError);
+    expect(upgraded.isOpen, isFalse);
+    await upgraded.open();
+    expect(upgradeAttempts, 2);
+    expect(
+      await upgraded.query('PRAGMA user_version'),
+      [{'user_version': 2}],
+    );
+    final columns = await upgraded.query('PRAGMA table_info(records)');
+    expect(
+      columns.map((column) => column['name']),
+      containsAll(['id', 'value', 'archived']),
+    );
+    expect(
+      columns.where((column) => column['name'] == 'archived'),
+      hasLength(1),
+    );
+    await upgraded.close();
+  });
+
   test('runs host schema upgrades transactionally', () async {
     final path = '${temporaryDirectory.path}/migration.sqlite';
     final initial = SqfliteDatabase(

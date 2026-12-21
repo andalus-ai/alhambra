@@ -241,6 +241,10 @@ The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architect
 
 ## Shared design-system alignment (M4)
 
+See [F&B Alhambra UI consumer audit M5](../../Docs/architecture/fnb/FNB_ALHAMBRA_UI_CONSUMER_AUDIT_M5.md) for the verified Restaurant migrations, compatibility adapters and capability-specific widgets retained after comparing their behavior with the global `AH*` APIs.
+
+## Shared design-system alignment (M4)
+
 - Use `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice` from `alhambra_ui` directly for generic presentation.
 - Historical `Fnb*` wrappers remain deprecated compatibility adapters in `ky_fnb_core`; new consumers must use `AH*` components.
 - F&B retains domain-to-visual mapping and genuinely specialized composites such as ticket cards, station boards and reservation panels.

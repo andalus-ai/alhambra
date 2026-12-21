@@ -1,8 +1,8 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/restaurant_models.dart';
 import 'restaurant_card_controls.dart';
-import 'restaurant_section_surface.dart';
 import 'restaurant_status_styles.dart';
 
 /// Highlights the top shared kitchen pressure signal for restaurant operators.
@@ -32,7 +32,7 @@ class RestaurantKitchenPressureCallout extends StatelessWidget {
     return Semantics(
       button: canFocus,
       label: signal.accessibilityLabel,
-      child: RestaurantSectionSurface(
+      child: AHSectionSurface(
         backgroundColor: statusStyle.background.withValues(alpha: .58),
         borderColor: statusStyle.foreground.withValues(alpha: .24),
         child: Row(

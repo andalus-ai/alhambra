@@ -69,7 +69,7 @@ Documentation follows ownership; do not accumulate architecture, implementation,
 - Do not bulk-move existing `Docs/*.md` milestone records. Migrate incrementally, update inbound links in the same change and preserve compatibility paths where externally referenced.
 - Update `Docs/README.md`, the capability index and local module/package docs when adding or changing durable contracts.
 
-See [documentation structure and ownership](Docs/DOCUMENTATION_STRUCTURE.md) for canonical locations, lifecycle and writing rules.
+See [documentation structure and ownership](Docs/DOCUMENTATION_STRUCTURE.md) for canonical locations, lifecycle and writing rules. CI checks changed Markdown links, new-document ownership and the root policy-index size budget.
 
 ## Change and PR expectations
 
@@ -89,6 +89,7 @@ Never report a check as passing unless it actually ran and passed. State environ
 - [Documentation structure](Docs/DOCUMENTATION_STRUCTURE.md)
 - [Capability documentation map](Docs/capabilities/README.md)
 - [Module inventory](modules/README.md)
+- [Neutral foundation consolidation M2 inventory](Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md) — current manifest inventory and provisional ownership register; not a substitute for source-level consumer tracing.
 - [Contributor workflow](CONTRIBUTING.md)
 - Keep `alhambra_data_secure` as a thin optional adapter over the shared `SecureStore` contract; platform policy belongs to the consuming host.
 - Follow `Docs/SECURE_STORAGE_CONFIGURATION_POLICY_M10.md` for Android backup exclusions, iOS Keychain accessibility/synchronization, failure handling and plugin-upgrade gates.

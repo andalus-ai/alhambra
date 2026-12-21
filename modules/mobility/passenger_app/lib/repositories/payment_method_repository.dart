@@ -3,8 +3,9 @@ import '../core/storage/local_store.dart';
 
 /// Passenger's local demo adapter for Payment Core's repository port.
 ///
-/// This stores only safe display metadata under the legacy key so existing
-/// installations remain readable. It is not a token vault, payment provider,
+/// This reads safe display metadata from the legacy key and writes to the
+/// versioned key so existing installations remain readable and rollback-safe.
+/// It is not a token vault, payment provider,
 /// authorization boundary or production persistence service.
 class PassengerLocalPaymentMethodRepository implements PaymentMethodRepository {
   PassengerLocalPaymentMethodRepository({

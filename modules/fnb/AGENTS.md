@@ -146,6 +146,13 @@ keep the dependency graph acyclic.
 - Preserve historical `Fnb*` widgets only as deprecated compatibility adapters until consumers migrate. Do not add new consumers.
 - Create a dedicated F&B UI package only when consumer tracing, independent tests/release lifecycle and a genuine specialization justify the boundary.
 
+## Verified Alhambra UI reuse (M5)
+
+- Use `Docs/architecture/fnb/FNB_ALHAMBRA_UI_CONSUMER_AUDIT_M5.md` as the current F&B-to-design-system consumer audit.
+- Migrate one-to-one wrappers to direct `AH*` usage at internal call sites where behavior and API parity are verified. Preserve deprecated wrappers and public exports until downstream consumers are traced.
+- Do not replace capability-specific components just because their visuals resemble a global atom. Confirm behavior, semantics, accessibility, layout constraints and API parity first.
+- Keep Restaurant/Kitchen state-to-visual mapping and domain-facing workflows in their owning capabilities.
+
 ## UI and host integration
 
 - Prefer small screens, widgets, controllers and typed read/command ports over

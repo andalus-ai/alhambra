@@ -1,10 +1,10 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/focused_visible_items.dart';
 import '../models/restaurant_models.dart';
 import 'restaurant_adaptive_grid.dart';
 import 'restaurant_icon_badge.dart';
-import 'restaurant_interactive_surface.dart';
 import 'restaurant_section_header.dart';
 import 'restaurant_status_styles.dart';
 
@@ -86,7 +86,7 @@ class _AttentionSignalTile extends StatelessWidget {
       button: onSelected != null,
       selected: selected,
       label: signal.accessibilityLabel,
-      child: RestaurantInteractiveSurface(
+      child: AHInteractiveSurface(
         backgroundColor: Color.alphaBlend(
           style.background.withValues(alpha: .24),
           colors.surface,
