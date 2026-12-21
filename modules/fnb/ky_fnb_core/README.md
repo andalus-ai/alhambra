@@ -65,19 +65,15 @@ final delayedStations = stations.where(FnbKitchenStationFilter.delayed.includes)
 ```
 
 
-## Shared UI component compatibility
+## Shared UI package
 
-The F&B presentation widgets `FnbStatusBadge`, `FnbStatusPill` and
-`FnbMetricChip` remain exported from the existing `ky_fnb_core` barrel for
-source compatibility. They are now thin presentation facades over
-`AlhambraStatusBadge`, `AlhambraStatusPill` and `AlhambraMetricChip` from
-`alhambra_ui`. New cross-capability UI should depend on `alhambra_ui`
-directly rather than importing `ky_fnb_core` for generic controls.
-
-F&B continues to own the meaning of its statuses, the mapping from
-`FnbServiceStatus` to semantic color/icon, and all Kitchen/Restaurant workflow
-compositions. The shared components only render caller-supplied presentation
-values.
+The shared Flutter components now have their canonical implementations in
+[`ky_fnb_ui`](../ky_fnb_ui/README.md). This package retains its former widget
+source paths and `package:ky_fnb_core/ky_fnb_core.dart` barrel exports as
+forwarding compatibility surfaces. New UI consumers should depend on
+`ky_fnb_ui`; generic design-system primitives remain in `alhambra_ui`.
+F&B status-to-color meaning and workflow compositions remain with their
+capability owners.
 
 
 ## Domain extraction compatibility
