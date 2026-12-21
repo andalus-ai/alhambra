@@ -9,7 +9,7 @@ Payment is an optional, provider-neutral capability. It owns payment instruments
 - [Core](core/README.md) — pure Dart saved-method metadata/repository ports, payment instrument and attempt contracts, and lifecycle rules.
 - [UI](ui/README.md) — optional Flutter atomic and composite presentation components.
 - [Stripe Flutter adapter](adapters/stripe_flutter/README.md) — optional provider integration implementing the core gateway port.
-- Numou host integration — planned adapter boundary; it will consume Numou's versioned service contract without importing backend implementation details into Core/Core or UI.
+- Numou host integration — planned adapter boundary; it will consume Numou's versioned service contract without importing backend implementation details into Payment Core or UI.
 
 Provider SDKs, credentials, tokenization, durable persistence, trusted tenant/actor scope, authorization, idempotency enforcement and settlement execution belong to trusted backend services. Finance remains the owner of Money and wallet/ledger records.
 
