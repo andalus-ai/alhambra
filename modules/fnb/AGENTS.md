@@ -739,3 +739,16 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Do not create `*_domain` or `*_ui` packages merely to satisfy naming symmetry. Create them only when a pure, independently reusable slice and its dependency boundary are demonstrated.
 - Keep adapter packages optional. Host continues to own trusted scope, authorization, persistence lifecycle, routing, plugin activation and concrete integrations.
 - Every extraction PR records the owner, reuse rationale, dependency graph, compatibility strategy, test evidence and unresolved risks.
+
+
+
+## Shared F&B core and UI separation (M2)
+
+- Separate framework-independent shared contracts from Flutter components. The target is `ky_fnb_domain` (pure Dart) and `ky_fnb_ui` (Flutter components); `ky_fnb_core` remains a transitional compatibility facade and must not be described as the pure domain layer while it re-exports UI.
+- Follow `Docs/architecture/fnb/FNB_CORE_UI_PACKAGE_SEPARATION_M2.md` for classification and migration gates.
+- Domain/core must not import Flutter, `alhambra_ui`, widgets, BuildContext, routing, state-management, SQLite, Dio, network or application-shell code.
+- UI may depend on domain and `alhambra_ui`; it must not own business lifecycle, persistence, authorization or host routing.
+- Keep atomic shared components (status pill/badge, metric chip, attention indicators) distinct from composite Restaurant/Kitchen workflow panels. Composite UI is assembled from atoms; do not move capability-owned screens into the shared UI package.
+- Do not promote Commerce product/catalog, Inventory stock, Finance, Customer/Identity or Workforce data into F&B core. Do not promote Kitchen station/ticket or Restaurant reservation/venue semantics into shared core without proven multi-capability ownership.
+- Preserve `package:ky_fnb_core/ky_fnb_core.dart` exports during migration. New pure-Dart consumers must depend on `ky_fnb_domain`, not the compatibility facade.
+- Do not duplicate source between packages. Move a canonical implementation once, add forwarding exports/adapters where compatible, and prove tests/serialization/public API behavior before removing old paths.
