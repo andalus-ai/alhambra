@@ -27,7 +27,7 @@ class PaymentStatusMark extends StatelessWidget {
       _ => Theme.of(context).colorScheme.primary,
     };
     return Semantics(
-      label: 'Payment status: ${status.name}',
+      label: label ?? 'Payment status: ${status.name}',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
