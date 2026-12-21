@@ -1,6 +1,6 @@
+import 'package:alhambra_payment_ui/alhambra_payment_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:alhambra_payment_ui/alhambra_payment_ui.dart';
 import '../core/constants/app_colors.dart';
 import '../providers/observability_provider.dart';
 import '../providers/settings_provider.dart';
@@ -111,7 +111,7 @@ class WalletScreen extends ConsumerWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Rp \${amount.toStringAsFixed(0)} added to your wallet',
+                            'Rp ${amount.toStringAsFixed(0)} added to your wallet',
                           ),
                         ),
                       );
@@ -124,13 +124,13 @@ class WalletScreen extends ConsumerWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            "You're offline — Rp \${amount.toStringAsFixed(0)} top-up is queued and will complete once you're back online",
+                            "You're offline — Rp ${amount.toStringAsFixed(0)} top-up is queued and will complete once you're back online",
                           ),
                         ),
                       );
                     }
                   },
-                  child: Text('Rp \${amount.toStringAsFixed(0)}'),
+                  child: Text('Rp ${amount.toStringAsFixed(0)}'),
                 );
               }).toList(),
             ),
