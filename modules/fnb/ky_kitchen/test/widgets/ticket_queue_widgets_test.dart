@@ -48,7 +48,7 @@ void main() {
   });
 
   testWidgets(
-    'ticket semantics retain every item and dietary detail beyond visual preview',
+    'ticket semantics retain all items beyond the visual preview',
     (tester) async {
       final semantics = tester.ensureSemantics();
       addTearDown(semantics.dispose);
