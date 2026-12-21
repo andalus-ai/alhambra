@@ -2,6 +2,8 @@
 
 ## Scope
 
+This milestone follows the repository-wide [Atomic, Composite and Domain-Specific UI Component Composition Model](../../architecture/UI_COMPONENT_COMPOSITION_MODEL_M0.md). `AHStatusPill` and `EmptyState` are atomic presentation primitives; Finance-owned status compositions remain in Finance.
+
 Validate the existing neutral packages/alhambra_ui primitives before attempting to replace legacy Accounting UI symbols. This milestone is deliberately limited to package-level behavior and migration guardrails.
 
 ## Existing contracts inspected
