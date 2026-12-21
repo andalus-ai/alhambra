@@ -9,7 +9,7 @@ modules/ is a transitional, heterogeneous source area. It contains legacy applic
 | `commerce/` | Commerce capability family; POS is a composition over shared capabilities | [Commerce module guide](commerce/README.md), [local rules](commerce/AGENTS.md) |
 | `project/` | Project capability family with multiple independent packages | [Project module family guide](project/README.md), [Project architecture](../Docs/capabilities/project/README.md), [optional SQLite adapter](project/ky_project_sqlite/README.md) |
 | `finance/` | Organizational family grouping independent financial capabilities, shared primitives, adapters and legacy migration sources; not one package or runtime dependency | [Finance family guide](finance/README.md), [family/foundation boundaries](../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md), [local rules](finance/AGENTS.md) |
-| `mobility/` | Mobility capability family; Passenger is a host application that composes Ride and shared capabilities | [Mobility family guide](mobility/README.md), [Passenger host](mobility/passenger_app/README.md), [local rules](mobility/AGENTS.md), [extraction plan](../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M1.md) |
+| `mobility/` | Mobility capability family with reusable Ride contracts and a Passenger host | [Mobility family guide](mobility/README.md), [Ride package](mobility/ride/README.md), [Passenger host](mobility/passenger_app/README.md), [local rules](mobility/AGENTS.md) |
 | `dashboard/` | Optional presentation contribution; not a mandatory shell | [UI/Home/Admin documentation](../Docs/capabilities/README.md#ui-layouts-home-and-admin) |
 | `tools/ky_layout_builder/`, `tools/layout_builder/` | Layout-builder source trees under consolidation audit; not yet a verified shared package/plugin boundary | [Builder ownership M0](../Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md), [shared contracts M1](../Docs/architecture/LAYOUT_BUILDER_CONTRACTS_M1.md), [consumer and compatibility audit M2](../Docs/architecture/LAYOUT_BUILDER_CONSUMER_AUDIT_M2.md), [architecture and package ownership M3](../Docs/architecture/LAYOUT_BUILDER_ARCHITECTURE_M3.md), [tooling rules](tools/AGENTS.md), [local guide](tools/ky_layout_builder/README.md) |
 | `hardware/` | Optional device integration and legacy hardware sources | [Hardware ownership audit](../Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md) |
@@ -31,9 +31,8 @@ Keep implementation details and long architecture documents in the capability do
 ## Consolidation rules
 
 - Follow the repository-wide [reuse-first implementation policy](AGENTS.md): search for and extend canonical existing owners before creating new modules or duplicate implementations.
-
 - Classify the directory before changing it: capability, presentation contribution, adapter, vertical/product pack, legacy host, or shared primitive.
 - Keep capabilities independently selectable; verticals compose capabilities rather than fork domain ownership.
 - Do not treat a folder or pubspec.yaml as proof of plugin readiness.
-- Trace imports, exports, routes, providers, persisted data and consumers before moving or deleting legacy code.
+- Trace imports, exports, routes, providers, persisted data and consumers before moving or deleting code.
 - Preserve compatibility facades until migration evidence supports removal.
