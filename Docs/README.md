@@ -290,3 +290,6 @@ navigation layer; do not add another long inventory to this file.
 - [Commerce POS outbox bootstrap contract M32](COMMERCE_POS_BOOTSTRAP_CONTRACT_M32.md) — defines atomic inspect-and-reserve, durable journal/CAS, single-use host authorization and recovery requirements; no concrete backend or key provisioning is implemented.
 
 - [Commerce POS Sembast bootstrap journal M33](COMMERCE_POS_SEMBAST_BOOTSTRAP_JOURNAL_M33.md) — adds a transaction-backed, scope-partitioned journal store with revision CAS and explicit single-process/durability limits; does not implement new-store detection or key authorization.
+
+
+- [F&B Restaurant and Kitchen source/dependency inventory M1](architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) — inventories current package dependencies and public APIs, distinguishes atomic from composite candidates, and gates domain/UI extraction on import, consumer and persistence compatibility evidence.
