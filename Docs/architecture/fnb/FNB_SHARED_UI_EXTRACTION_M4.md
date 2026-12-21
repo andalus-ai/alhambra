@@ -1,88 +1,69 @@
-# F&B shared UI extraction — M4
+# F&B shared UI alignment — M4
 
-## Delivered scope
+## Decision
 
-Create `modules/fnb/ky_fnb_ui` as the canonical Flutter package for four
-reusable F&B presentation components:
+The source audit found that the proposed `FnbStatusPill`, `FnbStatusBadge`,
+`FnbMetricChip` and `FnbAttentionBanner` did not add meaningful F&B behavior
+beyond existing domain-neutral components in `packages/alhambra_ui`:
 
-- `FnbStatusPill` — atomic status text.
-- `FnbStatusBadge` — atomic icon status indicator.
-- `FnbMetricChip` — atomic compact metric.
-- `FnbAttentionBanner` — small composite notice built on
-  `alhambra_ui`'s `AHInlineNotice`.
+- `AHStatusPill` — generic status text and optional icon.
+- `AHStatusBadge` — generic icon status marker and tooltip.
+- `AHMetricChip` — generic icon-and-label metric/metadata chip.
+- `AHInlineNotice` — generic notice surface with title/message/leading/trailing
+  and accessibility options.
 
-The former implementations are moved to this package. The old
-`ky_fnb_core/lib/src/widgets/*.dart` paths now forward-export the canonical
-types. The `ky_fnb_core` public barrel remains unchanged, and the core package
-depends on `ky_fnb_ui` rather than directly owning these components.
+Therefore M4 does **not** establish `ky_fnb_ui`. A package containing only
+renamed or thinly forwarded global controls would create a duplicate API and
+unnecessary dependency surface. The package and its manifest/tests have been
+removed from this PR.
 
-## Ownership and dependency graph
+## Canonical ownership
 
-```text
-ky_fnb_domain
-  └── Dart SDK only
+`packages/alhambra_ui` is the canonical owner of domain-neutral visual
+primitives. F&B screens and composites should use the `AH*` public API
+directly:
 
-ky_fnb_ui
-  ├── Flutter
-  └── alhambra_ui
+- Use `AHStatusPill` for neutral status labels.
+- Use `AHStatusBadge` for neutral icon status markers.
+- Use `AHMetricChip` for compact metrics and metadata.
+- Use `AHInlineNotice` for generic attention/feedback notices.
 
-ky_fnb_core (compatibility facade)
-  ├── ky_fnb_domain
-  ├── ky_fnb_ui
-  └── Flutter (remaining previews / production-specific visuals)
-
-ky_restaurant / ky_kitchen
-  └── ky_fnb_core (existing compatibility surface)
-```
-
-The UI package must not depend on `ky_fnb_core`, Restaurant, Kitchen,
-Production, storage, networking, state management or application shell.
-Generic primitives remain in `alhambra_ui`.
-
-## Atomic and composite component policy
-
-Atomic components expose narrow typed presentation inputs and do not fetch
-data, mutate domain state, authorize actions or own workflows. Composite
-components are assembled from atoms/primitives and carry a more specific
-presentation purpose. Domain-specific panels (reservation, floor, kitchen
-station board, ticket detail, dispatch and recipe production) stay in their
-capability owners, rather than being moved into a generic shared package.
-
-## Deliberate exclusions
-
-- `FnbRecipeProductionAttentionBanner` and
-  `fnbRecipeProductionStatusVisuals` remain with the existing core package
-  for now because they interpret Recipe/Production and Menu availability
-  semantics. Their future canonical owner should be decided with the
-  Production package boundary and consumer evidence, not by moving them into
-  generic shared UI.
-- `operating_widget_previews.dart` remains in core because it combines shared
-  and recipe-production-specific previews.
-- No Restaurant or Kitchen composite panels are moved.
-- No generic Alhambra UI primitive is copied into F&B.
+F&B retains the semantic mapping from its domain states (for example Kitchen
+ticket/station state or Restaurant service state) to labels, colors and icons.
+It also retains genuinely domain-specific composites such as ticket cards,
+station boards, reservation panels and production workflow panels.
 
 ## Compatibility
 
-- Preserve `package:ky_fnb_core/ky_fnb_core.dart`.
-- Preserve existing `ky_fnb_core/lib/src/widgets/*.dart` import paths as
-  forwarding exports.
-- New shared F&B UI consumers should depend on `ky_fnb_ui`.
-- New pure-Dart consumers should depend on `ky_fnb_domain`.
-- Existing Restaurant/Kitchen consumers are not forced to migrate in this PR.
+The historical `FnbStatusPill`, `FnbStatusBadge`, `FnbMetricChip` and
+`FnbAttentionBanner` source paths and public barrel exports remain available
+inside `ky_fnb_core` as deprecated adapters over the corresponding `AH*`
+primitives. They preserve their historical constructor parameters during
+migration. New consumers must use `AH*` directly. The `ky_fnb_core` package
+therefore depends directly on `alhambra_ui` again; no `ky_fnb_ui` dependency
+is introduced.
 
-## Tests and validation
+## Future extraction gate
 
-A focused widget-test suite is added to `ky_fnb_ui` for rendering, outlined
-metric styling, tooltip behavior, status text and attention messaging. The
-existing `ky_fnb_core` widget tests remain as compatibility coverage.
-
-No local Flutter/Dart executable is available in the authoring environment,
-so formatter, analyzer and widget tests were not run locally. CI must validate
-package resolution and the new/legacy import paths.
+A capability-specific UI package may be introduced only when its components
+add demonstrable domain specialization, such as domain-state mapping,
+workflow composition, specialized interaction/accessibility behavior or
+capability-owned presentation rules. It must also have traced consumers,
+independent test value and a justified release/dependency boundary. Do not
+create a package solely for symmetry with `ky_fnb_domain`.
 
 ## Reuse and ownership
 
-The package wraps/reuses `alhambra_ui` primitives; it does not duplicate
-generic design-system controls. Restaurant and Kitchen keep their own
-domain-facing composite panels. Core remains a transitional facade, and
-host-owned routing, data, authorization and persistence remain outside UI.
+- `alhambra_ui`: domain-neutral `AH*` atoms and reusable neutral composites.
+- F&B capability packages: domain-to-presentation mapping and F&B workflows.
+- `ky_fnb_core`: transitional F&B vocabulary and deprecated widget adapters.
+- Host: routing, trusted scope, authorization, persistence and runtime
+  composition.
+
+## Validation
+
+No local Flutter/Dart executable is available in the authoring environment;
+formatter, analyzer and widget tests were not run locally. CI must validate
+package resolution and legacy compatibility imports. The two workflows on
+PR #808 were queued at the time of this alignment pass; no green result is
+claimed.
