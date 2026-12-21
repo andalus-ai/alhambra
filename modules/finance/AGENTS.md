@@ -439,3 +439,10 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Keep Finance state-to-label/color/icon mappings and workflow-specific compositions in Accounting/Finance. Use `alhambra_ui` atomics such as `AHStatusPill` as rendering primitives.
 - A Finance composite such as a report release status row may compose shared primitives, but must not be moved to `alhambra_ui` unless the same neutral pattern has real consumers in multiple capabilities.
 - Shared components receive presentation values and caller-owned callbacks; authorization, posting, approval and report-release transitions remain in Finance application/domain services.
+
+
+## M1-Z Financial report disclosure composite
+
+- `FinancialReportDisclosureReviewStatusGroup` is Finance-owned and composes disclosure status, priority, owner, note number and standards references.
+- Keep disclosure lifecycle mappings and required/advisory semantics in Finance. `AHStatusPill` remains a neutral renderer; `FinancialReportDisclosureStatusBadge` is a Finance compatibility adapter.
+- Keep Prepare/Approve/Defer/Clear callbacks and period-close decisions outside the presentation composite. See `Docs/capabilities/finance/M1Z_FINANCIAL_REPORT_DISCLOSURE_COMPOSITE.md`.
