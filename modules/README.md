@@ -1,6 +1,8 @@
 # Module and capability catalog
 
-modules/ is a transitional, heterogeneous source area. It contains legacy application modules, capability candidates, adapters, shared UI, and vertical compositions. A directory is not automatically a package or installable plugin.
+The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the repository-wide discovery and registration contract. This page is the canonical index for source-only module families and module paths, including entries without a Dart package manifest.
+
+`modules/` is a transitional, heterogeneous source area. It contains legacy application modules, capability candidates, adapters, shared UI, and vertical compositions. A directory is not automatically a package or installable plugin.
 
 ## Capability and vertical index
 
@@ -22,6 +24,14 @@ modules/ is a transitional, heterogeneous source area. It contains legacy applic
 | `gallery/`, `household/`, `job/`, `consul/`, `tools/`, `common/` | Legacy or shared areas requiring ownership review before extraction | [Module organization rules](AGENTS.md) |
 
 This table is a navigation aid, not a claim that every listed folder is a standalone package, supported plugin or independently releasable product.
+
+## Registration requirements
+
+- Register every independently meaningful source-only module or capability family here, even when it has no `pubspec.yaml`.
+- Register every `pubspec.yaml` package, including manifests under `modules/`, in the [machine-readable package inventory](../Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json). A package inside a listed family is not automatically registered unless its exact manifest path is present there.
+- For a new family, add its path, classification, canonical owner, concise purpose, manifest status, local docs and unresolved ownership caveats. For a package, update its exact path and ownership metadata in the package inventory.
+- Update this index and the package inventory in the same PR as creation, extraction, rename, removal or ownership/lifecycle change. Keep stable IDs and links when paths change; record compatibility aliases and migration notes.
+- Before adding anything, search the [central catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) and reuse the canonical owner unless a documented boundary proves a new owner is required.
 
 ## How to add module documentation
 
