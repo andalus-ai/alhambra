@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "description": "Machine-readable index for independently meaningful source-only module families. Package manifests nested inside these directories are registered separately in Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json.",
+  "modules": [
+    {
+      "id": "commerce",
+      "name": "Commerce",
+      "paths": [
+        "modules/commerce"
+      ],
+      "status": "present",
+      "classification": "domain-capability-family",
+      "owner": "commerce",
+      "purpose": "Commerce and POS capability family; nested packages retain individual package ownership.",
+      "documentation": "modules/commerce/README.md"
+    },
+    {
+      "id": "project",
+      "name": "Project",
+      "paths": [
+        "modules/project"
+      ],
+      "status": "source-absent",
+      "classification": "domain-capability-family",
+      "owner": "project",
+      "purpose": "Referenced legacy Project capability family; source is absent from the current tree and must be reconciled before implementation.",
+      "documentation": "Docs/capabilities/project/README.md",
+      "review_note": "Do not recreate or restore sources until provenance and consumers are audited."
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "paths": [
+        "modules/finance"
+      ],
+      "status": "present",
+      "classification": "domain-capability-family",
+      "owner": "finance",
+      "purpose": "Financial capabilities, shared primitives, adapters and legacy migration sources.",
+      "documentation": "modules/finance/README.md"
+    },
+    {
+      "id": "mobility",
+      "name": "Mobility",
+      "paths": [
+        "modules/mobility"
+      ],
+      "status": "present",
+      "classification": "domain-capability-family",
+      "owner": "mobility",
+      "purpose": "Mobility and Ride capability family with optional host composition.",
+      "documentation": "modules/mobility/README.md"
+    },
+    {
+      "id": "payment",
+      "name": "Payment",
+      "paths": [
+        "modules/payment"
+      ],
+      "status": "present",
+      "classification": "domain-capability-family",
+      "owner": "payment",
+      "purpose": "Provider-neutral Payment capability, UI and optional provider adapters.",
+      "documentation": "modules/payment/README.md"
+    },
+    {
+      "id": "dashboard",
+      "name": "Dashboard",
+      "paths": [
+        "modules/dashboard"
+      ],
+      "status": "present",
+      "classification": "presentation-contribution",
+      "owner": "dashboard",
+      "purpose": "Optional Dashboard presentation contribution; not a mandatory Home or Admin shell.",
+      "documentation": "Docs/capabilities/README.md"
+    },
+    {
+      "id": "layout-builder-tools",
+      "name": "Layout builder tools",
+      "paths": [
+        "modules/tools/ky_layout_builder",
+        "modules/tools/layout_builder"
+      ],
+      "status": "present",
+      "classification": "shared-tooling-review",
+      "owner": "tools",
+      "purpose": "Layout-builder source trees under consolidation and package-boundary audit.",
+      "documentation": "Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md"
+    },
+    {
+      "id": "hardware",
+      "name": "Hardware",
+      "paths": [
+        "modules/hardware"
+      ],
+      "status": "present",
+      "classification": "integration-adapter-family",
+      "owner": "hardware",
+      "purpose": "Optional device integration and legacy hardware sources.",
+      "documentation": "Docs/HARDWARE_MODULE_CONSOLIDATION_M1B.md"
+    },
+    {
+      "id": "distribution",
+      "name": "Distribution",
+      "paths": [
+        "modules/distribution"
+      ],
+      "status": "present",
+      "classification": "vertical-product-pack-candidate",
+      "owner": "distribution",
+      "purpose": "Vertical composition candidate that must reuse canonical domain capability owners.",
+      "documentation": "Docs/capabilities/README.md"
+    },
+    {
+      "id": "farmer",
+      "name": "Farmer",
+      "paths": [
+        "modules/farmer"
+      ],
+      "status": "present",
+      "classification": "vertical-product-pack-candidate",
+      "owner": "farmer",
+      "purpose": "Farmer vertical composition candidate that must reuse canonical domain capability owners.",
+      "documentation": "Docs/capabilities/README.md"
+    },
+    {
+      "id": "fnb",
+      "name": "Food and Beverage",
+      "paths": [
+        "modules/fnb"
+      ],
+      "status": "present",
+      "classification": "vertical-product-pack",
+      "owner": "fnb",
+      "purpose": "Food and Beverage vertical composition over shared Commerce, Inventory and Finance capabilities.",
+      "documentation": "modules/fnb/README.md"
+    },
+    {
+      "id": "coffee",
+      "name": "Coffee",
+      "paths": [
+        "modules/coffee"
+      ],
+      "status": "present",
+      "classification": "vertical-product-pack-candidate",
+      "owner": "coffee",
+      "purpose": "Coffee vertical source family; verify composition and shared domain ownership before extraction.",
+      "documentation": "modules/fnb/README.md"
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "paths": [
+        "modules/security"
+      ],
+      "status": "present",
+      "classification": "domain-capability-candidate",
+      "owner": "security",
+      "purpose": "Security capability candidate; verify canonical identity and authorization contracts.",
+      "documentation": "Docs/capabilities/README.md"
+    },
+    {
+      "id": "survey",
+      "name": "Survey",
+      "paths": [
+        "modules/survey"
+      ],
+      "status": "present",
+      "classification": "domain-capability-candidate",
+      "owner": "survey",
+      "purpose": "Survey capability candidate with ownership and package boundaries requiring evidence.",
+      "documentation": "Docs/capabilities/README.md"
+    },
+    {
+      "id": "legacy-shared",
+      "name": "Legacy and shared areas",
+      "paths": [
+        "modules/gallery",
+        "modules/household",
+        "modules/job",
+        "modules/consul",
+        "modules/common"
+      ],
+      "status": "present",
+      "classification": "legacy-or-shared-review",
+      "owner": "review-required",
+      "purpose": "Legacy or shared source areas requiring ownership review before extraction or reuse.",
+      "documentation": "modules/README.md",
+      "review_note": "Do not infer reusable shared ownership from directory names."
+    }
+  ]
+}
