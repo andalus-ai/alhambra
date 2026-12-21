@@ -464,31 +464,3 @@ List<String> _stringList(Object? value, String field) {
 }
 
 Money _money(Object? value, String field) => Money.fromJson(_object(value, field));
-).hasMatch(value) || parsed == null) {
-    throw FormatException(field + ' must be a valid timezone-qualified ISO-8601 date.', value);
-  }
-  return parsed.toUtc();
-}
-
-Map<String, Object?> _object(Object? value, String field) {
-  if (value is! Map) throw FormatException(field + ' must be an object.', value);
-  try {
-    return Map<String, Object?>.from(value);
-  } on Object catch (error) {
-    throw FormatException(field + ' must have string keys.', error);
-  }
-}
-
-List<Map<String, Object?>> _objects(Object? value, String field) {
-  if (value is! List) throw FormatException(field + ' must be a list.', value);
-  return value.map((item) => _object(item, field)).toList();
-}
-
-List<String> _stringList(Object? value, String field) {
-  if (value is! List || value.any((item) => item is! String)) {
-    throw FormatException(field + ' must be a list of strings.', value);
-  }
-  return List<String>.from(value);
-}
-
-Money _money(Object? value, String field) => Money.fromJson(_object(value, field));
