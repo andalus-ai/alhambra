@@ -23,6 +23,11 @@ Do not create packages for every screen or split Trip from Ride until a second c
 - Reuse existing identity, money, plugin, localization and host infrastructure.
 - Keep demo/in-memory implementations clearly distinct from production adapters.
 
+## Repository location
+
+- [Mobility module family under modules/](../../modules/mobility/README.md)
+- [Passenger host application](../../modules/mobility/passenger_app/README.md)
+
 ## Extraction status
 
 - [M0 Passenger/Mobility extraction audit](../../architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md)

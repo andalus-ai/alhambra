@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: modules/passenger
+        working-directory: modules/mobility/passenger_app
     steps:
       - uses: actions/checkout@v4
 
@@ -51,7 +51,7 @@ jobs:
     needs: analyze-and-test
     defaults:
       run:
-        working-directory: modules/passenger
+        working-directory: modules/mobility/passenger_app
     steps:
       - uses: actions/checkout@v4
 

@@ -5,7 +5,7 @@ This file supplements `modules/AGENTS.md` for the standalone Passenger Flutter a
 ## Localization
 
 - Passenger-owned static UI strings live in `lib/localization/arb/passenger_*.arb`; the Passenger module owns its key namespace, placeholders, descriptions and locale coverage.
-- Run `flutter gen-l10n` from `modules/passenger` after editing ARB resources. Do not hand-edit the generated localization API.
+- Run `flutter gen-l10n` from `modules/mobility/passenger_app` after editing ARB resources. Do not hand-edit the generated localization API.
 - Register only the Passenger catalog in the Passenger host. A different product profile must not load this catalog unless it includes Passenger.
 - Use `PassengerLocalizations.of(context)` for translated presentation strings. Keep domain/provider/service contracts locale-neutral.
 - The old `app_strings.dart`, `AppLocale`, `locale_provider.dart` and `WidgetRef.tr(key)` compatibility API has been removed; do not reintroduce it.
@@ -32,7 +32,7 @@ dart format --output=none --set-exit-if-changed lib/localization/passenger_local
 flutter test test/localization_test.dart --reporter expanded
 ```
 
-The focused contract does not replace full application checks. Also run `flutter analyze --fatal-infos`, `flutter test --coverage`, and the Android debug build. Do not hide full-app failures by weakening analyzer or test settings. See [Passenger localization validation M8](../../Docs/architecture/ALHAMBRA_LOCALIZATION_M8_PASSENGER_VALIDATION.md).
+The focused contract does not replace full application checks. Also run `flutter analyze --fatal-infos`, `flutter test --coverage`, and the Android debug build. Do not hide full-app failures by weakening analyzer or test settings. See [Passenger localization validation M8](../../../Docs/architecture/ALHAMBRA_LOCALIZATION_M8_PASSENGER_VALIDATION.md).
 
 ## Context-scoped localization
 
@@ -53,7 +53,7 @@ The focused contract does not replace full application checks. Also run `flutter
 ## Capability extraction boundaries
 
 - Treat this app as the first Passenger host/consumer, not the canonical owner of Ride, Wallet, Payment, Fare, Dispatch, Driver, Vehicle, Location, Communication, Safety, Feedback or Support domain logic.
-- Before extracting code, follow the repository `modules/AGENTS.md` reuse audit and the [Mobility extraction M0](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md) ownership map.
+- Before extracting code, follow the repository `modules/AGENTS.md` reuse audit and the [Mobility extraction M0](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md) ownership map.
 - Wallet/stored value belongs to the Finance capability family and must build on `modules/finance/ky_money`; never create a Passenger-owned wallet package or a second Money type.
 - Keep payment methods separate from wallet ledger/balance state. Provider SDKs belong in optional host adapters, not domain packages.
 - Ride lifecycle and cancellation belong to Mobility/Ride. Keep `RideCancellationGateway` host-injected until a real backend contract is verified; the proposed M17 route is not a deployed endpoint.

@@ -12,16 +12,16 @@ on:
       - "alhambra/test/localization/**"
       - "alhambra/l10n.yaml"
       - "alhambra/scripts/validate_arb_catalogs.py"
-      - "modules/passenger/lib/localization/**"
-      - "modules/passenger/lib/main.dart"
-      - "modules/passenger/lib/core/**"
-      - "modules/passenger/lib/providers/settings_provider.dart"
-      - "modules/passenger/lib/screens/**"
-      - "modules/passenger/lib/models/support_notification_settings_model.dart"
-      - "modules/passenger/test/**"
-      - "modules/passenger/scripts/**"
-      - "modules/passenger/l10n.yaml"
-      - "modules/passenger/pubspec.yaml"
+      - "modules/mobility/passenger_app/lib/localization/**"
+      - "modules/mobility/passenger_app/lib/main.dart"
+      - "modules/mobility/passenger_app/lib/core/**"
+      - "modules/mobility/passenger_app/lib/providers/settings_provider.dart"
+      - "modules/mobility/passenger_app/lib/screens/**"
+      - "modules/mobility/passenger_app/lib/models/support_notification_settings_model.dart"
+      - "modules/mobility/passenger_app/test/**"
+      - "modules/mobility/passenger_app/scripts/**"
+      - "modules/mobility/passenger_app/l10n.yaml"
+      - "modules/mobility/passenger_app/pubspec.yaml"
       - ".github/workflows/alhambra-localization.yml"
   pull_request:
     paths:
@@ -34,15 +34,15 @@ on:
       - "alhambra/test/localization/**"
       - "alhambra/l10n.yaml"
       - "alhambra/scripts/validate_arb_catalogs.py"
-      - "modules/passenger/lib/localization/**"
-      - "modules/passenger/lib/main.dart"
-      - "modules/passenger/lib/core/**"
-      - "modules/passenger/lib/providers/settings_provider.dart"
-      - "modules/passenger/lib/screens/**"
-      - "modules/passenger/lib/models/support_notification_settings_model.dart"
-      - "modules/passenger/test/**"
-      - "modules/passenger/l10n.yaml"
-      - "modules/passenger/pubspec.yaml"
+      - "modules/mobility/passenger_app/lib/localization/**"
+      - "modules/mobility/passenger_app/lib/main.dart"
+      - "modules/mobility/passenger_app/lib/core/**"
+      - "modules/mobility/passenger_app/lib/providers/settings_provider.dart"
+      - "modules/mobility/passenger_app/lib/screens/**"
+      - "modules/mobility/passenger_app/lib/models/support_notification_settings_model.dart"
+      - "modules/mobility/passenger_app/test/**"
+      - "modules/mobility/passenger_app/l10n.yaml"
+      - "modules/mobility/passenger_app/pubspec.yaml"
       - ".github/workflows/alhambra-localization.yml"
   workflow_dispatch:
 
@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: modules/passenger
+        working-directory: modules/mobility/passenger_app
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -108,7 +108,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: modules/passenger
+        working-directory: modules/mobility/passenger_app
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
