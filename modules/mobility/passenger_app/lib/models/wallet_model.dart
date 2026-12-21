@@ -1,39 +1,5 @@
-/// A saved payment method (2.15 Payments & Wallet).
-class PaymentMethod {
-  final String id;
-  final String label;
-  final String subtitle;
-  final PaymentMethodType type;
-  final bool isDefault;
-
-  const PaymentMethod({
-    required this.id,
-    required this.label,
-    required this.subtitle,
-    required this.type,
-    this.isDefault = false,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'label': label,
-        'subtitle': subtitle,
-        'type': type.name,
-        'isDefault': isDefault,
-      };
-
-  factory PaymentMethod.fromJson(Map<String, dynamic> json) {
-    return PaymentMethod(
-      id: json['id'] as String,
-      label: json['label'] as String,
-      subtitle: json['subtitle'] as String,
-      type: PaymentMethodType.values.firstWhere((t) => t.name == json['type'], orElse: () => PaymentMethodType.card),
-      isDefault: json['isDefault'] as bool? ?? false,
-    );
-  }
-}
-
-enum PaymentMethodType { cash, card, bankTransfer, qr, wallet, corporate }
+export 'package:alhambra_payment_core/alhambra_payment_core.dart'
+    show PaymentMethod, PaymentMethodType;
 
 /// A single wallet transaction (top-up, ride charge, cashback, refund).
 class WalletTransaction {

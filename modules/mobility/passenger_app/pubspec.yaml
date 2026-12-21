@@ -17,6 +17,8 @@ dependencies:
     path: ../ride
   alhambra_finance_wallet:
     path: ../../finance/wallet
+  alhambra_payment_core:
+    path: ../../payment/core
   flutter_riverpod: ^2.5.1
   google_fonts: ^6.2.1
   intl: ^0.20.2
