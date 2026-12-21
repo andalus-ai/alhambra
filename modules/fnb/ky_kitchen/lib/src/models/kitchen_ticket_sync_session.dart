@@ -229,7 +229,7 @@ class KitchenTicketSyncSession {
         }
         if (recovery.status == KitchenTicketSyncRecoveryStatus.pageLimitReached) {
           _status = KitchenTicketSyncSessionStatus.pageLimitReached;
-          return _result(checkpoint, applied, rounds);
+          return _result(currentCursor, applied, rounds);
         }
 
         final head = await _replayPort.currentCursor(trustedScopeId: trustedScopeId);
