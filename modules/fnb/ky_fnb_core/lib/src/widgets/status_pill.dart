@@ -1,7 +1,8 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// F&B compatibility facade for the shared Alhambra status pill.
+/// @deprecated Use [AHStatusPill] directly.
+@Deprecated('Use AHStatusPill directly.')
 class FnbStatusPill extends StatelessWidget {
   const FnbStatusPill({
     super.key,
@@ -21,7 +22,7 @@ class FnbStatusPill extends StatelessWidget {
   final double borderAlpha;
 
   @override
-  Widget build(BuildContext context) => AlhambraStatusPill(
+  Widget build(BuildContext context) => AHStatusPill(
     label: label,
     color: color,
     padding: padding,

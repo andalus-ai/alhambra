@@ -299,3 +299,5 @@ navigation layer; do not add another long inventory to this file.
 - [F&B Restaurant and Kitchen source/dependency inventory M1](architecture/fnb/FNB_RESTAURANT_KITCHEN_SOURCE_INVENTORY_M1.md) — inventories current package dependencies and public APIs, distinguishes atomic from composite candidates, and gates domain/UI extraction on import, consumer and persistence compatibility evidence.
 
 - [F&B pure-Dart domain extraction M3](architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md) — creates the first Flutter-free shared F&B domain package for dietary vocabulary and preserves the existing core compatibility import path.
+
+- [F&B shared UI alignment M4](architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md) — reuses canonical `AH*` design-system primitives, preserves deprecated F&B compatibility adapters and defers a duplicate vertical UI package.

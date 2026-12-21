@@ -137,6 +137,15 @@ keep the dependency graph acyclic.
   Ticket reads must always be scope-filtered; stage mutations remain on the
   host's authorized command path.
 
+## Shared Alhambra design-system boundary
+
+- Before adding or extracting any UI component, inspect `packages/alhambra_ui` and its public barrel for an existing primitive or composite that already satisfies the behavior.
+- Use the canonical `AH*` prefix and APIs for domain-neutral shared components, including `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice`.
+- Do not create `Fnb*` wrappers or a capability UI package merely to rename or forward a global primitive. New capability-specific UI must add real domain behavior: state-to-visual mapping, workflow composition, specialized interaction/accessibility behavior or capability-owned presentation rules.
+- Keep F&B meaning and state mapping in F&B owners; keep neutral visual behavior and tokens in `alhambra_ui`.
+- Preserve historical `Fnb*` widgets only as deprecated compatibility adapters until consumers migrate. Do not add new consumers.
+- Create a dedicated F&B UI package only when consumer tracing, independent tests/release lifecycle and a genuine specialization justify the boundary.
+
 ## UI and host integration
 
 - Prefer small screens, widgets, controllers and typed read/command ports over
@@ -783,3 +792,25 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   import closure and consumer/persistence evidence.
 - Keep `ky_fnb_ui` gated until all six current widget exports and their
   transitive dependencies, tests and consumers have been traced.
+
+
+## Shared F&B UI package (M4)
+
+- `ky_fnb_ui` owns the shared F&B-specific Flutter presentation API. It may
+  depend on `alhambra_ui` and Flutter, but must not own generic design-system
+  primitives or domain state.
+- `FnbStatusPill`, `FnbStatusBadge`, and `FnbMetricChip` are narrow atomic
+  components. `FnbAttentionBanner` is a small F&B composite over the shared
+  Alhambra inline notice. Keep their APIs caller-driven; do not hide workflow,
+  authorization, persistence or data-fetching behavior in widgets.
+- Generic primitives remain in `alhambra_ui`. Do not create a second generic
+  status pill, badge, metric chip or notice implementation in F&B.
+- `ky_fnb_core` retains forwarding exports and compatibility source paths.
+  New UI consumers should depend on `ky_fnb_ui`; new pure-Dart consumers
+  should depend on `ky_fnb_domain`.
+- Recipe-production status mapping and attention widgets remain
+  capability-specific until their owning production package has an explicit
+  UI/API boundary. Restaurant and Kitchen composite panels stay in their
+  respective capability packages.
+- Keep UI presentation separate from pure domain/core logic. No domain package
+  may depend on `ky_fnb_ui`, Flutter or `alhambra_ui`.

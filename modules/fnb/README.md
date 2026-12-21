@@ -9,7 +9,8 @@ Identity or generic application-shell domains.
 
 | Area | Current role | Direction |
 |---|---|---|
-| `ky_fnb_core/` | Shared F&B models, summaries and small shared widgets | Keep the canonical F&B vocabulary here; progressively separate pure domain contracts from Flutter presentation where evidence warrants it. |
+| `ky_fnb_domain/` | Pure-Dart shared F&B vocabulary | Canonical framework-independent contracts only. |
+| `ky_fnb_core/` | Transitional shared model and UI compatibility facade | Preserve legacy imports; new domain/UI consumers use the dedicated packages. |
 | `ky_restaurant/` | Restaurant workspace, floor, reservations, menu and operational UI | Keep restaurant-specific workflows; consume shared F&B and Commerce contracts through ports. |
 | `ky_kitchen/` | Kitchen board, tickets, stations, handoffs and production UI | Keep kitchen execution and preparation workflow; do not own Commerce orders, inventory or duplicate recipe records. |
 | `ky_restaurant_kitchen/` | Optional Restaurant-to-Kitchen context and ticket-link contracts | Keep cross-capability references here; neither Restaurant nor Kitchen imports the other. |
@@ -233,6 +234,15 @@ The [Restaurant and Kitchen source/dependency inventory M1](../../Docs/architect
 - [Shared F&B core](ky_fnb_core/README.md) remains a transitional compatibility
   facade for existing model and widget exports. It is not the pure domain
   layer.
-- `ky_fnb_ui` remains a planned package, gated on widget dependency, test and
-  consumer tracing. Generic design-system primitives stay in `alhambra_ui`.
-- See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md).
+- Generic domain-neutral presentation primitives are owned by `packages/alhambra_ui` and use the `AH*` API. F&B retains domain mapping and workflow-specific composites; a separate F&B UI package is deferred until genuine specialization and consumer evidence justify it.
+- See [M3 pure-Dart domain extraction](../../Docs/architecture/fnb/FNB_PURE_DART_DOMAIN_EXTRACTION_M3.md)
+  and [M4 shared UI extraction](../../Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md).
+
+
+## Shared design-system alignment (M4)
+
+- Use `AHStatusPill`, `AHStatusBadge`, `AHMetricChip` and `AHInlineNotice` from `alhambra_ui` directly for generic presentation.
+- Historical `Fnb*` wrappers remain deprecated compatibility adapters in `ky_fnb_core`; new consumers must use `AH*` components.
+- F&B retains domain-to-visual mapping and genuinely specialized composites such as ticket cards, station boards and reservation panels.
+- `ky_fnb_ui` is not created by M4 because its proposed contents duplicated existing global primitives.
+- See [M4 shared UI alignment](../../Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md).
