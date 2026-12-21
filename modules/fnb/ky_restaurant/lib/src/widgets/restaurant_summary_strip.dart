@@ -1,8 +1,8 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/restaurant_models.dart';
 import 'restaurant_section_header.dart';
-import 'restaurant_section_surface.dart';
 import 'restaurant_signal_chip.dart';
 import 'restaurant_status_styles.dart';
 
@@ -34,7 +34,7 @@ class RestaurantSummaryStrip extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return RestaurantSectionSurface(
+    return AHSectionSurface(
       backgroundColor: colors.surfaceContainerHighest.withValues(alpha: .38),
       borderColor: colors.outlineVariant.withValues(alpha: .5),
       child: Column(
