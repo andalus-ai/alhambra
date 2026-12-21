@@ -10,7 +10,7 @@ final class BillingInvoiceSnapshot {
     required this.legalEntityId,
     required this.invoiceNumber,
     required DateTime issuedAt,
-    this.dueAt,
+    DateTime? dueAt,
     required this.seller,
     required this.billTo,
     this.additionalParties = const [],
@@ -22,6 +22,7 @@ final class BillingInvoiceSnapshot {
     this.paymentTerms,
     this.sourceReference,
   }) : issuedAt = issuedAt.toUtc(),
+       dueAt = dueAt?.toUtc(),
        lines = List.unmodifiable(lines),
        additionalParties = List.unmodifiable(additionalParties),
        taxEvidence = List.unmodifiable(taxEvidence) {
@@ -30,6 +31,9 @@ final class BillingInvoiceSnapshot {
     _required(legalEntityId, 'legalEntityId');
     _required(invoiceNumber, 'invoiceNumber');
     _required(roundingPolicyCode, 'roundingPolicyCode');
+    _optionalRequired(localeCode, 'localeCode');
+    _optionalRequired(paymentTerms, 'paymentTerms');
+    _optionalRequired(sourceReference, 'sourceReference');
     if (lines.isEmpty) throw ArgumentError('An invoice needs at least one line.');
     if (seller.role != BillingInvoicePartyRole.seller ||
         billTo.role != BillingInvoicePartyRole.billTo) {
@@ -396,6 +400,12 @@ void _required(String? value, String field) {
   if (value == null || value.trim().isEmpty) throw ArgumentError.value(value, field, 'Must not be empty.');
 }
 
+void _optionalRequired(String? value, String field) {
+  if (value != null && value.trim().isEmpty) {
+    throw ArgumentError.value(value, field, 'Must be null or non-empty.');
+  }
+}
+
 void _sameCurrency(Money value, CurrencyCode currency, String field) {
   if (value.currency != currency) throw ArgumentError(field + ' currency must match invoice currency.');
 }
@@ -421,7 +431,34 @@ String? _optionalString(Object? value, String field) {
 DateTime _date(Object? value, String field) {
   if (value is! String) throw FormatException(field + ' must be an ISO-8601 string.', value);
   final parsed = DateTime.tryParse(value);
-  if (parsed == null) throw FormatException(field + ' is not a valid date.', value);
+  if (!RegExp(r'(Z|[+-]\\d{2}:\\d{2})  return parsed.toUtc();
+}
+
+Map<String, Object?> _object(Object? value, String field) {
+  if (value is! Map) throw FormatException(field + ' must be an object.', value);
+  try {
+    return Map<String, Object?>.from(value);
+  } on Object catch (error) {
+    throw FormatException(field + ' must have string keys.', error);
+  }
+}
+
+List<Map<String, Object?>> _objects(Object? value, String field) {
+  if (value is! List) throw FormatException(field + ' must be a list.', value);
+  return value.map((item) => _object(item, field)).toList();
+}
+
+List<String> _stringList(Object? value, String field) {
+  if (value is! List || value.any((item) => item is! String)) {
+    throw FormatException(field + ' must be a list of strings.', value);
+  }
+  return List<String>.from(value);
+}
+
+Money _money(Object? value, String field) => Money.fromJson(_object(value, field));
+).hasMatch(value) || parsed == null) {
+    throw FormatException(field + ' must be a valid timezone-qualified ISO-8601 date.', value);
+  }
   return parsed.toUtc();
 }
 
