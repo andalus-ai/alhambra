@@ -26,6 +26,7 @@ void main() {
       expect(find.text('3 alerts'), findsWidgets);
       expect(find.text('1 critical'), findsOneWidget);
       expect(find.text('2 tickets'), findsOneWidget);
+      expect(find.byType(AHMetricChip), findsNWidgets(3));
       expect(find.text('Table 12'), findsNWidgets(2));
       expect(find.text('Grill - Allergy: Peanut allergy'), findsOneWidget);
       expect(find.text('Use clean utensils.'), findsOneWidget);
