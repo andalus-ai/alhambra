@@ -828,6 +828,30 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See `Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md`.
 
 
+## Kitchen operational-board accessibility (M21)
+
+- Explicit semantics labels on station-load cards must expose the complete
+  operational summary, not only a subset of the visible metrics. Include active,
+  late, ready and item counts plus average-fire context alongside station,
+  lead/queue and status.
+- When a composite adds an explicit parent label, audit it against every
+  visible safety- or workflow-relevant child value so screen-reader users do
+  not lose information that sighted operators receive.
+- Keep large-text/mobile regression coverage for board composites; do not
+  solve text scaling by clipping critical context or by creating duplicate
+  generic design-system primitives.
+- See
+  [F&B Kitchen operational-board accessibility M21](../../Docs/architecture/fnb/FNB_KITCHEN_OPERATIONAL_BOARD_ACCESSIBILITY_M21.md).
+## Kitchen accessibility and text scaling (M20)
+
+- Actionable handoff checklist rows must expose the checkbox and its visible
+  step label/description as one coherent semantic control.
+- Preserve at least a 48×48 logical-pixel checkbox target; do not shrink the
+  control with compact visual density or a smaller fixed parent.
+- Test checklist interactions at narrow mobile widths and large text scaling.
+- Keep workflow-specific labels and verification semantics in `ky_kitchen`;
+  do not add generic checkbox or accessibility primitives when Flutter and
+  `alhambra_ui` already provide the needed behavior.
 ## Kitchen board responsive composition (M19)
 
 - Keep KitchenBoardScreen as the canonical responsive composition and
@@ -839,6 +863,22 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   widget tests; assert pane order/placement and absence of layout exceptions.
 - Do not add a second responsive framework or duplicate station/ticket widgets.
   Reuse existing capability composites and global AH* primitives.
+
+
+## Kitchen ticket accessibility (M22)
+
+- Explicit ticket-card semantics must retain every ticket item, quantity,
+  modifier, dietary label and item-level preparation note, even when the visual
+  card limits its preview to a subset. Preserve service alerts and ticket-level
+  preparation notes in the same summary.
+- Dietary tags are descriptive source context, not a substitute for a full
+  allergen catalogue, ingredient declaration or food-safety assessment. Read
+  the supplied labels faithfully; do not infer safety or certification.
+- Keep Kitchen ticket action buttons at least 48 logical pixels high, including
+  primary and secondary/destructive actions, and test at mobile width with
+  large text.
+- See
+  [F&B Kitchen ticket accessibility M22](../../Docs/architecture/fnb/FNB_KITCHEN_TICKET_ACCESSIBILITY_M22.md).
 
 
 ## Kitchen board keyboard and screen-reader navigation (M23)

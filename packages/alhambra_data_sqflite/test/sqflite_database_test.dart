@@ -1,9 +1,83 @@
 import 'dart:io';
 
 import 'package:alhambra_data/alhambra_data.dart';
+import 'package:sqflite/sqflite.dart' as sq;
 import 'package:alhambra_data_sqflite/alhambra_data_sqflite.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+
+final class _CloseFailurePlan {
+  _CloseFailurePlan({this.closeBeforeThrow = false});
+
+  final bool closeBeforeThrow;
+  bool failNextClose = true;
+}
+
+final class _FailFirstCloseFactory implements sq.DatabaseFactory {
+  _FailFirstCloseFactory(
+    this.delegate, {
+    this.closeBeforeThrow = false,
+  }) : _plan = _CloseFailurePlan(closeBeforeThrow: closeBeforeThrow);
+
+  final sq.DatabaseFactory delegate;
+  final _CloseFailurePlan _plan;
+
+  @override
+  Future<sq.Database> openDatabase(
+    String path, {
+    sq.OpenDatabaseOptions? options,
+  }) async {
+    final database = await delegate.openDatabase(path, options: options);
+    return _FailFirstCloseDatabase(database, _plan);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _FailFirstCloseDatabase implements sq.Database {
+  _FailFirstCloseDatabase(this.delegate, this.plan);
+
+  final sq.Database delegate;
+  final _CloseFailurePlan plan;
+
+  @override
+  bool get isOpen => delegate.isOpen;
+
+  @override
+  Future<void> close() async {
+    if (plan.failNextClose) {
+      plan.failNextClose = false;
+      if (plan.closeBeforeThrow) {
+        await delegate.close();
+      }
+      throw StateError('injected close failure');
+    }
+    await delegate.close();
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> rawQuery(
+    String sql, [
+    List<Object?>? arguments,
+  ]) =>
+      delegate.rawQuery(sql, arguments);
+
+  @override
+  Future<void> execute(String sql, [List<Object?>? arguments]) =>
+      delegate.execute(sql, arguments);
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function(sq.Transaction txn) action, {
+    bool? exclusive,
+  }) =>
+      delegate.transaction<T>(action, exclusive: exclusive);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   late Directory temporaryDirectory;
@@ -152,6 +226,78 @@ void main() {
     await database.open();
     final rows = await database.query('SELECT COUNT(*) AS count FROM records');
     expect(rows.single['count'], 30);
+    await database.close();
+  });
+
+  test('recovers after a close failure without losing a usable handle',
+      () async {
+    final database = SqfliteDatabase(
+      path: '${temporaryDirectory.path}/close_failure.sqlite',
+      factory: _FailFirstCloseFactory(databaseFactoryFfi),
+    );
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (value TEXT NOT NULL)',
+    );
+    await database.execute(
+      "INSERT INTO records (value) VALUES ('before-close')",
+    );
+
+    final failedClose = database.close();
+    final queuedQuery = database.query('SELECT value FROM records');
+    await expectLater(failedClose, throwsStateError);
+    expect(database.isOpen, isTrue);
+    expect(await queuedQuery, [
+      {'value': 'before-close'},
+    ]);
+
+    await database.close();
+    expect(database.isOpen, isFalse);
+    await database.open();
+    expect(
+      await database.query('SELECT value FROM records'),
+      [
+        {'value': 'before-close'},
+      ],
+    );
+    await database.close();
+  });
+
+  test('recovers after close succeeds but reports an error', () async {
+    final factory = _FailFirstCloseFactory(
+      databaseFactoryFfi,
+      closeBeforeThrow: true,
+    );
+    final database = SqfliteDatabase(
+      path: '${temporaryDirectory.path}/ambiguous_close.sqlite',
+      factory: factory,
+    );
+    await database.open();
+    await database.execute(
+      'CREATE TABLE records (value TEXT NOT NULL)',
+    );
+    await database.execute(
+      "INSERT INTO records (value) VALUES ('committed-before-close')",
+    );
+
+    final failedClose = database.close();
+    final operationAgainstClosedHandle = database.query(
+      'SELECT value FROM records',
+    );
+    final recoveryOpen = database.open();
+
+    await expectLater(failedClose, throwsStateError);
+    expect(database.isOpen, isFalse);
+    await expectLater(operationAgainstClosedHandle, throwsStateError);
+
+    await recoveryOpen;
+    expect(database.isOpen, isTrue);
+    expect(
+      await database.query('SELECT value FROM records'),
+      [
+        {'value': 'committed-before-close'},
+      ],
+    );
     await database.close();
   });
 

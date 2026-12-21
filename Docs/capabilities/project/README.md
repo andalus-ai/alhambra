@@ -77,3 +77,8 @@ The generic executable Project Schedule domain is reserved for a distinct option
 ## Generic Project Schedule domain design M33
 
 The reserved `ky_project_schedule` capability is designed as a pure-Dart, storage-neutral domain. It owns generic Project schedules, tasks, progress/status and dependency graph invariants; it does not own board columns, time tracking, Construction semantics, persistence or Gantt UI. Multiple dependency edges cannot be losslessly represented by the current Gantt single-predecessor model, so Gantt integration must wait for an additive contract or remain read-only for those edits. See [M33 domain design](../../PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).
+
+
+## Source detachment provenance M2.28
+
+The Project package sources were explicitly detached from this repository. Do not recreate them here or assume this repository remains their implementation home. See the [M2.28 provenance audit](../../PROJECT_SOURCE_DETACHMENT_PROVENANCE_M2_28.md) before changing package coordinates or host integration.

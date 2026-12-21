@@ -2,8 +2,11 @@
 
 **Owner:** alhambra_ui and host-composed presentation contributions.
 
-UI packages own neutral presentation and shell primitives. Dashboard and business screens are optional feature contributions, not mandatory shell content.
+UI packages own neutral presentation and shell primitives. Dashboard and
+business screens are optional feature contributions, not mandatory shell
+content.
 
+- [Foundation, UI and plugin package ownership M5](../FOUNDATION_UI_PLUGIN_PACKAGE_MAP_M5.md) — canonical package boundary, dependency direction and atomic/composite/domain-specific UI placement.
 - [UI package boundaries](../../ALHAMBRA_UI_PACKAGE_BOUNDARIES.md)
 - [Layout plugin extensibility](../../LAYOUT_PLUGIN_EXTENSIBILITY.md)
 - [Reusable Home/Admin shells](../../REUSABLE_HOME_ADMIN_SHELL_COMPOSITION_M4.md)
