@@ -78,3 +78,13 @@ F&B continues to own the meaning of its statuses, the mapping from
 `FnbServiceStatus` to semantic color/icon, and all Kitchen/Restaurant workflow
 compositions. The shared components only render caller-supplied presentation
 values.
+
+
+## Domain extraction compatibility
+
+`FnbDietaryTag` now has its canonical pure-Dart implementation in
+[`ky_fnb_domain`](../ky_fnb_domain/README.md). This package keeps the existing
+`package:ky_fnb_core/ky_fnb_core.dart` export and its previous internal source
+path as forwarding compatibility surfaces. New pure-Dart consumers should
+depend on `ky_fnb_domain` directly; do not add further domain models to this
+Flutter-dependent facade without an explicit ownership and dependency review.
