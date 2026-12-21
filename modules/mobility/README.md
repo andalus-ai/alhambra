@@ -43,3 +43,4 @@ See:
 - [M0 ownership and source inventory](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md)
 - [M1 family grouping and Passenger host relocation](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M1.md)
 - [M2 Ride capability extraction](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M2.md)
+- [M3 Finance Wallet contracts and migration boundary](../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M3.md)
