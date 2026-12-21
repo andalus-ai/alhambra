@@ -28,3 +28,10 @@ A report can have complete compliance checks and still be blocked from release b
 ## Next gate
 
 Trace the report-pack composition call sites and supply release summaries only from the existing release-control application workflow. Do not synthesize release state from compliance ratios or infer sign-off/distribution state from navigation or UI presence.
+
+
+## Host composition wiring
+
+The canonical report-pack route in `FinancialStatementsScreen` supplies `currentFinancialReportReleaseControlSummaryProvider` to `FinancialReportPackView.releaseControlSummary`. That provider composes the existing sign-off, distribution, package-integrity and management-measure release inputs through `FinancialReportReleaseControlService`. The view remains a consumer of a completed summary; it does not calculate release readiness itself.
+
+The separate Report Release center continues to use the same provider and retains its dedicated operational controls. This avoids a second release-summary calculation path and keeps mutations in the release workflows.
