@@ -65,7 +65,7 @@ jobs:
             echo "No changed Accounting Dart files to format-check."
             exit 0
           fi
-          printf '%s\\n' "${changed_files}" | xargs -r dart format --output=none --set-exit-if-changed
+          printf '%s\n' "${changed_files}" | xargs -r dart format --output=none --set-exit-if-changed
 
       - name: Analyze package
         run: flutter analyze --fatal-infos
