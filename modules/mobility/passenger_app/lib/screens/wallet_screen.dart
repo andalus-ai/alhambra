@@ -209,8 +209,7 @@ class WalletScreen extends ConsumerWidget {
   }
 
   void _showAddCardSheet(BuildContext context, WidgetRef ref) {
-    final numberController = TextEditingController();
-    final expiryController = TextEditingController();
+    final lastFourController = TextEditingController();
     final labelController = TextEditingController();
     showModalBottomSheet(
       context: context,
@@ -223,17 +222,13 @@ class WalletScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add payment method', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text('Add payment method (demo metadata)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 16),
             TextField(
-              controller: numberController,
+              controller: lastFourController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'Card number', prefixIcon: Icon(Icons.credit_card_rounded)),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: expiryController,
-              decoration: const InputDecoration(hintText: 'Expiry (MM/YY)', prefixIcon: Icon(Icons.calendar_month_rounded)),
+              maxLength: 4,
+              decoration: const InputDecoration(hintText: 'Last four digits (demo only)', prefixIcon: Icon(Icons.credit_card_rounded)),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -242,13 +237,12 @@ class WalletScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             AppPrimaryButton(
-              label: 'Save card',
-              onPressed: numberController.text.trim().isEmpty
+              label: 'Save display method',
+              onPressed: lastFourController.text.trim().length != 4
                   ? null
                   : () {
                       ref.read(paymentMethodsProvider.notifier).addCard(
-                            numberController.text.trim(),
-                            expiryController.text.trim().isEmpty ? '--/--' : expiryController.text.trim(),
+                            lastFourController.text.trim(),
                             labelController.text.trim(),
                           );
                       Navigator.of(sheetContext).pop();
