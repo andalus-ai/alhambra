@@ -12,8 +12,7 @@ final paymentMethodRepositoryProvider = Provider<PaymentMethodRepository>(
   (ref) => PassengerLocalPaymentMethodRepository(),
 );
 
-/// Real Stripe integration (see the class doc comment for the one backend
-/// endpoint it needs to actually process a charge).
+/// Unconfigured demo adapter. It must not be treated as a production provider.
 final paymentGatewayRepositoryProvider = Provider<PaymentGatewayRepository>((ref) => StripePaymentGatewayRepository());
 
 /// Manages the passenger's saved payment methods (2.15). The initial list
@@ -23,33 +22,33 @@ final paymentGatewayRepositoryProvider = Provider<PaymentGatewayRepository>((ref
 class PaymentMethodsNotifier extends StateNotifier<List<PaymentMethod>> {
   final PaymentMethodRepository _repository;
 
-  PaymentMethodsNotifier(this._repository)
-      : super(const [
-          PaymentMethod(id: 'cash', label: 'Cash', subtitle: 'Pay driver directly', type: PaymentMethodType.cash, isDefault: true),
-          PaymentMethod(id: 'card', label: 'Visa •• 4821', subtitle: 'Expires 08/28', type: PaymentMethodType.card),
-          PaymentMethod(id: 'wallet', label: 'Wallet', subtitle: 'In-app balance', type: PaymentMethodType.wallet),
-          PaymentMethod(id: 'qr', label: 'QRIS', subtitle: 'Scan to pay', type: PaymentMethodType.qr),
-          PaymentMethod(id: 'corporate', label: 'Corporate account', subtitle: 'Acme Inc.', type: PaymentMethodType.corporate),
-        ]) {
+  Object? _loadError;
+
+  PaymentMethodsNotifier(this._repository) : super(const []) {
     _loadPersisted();
   }
 
+  String? get loadError => _loadError?.toString();
+
   Future<void> _loadPersisted() async {
-    final methods = await _repository.fetchPaymentMethods();
-    if (mounted) state = methods;
+    try {
+      final methods = await _repository.fetchPaymentMethods();
+      if (mounted) state = methods;
+    } catch (error) {
+      _loadError = error;
+    }
   }
 
-  /// Demo-only compatibility path. The raw number is reduced to last-four
-  /// metadata before persistence; it is never passed to a provider or stored.
+  /// Demo metadata entry only; accepts four display digits, never a full PAN.
   /// Production enrollment must use a provider-hosted tokenization flow.
-  Future<void> addCard(String cardNumber, String expiry, String label) async {
-    final lastFour = cardNumber.length >= 4
-        ? cardNumber.substring(cardNumber.length - 4)
-        : cardNumber;
+  Future<void> addCard(String lastFour, String label) async {
+    if (!RegExp(r'^\\d{4}$').hasMatch(lastFour)) {
+      throw const FormatException('Enter exactly four display digits.');
+    }
     final method = PaymentMethod(
       id: 'card_${DateTime.now().microsecondsSinceEpoch}',
       label: label.isEmpty ? 'Card •• $lastFour' : label,
-      subtitle: 'Expires $expiry',
+      subtitle: 'Local demo metadata only',
       type: PaymentMethodType.card,
     );
     await _repository.savePaymentMethod(method);
