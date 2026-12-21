@@ -37,7 +37,7 @@ The separate `modules/finance/ewallet/ewallet.dart` is a standalone visual
 sample application, not a reusable wallet domain package. It is not imported
 or promoted as the canonical wallet implementation.
 
-## Verification
+See [Passenger Wallet migration M4](../../../Docs/architecture/MOBILITY_PASSENGER_EXTRACTION_M4.md) for the schema and activation boundary.\n\n## Verification
 
 Run `dart pub get`, `dart format --output=none --set-exit-if-changed lib test`,
 `dart analyze` and `dart test` from this package.
