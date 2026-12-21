@@ -797,8 +797,7 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Do not move service alerts/context, attention signals, station, menu/recipe
   read models or presentation helpers by analogy. Each needs its own owner,
   import closure and consumer/persistence evidence.
-- Keep `ky_fnb_ui` gated until all six current widget exports and their
-  transitive dependencies, tests and consumers have been traced.
+- Do not create `ky_fnb_ui` by symmetry or to duplicate generic `AH*` primitives; reconsider only when a genuinely specialized UI capability has independent consumers and lifecycle evidence.
 
 
 ## Shared Alhambra design-system alignment (M4)
@@ -810,3 +809,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - The historical `FnbStatusPill`, `FnbStatusBadge`, `FnbMetricChip` and `FnbAttentionBanner` remain deprecated compatibility adapters in `ky_fnb_core`; do not add new consumers.
 - Create a dedicated F&B UI package only when domain specialization, traced consumers, independent tests/release lifecycle and a justified dependency boundary are demonstrated.
 - See `Docs/architecture/fnb/FNB_SHARED_UI_EXTRACTION_M4.md` for the decision and migration policy.
+
+
+## Kitchen shared primitive migration (M7)
+
+- Kitchen widgets must use `AHStatusBadge`, `AHStatusPill`, `AHMetricChip` and `AHInlineNotice` directly for neutral presentation. Do not add new `FnbStatusBadge`, `FnbStatusPill` or `FnbMetricChip` usages.
+- Keep `FnbServiceStatus` to color/icon mapping, ticket timing, station pressure, recipe-production meaning and operator workflow composition in `ky_kitchen`.
+- Keep `KitchenTicketActionFeedbackBanner` as a Kitchen semantic composite over `AHInlineNotice`; do not move undo/dismiss behavior or live-region messaging into the global primitive.
+- Deprecated F&B wrappers remain exported by `ky_fnb_core` for downstream compatibility; do not remove them without a consumer migration.
+- See `Docs/architecture/fnb/FNB_KITCHEN_AH_PRIMITIVE_ALIGNMENT_M7.md`.
