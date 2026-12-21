@@ -20,7 +20,6 @@ void main() {
         ),
       ),
     );
-
     expect(find.byIcon(Icons.verified_outlined), findsOneWidget);
     expect(find.byTooltip('Verified'), findsOneWidget);
     await tester.longPress(find.byTooltip('Verified'));
@@ -38,11 +37,25 @@ void main() {
         ),
       ),
     );
-
     final text = tester.widget<Text>(find.text('Awaiting quality and compliance review'));
     expect(text.maxLines, 1);
     expect(text.overflow, TextOverflow.ellipsis);
     expect(tester.getSize(find.byType(AHStatusPill)).width, lessThanOrEqualTo(120));
+  });
+
+  testWidgets('AH status pill exposes its label to assistive technology', (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    await tester.pumpWidget(
+      harness(
+        const AHStatusPill(
+          label: 'Awaiting approval',
+          color: Colors.orange,
+          icon: Icons.hourglass_top,
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Awaiting approval'), findsOneWidget);
   });
 
   testWidgets('AH metric chip supports outlined and theme-derived styling', (tester) async {
@@ -55,7 +68,6 @@ void main() {
         theme: AlhambraTheme.dark(),
       ),
     );
-
     expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
     expect(find.text('14m average'), findsOneWidget);
     final decoration = tester.widget<DecoratedBox>(
@@ -65,6 +77,47 @@ void main() {
       ),
     ).decoration as BoxDecoration;
     expect(decoration.border, isNotNull);
+  });
+
+  testWidgets('EmptyState presents title, message, icon and actionable CTA', (tester) async {
+    var actionTriggered = false;
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AlhambraTheme.light(),
+        home: Scaffold(
+          body: EmptyState(
+            title: 'No invoices yet',
+            message: 'Create an invoice to begin.',
+            icon: Icons.receipt_long_outlined,
+            action: ElevatedButton(
+              onPressed: () => actionTriggered = true,
+              child: const Text('Create invoice'),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('No invoices yet'), findsOneWidget);
+    expect(find.text('Create an invoice to begin.'), findsOneWidget);
+    expect(find.byIcon(Icons.receipt_long_outlined), findsOneWidget);
+    expect(find.bySemanticsLabel('No invoices yet'), findsOneWidget);
+    await tester.tap(find.text('Create invoice'));
+    expect(actionTriggered, isTrue);
+  });
+
+  testWidgets('EmptyState supports the no-message/no-action form', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: EmptyState(title: 'Nothing to review'),
+        ),
+      ),
+    );
+    expect(find.text('Nothing to review'), findsOneWidget);
+    expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
+    expect(find.byType(ElevatedButton), findsNothing);
   });
 
   testWidgets('legacy Alhambra names remain source-compatible', (tester) async {
