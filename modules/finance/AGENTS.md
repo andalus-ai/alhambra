@@ -457,6 +457,7 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md`.
 
 
+- The canonical report-pack screen must pass `currentFinancialReportReleaseControlSummaryProvider` into `FinancialReportPackView.releaseControlSummary`. Reuse this existing provider; do not reconstruct release readiness in the screen or in the presentation widget.
 ## Billing SQLite schema milestone (M2-E2)
 
 - The optional `ky_billing_sqlite` package reuses the host-injected, already-open `alhambra_data.Database`. Never open/close a connection or add a parallel SQLite manager in a Billing adapter.
