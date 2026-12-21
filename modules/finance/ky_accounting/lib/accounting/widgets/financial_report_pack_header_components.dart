@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../widgets/ui/app_surface.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 import '../models/financial_report_pack.dart';
 
 class FinancialReportPackSummaryHeader extends StatelessWidget {
@@ -21,7 +21,7 @@ class FinancialReportPackSummaryHeader extends StatelessWidget {
     final accent = financialReportPackReadinessAccent(isDarkMode);
     final readiness = (pack.readinessRatio * 100).round();
 
-    return AppSurface(
+    return AHSectionSurface(
       padding: const EdgeInsets.all(20),
       backgroundColor:
           isDarkMode ? const Color(0xFF2C2C44) : const Color(0xFFF8FAFC),

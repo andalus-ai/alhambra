@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:alhambra_ui/alhambra_ui.dart';
 
 import 'financial_report_panel_components.dart';
 import 'financial_report_tinted_surface_components.dart';
 
+/// Finance compatibility adapter around the domain-neutral status pill.
 class FinancialReportDisclosureStatusBadge extends StatelessWidget {
   final String label;
   final Color color;
@@ -15,25 +17,14 @@ class FinancialReportDisclosureStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 220),
-      child: FinancialReportTintedSurface(
-        color: color,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        fillAlpha: 0.1,
-        borderAlpha: 0.24,
-        borderRadius: 999,
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
+    return AHStatusPill(
+      label: label,
+      color: color,
+      maxWidth: 220,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      backgroundOpacity: 0.1,
+      borderOpacity: 0.24,
+      borderRadius: 999,
     );
   }
 }

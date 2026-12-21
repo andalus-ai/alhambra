@@ -10,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  ky_fnb_domain:
+    path: ../ky_fnb_domain
   alhambra_ui:
     path: ../../../packages/alhambra_ui
 

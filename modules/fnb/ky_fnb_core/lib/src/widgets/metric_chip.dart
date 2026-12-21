@@ -1,7 +1,8 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-/// F&B compatibility facade for the shared Alhambra metric chip.
+/// @deprecated Use [AHMetricChip] directly.
+@Deprecated('Use AHMetricChip directly.')
 class FnbMetricChip extends StatelessWidget {
   const FnbMetricChip({
     super.key,
@@ -41,7 +42,7 @@ class FnbMetricChip extends StatelessWidget {
   final bool outlined;
 
   @override
-  Widget build(BuildContext context) => AlhambraMetricChip(
+  Widget build(BuildContext context) => AHMetricChip(
     icon: icon,
     label: label,
     foregroundColor: foregroundColor,

@@ -1,0 +1,226 @@
+import 'package:alhambra_data/alhambra_data.dart';
+
+/// Applies the Billing-owned schema to an already-open host database.
+///
+/// The host owns opening/closing the Database, encryption, backup and
+/// recovery policy. This migrator never creates or closes a connection.
+/// Migrations use the supplied transaction boundary and do not touch
+/// SQLite's global user_version or another capability's schema marker.
+final class BillingSqliteMigrator {
+  const BillingSqliteMigrator();
+
+  static const int schemaVersion = 1;
+
+  Future<void> migrate(Database database) async {
+    await database.transaction((tx) async {
+      await tx.execute('''
+        CREATE TABLE IF NOT EXISTS billing_schema (
+          singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+          version INTEGER NOT NULL CHECK (version >= 0)
+        )
+      ''');
+
+      final rows = await tx.query(
+        'SELECT version FROM billing_schema WHERE singleton = 1',
+      );
+      if (rows.length > 1) {
+        throw StateError('Billing schema marker is corrupt: multiple rows.');
+      }
+      final current = rows.isEmpty ? 0 : _readVersion(rows.single['version']);
+      if (current > schemaVersion) {
+        throw StateError(
+          'Billing schema $current is newer than supported $schemaVersion.',
+        );
+      }
+      if (current == schemaVersion) return;
+      if (current != 0) {
+        throw StateError('No Billing migration path from schema $current.');
+      }
+
+      await _createVersionOne(tx);
+      await tx.execute(
+        'INSERT INTO billing_schema(singleton, version) VALUES (1, :version)',
+        parameters: {'version': schemaVersion},
+      );
+    });
+  }
+
+  int _readVersion(Object? value) {
+    if (value is int && value >= 0) return value;
+    throw FormatException('Invalid Billing schema version marker.', value);
+  }
+
+  Future<void> _createVersionOne(DatabaseTransaction tx) async {
+    await tx.execute('''
+      CREATE TABLE billing_drafts (
+        tenant_id TEXT NOT NULL CHECK (length(trim(tenant_id)) > 0),
+        legal_entity_id TEXT NOT NULL CHECK (length(trim(legal_entity_id)) > 0),
+        draft_id TEXT NOT NULL CHECK (length(trim(draft_id)) > 0),
+        schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+        payload_json TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        created_at_micros INTEGER NOT NULL,
+        updated_at_micros INTEGER NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, draft_id)
+      )
+    ''');
+
+    await tx.execute('''
+      CREATE TABLE billing_invoices (
+        tenant_id TEXT NOT NULL CHECK (length(trim(tenant_id)) > 0),
+        legal_entity_id TEXT NOT NULL CHECK (length(trim(legal_entity_id)) > 0),
+        invoice_id TEXT NOT NULL CHECK (length(trim(invoice_id)) > 0),
+        lifecycle_code TEXT NOT NULL,
+        numbering_series_id TEXT,
+        numbering_period TEXT,
+        issued_number TEXT,
+        issued_at_micros INTEGER,
+        created_at_micros INTEGER NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, invoice_id),
+        CHECK (
+          (issued_number IS NULL AND numbering_series_id IS NULL
+            AND numbering_period IS NULL AND issued_at_micros IS NULL)
+          OR
+          (issued_number IS NOT NULL AND numbering_series_id IS NOT NULL
+            AND numbering_period IS NOT NULL AND issued_at_micros IS NOT NULL)
+        )
+      )
+    ''');
+
+    await tx.execute('''
+      CREATE UNIQUE INDEX billing_invoice_issued_number_unique
+      ON billing_invoices(
+        tenant_id, legal_entity_id, numbering_series_id,
+        numbering_period, issued_number
+      )
+      WHERE issued_number IS NOT NULL
+    ''');
+
+    await tx.execute('''
+      CREATE TABLE billing_invoice_snapshots (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        invoice_id TEXT NOT NULL,
+        snapshot_version INTEGER NOT NULL CHECK (snapshot_version > 0),
+        payload_schema_version INTEGER NOT NULL CHECK (payload_schema_version > 0),
+        snapshot_json TEXT NOT NULL,
+        content_fingerprint TEXT NOT NULL CHECK (length(content_fingerprint) > 0),
+        created_at_micros INTEGER NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, invoice_id, snapshot_version),
+        FOREIGN KEY (tenant_id, legal_entity_id, invoice_id)
+          REFERENCES billing_invoices(tenant_id, legal_entity_id, invoice_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_invoice_snapshots_no_update
+      BEFORE UPDATE ON billing_invoice_snapshots
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing invoice snapshots are immutable');
+      END
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_invoice_snapshots_no_delete
+      BEFORE DELETE ON billing_invoice_snapshots
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing invoice snapshots are immutable');
+      END
+    ''');
+
+    await tx.execute('''
+      CREATE TABLE billing_numbering_counters (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        series_id TEXT NOT NULL,
+        period_key TEXT NOT NULL,
+        next_value INTEGER NOT NULL CHECK (next_value > 0),
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        PRIMARY KEY (tenant_id, legal_entity_id, series_id, period_key)
+      )
+    ''');
+
+    await tx.execute('''
+      CREATE TABLE billing_issue_idempotency (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        source_system TEXT NOT NULL,
+        source_type TEXT NOT NULL,
+        source_id TEXT NOT NULL,
+        request_version INTEGER NOT NULL CHECK (request_version > 0),
+        content_fingerprint TEXT NOT NULL CHECK (length(content_fingerprint) > 0),
+        invoice_id TEXT NOT NULL,
+        recorded_at_micros INTEGER NOT NULL,
+        PRIMARY KEY (
+          tenant_id, legal_entity_id, source_system, source_type,
+          source_id, request_version
+        ),
+        UNIQUE (tenant_id, legal_entity_id, invoice_id),
+        FOREIGN KEY (tenant_id, legal_entity_id, invoice_id)
+          REFERENCES billing_invoices(tenant_id, legal_entity_id, invoice_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+
+    await tx.execute('''
+      CREATE TABLE billing_audit (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        audit_id TEXT NOT NULL,
+        invoice_id TEXT NOT NULL,
+        actor_id TEXT NOT NULL CHECK (length(trim(actor_id)) > 0),
+        action_code TEXT NOT NULL,
+        occurred_at_micros INTEGER NOT NULL,
+        details_json TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, audit_id),
+        FOREIGN KEY (tenant_id, legal_entity_id, invoice_id)
+          REFERENCES billing_invoices(tenant_id, legal_entity_id, invoice_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+
+    await tx.execute('''
+      CREATE TRIGGER billing_audit_no_update
+      BEFORE UPDATE ON billing_audit
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing audit records are append-only');
+      END
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_audit_no_delete
+      BEFORE DELETE ON billing_audit
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing audit records are append-only');
+      END
+    ''');
+
+    await tx.execute('''
+      CREATE TABLE billing_outbox (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        event_id TEXT NOT NULL,
+        aggregate_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        event_version INTEGER NOT NULL CHECK (event_version > 0),
+        occurred_at_micros INTEGER NOT NULL,
+        payload_json TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, event_id),
+        FOREIGN KEY (tenant_id, legal_entity_id, aggregate_id)
+          REFERENCES billing_invoices(tenant_id, legal_entity_id, invoice_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+
+    await tx.execute('''
+      CREATE INDEX billing_invoice_scope_status_date
+      ON billing_invoices(
+        tenant_id, legal_entity_id, lifecycle_code, issued_at_micros
+      )
+    ''');
+    await tx.execute('''
+      CREATE INDEX billing_outbox_scope_order
+      ON billing_outbox(
+        tenant_id, legal_entity_id, occurred_at_micros, event_id
+      )
+    ''');
+  }
+}

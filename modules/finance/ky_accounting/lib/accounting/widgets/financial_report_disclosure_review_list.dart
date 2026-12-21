@@ -128,35 +128,9 @@ class FinancialReportDisclosureReviewCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              FinancialReportDisclosureStatusBadge(
-                label: _statusLabel(item),
-                color: color,
-              ),
-              FinancialReportDisclosureStatusBadge(
-                label: item.requirement.priority.label,
-                color:
-                    item.requirement.blocksClose
-                        ? Colors.orange.shade700
-                        : Colors.blueGrey,
-              ),
-              FinancialReportDisclosureStatusBadge(
-                label: item.requirement.owner,
-                color: colorScheme.primary,
-              ),
-              FinancialReportDisclosureStatusBadge(
-                label: 'Note ${item.requirement.noteNumber}',
-                color: Colors.blueGrey,
-              ),
-              for (final reference in item.requirement.standardReferences)
-                FinancialReportDisclosureStatusBadge(
-                  label: reference,
-                  color: colorScheme.secondary,
-                ),
-            ],
+          FinancialReportDisclosureReviewStatusGroup(
+            item: item,
+            colorScheme: colorScheme,
           ),
           if (resolution != null) ...[
             const SizedBox(height: 12),
@@ -205,6 +179,56 @@ class FinancialReportDisclosureReviewCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Finance-owned composite for disclosure status and supporting metadata.
+///
+/// Domain-specific status mapping stays here; each label is rendered by the
+/// shared atomic AHStatusPill through FinancialReportDisclosureStatusBadge.
+class FinancialReportDisclosureReviewStatusGroup extends StatelessWidget {
+  const FinancialReportDisclosureReviewStatusGroup({
+    required this.item,
+    required this.colorScheme,
+    super.key,
+  });
+
+  final FinancialReportDisclosureReviewItem item;
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = _statusColor(item, colorScheme);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        FinancialReportDisclosureStatusBadge(
+          label: _statusLabel(item),
+          color: statusColor,
+        ),
+        FinancialReportDisclosureStatusBadge(
+          label: item.requirement.priority.label,
+          color:
+              item.requirement.blocksClose
+                  ? Colors.orange.shade700
+                  : Colors.blueGrey,
+        ),
+        FinancialReportDisclosureStatusBadge(
+          label: item.requirement.owner,
+          color: colorScheme.primary,
+        ),
+        FinancialReportDisclosureStatusBadge(
+          label: 'Note ${item.requirement.noteNumber}',
+          color: Colors.blueGrey,
+        ),
+        for (final reference in item.requirement.standardReferences)
+          FinancialReportDisclosureStatusBadge(
+            label: reference,
+            color: colorScheme.secondary,
+          ),
+      ],
     );
   }
 }

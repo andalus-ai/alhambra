@@ -20,7 +20,8 @@ void main() {
       ).toList();
 
       expect(adapter.lastOptions?.headers['Accept'], 'text/event-stream');
-      expect(adapter.lastOptions?.headers['Authorization'], 'Bearer test-token');
+      expect(
+          adapter.lastOptions?.headers['Authorization'], 'Bearer test-token');
       expect(events, hasLength(1));
       expect(events.single.id, '8');
       expect(events.single.event, 'ticket');
@@ -29,20 +30,29 @@ void main() {
     });
 
     test('rejects non-200 HTTP responses', () async {
-      final dio = Dio()..httpClientAdapter = _SseAdapter(
-        statusCode: 401, contentType: 'application/json', body: '{}',
-      );
+      final dio = Dio()
+        ..httpClientAdapter = _SseAdapter(
+          statusCode: 401,
+          contentType: 'application/json',
+          body: '{}',
+        );
       expect(
-        () => DioSseClient(dio: dio).connect('https://api.example.test/events').toList(),
-        throwsA(isA<SseTransportException>().having((e) => e.statusCode, 'statusCode', 401)),
+        () => DioSseClient(dio: dio)
+            .connect('https://api.example.test/events')
+            .toList(),
+        throwsA(isA<SseTransportException>()
+            .having((e) => e.statusCode, 'statusCode', 401)),
       );
       dio.close(force: true);
     });
 
     test('rejects an unexpected content type', () async {
-      final dio = Dio()..httpClientAdapter = _SseAdapter(
-        statusCode: 200, contentType: 'application/json', body: '{}',
-      );
+      final dio = Dio()
+        ..httpClientAdapter = _SseAdapter(
+          statusCode: 200,
+          contentType: 'application/json',
+          body: '{}',
+        );
       expect(
         () => DioSseClient(dio: dio).connect('https://api.example.test/events').toList(),
         throwsA(isA<SseTransportException>()),
@@ -62,12 +72,17 @@ void main() {
       );
     });
 
-    test('flushes a final event when the response ends without a blank line', () async {
-      final dio = Dio()..httpClientAdapter = _SseAdapter(
-        statusCode: 200, contentType: 'text/event-stream', body: 'data: final',
-      );
+    test('flushes a final event when the response ends without a blank line',
+        () async {
+      final dio = Dio()
+        ..httpClientAdapter = _SseAdapter(
+          statusCode: 200,
+          contentType: 'text/event-stream',
+          body: 'data: final',
+        );
       final events = await DioSseClient(dio: dio)
-          .connect('https://api.example.test/events').toList();
+          .connect('https://api.example.test/events')
+          .toList();
       expect(events, hasLength(1));
       expect(events.single.data, 'final');
       dio.close(force: true);
@@ -76,7 +91,10 @@ void main() {
 }
 
 final class _SseAdapter implements HttpClientAdapter {
-  _SseAdapter({required this.statusCode, required this.contentType, required this.body});
+  _SseAdapter(
+      {required this.statusCode,
+      required this.contentType,
+      required this.body});
 
   final int statusCode;
   final String contentType;
@@ -93,7 +111,9 @@ final class _SseAdapter implements HttpClientAdapter {
     return ResponseBody.fromString(
       body,
       statusCode,
-      headers: {Headers.contentTypeHeader: [contentType]},
+      headers: {
+        Headers.contentTypeHeader: [contentType]
+      },
     );
   }
 

@@ -14,6 +14,14 @@ final class NumouStaleTenantRequestException implements Exception {
       'Tenant-scoped result for "$tenantId" is no longer current.';
 }
 
+/// Raised when an operation requires an active tenant but none is available.
+final class NumouTenantContextUnavailableException implements Exception {
+  const NumouTenantContextUnavailableException();
+
+  @override
+  String toString() => 'An active tenant-bound session is required.';
+}
+
 /// Guards consumption of tenant-scoped operation results.
 ///
 /// The supplied operation should include the network request and any response
@@ -45,5 +53,34 @@ final class NumouTenantRequestGuard {
     }
 
     return result;
+  }
+
+  /// Captures the current tenant lease and runs one tenant-scoped operation.
+  ///
+  /// Passes the opaque [NumouTenantRequestLease] to [operation] so callers can
+  /// partition local repository/cache work by [NumouTenantRequestLease.tenantId]
+  /// without treating that identifier as authorization. The operation should
+  /// include the complete remote request and decoding step. A fresh lease is
+  /// captured for every independently initiated operation.
+  ///
+  /// Throws [NumouTenantContextUnavailableException] when no active,
+  /// unexpired tenant-bound credential is available, and
+  /// [NumouStaleTenantRequestException] when the context changes before or
+  /// during the operation.
+  ///
+  /// This convenience method does not cancel transport work or reverse
+  /// server-side effects. Numou remains the server-side authorization
+  /// authority.
+  Future<T> runCurrent<T>({
+    required Future<T> Function(NumouTenantRequestLease lease) operation,
+  }) async {
+    final lease = await _contextManager.captureRequestLease();
+    if (lease == null) {
+      throw const NumouTenantContextUnavailableException();
+    }
+    return run<T>(
+      lease: lease,
+      operation: () => operation(lease),
+    );
   }
 }

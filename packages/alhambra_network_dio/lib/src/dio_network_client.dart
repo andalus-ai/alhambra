@@ -66,7 +66,9 @@ final class DioNetworkClient implements NetworkClient {
 
         // Apply response interceptors
         NetworkResponse<Object?> raw = NetworkResponse<Object?>(
-            statusCode: resp.statusCode, data: resp.data, headers: resp.headers);
+            statusCode: resp.statusCode,
+            data: resp.data,
+            headers: resp.headers);
         for (final interceptor in _config.interceptors.reversed) {
           raw = await interceptor.onResponse(raw);
         }
@@ -218,8 +220,7 @@ final class DioNetworkClient implements NetworkClient {
 
   @override
   Future<NetworkResponse<T>> delete<T>(String path,
-          {Map<String, String>? headers,
-          T Function(Object?)? decoder}) =>
+          {Map<String, String>? headers, T Function(Object?)? decoder}) =>
       send(
           NetworkRequest(
               method: RequestMethod.delete,

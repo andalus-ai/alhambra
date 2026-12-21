@@ -1,6 +1,6 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
-import 'restaurant_inline_notice.dart';
 
 class RestaurantEmptyState extends StatelessWidget {
   const RestaurantEmptyState({
@@ -23,7 +23,7 @@ class RestaurantEmptyState extends StatelessWidget {
     final actionLabel = this.actionLabel;
     final onAction = this.onAction;
 
-    return RestaurantInlineNotice(
+    return AHInlineNotice(
       icon: icon,
       message: message,
       backgroundColor: colors.surfaceContainerHighest.withValues(alpha: .4),

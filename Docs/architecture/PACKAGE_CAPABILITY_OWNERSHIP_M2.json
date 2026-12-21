@@ -1,0 +1,830 @@
+{
+  "schema_version": 1,
+  "repository": "andalus-ai/alhambra",
+  "ref": "main",
+  "snapshot_date": "2026-12-21",
+  "manifest_count": 115,
+  "counts": {
+    "product/application": 1,
+    "example/demo": 8,
+    "domain-capability-candidate": 51,
+    "legacy-or-shared-candidate": 6,
+    "integration-adapter": 2,
+    "framework-infrastructure-review": 4,
+    "shared-infrastructure": 19,
+    "domain-capability": 8,
+    "neutral-foundation": 2,
+    "capability-or-integration-review": 1,
+    "shared-infrastructure-adapter": 7,
+    "test-support": 4,
+    "review-required": 2
+  },
+  "classification_note": "Provisional path/manifest inventory. Source dependency closure, public API, runtime consumers, routes, generated sources, serialization and persisted-format usage require scanner output plus manual trace.",
+  "packages": [
+    {
+      "path": "alhambra_app/pubspec.yaml",
+      "ownership_layer": "product/application",
+      "logical_owner": "Alhambra app host",
+      "disposition": "observed path; inspect composition",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "design_system/ky_storybook/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "examples/commerce_catalog_plugin/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "examples/commerce_ordering_plugin/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "examples/commerce_pos_hardware_mobile_adapter/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "examples/commerce_pos_hardware_plugin/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "examples/commerce_pos_mobile_host/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "examples/commerce_pos_plugin/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "examples/plugin_host_starter/pubspec.yaml",
+      "ownership_layer": "example/demo",
+      "logical_owner": "Example or design-system showcase",
+      "disposition": "observed path; not runtime foundation",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/commerce/ky_cashier/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "commerce",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/common/ky_avatar/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "common",
+      "disposition": "legacy tree; do not infer shared ownership from name",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/crm/queue_ui/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "crm",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/dashboard/ky_dashboard/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "dashboard",
+      "disposition": "legacy tree; do not infer shared ownership from name",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_archive/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_asset_library/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_asset_processing/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_asset_raster/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_asset_shape/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_asset_shape_editor/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_asset_shape_preview/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_asset_vector/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_collaboration/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_core/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_editor/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_editor_core/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_editor_flutter/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/digit/layout_import/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/education/ky_lms/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "education",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/acc_core/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/acc_gl/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_accounting/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_accounting_sqlite/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_billing/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_billing_application/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_billing_domain/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_billing_sqlite/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_currency/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_financial_core/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/ky_money/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/finance/wallet/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_fnb_core/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_fnb_domain/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_fnb_production/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_kitchen/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_kitchen_network/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_kitchen_sqlite/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_restaurant/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/fnb/ky_restaurant_kitchen/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/gallery/ky_exporter/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "gallery",
+      "disposition": "legacy tree; do not infer shared ownership from name",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/hardware/ky_print_recipe/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "hardware",
+      "disposition": "legacy tree; do not infer shared ownership from name",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/mobility/passenger_app/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "mobility",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/mobility/ride/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "mobility",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/payment/core/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "payment",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/payment/ui/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "payment",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/security/ky_face/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "security",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/security/ky_ktp/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "security",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/security/ky_otp/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "security",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/security/ky_pattern_lock/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "security",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/security/ky_photo_profile/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "security",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/security/ky_security/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "security",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/security/ky_token_verifier/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "security",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/survey/ky_qna/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "survey",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/survey/ky_quisioner/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "survey",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/survey/ky_rating/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "survey",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/tools/advanced_table/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "tools",
+      "disposition": "legacy tree; do not infer shared ownership from name",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/tools/ky_layout_builder/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "tools",
+      "disposition": "legacy tree; do not infer shared ownership from name",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_adapter_batik/pubspec.yaml",
+      "ownership_layer": "integration-adapter",
+      "logical_owner": "External integration adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_api/pubspec.yaml",
+      "ownership_layer": "framework-infrastructure-review",
+      "logical_owner": "Framework API/runtime/host surface",
+      "disposition": "review dependency direction and minimal-host needs",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_charts_tenun/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_commerce_pos_bootstrap/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Commerce / POS",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_commerce_pos_crypto/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Commerce / POS",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_commerce_pos_domain/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Commerce / POS",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_commerce_pos_sembast/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Commerce / POS",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_commerce_pos_storage/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Commerce / POS",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_core/pubspec.yaml",
+      "ownership_layer": "neutral-foundation",
+      "logical_owner": "Framework kernel / extension contract",
+      "disposition": "provisional; validate public API and imports",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_data/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_data_file_local/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_data_prefs/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_data_secure/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_data_sembast/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_data_sqflite/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_data_sqlite/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_identity/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_identity_oauth/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_identity_sqlite/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_intelligence/pubspec.yaml",
+      "ownership_layer": "capability-or-integration-review",
+      "logical_owner": "Intelligence capability / integration surface",
+      "disposition": "review domain ownership and runtime coupling",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_lifecycle_file_store/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure-adapter",
+      "logical_owner": "Plugin lifecycle / persistence adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_lifecycle_sqlite_store/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure-adapter",
+      "logical_owner": "Plugin lifecycle / persistence adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_lifecycle_store_benchmark/pubspec.yaml",
+      "ownership_layer": "test-support",
+      "logical_owner": "Test / benchmark support",
+      "disposition": "must not be runtime dependency",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_lifecycle_store_test/pubspec.yaml",
+      "ownership_layer": "test-support",
+      "logical_owner": "Test / benchmark support",
+      "disposition": "must not be runtime dependency",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_localization/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_network/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_network_connectivity/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_network_dio/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_numou/pubspec.yaml",
+      "ownership_layer": "integration-adapter",
+      "logical_owner": "External integration adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_api/pubspec.yaml",
+      "ownership_layer": "neutral-foundation",
+      "logical_owner": "Framework kernel / extension contract",
+      "disposition": "provisional; validate public API and imports",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_host/pubspec.yaml",
+      "ownership_layer": "framework-infrastructure-review",
+      "logical_owner": "Framework API/runtime/host surface",
+      "disposition": "review dependency direction and minimal-host needs",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_host_services/pubspec.yaml",
+      "ownership_layer": "review-required",
+      "logical_owner": "Unclassified package",
+      "disposition": "manual ownership review required",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_install_filesystem/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure-adapter",
+      "logical_owner": "Plugin lifecycle / persistence adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_install_sqlite/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure-adapter",
+      "logical_owner": "Plugin lifecycle / persistence adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_project/pubspec.yaml",
+      "ownership_layer": "review-required",
+      "logical_owner": "Unclassified package",
+      "disposition": "manual ownership review required",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_provenance_sqlite/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure-adapter",
+      "logical_owner": "Plugin lifecycle / persistence adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_revocation_postgres/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure-adapter",
+      "logical_owner": "Plugin lifecycle / persistence adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_revocation_sqlite/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure-adapter",
+      "logical_owner": "Plugin lifecycle / persistence adapter",
+      "disposition": "optional; host-selected",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_runtime/pubspec.yaml",
+      "ownership_layer": "framework-infrastructure-review",
+      "logical_owner": "Framework API/runtime/host surface",
+      "disposition": "review dependency direction and minimal-host needs",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_test/pubspec.yaml",
+      "ownership_layer": "test-support",
+      "logical_owner": "Test / benchmark support",
+      "disposition": "must not be runtime dependency",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_profile/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_project_test/pubspec.yaml",
+      "ownership_layer": "test-support",
+      "logical_owner": "Test / benchmark support",
+      "disposition": "must not be runtime dependency",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_sdk/pubspec.yaml",
+      "ownership_layer": "framework-infrastructure-review",
+      "logical_owner": "Framework API/runtime/host surface",
+      "disposition": "review dependency direction and minimal-host needs",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_services/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_supply_chain_inventory_application/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Supply Chain / Inventory",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_supply_chain_inventory_domain/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Supply Chain / Inventory",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_supply_chain_inventory_sqlite/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Supply Chain / Inventory",
+      "disposition": "capability-owned; optional",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_ui/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_workspace/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    }
+  ]
+}

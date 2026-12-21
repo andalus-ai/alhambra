@@ -5,11 +5,13 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 ## Capability landing pages
 
 - [Foundation and composition](foundation/README.md)
+- [Deployment profiles M1](foundation/DEPLOYMENT_PROFILES_M1.md)
 - [Plugin API and runtime](plugin-runtime/README.md)
 - [UI, layouts, Home and Admin](ui/README.md)
 - [Dashboard](dashboard/README.md)
 - [Commerce and POS](commerce/README.md)
 - [Project](project/README.md)
+- [Project Schedule](project-schedule/README.md) — reserved capability; implementation readiness and source-recovery gate.
 - [Gantt](gantt/README.md)
 - [Finance and Accounting](finance/README.md)
 - [Identity, security and authorization](identity-security/README.md)
@@ -42,6 +44,11 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
 - [F&B Kitchen scoped ticket query M8](../FNB_KITCHEN_SCOPED_TICKET_QUERY_M8.md)
 
+## Mobility and Passenger
+
+- [Mobility capability family](mobility/README.md)
+- [Passenger/Mobility extraction audit M0](../architecture/MOBILITY_PASSENGER_EXTRACTION_M0.md)
+
 ## Passenger localization
 
 - [Passenger localization M10 — ride discovery and history catalog expansion](../architecture/ALHAMBRA_LOCALIZATION_M10_RIDE_DISCOVERY_HISTORY.md)
@@ -59,6 +66,8 @@ This index organizes Alhambra documentation by capability and ownership. Detaile
 - [Finance module inventory and consolidation baseline M0](../FINANCE_MODULE_CONSOLIDATION_M0.md)
 
 ## Foundation and application composition
+
+- [Deployment profile foundation M1](foundation/DEPLOYMENT_PROFILES_M1.md) — pure-Dart profile registry, resolver, capability preflight and host ownership boundaries.
 
 - [Foundation architecture baseline](../FOUNDATION_ARCHITECTURE_BASELINE.md)
 - [Modular product composition](../MODULAR_PRODUCT_COMPOSITION_M0.md)

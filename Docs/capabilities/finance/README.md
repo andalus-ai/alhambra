@@ -65,6 +65,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M1-P dependency edge disposition and targeted repairs](M1P_EDGE_DISPOSITION_AND_TARGETED_REPAIRS.md)
 - [M1-Q comment-aware Dart source scanner](M1Q_COMMENT_AWARE_SOURCE_SCANNER.md)
 - [M1-V Accounting UI boundary inventory](M1V_ACCOUNTING_UI_BOUNDARY_INVENTORY.md)
+- [M1-W shared UI primitive migration](M1W_SHARED_UI_PRIMITIVE_MIGRATION.md)
 - [M3-A atomic posting ports](M3A_ATOMIC_POSTING_PORTS.md)
 - [M3-B SQLite posting adapter](M3B_SQLITE_POSTING_ADAPTER.md)
 - [M3-C exact Money journal contract](M3C_EXACT_MONEY_JOURNAL_CONTRACT.md)
@@ -73,12 +74,14 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M3-F exact posting application coordinator](M3F_EXACT_POSTING_COORDINATOR.md)
 - [M3-G authoritative posting context](M3G_AUTHORITATIVE_POSTING_CONTEXT.md)
 - [M3-H CoA and period persistence integration audit](M3H_COA_AND_PERIOD_PERSISTENCE_AUDIT.md)
+- [M3-I strict financial-period snapshot import](M3I_STRICT_PERIOD_SNAPSHOT_IMPORT.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)
 - [Billing application read contract M2-D3](BILLING_APPLICATION_READ_CONTRACT_M2D3.md)
 - [Billing host reader source audit M2-D4](BILLING_HOST_READER_SOURCE_AUDIT_M2D4.md)
 - [Billing persistence architecture M2-E1](BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md)
+- [Billing SQLite schema M2-E2](BILLING_SQLITE_SCHEMA_M2E2.md)
 
 - [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
 

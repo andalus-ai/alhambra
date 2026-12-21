@@ -367,6 +367,15 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Do not make the adapter depend on the mixed legacy `ky_billing` package until a minimal presentation/application surface has a reviewed public barrel and accurate direct dependencies. Keep `ky_billing_domain` Flutter- and plugin-runtime-independent.
 - Test activation, duplicate registration, cross-owner ID rejection, partial-activation rollback, deactivation cleanup (including thrown deactivation), and invoice scope/authorization at the application boundary.
 - See `Docs/capabilities/finance/BILLING_HOST_ADAPTER_CONTRACT_M2D2.md`.
+## M1-W shared UI primitive migration
+
+- For generic presentation used by Accounting, depend directly on `packages/alhambra_ui` and import its public `package:alhambra_ui/alhambra_ui.dart` barrel. Do not import files from the transitional `alhambra/` host or create Finance-local copies of generic primitives.
+- Replace a legacy surface only when every used constructor property and behavior maps to the shared component. The first safe batch maps non-interactive `AppSurface` call sites to `AHSectionSurface`; preserve caller-owned financial layout, colors and content.
+- Do not map `AppSurface(elevated: true)` to `AHSectionSurface` without an explicit elevation equivalent; do not silently discard shadows or interaction semantics.
+- Treat buttons, info rows, text clusters, metric grids, select fields and dialog action layouts as separate semantic migrations. Similar-looking controls are not interchangeable; preserve focus, validation, disabled/loading states, responsive layout and accessibility.
+- Keep financial metrics, report pack layout, and report workflow composition in Accounting. Only neutral visual primitives belong in `alhambra_ui`.
+- See `Docs/capabilities/finance/M1W_SHARED_UI_PRIMITIVE_MIGRATION.md` for the symbol compatibility matrix and first migrated call sites.
+
 ## M1-T Accounting package boundary
 
 - Treat `ky_accounting` as a transitional Flutter application package, not a pure Dart domain package or publishable plugin.
@@ -413,3 +422,57 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - SQLite is an optional embedded/single-host profile only. The host may provide `Sqlite3Database` from `alhambra_data_sqlite`; do not create another raw sqlite3 manager. Multi-host deployments need a server-grade adapter with equivalent transaction/uniqueness guarantees.
 - No production reader or issue workflow is enabled by the M2-E1 architecture decision. Implement schema and adapter only after the M2-E2 acceptance tests are defined and pass.
 - See `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
+
+
+## M1-X shared status and empty-state validation
+
+- AHStatusPill is a neutral presentation primitive: the caller owns status meaning and semantic color. Preserve the explicit label, color, optional icon, width constraint and truncation behavior when adapting a domain widget.
+- EmptyState is a generic visual state, not an accounting workflow. Its title/message/icon/action are presentation inputs; keep action authorization and business behavior in the caller.
+- Before migrating a legacy AppStatusPill or AppEmptyState, enumerate actual constructor call sites and compare dark/light theme, dimensions, icon, action, overflow and accessibility behavior. Do not infer drop-in compatibility from names or an import inventory alone.
+- Add package-level widget tests for visible labels, semantics, constrained text, optional fields and caller-owned actions. Keep finance-specific close/report status meaning in Accounting.
+- The current M1-X batch validates the shared primitives and does not claim the missing legacy imports are resolved. See Docs/capabilities/finance/M1X_STATUS_AND_EMPTY_STATE_VALIDATION.md.
+
+
+## UI component composition ownership
+
+- Follow `Docs/architecture/UI_COMPONENT_COMPOSITION_MODEL_M0.md` for the atomic → composite → domain-specific component model.
+- Keep Finance state-to-label/color/icon mappings and workflow-specific compositions in Accounting/Finance. Use `alhambra_ui` atomics such as `AHStatusPill` as rendering primitives.
+- A Finance composite such as a report release status row may compose shared primitives, but must not be moved to `alhambra_ui` unless the same neutral pattern has real consumers in multiple capabilities.
+- Shared components receive presentation values and caller-owned callbacks; authorization, posting, approval and report-release transitions remain in Finance application/domain services.
+
+
+## M1-Z Financial report disclosure composite
+
+- `FinancialReportDisclosureReviewStatusGroup` is Finance-owned and composes disclosure status, priority, owner, note number and standards references.
+- Keep disclosure lifecycle mappings and required/advisory semantics in Finance. `AHStatusPill` remains a neutral renderer; `FinancialReportDisclosureStatusBadge` is a Finance compatibility adapter.
+- Keep Prepare/Approve/Defer/Clear callbacks and period-close decisions outside the presentation composite. See `Docs/capabilities/finance/M1Z_FINANCIAL_REPORT_DISCLOSURE_COMPOSITE.md`.
+
+
+## M2-A Financial report presentation composition
+
+- Compose report-pack compliance and release governance only as separate panels; do not collapse their states into one `ReportStatus` or infer release readiness from a compliance ratio.
+- `FinancialReportPackView.releaseControlSummary` is optional and must be supplied from the existing Finance release-control workflow. Omitting it preserves the prior view.
+- Disclosure review, release sign-off/distribution and ledger period-close controls retain their own models, status mappings and action boundaries.
+- Keep the composition presentation-only. Do not add persistence, authorization, approval transitions or release mutations to report widgets.
+- See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md`.
+
+
+## M2-B Financial report release governance tests
+
+- Keep report compliance, package integrity, required sign-off, management-measure readiness and distribution as independent inputs; never collapse them into one synthetic report status.
+- Required sign-off and package-integrity checks are release gates. A completed distribution must not mask an incomplete required sign-off, and a changed/unverified package must block distribution.
+- Distribution completion must respect recipient acknowledgement requirements; a sent-but-unacknowledged recipient remains incomplete when acknowledgement is required.
+- Keep tests deterministic by exercising the existing `FinancialReportReleaseControlService` with explicit model fixtures. Do not introduce a parallel readiness calculator or weaken service rules to satisfy presentation tests.
+- Provider invalidation tests must override the existing host-injected repositories/storage ports and prove the actual Riverpod dependency chain; do not infer durable persistence from in-memory notifier updates.
+- See `Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md` for the M2-B regression matrix and validation limits.
+- The canonical report-pack screen must pass `currentFinancialReportReleaseControlSummaryProvider` into `FinancialReportPackView.releaseControlSummary`. Reuse this existing provider; do not reconstruct release readiness in the screen or in the presentation widget.
+## Billing SQLite schema milestone (M2-E2)
+
+- The optional `ky_billing_sqlite` package reuses the host-injected, already-open `alhambra_data.Database`. Never open/close a connection or add a parallel SQLite manager in a Billing adapter.
+- Keep Billing's migration marker and tables separate from Accounting and never mutate SQLite `user_version`.
+- Every authoritative Billing key and relationship repeats tenant and legal entity; enforce composite foreign keys and scoped unique constraints. Missing/blank scope is never a global default.
+- Issued invoice snapshots are immutable evidence. Do not update/delete snapshot rows; corrections require a separately modeled business action/version.
+- Schema creation and its version marker must commit in one host transaction. Reject newer/unknown schema versions and preserve unrelated tables.
+- M2-E2 is schema-only: do not claim that numbering, issuance, idempotency replay, audit/outbox writes, authorization or a production reader are implemented. Define and test the issued snapshot payload before enabling writes.
+- SQLite is an embedded/single-host adapter. Multi-host deployment requires a separate adapter with equivalent transaction and uniqueness guarantees.
+- See `modules/finance/ky_billing_sqlite/README.md` and `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.

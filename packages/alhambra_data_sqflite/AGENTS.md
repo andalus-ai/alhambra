@@ -76,3 +76,18 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep recovery tests on FFI and native Android/iOS lanes; report those
   evidence sources separately. Do not infer recovery from arbitrary process
   termination, filesystem corruption, or hardware failure.
+
+
+## Initialization and migration failure recovery M26
+
+- Test `onCreate` and `onUpgrade` failures after a schema mutation has
+  succeeded, then verify the backend rolls back the incomplete schema/version.
+- Retry `open()` on the same adapter instance after the failed open; verify
+  initialization or migration completes once the failure condition is removed.
+- Verify the committed schema and `user_version` after retry, not merely that
+  `open()` returns successfully.
+- Keep the same scenarios in file-backed FFI tests and native Android/iOS
+  integration tests. Report those lanes separately.
+- Do not claim recovery from process death during an open/migration, power loss,
+  filesystem-full conditions, corruption or hardware faults from callback
+  exception tests.

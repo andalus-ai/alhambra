@@ -83,3 +83,18 @@ not migrated implicitly. SQLite is optional for embedded/single-host use;
 multi-host deployments require a separate server-grade adapter.
 
 See [Billing persistence architecture M2-E1](../../../Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md).
+
+
+## M2-E2 SQLite schema
+
+The optional `ky_billing_sqlite` package adds Billing-owned schema v1 and a
+migration runner over the host-injected `alhambra_data.Database`. It keeps
+drafts separate from immutable invoice snapshots and defines scoped invoice,
+numbering-counter, idempotency, audit and outbox tables with tenant plus legal
+entity constraints.
+
+This is a schema milestone only. No invoice reader, issuance coordinator,
+number reservation, replay/conflict handler, audit/outbox writer or
+authorization implementation is enabled. See
+[`ky_billing_sqlite`](../ky_billing_sqlite/README.md) and the
+[Billing persistence architecture](../../../Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md).
