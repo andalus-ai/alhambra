@@ -13,8 +13,17 @@ Keep the layers separate:
 - Capability-specific adapters remain owned by their capability; hosts own
   platform configuration, lifecycle, backup and recovery.
 
+## Package guides
+
+- [SharedPreferences KeyValueStore adapter](../../../packages/alhambra_data_prefs/README.md) — string-only preferences storage and host-owned key/scope policy.
+- [Local filesystem FileStore adapter](../../../packages/alhambra_data_file_local/README.md) — documents-directory file storage, trusted reference handling and filesystem limits.
+- [Transport-neutral network contracts](../../../packages/alhambra_network/README.md) — pure-Dart client, request, response, interceptor and retry contracts.
+- [Dio network and SSE adapter](../../../packages/alhambra_network_dio/README.md) — optional Dio transport composition, retry/idempotency and stream lifecycle.
+- [Connectivity monitor adapter](../../../packages/alhambra_network_connectivity/README.md) — connectivity signal mapping, advisory semantics and disposal.
+
 ## Compatibility and adoption evidence
 
+- [Adapter package documentation completion M9](ADAPTER_PACKAGE_DOCUMENTATION_COMPLETION_M9.md) — source-backed public API, host responsibilities, limitations and focused verification commands for the five packages above.
 - [Platform adapter ownership and compatibility matrix M7](PLATFORM_ADAPTER_OWNERSHIP_COMPATIBILITY_M7.md) — package ownership, declared SDK boundaries, platform claim rules and native verification gaps.
 - [Adapter integration and host adoption audit M8](ADAPTER_INTEGRATION_HOST_ADOPTION_AUDIT_M8.md) — compares package docs, CI/native evidence and actual starter-host composition; records missing docs and adoption gates.
 - [Flutter SDK compatibility](../../FLUTTER_UI_SDK_COMPATIBILITY.md)
