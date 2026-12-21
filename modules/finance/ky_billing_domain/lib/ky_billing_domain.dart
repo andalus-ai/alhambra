@@ -1,3 +1,4 @@
 library ky_billing_domain;
 
 export 'src/billing_invoice_money_totals.dart';
+export 'src/billing_invoice_snapshot.dart';
