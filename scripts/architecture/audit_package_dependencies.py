@@ -89,7 +89,7 @@ def audit(root: Path) -> dict[str, Any]:
         if not edge.get("directive", "").startswith(("import", "export")):
             continue
         source = file_nodes.get(edge["from"])
-        if not source or not source.get("owner", "").startswith("package:"):
+        if not source or not source.get("owner", "").startswith("package:") or is_test_source(source["path"]):
             continue
         source_package = source["owner"].removeprefix("package:")
         uri = edge.get("uri", "")
