@@ -90,30 +90,61 @@ class FinancialCloseChecklistItemCard extends StatelessWidget {
             style: TextStyle(color: mutedColor, fontSize: 12),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              FinancialCloseStatusPill(
-                label: item.status.label,
-                color: color,
-                isDarkMode: isDarkMode,
-              ),
-              FinancialCloseStatusPill(
-                label: item.reference,
-                color: isDarkMode ? const Color(0xFF71C0F0) : Colors.blueGrey,
-                isDarkMode: isDarkMode,
-              ),
-              if (item.amountLabel != null)
-                FinancialCloseStatusPill(
-                  label: item.amountLabel!,
-                  color: mutedColor,
-                  isDarkMode: isDarkMode,
-                ),
-            ],
+          FinancialCloseChecklistItemStatusGroup(
+            item: item,
+            isDarkMode: isDarkMode,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Finance-specific composite for the status and reference metadata of a
+/// period-close checklist item.
+///
+/// It maps the Finance checklist model into presentation values, then delegates
+/// each compact label's rendering to the shared atomic AHStatusPill through
+/// FinancialCloseStatusPill. It does not own checklist state transitions.
+class FinancialCloseChecklistItemStatusGroup extends StatelessWidget {
+  const FinancialCloseChecklistItemStatusGroup({
+    required this.item,
+    required this.isDarkMode,
+    super.key,
+  });
+
+  final FinancialCloseChecklistItem item;
+  final bool isDarkMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = financialCloseItemStatusColor(item.status, isDarkMode);
+    final referenceColor =
+        isDarkMode ? const Color(0xFF71C0F0) : Colors.blueGrey;
+    final amountColor =
+        isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700;
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        FinancialCloseStatusPill(
+          label: item.status.label,
+          color: statusColor,
+          isDarkMode: isDarkMode,
+        ),
+        FinancialCloseStatusPill(
+          label: item.reference,
+          color: referenceColor,
+          isDarkMode: isDarkMode,
+        ),
+        if (item.amountLabel != null)
+          FinancialCloseStatusPill(
+            label: item.amountLabel!,
+            color: amountColor,
+            isDarkMode: isDarkMode,
+          ),
+      ],
     );
   }
 }
