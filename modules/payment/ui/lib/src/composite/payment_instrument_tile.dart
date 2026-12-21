@@ -13,11 +13,15 @@ class PaymentInstrumentTile extends StatelessWidget {
     super.key,
     required this.instrument,
     this.selected = false,
+    this.status,
+    this.statusLabel,
     this.onTap,
   });
 
   final PaymentInstrument instrument;
   final bool selected;
+  final PaymentStatus? status;
+  final String? statusLabel;
   final VoidCallback? onTap;
 
   @override
