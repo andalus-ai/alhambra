@@ -456,7 +456,7 @@ class _BoardSectionHeader extends StatelessWidget {
             child: Text(
               title,
               maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w900,
               ),
@@ -507,7 +507,7 @@ class _TicketQueueHeader extends StatelessWidget {
                 child: Text(
                   stationName,
                   maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),

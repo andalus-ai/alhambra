@@ -46,7 +46,7 @@ remain unchanged.
 
 ## Validation
 
-- Added a widget test asserting pane traversal groups and semantic header
+- Added a widget test asserting two pane traversal groups and semantic header
   flags for the Stations and ticket-scope headings.
 - Existing responsive coverage remains the mobile (390px), tablet (800px) and
   desktop (1440px) layout regression suite.
