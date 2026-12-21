@@ -11,7 +11,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [Project portfolio filtering and cursor pagination M2.25](PROJECT_PORTFOLIO_PAGINATION_CONTRACT_M2_25.md) — optional versioned page-read contract, cursor integrity, ordering and rollout gates.
 
-- [Project portfolio keyset pagination implementation M2.26](PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md) — optional page-read API, authenticated host cursor codec, bounded SQLite keyset queries and conformance tests.
+- [Project portfolio keyset pagination implementation M2.26](PROJECT_PORTFOLIO_PAGINATION_IMPLEMENTATION_M2_26.md) — optional page-read API, authenticated host cursor codec, bounded SQLite keyset queries and conformance tests.\n- [Project portfolio pagination host-integration audit M2.27](PROJECT_PORTFOLIO_PAGINATION_HOST_INTEGRATION_AUDIT_M2_27.md) — records the current source/CI blockers and the acceptance gates before host authorization, stale-request fencing and incremental UI integration.
 
 ## Start here
 
