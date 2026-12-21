@@ -12,6 +12,7 @@ class PassengerLocalPaymentMethodRepository implements PaymentMethodRepository {
   });
 
   static const legacyStorageKey = 'wallet_payment_methods';
+  static const versionedStorageKey = 'passenger_payment_methods_v1';
 
   final String storageKey;
 
@@ -51,8 +52,14 @@ class PassengerLocalPaymentMethodRepository implements PaymentMethodRepository {
 
   @override
   Future<List<PaymentMethod>> fetchPaymentMethods() async {
-    final saved = await LocalStore.getJson(storageKey);
+    final versioned = storageKey == legacyStorageKey
+        ? await LocalStore.getJson(versionedStorageKey)
+        : null;
+    final saved = versioned ?? await LocalStore.getJson(storageKey);
     if (saved == null) return List.unmodifiable(_defaults);
+    if (versioned != null && versioned['schemaVersion'] != 1) {
+      throw const FormatException('Unsupported versioned payment-method schema.');
+    }
     final rawMethods = saved['methods'];
     if (rawMethods is! List) {
       throw const FormatException('Saved payment methods must contain a methods list.');
@@ -87,7 +94,11 @@ class PassengerLocalPaymentMethodRepository implements PaymentMethodRepository {
   }
 
   Future<void> _persist(List<PaymentMethod> methods) =>
-      LocalStore.setJson(storageKey, {
-        'methods': methods.map((method) => method.toJson()).toList(),
-      });
+      LocalStore.setJson(
+        storageKey == legacyStorageKey ? versionedStorageKey : storageKey,
+        {
+          'schemaVersion': 1,
+          'methods': methods.map((method) => method.toJson()).toList(),
+        },
+      );
 }
