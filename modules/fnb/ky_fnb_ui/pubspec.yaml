@@ -1,0 +1,21 @@
+name: ky_fnb_ui
+description: Shared atomic and small composite Flutter components for F&B capabilities.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  alhambra_ui:
+    path: ../../../packages/alhambra_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
