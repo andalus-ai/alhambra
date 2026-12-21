@@ -31,6 +31,9 @@ void main() {
     final restored = await repository.fetchPaymentMethods();
 
     expect(restored.any((value) => value.id == method.id), isTrue);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('passenger_payment_methods_v1'), isNotNull);
+    expect(preferences.getString('wallet_payment_methods'), isNull);
   });
 
   test('removes a method without changing wallet state keys', () async {
