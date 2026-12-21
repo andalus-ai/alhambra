@@ -855,3 +855,22 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   large text.
 - See
   [F&B Kitchen ticket accessibility M22](../../Docs/architecture/fnb/FNB_KITCHEN_TICKET_ACCESSIBILITY_M22.md).
+
+
+## Kitchen board keyboard and screen-reader navigation (M23)
+
+- Keep station controls and ticket operations in separate FocusTraversalGroup
+  boundaries. This preserves a predictable station-pane-then-ticket-pane
+  traversal sequence on wide layouts and the same pane sequence on compact
+  mobile layouts, rather than allowing spatial traversal to interleave controls
+  across columns.
+- Mark major pane section titles as semantic headers. Keep visible labels and
+  counts available; do not replace them with icon-only or visual-only cues.
+- Preserve selected semantics on station and ticket cards and selected state
+  on filter controls. Selection is state, not a live announcement.
+- Announce discrete operator outcomes through the existing
+  KitchenTicketActionFeedbackBanner live region. Do not add a live region to
+  the whole board, queue count, elapsed-time labels or controller rebuilds:
+  routine refreshes and ticking clocks must not produce repeated speech.
+- Test focus-group boundaries and semantic heading flags at mobile and wide
+  breakpoints. Keep focus order aligned with the visual pane order.
