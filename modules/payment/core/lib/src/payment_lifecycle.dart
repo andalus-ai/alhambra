@@ -61,9 +61,6 @@ final class PaymentLifecycle {
     return attempt.copyWith(status: next);
   }
 
-  static bool get isTerminal =>
-      false; // Use isTerminalStatus(status) for an explicit status check.
-
   static bool isTerminalStatus(PaymentStatus status) => switch (status) {
         PaymentStatus.refunded ||
         PaymentStatus.voided ||
