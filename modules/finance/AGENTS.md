@@ -488,3 +488,13 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Corrections use linked credit/debit notes or governed cancellation; never mutate issued snapshots.
 - This package contract does not authorize or issue invoices, allocate numbers, post receivables/GL, or replace host actor authorization. Keep it Flutter/database/provider independent.
 - See `Docs/capabilities/finance/BILLING_IMMUTABLE_SNAPSHOT_CONTRACT_M2E3.md`.
+
+## M2-D report-release snapshot persistence boundary
+
+- Keep sign-off and distribution as separate repositories and separate versioned snapshot keys; do not collapse their independent lifecycle evidence.
+- The host must inject `FinanceSnapshotStorage` bound to trusted tenant AND legal-entity scope. Never introduce a global/default preference store in Accounting.
+- Snapshot readers must validate `schemaVersion` and every collection/entry. Unsupported versions and malformed records fail closed; never silently skip malformed financial evidence or interpret it as an empty snapshot.
+- Synchronous notifier mutations that schedule asynchronous writes are not proof of durable commit. Do not report a successful durable save until an awaited application contract returns after storage commit.
+- Hydration failures must become observable application state before release actions are enabled. Never suppress a failed hydration and then present the empty in-memory state as authoritative.
+- Snapshot decode tests prove serialization boundaries only. They do not prove transaction atomicity, audit/resolution atomic coupling, encryption, backup/restore, cross-device consistency, tenant authorization or crash recovery.
+- See `Docs/capabilities/finance/M2D_REPORT_RELEASE_SNAPSHOT_DURABILITY.md` for the current boundary and next application-level gate.
