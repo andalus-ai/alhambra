@@ -3,7 +3,7 @@
 Pure-Dart, transport-neutral networking contracts for Alhambra. This package
 defines request/response values, `NetworkClient`, interceptors, auth-token
 contracts, retry/timeout policies, and WebSocket, SSE and gRPC abstractions.
-It does not select or bundle an HTTP transport.
+It does not select or bundle an HTTP transport. The package also owns the transport-neutral realtime envelope, JSON codec, dispatcher and local subscription-intent registry.
 
 ## Ownership
 
@@ -38,6 +38,22 @@ A host supplies a concrete `NetworkClient` implementation configured with
 that contract. For transport-independent unit tests, use
 `MockNetworkClient` and inject a deterministic transport. The configuration
 object is a shared settings value; it does not construct a transport itself.
+
+## Realtime protocol core
+
+Import the same `alhambra_network` public barrel for `RealtimeMessage`,
+`RealtimeMessageCodec`, `JsonRealtimeMessageCodec`, `RealtimeDispatcher` and
+`RealtimeSubscriptionRegistry`. The JSON codec currently supports protocol
+version 1. The dispatcher routes messages by stable `kind`; handlers execute
+sequentially and registration returns an idempotent disposer. The registry
+tracks local subscription intent only: it does not subscribe to a server,
+authorize selectors, persist cursors or restore subscriptions after reconnect.
+
+The current `WebSocketClient` remains a low-level transport contract. The
+protocol core does not yet provide a concrete WebSocket adapter, connection
+state machine, handshake/version negotiation, heartbeat, reconnect manager,
+acknowledgement/replay implementation or backend integration. Do not infer
+those capabilities from the message envelope or local registry.
 
 ## Policy boundaries
 
