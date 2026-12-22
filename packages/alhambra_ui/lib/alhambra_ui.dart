@@ -87,6 +87,7 @@ export 'src/search/ui_search_result.dart';
 export 'src/search/search_overlay.dart';
 
 // Components
+export 'src/components/badges/ah_icon_badge.dart';
 export 'src/components/buttons/alhambra_button.dart';
 export 'src/components/cards/alhambra_card.dart';
 export 'src/components/forms/ah_text_form_field.dart';

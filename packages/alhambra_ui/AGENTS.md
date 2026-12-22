@@ -45,3 +45,9 @@ These rules supplement the repository root `AGENTS.md`.
 - Shared composites accept presentation data and caller-owned callbacks/actions. They do not fetch data, authorize, persist, route or mutate domain state.
 - Example: `AHStatusPill` is atomic; a neutral `AHReportStatus` pattern could be composite if multiple capabilities need the same report-status presentation; `FinancialReportReleaseStatus` remains Finance-owned and maps Finance states to shared visual primitives.
 - Names in the architecture document are illustrative proposals, not existing public APIs. Add them only after consumer evidence and tests.
+
+
+## Icon badge primitive
+
+- Use `AHIconBadge` for neutral icon-in-container presentation. Supply semantic colors from the consuming capability when the icon carries domain meaning.
+- Keep tone/status resolution, domain labels and card/header compositions in the owning capability. Compatibility facades should delegate rather than fork rendering.
