@@ -30,7 +30,6 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 
-# ── Load .env files (Hierarchy: workspace .env -> local .env -> .env.local) ───
 load_env_file() {
   local env_file="$1"
   if [ -f "$env_file" ]; then
@@ -40,7 +39,6 @@ load_env_file() {
       if [[ -z "$line" || "$line" =~ ^# ]]; then
         continue
       fi
-      # Strip quotes if present
       key=$(echo "$line" | cut -d '=' -f 1 | xargs)
       val=$(echo "$line" | cut -d '=' -f 2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")
       if [ -n "$key" ]; then
@@ -55,18 +53,13 @@ load_env_file "$SCRIPT_DIR/.env"
 load_env_file "$SCRIPT_DIR/.env.development"
 load_env_file "$SCRIPT_DIR/.env.local"
 
-# Parse Flags
 GUI_ONLY=false
 BACKEND_ONLY=false
 
 for arg in "$@"; do
   case "$arg" in
-    --gui-only)
-      GUI_ONLY=true
-      ;;
-    --backend-only)
-      BACKEND_ONLY=true
-      ;;
+    --gui-only) GUI_ONLY=true ;;
+    --backend-only) BACKEND_ONLY=true ;;
     --help|-h)
       echo "Usage: ./run-dev.sh [--gui-only] [--backend-only]"
       exit 0
@@ -80,8 +73,8 @@ echo "  🚀 ALHAMBRA STUDIO - DEVELOPMENT RUNTIME LAUNCHER"
 echo "=================================================================="
 echo -e "${NC}"
 
-# 1. Resolve Source Paths
-export ALHAMBRA_MODE="development"
+export ALHAMBRA_MODE="${ALHAMBRA_MODE:-development}"
+export ALHAMBRA_PROFILE="${ALHAMBRA_PROFILE:-development}"
 export GGUF_CONTEXT_SIZE="${GGUF_CONTEXT_SIZE:-8192}"
 
 if [ -z "$ANDALUS_SOURCE_PATH" ]; then
@@ -115,12 +108,11 @@ fi
 echo -e "• Configuration & Paths:"
 echo -e "  - Workspace Root:     ${GREEN}${ANDALUS_SOURCE_PATH}${NC}"
 echo -e "  - Gollek Inference:   ${GREEN}${GOLLEK_SOURCE_PATH:-Not Set (will probe)}${NC}"
-echo -e "  - Alhambra Agent:       ${GREEN}${ALHAMBRA_SOURCE_PATH:-Not Set (will probe)}${NC}"
+echo -e "  - Alhambra Agent:     ${GREEN}${ALHAMBRA_SOURCE_PATH:-Not Set (will probe)}${NC}"
 echo -e "  - Mode:               ${CYAN}${ALHAMBRA_MODE}${NC}"
+echo -e "  - Profile:            ${CYAN}${ALHAMBRA_PROFILE}${NC}"
 echo -e "  - Context Window:     ${CYAN}${GGUF_CONTEXT_SIZE}${NC}"
-echo ""
 
-# 2. Check Java & Toolchain
 if [ -z "$JAVA_HOME" ] && command -v /usr/libexec/java_home >/dev/null 2>&1; then
   JAVA_25_HOME="$(/usr/libexec/java_home -v 25 2>/dev/null || true)"
   if [ -n "$JAVA_25_HOME" ]; then
@@ -141,28 +133,22 @@ else
   echo -e "• Java Environment:   ${YELLOW}⚠️  Java not found in PATH${NC}"
 fi
 
-# 3. Start Backend Services (if not gui-only)
 PIDS=()
 
 if [ "$GUI_ONLY" = false ]; then
   echo -e "\n${BLUE}=== Starting Dual-Substrate Development Backends ===${NC}"
-
-  # 3a. Start Gollek Inference Engine
   GOLLEK_LAUNCHER="$ALHAMBRA_SOURCE_PATH/Community/Backend/start-gollek.sh"
   if [ -f "$GOLLEK_LAUNCHER" ]; then
     echo -e "${GREEN}[1/2] Launching Gollek Inference Server (:8080 / :9131)...${NC}"
     bash "$GOLLEK_LAUNCHER" &
     PIDS+=($!)
   fi
-
-  # 3b. Start Alhambra Agent Substrate
   ALHAMBRA_LAUNCHER="$ALHAMBRA_SOURCE_PATH/Community/Backend/alhambra-api/start-local.sh"
   if [ -f "$ALHAMBRA_LAUNCHER" ]; then
     echo -e "${GREEN}[2/2] Launching Alhambra Agent & Substrate Backend (:8085 / :9000)...${NC}"
     bash "$ALHAMBRA_LAUNCHER" &
     PIDS+=($!)
   fi
-
   if [ "$BACKEND_ONLY" = true ]; then
     echo -e "\n${CYAN}Backends running in foreground. Press Ctrl+C to terminate.${NC}"
     trap "kill ${PIDS[*]} 2>/dev/null || true; exit" SIGINT SIGTERM EXIT
@@ -171,24 +157,18 @@ if [ "$GUI_ONLY" = false ]; then
   fi
 fi
 
-# 4. Launch Flutter Desktop GUI
 if [ "$BACKEND_ONLY" = false ]; then
   echo -e "\n${BLUE}=== Launching Alhambra Flutter Studio Desktop ===${NC}"
-  if [ -d "$SCRIPT_DIR/alhambra" ]; then
-    cd "$SCRIPT_DIR/alhambra"
-  else
-    cd "$SCRIPT_DIR/alhambra_ui"
-  fi
-  
+  cd "$SCRIPT_DIR/alhambra_app"
   PLATFORM_TARGET="macos"
   if [[ "$OSTYPE" == "linux-gnu"* ]]; then
     PLATFORM_TARGET="linux"
   fi
-
-  flutter run -d "$PLATFORM_TARGET"
+  flutter run -d "$PLATFORM_TARGET" \
+    --dart-define="ALHAMBRA_PROFILE=$ALHAMBRA_PROFILE" \
+    --dart-define="ALHAMBRA_MODE=$ALHAMBRA_MODE"
 fi
 
-# Cleanup background processes
 if [ ${#PIDS[@]} -gt 0 ]; then
   echo -e "\n${YELLOW}Shutting down background services...${NC}"
   kill "${PIDS[@]}" 2>/dev/null || true
