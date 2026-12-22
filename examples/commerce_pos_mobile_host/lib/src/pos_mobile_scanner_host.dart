@@ -320,11 +320,16 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AspectRatio(
-        aspectRatio: 4 / 3,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: _scanner.preview,
+      Flexible(
+        fit: FlexFit.loose,
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: 4 / 3,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: _scanner.preview,
+            ),
+          ),
         ),
       ),
       const SizedBox(height: 12),

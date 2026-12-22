@@ -478,6 +478,13 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - See `modules/finance/ky_billing_sqlite/README.md` and `Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md`.
 
 
+## M2-C Report release provider integration
+
+- The canonical release summary is currentFinancialReportReleaseControlSummaryProvider; both the report-pack presentation and Report Release center must consume it rather than building separate summary calculations.
+- Provider tests should override financialReportReleaseSignOffRepositoryProvider and financialReportReleaseDistributionRepositoryProvider with explicit repository fixtures, plus override unrelated report inputs such as package integrity and management-measure reconciliations when isolating the dependency graph.
+- Exercise the real sign-off and distribution StateNotifier providers. Assert that writes and removals update the canonical summary through Riverpod invalidation; do not manually invalidate or recompute the summary in tests.
+- In-memory repository tests prove only the in-process provider dependency contract. They do not establish snapshot durability, tenant/legal-entity isolation, encryption, hydration recovery or transaction guarantees.
+- See Docs/capabilities/finance/M2A_FINANCIAL_REPORT_PRESENTATION_COMPOSITION.md for the M2-C scope and validation boundaries.
 ## Billing immutable invoice snapshot contract (M2-E3)
 
 - Treat `BillingInvoiceSnapshot` as immutable issue-time legal/business evidence, not a mutable invoice aggregate or a calculation service.
@@ -498,3 +505,16 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Hydration failures must become observable application state before release actions are enabled. Never suppress a failed hydration and then present the empty in-memory state as authoritative.
 - Snapshot decode tests prove serialization boundaries only. They do not prove transaction atomicity, audit/resolution atomic coupling, encryption, backup/restore, cross-device consistency, tenant authorization or crash recovery.
 - See `Docs/capabilities/finance/M2D_REPORT_RELEASE_SNAPSHOT_DURABILITY.md` for the current boundary and next application-level gate.
+
+## Billing transactional issue contract (M2-E4)
+
+- Use `BillingInvoiceIssuer` as the single application boundary for authoritative invoice issuance; do not add a second issue coordinator in UI, plugin or persistence packages.
+- Resolve `BillingScope` from authenticated host context and call the host authorization port. Scope is not a permission grant; deny/fail closed before mutation.
+- Reuse a stable invoice ID and source idempotency tuple (tenant, legal entity, source system/type/ID, request version) across retries. Same fingerprint returns the original committed receipt; changed fingerprint conflicts. Never increment request version just to bypass a conflict.
+- Reserve invoice number inside the same host `Database.transaction` as snapshot, invoice lifecycle, idempotency, immutable audit and outbox writes. Concurrency and uniqueness must be enforced by the durable adapter, not an in-memory counter.
+- Build the final `BillingInvoiceSnapshot` only after number reservation through a deterministic, side-effect-free factory. Validate snapshot invoice ID, tenant and legal entity against the trusted request scope.
+- Return a receipt and report success only after transaction commit. Any failure rolls back number reservation and all writes. Outbox delivery remains at-least-once; consumers deduplicate by event ID.
+- Keep fingerprint generation canonical/versioned and host/source-owned. Do not hash arbitrary map iteration or infer an algorithm in the application contract.
+- Do not add legacy `double` conversion, tax calculation, AR settlement, GL posting or payment execution to Billing issuance.
+- M2-E4 adds contracts/tests only. Do not claim a production issue coordinator, authorization implementation, SQL writer or dispatcher exists until the next adapter milestone passes replay, mismatch, concurrency, scope-isolation and failure-injection tests.
+- See `Docs/capabilities/finance/BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md`.
