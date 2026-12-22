@@ -28,6 +28,6 @@ The adapter enables SQLite foreign keys, WAL and a bounded busy timeout. It uses
 - Outbox leasing, retry, dead-letter handling and publishing belong to a separate dispatcher.
 - Tenant/company IDs are persisted and part of idempotency scope; the caller must derive them from trusted authenticated context, not request payloads.
 
-Exact posting and companion records must be written through one `runExactInTransaction` callback. Read exact outbox rows with explicit tenant and company scope. The exact adapter deliberately rejects legacy transaction methods; do not mix exact and double-based records in one workflow. See [M3-E exact SQLite ledger persistence](../../../Docs/capabilities/finance/M3E_SQLITE_EXACT_LEDGER.md) for schema, replay and migration boundaries.
+Exact posting and companion records must be written through one `runExactInTransaction` callback. A unit-of-work instance permits only one active transaction at a time: nested/overlapping calls fail before touching SQLite, and transaction handles become unusable after commit or rollback. Do not retain a transaction object or use it outside its callback. Read exact outbox rows with explicit tenant and company scope. The exact adapter deliberately rejects legacy transaction methods; do not mix exact and double-based records in one workflow. See [M3-E exact SQLite ledger persistence](../../../Docs/capabilities/finance/M3E_SQLITE_EXACT_LEDGER.md) for schema, replay and migration boundaries.
 
 Run tests with `dart test` from this package directory.
