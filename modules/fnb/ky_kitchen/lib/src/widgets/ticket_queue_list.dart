@@ -36,6 +36,7 @@ class KitchenTicketQueueList extends StatelessWidget {
       children: [
         for (final entry in tickets.asMap().entries) ...[
           KitchenTicketCard(
+            key: ValueKey('kitchen-ticket:${entry.value.id}'),
             ticket: entry.value,
             now: queue.now,
             selected: entry.value.id == selectedTicketId,

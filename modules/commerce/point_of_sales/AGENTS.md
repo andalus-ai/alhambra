@@ -274,3 +274,31 @@ repository-level `AGENTS.md`.
   Keep replay/expiry/scope/store/intent protection host-owned and fail-closed;
   do not generate keys or activate plaintext Sembast snapshots.
 - See [POS bootstrap evidence policy M34](../../../Docs/architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_M34.md).
+
+
+## POS bootstrap reservation evidence gate (M35)
+
+- A `POSOutboxBootstrapReserved` result must include the complete M34 evidence
+  inventory. Its constructor validates that the inventory classifies as
+  `newStore`, the journal is `reservedNew`, and the authorization matches
+  the journal's exact tenant/store scope, store UUID and intent.
+- Do not bypass the reservation type or recreate equivalent local result
+  classes in host code.
+- The atomicity flag is only a host attestation. It does not create a lock or
+  prove serializable isolation. A concrete backend must prove that all database,
+  outbox, manifest, journal, legacy, schema, backup/restore and key metadata
+  evidence is covered by one enforceable boundary.
+- Do not use `POSOrderSaveOutboxRepository.load()` returning an empty domain
+  outbox for a null snapshot as evidence that a store is new. Preserve storage
+  existence, empty-database, read failure and unavailable states separately.
+- Current Sembast snapshot/journal transactions do not cover legacy LocalDB,
+  external manifests, backup provenance or native secure-key metadata. Do not
+  compose independent reads and a final journal CAS and call it atomic.
+- The M13 audit found the LocalDB implementation and `kaysir` dependency
+  absent from the checked-in standalone host package graph. Obtain the actual
+  dependency source/version and supported lifecycle/locking API before any
+  concrete coordinator or migration.
+- No concrete POS bootstrap backend, durable one-use authorization issuer or
+  consumer, key provisioning, crypto provider or production activation is
+  approved by M35.
+- See [POS bootstrap reservation evidence gate M35](../../../Docs/architecture/commerce/COMMERCE_POS_BOOTSTRAP_RESERVATION_EVIDENCE_GATE_M35.md).

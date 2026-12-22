@@ -10,18 +10,19 @@ final class BillingInvoiceSnapshot {
     required this.legalEntityId,
     required this.invoiceNumber,
     required DateTime issuedAt,
-    this.dueAt,
+    DateTime? dueAt,
     required this.seller,
     required this.billTo,
-    this.additionalParties = const [],
+    List<BillingInvoicePartySnapshot> additionalParties = const [],
     required List<BillingInvoiceLineSnapshot> lines,
     required this.totals,
-    this.taxEvidence = const [],
+    List<BillingInvoiceTaxEvidence> taxEvidence = const [],
     required this.roundingPolicyCode,
     this.localeCode,
     this.paymentTerms,
     this.sourceReference,
   }) : issuedAt = issuedAt.toUtc(),
+       dueAt = dueAt?.toUtc(),
        lines = List.unmodifiable(lines),
        additionalParties = List.unmodifiable(additionalParties),
        taxEvidence = List.unmodifiable(taxEvidence) {
@@ -30,6 +31,9 @@ final class BillingInvoiceSnapshot {
     _required(legalEntityId, 'legalEntityId');
     _required(invoiceNumber, 'invoiceNumber');
     _required(roundingPolicyCode, 'roundingPolicyCode');
+    _optionalRequired(localeCode, 'localeCode');
+    _optionalRequired(paymentTerms, 'paymentTerms');
+    _optionalRequired(sourceReference, 'sourceReference');
     if (lines.isEmpty) throw ArgumentError('An invoice needs at least one line.');
     if (seller.role != BillingInvoicePartyRole.seller ||
         billTo.role != BillingInvoicePartyRole.billTo) {
@@ -159,7 +163,7 @@ final class BillingInvoicePartySnapshot {
     required this.role,
     required this.partyId,
     required this.displayName,
-    this.registrationIdentifiers = const {},
+    Map<String, String> registrationIdentifiers = const {},
     required this.address,
   }) : registrationIdentifiers = Map.unmodifiable(registrationIdentifiers) {
     _required(partyId, 'partyId');
@@ -217,6 +221,9 @@ final class BillingInvoiceAddressSnapshot {
     this.administrativeArea,
     this.postalCode,
   }) : addressLines = List.unmodifiable(addressLines) {
+    _optionalRequired(locality, 'locality');
+    _optionalRequired(administrativeArea, 'administrativeArea');
+    _optionalRequired(postalCode, 'postalCode');
     if (!RegExp(r'^[A-Z]{2}$').hasMatch(countryCode)) {
       throw ArgumentError.value(countryCode, 'countryCode', 'Expected uppercase two-letter country code.');
     }
@@ -338,6 +345,8 @@ final class BillingInvoiceTaxEvidence {
     _required(jurisdictionCode, 'jurisdictionCode');
     _required(taxTypeCode, 'taxTypeCode');
     _required(policyVersion, 'policyVersion');
+    _optionalRequired(exemptionReason, 'exemptionReason');
+    _optionalRequired(sourceReference, 'sourceReference');
     if ((rateNumerator == null) != (rateDenominator == null)) {
       throw ArgumentError('Tax rate numerator and denominator must be supplied together.');
     }
@@ -396,6 +405,12 @@ void _required(String? value, String field) {
   if (value == null || value.trim().isEmpty) throw ArgumentError.value(value, field, 'Must not be empty.');
 }
 
+void _optionalRequired(String? value, String field) {
+  if (value != null && value.trim().isEmpty) {
+    throw ArgumentError.value(value, field, 'Must be null or non-empty.');
+  }
+}
+
 void _sameCurrency(Money value, CurrencyCode currency, String field) {
   if (value.currency != currency) throw ArgumentError(field + ' currency must match invoice currency.');
 }
@@ -419,9 +434,16 @@ String? _optionalString(Object? value, String field) {
 }
 
 DateTime _date(Object? value, String field) {
-  if (value is! String) throw FormatException(field + ' must be an ISO-8601 string.', value);
+  if (value is! String) {
+    throw FormatException(field + ' must be an ISO-8601 string.', value);
+  }
   final parsed = DateTime.tryParse(value);
-  if (parsed == null) throw FormatException(field + ' is not a valid date.', value);
+  if (!RegExp(r'(Z|[+-]\d{2}:\d{2})$').hasMatch(value) || parsed == null) {
+    throw FormatException(
+      field + ' must be a valid timezone-qualified ISO-8601 date.',
+      value,
+    );
+  }
   return parsed.toUtc();
 }
 

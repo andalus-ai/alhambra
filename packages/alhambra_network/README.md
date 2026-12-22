@@ -1,0 +1,82 @@
+# alhambra_network
+
+Pure-Dart, transport-neutral networking contracts for Alhambra. This package
+defines request/response values, `NetworkClient`, interceptors, auth-token
+contracts, retry/timeout policies, and WebSocket, SSE and gRPC abstractions.
+It does not select or bundle an HTTP transport. The package also owns the transport-neutral realtime envelope, JSON codec, dispatcher and local subscription-intent registry.
+
+## Ownership
+
+- Owns transport-neutral request/response and client contracts.
+- Does not own domain API clients, endpoint schemas, tenant authorization,
+  credential acquisition/refresh, application session lifecycle or host
+  telemetry policy.
+- Concrete transports are optional adapters. The current Dio implementation
+  lives in `alhambra_network_dio`.
+- Keep domain decoding and business semantics in the capability/application
+  that owns the API, not in this infrastructure package.
+
+## Use the contract
+
+```yaml
+dependencies:
+  alhambra_network:
+    path: ../alhambra_network
+```
+
+```dart
+import 'package:alhambra_network/alhambra_network.dart';
+
+final config = NetworkClientConfig(
+  baseUri: Uri.parse('https://api.example.com'),
+  timeoutPolicy: const TimeoutPolicy(),
+  retryPolicy: const ExponentialBackoffRetryPolicy(),
+);
+```
+
+A host supplies a concrete `NetworkClient` implementation configured with
+that contract. For transport-independent unit tests, use
+`MockNetworkClient` and inject a deterministic transport. The configuration
+object is a shared settings value; it does not construct a transport itself.
+
+## Realtime protocol core
+
+Import the same `alhambra_network` public barrel for `RealtimeMessage`,
+`RealtimeMessageCodec`, `JsonRealtimeMessageCodec`, `RealtimeDispatcher` and
+`RealtimeSubscriptionRegistry`. The JSON codec currently supports protocol
+version 1. The dispatcher routes messages by stable `kind`; handlers execute
+sequentially and registration returns an idempotent disposer. The registry
+tracks local subscription intent only: it does not subscribe to a server,
+authorize selectors, persist cursors or restore subscriptions after reconnect.
+
+`WebSocketTransportClient` adapts an injected `WebSocketConnector` and
+`WebSocketConnection` to the shared `WebSocketClient` event contract. Hosts
+provide the platform socket implementation and may inject authorization
+headers. The adapter validates `ws://`/`wss://` URLs, exposes lifecycle state,
+forwards frames, and closes resources idempotently. It deliberately does not
+implement handshake/version negotiation, heartbeat, reconnect, token refresh,
+acknowledgement/replay, durable delivery or backend integration. Do not infer
+those capabilities from a connected socket or the message envelope.
+
+## Policy boundaries
+
+- Configure authentication at the host boundary with an injected token
+  provider/interceptor. This package does not refresh credentials or establish
+  an authenticated principal.
+- Retry is opt-in. Apply it only where the operation is safe to repeat or
+  protected by a server-enforced idempotency contract. A client-side
+  `idempotencyKey` field is not proof that the server honors it.
+- Choose request/stream timeouts to match the operation. Long-lived streaming
+  connections need different limits from ordinary API calls.
+- Logging/interceptors must not expose credentials, personal data or request
+  bodies containing secrets. The host owns redaction and retention.
+- Connectivity state is advisory and is not a substitute for handling actual
+  request failures.
+
+## Verification
+
+Run `dart analyze` and `dart test` from this package directory.
+Focused package tests: `test/alhambra_network_test.dart` and
+`test/sse_frame_parser_test.dart`. These validate the pure-Dart contracts and
+test doubles; they do not verify a live backend, TLS configuration, DNS,
+native platform behavior or a concrete transport.

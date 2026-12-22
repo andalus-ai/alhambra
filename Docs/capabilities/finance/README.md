@@ -31,7 +31,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_accounting/` | Accounting domain contracts and migration candidate. |
 | `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
 | `ky_billing_domain/` | Exact invoice-total domain contract; additive. |
-| `ky_billing_application/` | Flutter-independent, read-only host application ports; no persistence implementation. |
+| `ky_billing_application/` | Flutter-independent read and transactional issue ports; no persistence implementation. |
 | `ky_billing/`, `billing/` | Legacy Billing source pending consolidation. |
 | `ky_financial_core/` | Mixed legacy Finance models/providers/presentation. |
 | `ky_currency/` | Legacy currency/FX source. |
@@ -75,6 +75,8 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M3-G authoritative posting context](M3G_AUTHORITATIVE_POSTING_CONTEXT.md)
 - [M3-H CoA and period persistence integration audit](M3H_COA_AND_PERIOD_PERSISTENCE_AUDIT.md)
 - [M3-I strict financial-period snapshot import](M3I_STRICT_PERIOD_SNAPSHOT_IMPORT.md)
+- [M3-J-A authoritative posting-context conformance](M3JA_AUTHORITATIVE_CONTEXT_CONFORMANCE.md)
+- [M3-J-B exact SQLite transaction lifecycle](M3JB_EXACT_SQLITE_TRANSACTION_LIFECYCLE.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)
@@ -83,6 +85,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [Billing persistence architecture M2-E1](BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md)
 - [Billing SQLite schema M2-E2](BILLING_SQLITE_SCHEMA_M2E2.md)
 - [Billing immutable invoice snapshot M2-E3](BILLING_IMMUTABLE_SNAPSHOT_CONTRACT_M2E3.md)
+- [Billing transactional issue contract M2-E4](BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md)
 
 - [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
 

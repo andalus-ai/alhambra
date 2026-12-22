@@ -75,7 +75,7 @@ final class AuthoritativeExactPostingContextValidator
         'The financial period has invalid date boundaries.',
       );
     }
-    if (period.status.name == 'closed') {
+    if (period.isClosed) {
       return const ExactPostingRejection(
         ExactPostingFailureCode.validationFailed,
         'Posting is not allowed in a closed financial period.',

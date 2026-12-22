@@ -1,5 +1,6 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_kitchen/ky_kitchen.dart';
 
@@ -121,6 +122,66 @@ void main() {
     expect(selectedIds, ['bar-ready']);
   });
 
+  testWidgets(
+    'ticket keyboard focus follows its identity when priority reorders',
+    (tester) async {
+      final now = DateTime(2026, 6, 9, 18, 30);
+      final initialQueue = _focusRetentionQueue(
+        now: now,
+        firstDueAt: now.add(const Duration(minutes: 5)),
+        secondDueAt: now.add(const Duration(minutes: 10)),
+      );
+      final reorderedQueue = _focusRetentionQueue(
+        now: now,
+        firstDueAt: now.add(const Duration(minutes: 20)),
+        secondDueAt: now.add(const Duration(minutes: 1)),
+      );
+
+      Widget buildQueue(KitchenTicketQueue queue) {
+        return MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: KitchenTicketQueueList(
+                queue: queue,
+                onTicketSelected: (_) {},
+              ),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildQueue(initialQueue));
+      expect(
+        find.byKey(const ValueKey('kitchen-ticket:focus-a')).evaluate(),
+        hasLength(1),
+      );
+      expect(
+        tester.getTopLeft(find.text('Grill - order-a')).dy,
+        lessThan(tester.getTopLeft(find.text('Grill - order-b')).dy),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focusedNode = FocusManager.instance.primaryFocus;
+      final focusedCard = focusedNode?.context
+          ?.findAncestorWidgetOfExactType<KitchenTicketCard>();
+      expect(focusedCard?.ticket.id, 'focus-a');
+
+      await tester.pumpWidget(buildQueue(reorderedQueue));
+      await tester.pump();
+
+      expect(
+        tester.getTopLeft(find.text('Grill - order-b')).dy,
+        lessThan(tester.getTopLeft(find.text('Grill - order-a')).dy),
+      );
+      expect(FocusManager.instance.primaryFocus, same(focusedNode));
+      expect(
+        find.byKey(const ValueKey('kitchen-ticket:focus-a')).evaluate(),
+        hasLength(1),
+      );
+    },
+  );
+
   testWidgets('ticket queue list can scope tickets to one station', (
     tester,
   ) async {
@@ -174,6 +235,51 @@ void main() {
 
     expect(find.text('No open kitchen tickets right now.'), findsOneWidget);
   });
+}
+
+KitchenTicketQueue _focusRetentionQueue({
+  required DateTime now,
+  required DateTime firstDueAt,
+  required DateTime secondDueAt,
+}) {
+  KitchenTicket ticket({
+    required String id,
+    required String orderId,
+    required DateTime dueAt,
+  }) {
+    return KitchenTicket(
+      id: id,
+      orderId: orderId,
+      stationId: 'grill',
+      stationName: 'Grill',
+      customerLabel: orderId,
+      dueAt: dueAt,
+      stage: KitchenTicketStage.queued,
+      items: const [
+        KitchenTicketItem(
+          menuItemId: 'item',
+          name: 'Test item',
+          quantity: 1,
+        ),
+      ],
+    );
+  }
+
+  return KitchenTicketQueue(
+    now: now,
+    tickets: [
+      ticket(
+        id: 'focus-a',
+        orderId: 'order-a',
+        dueAt: firstDueAt,
+      ),
+      ticket(
+        id: 'focus-b',
+        orderId: 'order-b',
+        dueAt: secondDueAt,
+      ),
+    ],
+  );
 }
 
 KitchenTicketQueue _testQueue() {

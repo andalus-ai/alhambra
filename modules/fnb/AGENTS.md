@@ -898,3 +898,20 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   routine refreshes and ticking clocks must not produce repeated speech.
 - Test focus-group boundaries and semantic heading flags at mobile and wide
   breakpoints. Keep focus order aligned with the visual pane order.
+
+
+## Kitchen board focus retention (M24)
+
+- Render repeated station and ticket cards with stable keys derived from their
+  immutable domain IDs. Do not use list positions, display labels or mutable
+  priority values as keys.
+- When priority ordering changes after a queue refresh, preserve the keyed
+  ticket subtree so keyboard focus remains attached to the same ticket identity.
+- If the focused ticket is removed or becomes non-open, do not transfer focus
+  silently to an unrelated ticket. Let normal traversal determine the next
+  focus target; any explicit recovery action must be deliberate and tested.
+- Keep live announcements limited to changed operator outcomes. Do not add
+  live regions to priority ordering, queue refreshes, elapsed-time labels or
+  whole-board rebuilds.
+- Test a real keyboard Tab focus followed by a priority reorder, and assert
+  that the same focused node remains active.
