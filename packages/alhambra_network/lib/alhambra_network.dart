@@ -31,6 +31,11 @@ export 'src/timeout/timeout_policy.dart';
 export 'src/client/network_client.dart';
 export 'src/client/mock_network_client.dart';
 
+// Realtime protocol core
+export 'src/realtime/protocol_message.dart';
+export 'src/realtime/realtime_dispatcher.dart';
+export 'src/realtime/realtime_subscription_registry.dart';
+
 // WebSocket
 export 'src/websocket/websocket_client.dart';
 
