@@ -1,5 +1,7 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
+/// Restaurant compatibility facade over the shared neutral icon badge.
 class RestaurantIconBadge extends StatelessWidget {
   const RestaurantIconBadge({
     super.key,
@@ -20,15 +22,13 @@ class RestaurantIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(borderRadius),
-      ),
-      child: Padding(
-        padding: padding,
-        child: Icon(icon, color: foregroundColor, size: iconSize),
-      ),
+    return AHIconBadge(
+      icon: icon,
+      foregroundColor: foregroundColor,
+      backgroundColor: backgroundColor,
+      iconSize: iconSize,
+      padding: padding,
+      borderRadius: borderRadius,
     );
   }
 }
