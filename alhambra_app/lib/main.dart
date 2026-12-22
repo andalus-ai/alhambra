@@ -14,6 +14,8 @@ import 'core/license/edition.dart';
 import 'core/license/license_service.dart';
 import 'providers/module_manager_provider.dart';
 import 'providers/locale_preference_provider.dart';
+import 'providers/deployment_profile_provider.dart';
+import 'core/deployment/alhambra_deployment_profile.dart';
 
 class _NoProxyOverrides extends HttpOverrides {
   @override
@@ -70,7 +72,17 @@ Future<void> _initHiveStorage(AlhambraEdition edition) async {
 Future<void> runAlhambraApp({
   AlhambraEdition edition = AlhambraEdition.community,
   List<AlhambraPlugin> additionalPlugins = const [],
+  String? profileId,
+  String? legacyMode,
+  Iterable<String> enabledProfileCapabilities = const [],
 }) async {
+  final profileContext = AlhambraDeploymentProfileBootstrap.resolve(
+    profileId: profileId,
+    legacyMode: legacyMode,
+    enabledCapabilities: enabledProfileCapabilities,
+  );
+  profileContext.requireValid();
+
   WidgetsFlutterBinding.ensureInitialized();
   coreChartsBundle.register();
 
@@ -79,6 +91,7 @@ Future<void> runAlhambraApp({
 
   final container = ProviderContainer(
     overrides: [
+      deploymentProfileContextProvider.overrideWithValue(profileContext),
       injectedProPluginsProvider.overrideWithValue(additionalPlugins),
     ],
   );
