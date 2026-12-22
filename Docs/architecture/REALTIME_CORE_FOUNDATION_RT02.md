@@ -2,7 +2,7 @@
 
 Status: **implemented in source; validation pending CI**
 Canonical owner: `packages/alhambra_network`
-Depends on: [Realtime Protocol Contract RT-01](../REALTIME_PROTOCOL_CONTRACT_RT01.md)
+Depends on: [Realtime Protocol Contract RT-01](REALTIME_PROTOCOL_CONTRACT_RT01.md)
 
 ## Reuse decision
 
