@@ -24,6 +24,20 @@ void main() {
       db.dispose();
     });
 
+    test('does not close the database while a transaction is active', () async {
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final outer = uow.runExactInTransaction((tx) async {
+        entered.complete();
+        await release.future;
+      });
+      await entered.future;
+      await expectLater(uow.close(), throwsA(isA<StateError>()));
+      release.complete();
+      await outer;
+      await uow.runExactInTransaction((tx) async {});
+    });
+
     test('rejects nested transactions without rolling back the active transaction', () async {
       final source = _source();
       final posting = _posting();
