@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -21,6 +22,63 @@ void main() {
     tearDown(() async {
       await uow.close();
       db.dispose();
+    });
+
+    test('rejects nested transactions without rolling back the active transaction', () async {
+      final source = _source();
+      final posting = _posting();
+      await uow.runExactInTransaction((tx) async {
+        await tx.insertExactPosting(source, posting);
+        await expectLater(
+          uow.runExactInTransaction((nested) async => nested.findExactPostingBySource(source)),
+          throwsA(isA<StateError>()),
+        );
+        await tx.insertExactIdempotencyRecord(_record(source, posting));
+      });
+      final recovered = await uow.runExactInTransaction(
+        (tx) => tx.findExactPostingBySource(source),
+      );
+      expect(recovered?.id, posting.id);
+    });
+
+    test('invalidates transaction handles after commit and rollback', () async {
+      late ExactAccountingPostingTransaction escaped;
+      await uow.runExactInTransaction((tx) async {
+        escaped = tx;
+      });
+      await expectLater(
+        escaped.findExactIdempotencyRecord(_source()),
+        throwsA(isA<StateError>()),
+      );
+
+      late ExactAccountingPostingTransaction rolledBack;
+      await expectLater(
+        uow.runExactInTransaction((tx) async {
+          rolledBack = tx;
+          throw StateError('force rollback');
+        }),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        rolledBack.findExactPostingBySource(_source()),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('rejects overlapping transaction attempts while callback is suspended', () async {
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final outer = uow.runExactInTransaction((tx) async {
+        entered.complete();
+        await release.future;
+      });
+      await entered.future;
+      await expectLater(
+        uow.runExactInTransaction((tx) async {}),
+        throwsA(isA<StateError>()),
+      );
+      release.complete();
+      await outer;
     });
 
     test('commits exact posting, idempotency, audit and outbox atomically', () async {
