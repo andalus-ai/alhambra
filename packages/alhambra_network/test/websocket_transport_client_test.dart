@@ -44,8 +44,10 @@ void main() {
       final connector = _Connector();
       final client = WebSocketTransportClient(connector: connector);
 
-      expect(() => client.connect('https://example.com/socket'),
-          throwsArgumentError);
+      await expectLater(
+        client.connect('https://example.com/socket'),
+        throwsArgumentError,
+      );
       expect(connector.uri, isNull);
       await client.dispose();
     });
@@ -83,14 +85,17 @@ void main() {
 
     test('rejects send while disconnected', () async {
       final client = WebSocketTransportClient(connector: _Connector());
-      expect(() => client.send('frame'), throwsStateError);
+      await expectLater(client.send('frame'), throwsStateError);
       await client.dispose();
     });
 
     test('rejects a second active connection', () async {
       final client = WebSocketTransportClient(connector: _Connector());
       await client.connect('ws://localhost/socket');
-      expect(() => client.connect('ws://localhost/other'), throwsStateError);
+      await expectLater(
+        client.connect('ws://localhost/other'),
+        throwsStateError,
+      );
       await client.dispose();
     });
 
