@@ -37,3 +37,26 @@ Run `dart format --output=none --set-exit-if-changed .`,
 `dart analyze` and `dart test` from this directory. A contract test or
 in-memory fake does not prove crash durability, encryption at rest, or native
 platform behavior.
+
+
+## Tenant-aware offline synchronization
+
+`SyncOperation.organizationId` is the ownership scope for a queued mutation.
+`DefaultSyncEngine` dispatches a tenant-owned operation only when the supplied
+`SyncContext.organizationId` is present and matches that operation. If the
+caller omits the context, or supplies a context without an organization, the
+engine skips tenant-owned operations and leaves them queued for a later run
+under their owning tenant. A mismatched tenant is also skipped.
+
+An operation with `organizationId == null` is explicitly context-free and may
+still dispatch without a tenant context. Use that only for genuinely global
+operations; every tenant-owned mutation must persist its organization ID when
+it is enqueued. Missing ownership metadata must not be used as a shortcut to
+make tenant work dispatchable.
+
+This is a local dispatch guard, not authorization. The backend must validate
+the tenant-bound credential and authorize every mutation independently. A
+`SyncContext` is a snapshot for one sync invocation; hosts must prevent or
+cancel/drain overlapping sync runs during tenant changes, and tenant-protected
+dispatchers should additionally compose the Numou request lifecycle guard when
+using Numou.

@@ -326,6 +326,51 @@ void main() {
       engine.dispose();
     });
 
+    test('tenant-owned operations are skipped when no context is supplied',
+        () async {
+      final queue = InMemoryOfflineQueue();
+      await queue.enqueue(_op('op-orgA', organizationId: 'org-A'));
+
+      final dispatched = <String>[];
+      final engine = DefaultSyncEngine(
+        queue: queue,
+        dispatcher: (op) async {
+          dispatched.add(op.id);
+          return const DispatchResult.succeeded();
+        },
+      );
+
+      final result = await engine.synchronize();
+      expect(dispatched, isEmpty,
+          reason: 'tenant-owned work must not dispatch without tenant context');
+      expect(result.skipped, 1);
+      expect(await queue.count(), 1,
+          reason: 'skipped work must remain queued for its owning tenant');
+      engine.dispose();
+    });
+
+    test('context without an organization denies tenant-owned operations',
+        () async {
+      final queue = InMemoryOfflineQueue();
+      await queue.enqueue(_op('op-orgA', organizationId: 'org-A'));
+
+      final dispatched = <String>[];
+      final engine = DefaultSyncEngine(
+        queue: queue,
+        dispatcher: (op) async {
+          dispatched.add(op.id);
+          return const DispatchResult.succeeded();
+        },
+      );
+
+      final result = await engine.synchronize(
+        context: const SyncContext(),
+      );
+      expect(dispatched, isEmpty);
+      expect(result.skipped, 1);
+      engine.dispose();
+    });
+
     test('operations matching current org ARE dispatched', () async {
       final queue = InMemoryOfflineQueue();
       await queue.enqueue(_op('op-orgA', organizationId: 'org-A'));
@@ -488,6 +533,11 @@ void main() {
     test('canDispatch returns true for matching org', () {
       final ctx = SyncContext(organizationId: 'org-A');
       expect(ctx.canDispatch('org-A'), isTrue);
+    });
+
+    test('canDispatch denies tenant-owned operation without active org', () {
+      const ctx = SyncContext();
+      expect(ctx.canDispatch('org-A'), isFalse);
     });
 
     test('canDispatch returns true for null operationOrgId (context-free op)', () {

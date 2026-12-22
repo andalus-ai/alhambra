@@ -109,8 +109,11 @@ final class DefaultSyncEngine implements SyncEngine {
       final pendingOps = await _queue.pending();
 
       for (final op in pendingOps) {
-        // Tenant safety: skip ops from a different org context
-        if (context != null && !context.canDispatch(op.organizationId)) {
+        // Fail closed for tenant-owned operations when there is no active
+        // tenant context. Explicitly context-free operations remain eligible.
+        final canDispatch = context?.canDispatch(op.organizationId) ??
+            op.organizationId == null;
+        if (!canDispatch) {
           skipped++;
           continue;
         }
