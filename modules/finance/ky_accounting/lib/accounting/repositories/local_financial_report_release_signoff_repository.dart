@@ -118,38 +118,45 @@ class FinancialReportReleaseSignOffRepositorySnapshot {
   factory FinancialReportReleaseSignOffRepositorySnapshot.fromJson(
     Map<String, dynamic> json,
   ) {
+    if (json['schemaVersion'] != 1) {
+      throw FormatException('Unsupported FinancialReportReleaseSignOffRepositorySnapshot schemaVersion: ${json['schemaVersion']}');
+    }
+    final rawPeriods = json['resolutionsByPeriod'];
+    if (rawPeriods is! Map) {
+      throw const FormatException('FinancialReportReleaseSignOffRepositorySnapshot resolutionsByPeriod must be an object.');
+    }
     final resolutionsByPeriod =
         <String, List<FinancialReportReleaseSignOffResolution>>{};
-    final rawPeriods = json['resolutionsByPeriod'];
-    if (rawPeriods is Map) {
-      for (final entry in rawPeriods.entries) {
-        final resolutions = <FinancialReportReleaseSignOffResolution>[];
-        final rawResolutions = entry.value;
-        if (rawResolutions is Iterable) {
-          for (final rawResolution in rawResolutions) {
-            final value = _asJsonMap(rawResolution);
-            if (value != null) {
-              resolutions.add(
-                FinancialReportReleaseSignOffResolution.fromJson(value),
-              );
-            }
-          }
-        }
-        resolutionsByPeriod[entry.key.toString()] = resolutions;
+    for (final entry in rawPeriods.entries) {
+      if (entry.key is! String || entry.key.toString().trim().isEmpty || entry.value is! List) {
+        throw const FormatException('FinancialReportReleaseSignOffRepositorySnapshot period entries must be named arrays.');
       }
+      final resolutions = <FinancialReportReleaseSignOffResolution>[];
+      for (final rawResolution in entry.value as List) {
+        final value = _asJsonMap(rawResolution);
+        if (value == null) {
+          throw const FormatException('FinancialReportReleaseSignOffRepositorySnapshot resolution entries must be objects.');
+        }
+        resolutions.add(
+          FinancialReportReleaseSignOffResolution.fromJson(value),
+        );
+      }
+      resolutionsByPeriod[entry.key.toString()] = resolutions;
     }
 
-    final auditEvents = <FinancialReportReleaseSignOffAuditEvent>[];
     final rawEvents = json['auditEvents'];
-    if (rawEvents is Iterable) {
-      for (final rawEvent in rawEvents) {
-        final value = _asJsonMap(rawEvent);
-        if (value != null) {
-          auditEvents.add(
-            FinancialReportReleaseSignOffAuditEvent.fromJson(value),
-          );
-        }
+    if (rawEvents is! List) {
+      throw const FormatException('FinancialReportReleaseSignOffRepositorySnapshot auditEvents must be an array.');
+    }
+    final auditEvents = <FinancialReportReleaseSignOffAuditEvent>[];
+    for (final rawEvent in rawEvents) {
+      final value = _asJsonMap(rawEvent);
+      if (value == null) {
+        throw const FormatException('FinancialReportReleaseSignOffRepositorySnapshot audit events must be objects.');
       }
+      auditEvents.add(
+        FinancialReportReleaseSignOffAuditEvent.fromJson(value),
+      );
     }
 
     return FinancialReportReleaseSignOffRepositorySnapshot(
