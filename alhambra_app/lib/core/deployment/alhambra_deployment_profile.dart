@@ -14,7 +14,7 @@ abstract final class AlhambraDeploymentProfileBootstrap {
 
   /// Resolves the profile from explicit host inputs or compile-time defines.
   ///
-  /// Runtime arguments are useful to embedding hosts and deterministic tests.
+  /// Non-empty runtime arguments take precedence over compile-time defines.
   /// An explicit profile takes precedence over the legacy mode define.
   static AlhambraProfileContext resolve({
     String? profileId,
@@ -23,9 +23,17 @@ abstract final class AlhambraDeploymentProfileBootstrap {
   }) {
     return AlhambraProfileContext.resolve(
       registry: registry,
-      explicitProfileId: profileId ?? _compiledProfileId,
-      legacyMode: legacyMode ?? _compiledLegacyMode,
+      explicitProfileId: _firstConfigured(profileId, _compiledProfileId),
+      legacyMode: _firstConfigured(legacyMode, _compiledLegacyMode),
       enabledCapabilities: enabledCapabilities,
     );
+  }
+
+  static String? _firstConfigured(String? runtimeValue, String buildValue) {
+    final runtime = runtimeValue?.trim();
+    if (runtime != null && runtime.isNotEmpty) return runtime;
+
+    final build = buildValue.trim();
+    return build.isEmpty ? null : build;
   }
 }
