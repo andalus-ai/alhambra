@@ -488,3 +488,17 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Corrections use linked credit/debit notes or governed cancellation; never mutate issued snapshots.
 - This package contract does not authorize or issue invoices, allocate numbers, post receivables/GL, or replace host actor authorization. Keep it Flutter/database/provider independent.
 - See `Docs/capabilities/finance/BILLING_IMMUTABLE_SNAPSHOT_CONTRACT_M2E3.md`.
+
+
+## Billing transactional issue contract (M2-E4)
+
+- Use `BillingInvoiceIssuer` as the single application boundary for authoritative invoice issuance; do not add a second issue coordinator in UI, plugin or persistence packages.
+- Resolve `BillingScope` from authenticated host context and call the host authorization port. Scope is not a permission grant; deny/fail closed before mutation.
+- Reuse a stable invoice ID and source idempotency tuple (tenant, legal entity, source system/type/ID, request version) across retries. Same fingerprint returns the original committed receipt; changed fingerprint conflicts. Never increment request version just to bypass a conflict.
+- Reserve invoice number inside the same host `Database.transaction` as snapshot, invoice lifecycle, idempotency, immutable audit and outbox writes. Concurrency and uniqueness must be enforced by the durable adapter, not an in-memory counter.
+- Build the final `BillingInvoiceSnapshot` only after number reservation through a deterministic, side-effect-free factory. Validate snapshot invoice ID, tenant and legal entity against the trusted request scope.
+- Return a receipt and report success only after transaction commit. Any failure rolls back number reservation and all writes. Outbox delivery remains at-least-once; consumers deduplicate by event ID.
+- Keep fingerprint generation canonical/versioned and host/source-owned. Do not hash arbitrary map iteration or infer an algorithm in the application contract.
+- Do not add legacy `double` conversion, tax calculation, AR settlement, GL posting or payment execution to Billing issuance.
+- M2-E4 adds contracts/tests only. Do not claim a production issue coordinator, authorization implementation, SQL writer or dispatcher exists until the next adapter milestone passes replay, mismatch, concurrency, scope-isolation and failure-injection tests.
+- See `Docs/capabilities/finance/BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md`.
