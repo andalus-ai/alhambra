@@ -7,6 +7,8 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
+  alhambra_profile:
+    path: ../packages/alhambra_profile
   alhambra_ui:
     path: ../packages/alhambra_ui
   alhambra_localization:
