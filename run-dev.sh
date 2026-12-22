@@ -81,7 +81,7 @@ echo "=================================================================="
 echo -e "${NC}"
 
 # 1. Resolve Source Paths
-export ALHAMBRA_MODE="${ALHAMBRA_MODE:-development}"
+export ALHAMBRA_MODE="development"
 export ALHAMBRA_PROFILE="${ALHAMBRA_PROFILE:-development}"
 export GGUF_CONTEXT_SIZE="${GGUF_CONTEXT_SIZE:-8192}"
 
