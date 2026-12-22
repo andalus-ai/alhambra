@@ -4,6 +4,12 @@ set -e
 # ==============================================================================
 # Alhambra Vibe Coder - Production Runtime Launcher
 # ==============================================================================
+# In production mode, Alhambra Vibe Coder runs as a standalone professional app.
+# The background engine automatically provisions binaries from GitHub Releases:
+#   • https://github.com/bhangun/alhambra
+#   • https://github.com/bhangun/andalus
+#   • https://github.com/bhangun/gollek
+# ==============================================================================
 
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
@@ -14,6 +20,7 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 
+# ── Load .env files (Hierarchy: workspace .env -> local .env -> .env.production) ───
 load_env_file() {
   local env_file="$1"
   if [ -f "$env_file" ]; then
@@ -57,6 +64,6 @@ echo -e "• Running in Production Mode (${PLATFORM_TARGET})"
 echo -e "• Deployment Profile: ${ALHAMBRA_PROFILE}"
 echo -e "• Launching standalone release bundle..."
 
-flutter run --release -d "$PLATFORM_TARGET" \
-  --dart-define="ALHAMBRA_PROFILE=$ALHAMBRA_PROFILE" \
+flutter run --release -d "$PLATFORM_TARGET" \\
+  --dart-define="ALHAMBRA_PROFILE=$ALHAMBRA_PROFILE" \\
   --dart-define="ALHAMBRA_MODE=$ALHAMBRA_MODE"
