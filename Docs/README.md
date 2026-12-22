@@ -5,6 +5,8 @@ README. Documentation is grouped by capability and ownership.
 
 - [Package & Capability Catalog](PACKAGE_CAPABILITY_CATALOG.md) — required central registry and reuse reference for all packages, source-only modules, adapters, UI contributions and vertical compositions.
 
+- [Realtime protocol contract RT-01](architecture/REALTIME_PROTOCOL_CONTRACT_RT01.md) — transport-neutral message envelope, versioning, subscriptions, delivery/recovery, security, backpressure and conformance requirements; specification only, implementation pending audit.
+
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
 
 - [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
