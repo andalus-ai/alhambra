@@ -31,7 +31,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_accounting/` | Accounting domain contracts and migration candidate. |
 | `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
 | `ky_billing_domain/` | Exact invoice-total domain contract; additive. |
-| `ky_billing_application/` | Flutter-independent, read-only host application ports; no persistence implementation. |
+| `ky_billing_application/` | Flutter-independent read and transactional issue ports; no persistence implementation. |
 | `ky_billing/`, `billing/` | Legacy Billing source pending consolidation. |
 | `ky_financial_core/` | Mixed legacy Finance models/providers/presentation. |
 | `ky_currency/` | Legacy currency/FX source. |
@@ -84,6 +84,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [Billing persistence architecture M2-E1](BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md)
 - [Billing SQLite schema M2-E2](BILLING_SQLITE_SCHEMA_M2E2.md)
 - [Billing immutable invoice snapshot M2-E3](BILLING_IMMUTABLE_SNAPSHOT_CONTRACT_M2E3.md)
+- [Billing transactional issue contract M2-E4](BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md)
 
 - [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
 
