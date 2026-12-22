@@ -15,6 +15,7 @@ final class SqliteExactAccountingPostingUnitOfWork
   final sqlite.Database _database;
   final bool _ownsDatabase;
   bool _closed = false;
+  bool _transactionActive = false;
 
   SqliteExactAccountingPostingUnitOfWork._(
     this._database, {required bool ownsDatabase}
@@ -126,14 +127,25 @@ final class SqliteExactAccountingPostingUnitOfWork
     Future<T> Function(ExactAccountingPostingTransaction transaction) action,
   ) async {
     _ensureOpen();
+    if (_transactionActive) {
+      throw StateError('Nested or overlapping exact accounting transactions are not supported.');
+    }
     _database.execute('BEGIN IMMEDIATE');
+    _transactionActive = true;
+    final transaction = _SqliteExactAccountingPostingTransaction(
+      _database,
+      () => _transactionActive && !_closed,
+    );
     try {
-      final result = await action(_SqliteExactAccountingPostingTransaction(_database));
+      final result = await action(transaction);
       _database.execute('COMMIT');
       return result;
     } on Object {
       _database.execute('ROLLBACK');
       rethrow;
+    } finally {
+      transaction.invalidate();
+      _transactionActive = false;
     }
   }
 
@@ -158,6 +170,9 @@ final class SqliteExactAccountingPostingUnitOfWork
 
   Future<void> close() async {
     if (_closed) return;
+    if (_transactionActive) {
+      throw StateError('Cannot close exact accounting SQLite while a transaction is active.');
+    }
     _closed = true;
     if (_ownsDatabase) _database.dispose();
   }
@@ -170,10 +185,22 @@ final class SqliteExactAccountingPostingUnitOfWork
 final class _SqliteExactAccountingPostingTransaction
     implements ExactAccountingPostingTransaction {
   final sqlite.Database _db;
-  _SqliteExactAccountingPostingTransaction(this._db);
+  final bool Function() _isActive;
+  bool _invalidated = false;
+
+  _SqliteExactAccountingPostingTransaction(this._db, this._isActive);
+
+  void invalidate() => _invalidated = true;
+
+  void _ensureActive() {
+    if (_invalidated || !_isActive()) {
+      throw StateError('The exact accounting transaction is no longer active.');
+    }
+  }
 
   @override
   Future<ExactLedgerPosting?> findExactPostingBySource(PostingSourceIdentity source) async {
+    _ensureActive();
     final rows = _db.select('''
       SELECT p.posting_json
       FROM exact_accounting_posting_idempotency i
@@ -190,6 +217,7 @@ final class _SqliteExactAccountingPostingTransaction
 
   @override
   Future<PostingIdempotencyRecord?> findExactIdempotencyRecord(PostingSourceIdentity source) async {
+    _ensureActive();
     final rows = _db.select('''
       SELECT content_fingerprint, posting_id, recorded_at_micros
       FROM exact_accounting_posting_idempotency
@@ -210,6 +238,7 @@ final class _SqliteExactAccountingPostingTransaction
 
   @override
   Future<void> insertExactPosting(PostingSourceIdentity source, ExactLedgerPosting posting) async {
+    _ensureActive();
     _db.execute('''
       INSERT INTO exact_accounting_postings(
         posting_id, tenant_id, company_id, schema_version, posting_json,
@@ -224,6 +253,7 @@ final class _SqliteExactAccountingPostingTransaction
 
   @override
   Future<void> insertExactIdempotencyRecord(PostingIdempotencyRecord record) async {
+    _ensureActive();
     _db.execute('''
       INSERT INTO exact_accounting_posting_idempotency(
         tenant_id, company_id, source_system, source_type, source_id, event_version,
@@ -237,6 +267,7 @@ final class _SqliteExactAccountingPostingTransaction
 
   @override
   Future<void> appendExactAuditRecord(AccountingPostingAuditRecord record) async {
+    _ensureActive();
     _db.execute('''
       INSERT INTO exact_accounting_posting_audit(
         audit_id, tenant_id, company_id, source_system, source_type, source_id,
@@ -250,6 +281,7 @@ final class _SqliteExactAccountingPostingTransaction
 
   @override
   Future<void> appendExactOutboxMessage(AccountingPostingOutboxMessage message) async {
+    _ensureActive();
     final rows = _db.select(
       'SELECT tenant_id, company_id FROM exact_accounting_postings WHERE posting_id = ?',
       [message.aggregateId],
