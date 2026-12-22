@@ -7,6 +7,8 @@ README. Documentation is grouped by capability and ownership.
 
 - [Realtime core foundation RT-02](architecture/REALTIME_CORE_FOUNDATION_RT02.md) — extends the existing `alhambra_network` owner with a versioned envelope, JSON codec, typed protocol errors, in-process dispatcher and local subscription-intent registry; transport/runtime work remains separate.
 
+- [WebSocket transport adapter RT-03](architecture/WEBSOCKET_TRANSPORT_ADAPTER_RT03.md) — adds an injected platform connector and lifecycle-aware WebSocket adapter while keeping platform bindings and reliability policies outside the pure-Dart core.
+
 - [Realtime protocol contract RT-01](architecture/REALTIME_PROTOCOL_CONTRACT_RT01.md) — transport-neutral message envelope, versioning, subscriptions, delivery/recovery, security, backpressure and conformance requirements; specification only, implementation pending audit.
 
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)

@@ -38,6 +38,7 @@ export 'src/realtime/realtime_subscription_registry.dart';
 
 // WebSocket
 export 'src/websocket/websocket_client.dart';
+export 'src/websocket/websocket_transport_client.dart';
 
 // SSE
 export 'src/sse/sse_client.dart';
