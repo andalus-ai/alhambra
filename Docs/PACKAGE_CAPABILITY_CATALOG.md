@@ -155,6 +155,19 @@ The package and module registries are validated by `python scripts/architecture/
 
 The package validator intentionally does not infer ownership from package names, verify Markdown link reachability, inspect source dependency closure or prove plugin readiness. The discovery CLI is covered by standard-library unit tests in `tests/architecture/` and is not a package dependency resolver. The relationship validator checks stable node/edge IDs, allowed relation types, endpoint integrity, evidence paths and referenced repository paths; it does not prove runtime reachability or automatically infer source imports. Continue using the existing source dependency graph and package-boundary scanners for those separate concerns. A passing catalog check proves registration parity and structural metadata only.
 
+## Source-level dependency verification
+
+Use the source audit before changing package dependency declarations or claiming package boundaries:
+
+```sh
+python scripts/architecture/audit_package_dependencies.py
+python scripts/architecture/audit_package_dependencies.py --json-output /tmp/alhambra-package-dependency-audit.json
+```
+
+The audit reuses the existing literal Dart URI scanner and compares imports/exports in package `lib/` and `bin/` production sources against declared runtime dependencies. It reports observed package edges, undeclared production imports, observed import/export cycles and advisory unused-dependency candidates. Test/tool/benchmark imports do not create production dependency findings. The optional `--strict` flag is available for a reviewed migration or local gate; the repository workflow currently runs report mode so pre-existing findings are visible without silently blocking unrelated work.
+
+This is not a Dart AST, analyzer, build graph or runtime call graph. Conditional imports are recorded as alternatives, generated code and builder usage may not be visible, and unused dependencies are advisory. Resolve findings by inspecting manifests, package barrels, generated sources, tests, consumers and host composition. Do not automatically rewrite manifests or infer API ownership from an import edge. Keep the M2 relationship graph evidence-backed and distinct from observed source imports.
+
 ## Current repository coverage
 
 - **115 package manifests** are recorded in the M2 machine-readable snapshot (49 under `packages/`, 57 under `modules/`, 7 under `examples/`, 1 app host and 1 design-system showcase).

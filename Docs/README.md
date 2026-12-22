@@ -5,6 +5,12 @@ README. Documentation is grouped by capability and ownership.
 
 - [Package & Capability Catalog](PACKAGE_CAPABILITY_CATALOG.md) — required central registry and reuse reference for all packages, source-only modules, adapters, UI contributions and vertical compositions.
 
+- [Realtime core foundation RT-02](architecture/REALTIME_CORE_FOUNDATION_RT02.md) — extends the existing `alhambra_network` owner with a versioned envelope, JSON codec, typed protocol errors, in-process dispatcher and local subscription-intent registry; transport/runtime work remains separate.
+
+- [WebSocket transport adapter RT-03](architecture/WEBSOCKET_TRANSPORT_ADAPTER_RT03.md) — adds an injected platform connector and lifecycle-aware WebSocket adapter while keeping platform bindings and reliability policies outside the pure-Dart core.
+
+- [Realtime protocol contract RT-01](architecture/REALTIME_PROTOCOL_CONTRACT_RT01.md) — transport-neutral message envelope, versioning, subscriptions, delivery/recovery, security, backpressure and conformance requirements; specification only, implementation pending audit.
+
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
 
 - [POS mobile adapter teardown race M2h](capabilities/hardware/POS_MOBILE_ADAPTER_TEARDOWN_RACE_M2H.md)
@@ -21,13 +27,15 @@ README. Documentation is grouped by capability and ownership.
 - [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records the package implementation gates pending source recovery.
 - [Kitchen board responsive composition M19](architecture/fnb/FNB_KITCHEN_RESPONSIVE_COMPOSITION_M19.md) — verifies mobile, tablet and desktop station/ticket pane composition without adding a new layout abstraction.
 - [Kitchen ticket accessibility M22](architecture/fnb/FNB_KITCHEN_TICKET_ACCESSIBILITY_M22.md) — preserves full item, modifier, dietary and note context in ticket-card semantics and enforces 48px action targets under large-text mobile layouts.
+- [Kitchen board focus retention M24](architecture/fnb/FNB_KITCHEN_FOCUS_RETENTION_M24.md) — gives station/ticket cards identity-based keys and verifies keyboard focus survives a ticket priority reorder.
 - [Kitchen board focus order and semantic navigation M23](architecture/fnb/FNB_KITCHEN_FOCUS_ORDER_SEMANTIC_NAVIGATION_M23.md) — groups station and ticket pane keyboard traversal, marks pane headings semantically and avoids noisy live announcements.
 - [Kitchen board responsive composition M19](architecture/fnb/FNB_KITCHEN_RESPONSIVE_COMPOSITION_M19.md) — verifies mobile, tablet and desktop station/ticket pane composition without adding a new layout abstraction.\n- [Kitchen board focus order and semantic navigation M23](architecture/fnb/FNB_KITCHEN_FOCUS_ORDER_SEMANTIC_NAVIGATION_M23.md) — groups station and ticket pane keyboard traversal, marks pane headings semantically and avoids noisy live announcements.
 
 - [Project Schedule implementation readiness M34](architecture/project-schedule/PROJECT_SCHEDULE_IMPLEMENTATION_READINESS_M34.md) — records why package implementation is blocked until the canonical Project source tree, identifiers and consumers are recovered and verified.
 
 - [Neutral foundation, shared infrastructure and capability boundaries M1](architecture/NEUTRAL_FOUNDATION_AND_CAPABILITY_BOUNDARIES_M1.md) — defines ownership for framework foundation, optional infrastructure, business capabilities and product/application composition; establishes safe consolidation gates without moving packages.
-- [Neutral foundation consolidation M2 inventory](architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md) — refreshes the 115-manifest repository inventory, records provisional package ownership and reconciles existing dependency-scanner/capability audits.
+- [Neutral foundation consolidation M2 inventory](architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.md)
+- [Source dependency closure M2b](architecture/SOURCE_DEPENDENCY_CLOSURE_M2B.md) — closes CI trigger gaps for legacy modules, app host and architecture documentation; defines source-graph review and consolidation gates. — refreshes the 115-manifest repository inventory, records provisional package ownership and reconciles existing dependency-scanner/capability audits.
 
 - [Deployment profile foundation M1](capabilities/foundation/DEPLOYMENT_PROFILES_M1.md) — pure-Dart deployment profile contracts, resolver, capability preflight and host integration boundaries.
 
@@ -283,6 +291,7 @@ navigation layer; do not add another long inventory to this file.
 - [sqflite connection lifecycle race safety M27](SQFLITE_CONNECTION_LIFECYCLE_RACES_M27.md) — verifies overlapping open/close/reopen requests remain serialized and leave a usable, predictable adapter state.
 - [sqflite close failure recovery M28](SQFLITE_CLOSE_FAILURE_RECOVERY_M28.md) — verifies a failed close preserves a still-open handle, queued operations remain usable, and a later close/open cycle retains committed data.
 - [sqflite ambiguous close outcome recovery M29](SQFLITE_AMBIGUOUS_CLOSE_RECOVERY_M29.md) — verifies a close that releases the connection but reports an error leaves operations safely rejected until a serialized reopen restores access.
+- [sqflite lifecycle stress and recovery M30](SQFLITE_LIFECYCLE_STRESS_M30.md) — repeats both live-handle and ambiguous-close failure paths, verifies queued operation ordering and checks committed data after each recovery.
 - [Commerce POS native AES-GCM feasibility M28](COMMERCE_POS_NATIVE_AES_GCM_FEASIBILITY_M28.md) — source-inspects the Flutter native AES-GCM wrapper, documents its fallback/channel-policy behavior and keeps all POS production encryption providers gated.
 - [Project production query readiness M2.23](PROJECT_PRODUCTION_QUERY_READINESS_M2_23.md) — records the verified demo/query boundary and production acceptance gates for tenant-safe host persistence, pagination, authorization ordering and integration evidence.
 
@@ -330,3 +339,5 @@ navigation layer; do not add another long inventory to this file.
 - [Commerce POS bootstrap evidence policy M34](architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_M34.md) — adds a pure-Dart fail-closed evidence inventory classifier; new-store classification requires complete all-absent evidence under an attested atomic host boundary, while concrete locking and one-use authorization remain unimplemented.
 
 - [Project source detachment and provenance M2.28](PROJECT_SOURCE_DETACHMENT_PROVENANCE_M2_28.md) — traces the explicit source-detachment commit and preserves the historical implementation provenance without restoring duplicate packages.
+
+- [Commerce POS bootstrap reservation evidence gate M35](architecture/commerce/COMMERCE_POS_BOOTSTRAP_RESERVATION_EVIDENCE_GATE_M35.md) — requires complete all-absent evidence and exact journal/authorization identity before a reservation result can be constructed; records why the current host/storage graph cannot yet provide a real atomic coordinator.

@@ -37,6 +37,7 @@ class KitchenStationLoadList extends StatelessWidget {
       children: [
         for (final load in loads) ...[
           KitchenStationLoadCard(
+            key: ValueKey('kitchen-station:${load.station.id}'),
             load: load,
             selected: load.station.id == selectedStationId,
             onPressed: onLoadSelected == null

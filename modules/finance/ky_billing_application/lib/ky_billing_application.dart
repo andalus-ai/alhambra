@@ -1,6 +1,7 @@
 /// Flutter-independent Billing application contracts.
 library ky_billing_application;
 
+export 'src/billing_invoice_issuer.dart';
 export 'src/billing_invoice_reader.dart';
 export 'src/billing_invoice_summary.dart';
 export 'src/billing_scope.dart';
