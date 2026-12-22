@@ -170,6 +170,9 @@ final class SqliteExactAccountingPostingUnitOfWork
 
   Future<void> close() async {
     if (_closed) return;
+    if (_transactionActive) {
+      throw StateError('Cannot close exact accounting SQLite while a transaction is active.');
+    }
     _closed = true;
     if (_ownsDatabase) _database.dispose();
   }
