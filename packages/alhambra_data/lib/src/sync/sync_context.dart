@@ -18,10 +18,12 @@ final class SyncContext {
   /// Returns `true` if the given [operationOrgId] is safe to dispatch
   /// under the current context.
   ///
-  /// A `null` [operationOrgId] is treated as context-free and always allowed.
+  /// A `null` [operationOrgId] is treated as an explicitly context-free
+  /// operation and is allowed. A tenant-owned operation is denied when no
+  /// active [organizationId] is available or when it belongs to another org.
   bool canDispatch(String? operationOrgId) {
     if (operationOrgId == null) return true;
-    return organizationId == operationOrgId;
+    return organizationId != null && organizationId == operationOrgId;
   }
 
   @override
