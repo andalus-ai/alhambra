@@ -84,8 +84,8 @@ void main() {
     test('dispatches handlers in registration order', () async {
       final dispatcher = RealtimeDispatcher();
       final calls = <String>[];
-      dispatcher.register('event.test', (_) async => calls.add('first'));
-      dispatcher.register('event.test', (_) async => calls.add('second'));
+      dispatcher.register('event.test', (_) async { calls.add('first'); });
+      dispatcher.register('event.test', (_) async { calls.add('second'); });
 
       await dispatcher.dispatch(
         RealtimeMessage(
@@ -101,7 +101,7 @@ void main() {
     test('registration disposer is idempotent', () async {
       final dispatcher = RealtimeDispatcher();
       var calls = 0;
-      final dispose = dispatcher.register('event.test', (_) async => calls++);
+      final dispose = dispatcher.register('event.test', (_) async { calls++; });
       dispose();
       dispose();
       expect(dispatcher.registeredHandlerCount, 0);
