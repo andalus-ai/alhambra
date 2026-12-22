@@ -1,52 +1,53 @@
-# F&B design-system extraction — M7
+# F&B Unified Design-System Extraction — M7 Form-Control Boundary Audit
 
-## Goal
+**Status:** Audit complete; no new form-control API or F&B migration is justified by the current source tree.  
+**Base:** `main` at `88c2af39e81a8edfb7eb48cfdfa78a5e5d138ef0`.
 
-Strengthen the shared text-form input foundation in `packages/alhambra_ui`
-without relocating form state, domain validation or workflow behavior.
+## Objective
 
-## Audit findings
+Determine whether F&B has repeated, domain-neutral form presentation that should be extracted into the canonical `packages/alhambra_ui` design system. This milestone is intentionally an ownership and reuse audit: it must not create a generic form framework merely to increase the number of shared components.
 
-The shared package already had `AlhambraTextField`, but its API covered only
-a small subset of Material's text-form capabilities. Commerce Inventory has a
-richer `InventoryFormTextField` with autofill, formatters, focus, keyboard,
-capitalization and validation support. Checkout and Product Management Pack
-inputs add further domain-specific presentation and behavior.
+## Existing shared foundation
 
-These are not all interchangeable fields. Inventory integer validation,
-Product Management Pack date/number affordances and POS/Checkout interaction
-patterns remain owned by their respective capabilities.
+The canonical package already exports:
 
-## Shared primitive
+- `AHTextFormField` — neutral Material `TextFormField` presentation with label, hint, helper/error text, controller or initial value, focus node, callbacks, validator hook, input formatters, keyboard/text actions, autofill, icons, decoration overrides, multiline/length, obscuring, enabled/read-only and autofocus options.
+- `AHSearchField` — query/search input presentation; it is not a replacement for a form field.
+- `AlhambraTextField` — deprecated compatibility facade over `AHTextFormField`.
 
-Add `AHTextFormField` as the canonical, domain-neutral Material text-form
-input. It supports caller-owned controllers or initial values, focus, labels,
-hints, helper/error text, validators, formatters, keyboard and text actions,
-autofill, leading/trailing widgets, sizing, read-only/disabled states and
-theme-aware borders.
+The existing `AHTextFormField` tests cover label/hint rendering, controller/change forwarding, validation hook, disabled state, and legacy facade compatibility. The package instructions already direct new neutral text-form consumers to `AHTextFormField`.
 
-The caller owns controller lifecycle, validation semantics, parsing,
-persistence, submission orchestration and business rules.
+## F&B audit result
 
-## Compatibility
+The current `modules/fnb/**` Dart source tree contains no general-purpose form field, dropdown field, date/time picker, quantity input, or form-layout widget that is a candidate for shared extraction. The only field-like F&B widget identified by the path audit is `RestaurantSearchField`, which is correctly a search-specific compatibility facade over `AHSearchField`, not a general form control.
 
-`AlhambraTextField` remains source-compatible and delegates to
-`AHTextFormField`. New shared and cross-capability consumers should use the
-short `AH` prefix.
+Therefore this milestone does **not** add an `AHTextFormField` duplicate, move a nonexistent F&B form control, or add a generic field registry.
 
-## Deliberate non-migrations
+## Adjacent capability ownership
 
-- Inventory integer and text wrappers retain their public APIs and domain
-  validation. They should migrate in a follow-up after their package/dependency
-  boundary is confirmed, not by adding a speculative dependency.
-- Checkout retains its POS-specific visual language and stable field keys.
-- Product Management Pack retains field-type dispatch, option semantics,
-  date picker and number-stepper actions.
-- No generic form state manager, schema engine, validation registry or
-  domain-specific input type is introduced.
+The Commerce inventory and product areas contain substantial form compositions (branch identity/governance/contact fields, warehouse forms, stock creation/adjustment/transfer forms, product editor fields and dynamic attribute inputs). Their composition, controller bundles, field IDs, quantity semantics, domain constraints, and dynamic attribute behavior belong to those capabilities. They should adopt the existing `AHTextFormField` selectively where a concrete text input matches its contract; they are not evidence for moving those workflows into `alhambra_ui`.
+
+## Ownership rules
+
+| Concern | Owner |
+| --- | --- |
+| Neutral text input decoration and Material text-form presentation | `alhambra_ui` |
+| Search query presentation | `alhambra_ui` via `AHSearchField` |
+| Controllers, focus lifecycle, parsing and persistence | Consumer capability |
+| Required/unique/business validation and cross-field rules | Consumer capability/domain |
+| Quantity units, stock constraints and numeric business semantics | Owning capability |
+| Date/time selection, locale/calendar policy and business date rules | Owning capability unless multiple consumers prove a neutral picker contract |
+| Dropdown option sources, authorization and dependent-field behavior | Consumer capability |
+| Form composition, sectioning, draft/save workflow and submission | Consumer capability |
+
+## Decision and exit criteria
+
+- Keep `AHTextFormField` as the single shared neutral text-form primitive.
+- Keep `AlhambraTextField` as a deprecated compatibility facade; do not add new consumers.
+- Keep `AHSearchField` separate because search query behavior and clear affordance differ from form validation/submission.
+- Do not add generic `AHDropdownField`, `AHDatePickerField`, `AHQuantityField`, or form-state/validation engines without at least two real consumers and an audited common contract.
+- A future extraction should include a real consumer migration, public API tests, accessibility/keyboard coverage, theme coverage and mobile-first constraints. Keep domain validation and workflow outside the shared package.
 
 ## Validation
 
-Focused tests cover value/controller behavior, labels, validation, disabled
-state and legacy compatibility. Tests are authored; CI must execute them
-before claiming success.
+This milestone is a source-tree and API audit plus documentation. No Flutter tests or analyzer runs are claimed. Existing `AHTextFormField` tests are present in `packages/alhambra_ui/test/ah_text_form_field_test.dart`.
