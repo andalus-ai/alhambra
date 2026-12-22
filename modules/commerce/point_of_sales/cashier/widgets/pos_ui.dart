@@ -1,3 +1,4 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
 class POSUiTokens {
@@ -75,20 +76,13 @@ class POSIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: backgroundColor ?? theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(POSUiTokens.radius),
-      ),
-      child: Icon(
-        icon,
-        size: iconSize,
-        color: foregroundColor ?? theme.colorScheme.onSecondaryContainer,
-      ),
+    return AHIconBadge(
+      icon: icon,
+      backgroundColor: backgroundColor,
+      foregroundColor: foregroundColor,
+      size: size,
+      iconSize: iconSize,
+      borderRadius: POSUiTokens.radius,
     );
   }
 }
