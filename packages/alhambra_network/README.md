@@ -49,11 +49,14 @@ sequentially and registration returns an idempotent disposer. The registry
 tracks local subscription intent only: it does not subscribe to a server,
 authorize selectors, persist cursors or restore subscriptions after reconnect.
 
-The current `WebSocketClient` remains a low-level transport contract. The
-protocol core does not yet provide a concrete WebSocket adapter, connection
-state machine, handshake/version negotiation, heartbeat, reconnect manager,
-acknowledgement/replay implementation or backend integration. Do not infer
-those capabilities from the message envelope or local registry.
+`WebSocketTransportClient` adapts an injected `WebSocketConnector` and
+`WebSocketConnection` to the shared `WebSocketClient` event contract. Hosts
+provide the platform socket implementation and may inject authorization
+headers. The adapter validates `ws://`/`wss://` URLs, exposes lifecycle state,
+forwards frames, and closes resources idempotently. It deliberately does not
+implement handshake/version negotiation, heartbeat, reconnect, token refresh,
+acknowledgement/replay, durable delivery or backend integration. Do not infer
+those capabilities from a connected socket or the message envelope.
 
 ## Policy boundaries
 
