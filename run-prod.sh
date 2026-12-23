@@ -51,8 +51,9 @@ echo "=================================================================="
 echo -e "${NC}"
 
 export ALHAMBRA_MODE="production"
+export ALHAMBRA_PROFILE="production"
 
-cd "$SCRIPT_DIR/alhambra_ui"
+cd "$SCRIPT_DIR/alhambra_app"
 
 PLATFORM_TARGET="macos"
 if [[ "$OSTYPE" == "linux-gnu"* ]]; then
@@ -60,6 +61,9 @@ if [[ "$OSTYPE" == "linux-gnu"* ]]; then
 fi
 
 echo -e "• Running in Production Mode (${PLATFORM_TARGET})"
+echo -e "• Deployment Profile: ${ALHAMBRA_PROFILE}"
 echo -e "• Launching standalone release bundle..."
 
-flutter run --release -d "$PLATFORM_TARGET"
+flutter run --release -d "$PLATFORM_TARGET" \\
+  --dart-define="ALHAMBRA_PROFILE=$ALHAMBRA_PROFILE" \\
+  --dart-define="ALHAMBRA_MODE=$ALHAMBRA_MODE"

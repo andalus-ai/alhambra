@@ -38,6 +38,7 @@ README. Documentation is grouped by capability and ownership.
 - [Source dependency closure M2b](architecture/SOURCE_DEPENDENCY_CLOSURE_M2B.md) — closes CI trigger gaps for legacy modules, app host and architecture documentation; defines source-graph review and consolidation gates. — refreshes the 115-manifest repository inventory, records provisional package ownership and reconciles existing dependency-scanner/capability audits.
 
 - [Deployment profile foundation M1](capabilities/foundation/DEPLOYMENT_PROFILES_M1.md) — pure-Dart deployment profile contracts, resolver, capability preflight and host integration boundaries.
+- [Deployment profile host bootstrap integration M2](capabilities/foundation/DEPLOYMENT_PROFILE_HOST_BOOTSTRAP_M2.md) — wires profile resolution and fail-closed capability validation into the transitional Flutter host before storage/provider/plugin startup.
 
 - [Repository overview](../README.md)
 - [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)

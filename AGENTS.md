@@ -48,7 +48,7 @@ For a target under `packages/<package>/`, `modules/<module>/`, `examples/<exampl
 | `packages/alhambra_supply_chain_inventory_*` | Optional Supply Chain/Inventory capability |
 | `modules/` | Transitional, heterogeneous legacy modules and product/vertical contributions |
 | `examples/` | Runnable host and integration examples |
-| `alhambra/` | Transitional standalone host, not the public package boundary |
+| `alhambra_app/` | Transitional standalone Flutter host and application composition root, not the public package boundary |
 | `Docs/` | Architecture, capability contracts, agent guidance, operations and migration evidence |
 
 Before editing, read [the Package & Capability Catalog](Docs/PACKAGE_CAPABILITY_CATALOG.md), search its package and module registries, use [capability discovery](scripts/architecture/discover_capabilities.py) for metadata search and product planning profiles and inspect the [capability relationship graph](Docs/architecture/CAPABILITY_RELATIONSHIPS_M2.json) for providers, consumers, composition, dependencies and host requirements, then inspect the target package manifest, README, public exports, neighboring implementation, tests and consumers. For package-boundary or dependency changes, run `python scripts/architecture/audit_package_dependencies.py`; treat source import findings as lexical evidence, inspect public exports and consumers manually, and do not infer runtime/plugin readiness. Register every new or changed package/module in the appropriate catalog in the same change. A directory name or `pubspec.yaml` alone does not establish ownership or plugin readiness.

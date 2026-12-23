@@ -12,3 +12,4 @@ Optional capabilities must remain independently selectable.
 - [Package architecture guardrails](../../PACKAGE_ARCHITECTURE_GUARDRAILS.md)
 - [Capability map](../README.md)
 - [Deployment profile foundation M1](DEPLOYMENT_PROFILES_M1.md)
+- [Deployment profile host bootstrap integration M2](DEPLOYMENT_PROFILE_HOST_BOOTSTRAP_M2.md)

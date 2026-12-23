@@ -1,6 +1,6 @@
 # Standalone host contributor guidance
 
-This file refines the repository-level `AGENTS.md` for the transitional Flutter host in `alhambra/`.
+This file refines the repository-level `AGENTS.md` for the transitional Flutter host in `alhambra_app/`.
 
 ## Host locale preference
 
@@ -14,6 +14,16 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 - Keep shell strings in host ARB catalogs and use generated localization accessors in host UI. Module catalogs remain owned by their modules.
 - Keep locale settings reachable on compact and wide layouts. Verify keyboard, screen-reader and RTL behavior as the shell evolves.
 - Tests must cover system default, explicit selection, restart restoration, unsupported legacy values, write failure and rapid consecutive selections.
+
+## Deployment profile bootstrap
+
+- The application host owns deployment configuration and must resolve `ALHAMBRA_PROFILE` before opening storage, constructing providers or starting plugins.
+- Use the pure-Dart `alhambra_profile` contract through `core/deployment/alhambra_deployment_profile.dart`; never read environment state from the framework profile package.
+- Pass only non-secret profile identifiers through Dart defines. Never embed credentials, tokens or private keys in Flutter build configuration or assets.
+- Inject the immutable context through `deploymentProfileContextProvider`; do not create a second profile registry or plugin lifecycle.
+- Only attest capabilities after the concrete host adapter and its required guarantees are configured and tested. Package dependencies and UI visibility are not evidence or authorization.
+- Keep `AlhambraEdition` licensing separate from deployment profiles and Flutter debug/profile/release build modes.
+- Demo, staging and production remain blocked until their respective sample-data and production infrastructure milestones establish the required capabilities.
 
 ## Validation
 

@@ -82,6 +82,7 @@ echo -e "${NC}"
 
 # 1. Resolve Source Paths
 export ALHAMBRA_MODE="development"
+export ALHAMBRA_PROFILE="${ALHAMBRA_PROFILE:-development}"
 export GGUF_CONTEXT_SIZE="${GGUF_CONTEXT_SIZE:-8192}"
 
 if [ -z "$ANDALUS_SOURCE_PATH" ]; then
@@ -116,7 +117,8 @@ echo -e "• Configuration & Paths:"
 echo -e "  - Workspace Root:     ${GREEN}${ANDALUS_SOURCE_PATH}${NC}"
 echo -e "  - Gollek Inference:   ${GREEN}${GOLLEK_SOURCE_PATH:-Not Set (will probe)}${NC}"
 echo -e "  - Alhambra Agent:       ${GREEN}${ALHAMBRA_SOURCE_PATH:-Not Set (will probe)}${NC}"
-echo -e "  - Mode:               ${CYAN}${ALHAMBRA_MODE}${NC}"
+echo -e "  - Mode:               ${CYAN}${ALHAMBRA_MODE}${NC}
+  - Profile:            ${CYAN}${ALHAMBRA_PROFILE}${NC}"
 echo -e "  - Context Window:     ${CYAN}${GGUF_CONTEXT_SIZE}${NC}"
 echo ""
 
@@ -174,18 +176,16 @@ fi
 # 4. Launch Flutter Desktop GUI
 if [ "$BACKEND_ONLY" = false ]; then
   echo -e "\n${BLUE}=== Launching Alhambra Flutter Studio Desktop ===${NC}"
-  if [ -d "$SCRIPT_DIR/alhambra" ]; then
-    cd "$SCRIPT_DIR/alhambra"
-  else
-    cd "$SCRIPT_DIR/alhambra_ui"
-  fi
+  cd "$SCRIPT_DIR/alhambra_app"
   
   PLATFORM_TARGET="macos"
   if [[ "$OSTYPE" == "linux-gnu"* ]]; then
     PLATFORM_TARGET="linux"
   fi
 
-  flutter run -d "$PLATFORM_TARGET"
+  flutter run -d "$PLATFORM_TARGET" \\
+    --dart-define="ALHAMBRA_PROFILE=$ALHAMBRA_PROFILE" \\
+    --dart-define="ALHAMBRA_MODE=$ALHAMBRA_MODE"
 fi
 
 # Cleanup background processes
