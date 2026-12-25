@@ -251,6 +251,7 @@ class _Authorizer implements BillingInvoiceIssueAuthorizer {
 class _NumberFormatter implements BillingInvoiceNumberFormatter {
   @override
   String format({
+    required BillingScope scope,
     required String seriesId,
     required String period,
     required int sequence,
