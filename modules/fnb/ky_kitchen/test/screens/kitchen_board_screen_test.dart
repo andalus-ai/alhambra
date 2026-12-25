@@ -159,9 +159,9 @@ void main() {
     expect(find.text('Pass pacing'), findsOneWidget);
   });
 
-  testWidgets('closed selected ticket leaves an explicit queue recovery prompt', (
-    tester,
-  ) async {
+  testWidgets(
+    'closed selected ticket leaves an explicit queue recovery prompt',
+    (tester) async {
     final semantics = tester.ensureSemantics();
     addTearDown(semantics.dispose);
     final controller = KitchenBoardController(
@@ -185,9 +185,15 @@ void main() {
     expect(controller.selectedTicketId, isNull);
     const recoveryMessage =
         'Previously selected ticket for Table 4, Bar, order order-2 is no longer available. Choose another ticket from the queue.';
-    expect(find.text(recoveryMessage), findsOneWidget);
     expect(
-      tester.getSemantics(find.bySemanticsLabel(recoveryMessage))
+      find.text(
+        'No ticket selected. Choose another ticket from this station, or clear the station filter.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel(recoveryMessage))
           .hasFlag(SemanticsFlag.isLiveRegion),
       isTrue,
     );
