@@ -144,6 +144,7 @@ final class BillingSqliteInvoiceIssuer implements BillingInvoiceIssuer {
         'next_value',
       );
       final invoiceNumber = _numberFormatter.format(
+        scope: scope,
         seriesId: request.numberingSeriesId,
         period: request.numberingPeriod,
         sequence: sequence,
