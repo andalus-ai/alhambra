@@ -46,6 +46,18 @@ abstract interface class BillingInvoiceSnapshotFactory {
   });
 }
 
+/// Formats a reserved sequence into a legal/business invoice number.
+///
+/// Formatting policy belongs to the host/legal entity configuration. The
+/// persistence adapter never invents prefixes, periods or padding rules.
+abstract interface class BillingInvoiceNumberFormatter {
+  String format({
+    required String seriesId,
+    required String period,
+    required int sequence,
+  });
+}
+
 /// An authorized issue intent. The invoice ID is allocated by the caller and
 /// must remain stable across retries of the same idempotency identity.
 final class BillingInvoiceIssueRequest {
