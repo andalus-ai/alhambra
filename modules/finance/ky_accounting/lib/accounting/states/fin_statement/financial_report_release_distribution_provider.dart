@@ -142,12 +142,22 @@ class FinancialReportReleaseDistributionNotifier
   final FinancialReportReleaseDistributionRepository repository;
   final FinancialReportReleaseDistributionAuditService auditService;
   var _isDisposed = false;
+  Object? _hydrationError;
+  late final Future<void> _hydrationFuture;
 
   FinancialReportReleaseDistributionNotifier({
     required this.repository,
     required this.auditService,
   }) : super(repository.loadResolutions()) {
-    unawaited(_hydrateFromRepository());
+    _hydrationFuture = _hydrateFromRepository();
+  }
+
+  Future<void> ensureReady() async {
+    await _hydrationFuture;
+    final error = _hydrationError;
+    if (error != null) {
+      throw StateError('Financial report distribution hydration failed: $error');
+    }
   }
 
   Future<void> _hydrateFromRepository() async {
@@ -158,12 +168,64 @@ class FinancialReportReleaseDistributionNotifier
 
     try {
       await repository.hydrate();
-    } catch (_) {
+    } catch (error) {
+      _hydrationError = error;
       return;
     }
     if (!_isDisposed) {
       state = repository.loadResolutions();
     }
+  }
+
+  /// Persists the resolution and its audit evidence before publishing new state.
+  /// In-memory repositories provide no durability guarantee.
+  Future<FinancialReportReleaseDistributionAuditEvent> recordResolutionAndPersist({
+    required String periodKey,
+    required String periodLabel,
+    required FinancialReportReleaseDistributionItem item,
+    required FinancialReportReleaseDistributionResolution resolution,
+  }) async {
+    await ensureReady();
+    repository.upsertResolution(periodKey: periodKey, resolution: resolution);
+    final event = auditService.resolutionSaved(
+      periodKey: periodKey,
+      periodLabel: periodLabel,
+      item: item,
+      resolution: resolution,
+    );
+    repository.appendAuditEvent(event);
+    final currentRepository = repository;
+    if (currentRepository is HydratableFinancialReportReleaseDistributionRepository) {
+      await currentRepository.persist();
+    }
+    if (!_isDisposed) state = repository.loadResolutions();
+    return event;
+  }
+
+  /// Clears a resolution and persists its audit evidence before publishing state.
+  Future<FinancialReportReleaseDistributionAuditEvent> clearResolutionAndPersist({
+    required String periodKey,
+    required String periodLabel,
+    required FinancialReportReleaseDistributionItem item,
+    required String actor,
+    DateTime? occurredAt,
+  }) async {
+    await ensureReady();
+    repository.removeResolution(periodKey: periodKey, recipientId: item.id);
+    final event = auditService.cleared(
+      periodKey: periodKey,
+      periodLabel: periodLabel,
+      item: item,
+      actor: actor,
+      occurredAt: occurredAt,
+    );
+    repository.appendAuditEvent(event);
+    final currentRepository = repository;
+    if (currentRepository is HydratableFinancialReportReleaseDistributionRepository) {
+      await currentRepository.persist();
+    }
+    if (!_isDisposed) state = repository.loadResolutions();
+    return event;
   }
 
   void upsertResolution({
