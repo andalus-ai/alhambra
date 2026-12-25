@@ -52,6 +52,7 @@ abstract interface class BillingInvoiceSnapshotFactory {
 /// persistence adapter never invents prefixes, periods or padding rules.
 abstract interface class BillingInvoiceNumberFormatter {
   String format({
+    required BillingScope scope,
     required String seriesId,
     required String period,
     required int sequence,
