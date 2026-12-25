@@ -5,7 +5,7 @@
 Defines neutral package boundaries, product composition and host ownership.
 Optional capabilities must remain independently selectable.
 
-- [Foundation, UI and plugin package ownership M5](../FOUNDATION_UI_PLUGIN_PACKAGE_MAP_M5.md)
+- [Foundation, UI and plugin package ownership M5](../FOUNDATION_UI_PLUGIN_PACKAGE_MAP_M5.md) — source-backed package roles, direct dependency direction, public entrypoints, UI composition and verification boundaries.
 - [Foundation architecture](../../FOUNDATION_ARCHITECTURE_BASELINE.md)
 - [Modular product composition](../../MODULAR_PRODUCT_COMPOSITION_M0.md)
 - [Application host composition](../../APPLICATION_HOST_COMPOSITION.md)
