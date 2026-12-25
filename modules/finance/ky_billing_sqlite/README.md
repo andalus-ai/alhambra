@@ -23,7 +23,7 @@ try {
 The host owns database lifecycle. Production hosts should open the database
 once, inject it into capabilities, and close it only at host shutdown.
 
-## Schema v1
+## Schema v2
 
 - billing_schema: Billing-owned migration marker; never uses SQLite
   user_version or mutates Accounting's schema marker.
@@ -47,7 +47,7 @@ deletes. A new correction must be represented as a new business record/version.
 ## Important limits
 
 `BillingSqliteInvoiceIssuer` implements the issue transaction against the
-host-injected Database. The host must provide actor authorization, invoice
+host-injected Database. The host must provide actor authorization, scope-aware invoice
 number formatting and a clock. It atomically reserves the scoped sequence,
 constructs and persists the immutable snapshot, records idempotency, audit and
 outbox state, and returns only after commit. Identical retries replay the
@@ -59,6 +59,8 @@ The migrator requires an already-open database and runs schema creation and
 version-marker updates in one Database.transaction. Version 2 adds explicit
 fingerprint-algorithm metadata; old v1 rows are marked `legacy-unspecified`
 and are not silently treated as equivalent to a new fingerprint algorithm. It rejects newer or
-unknown migration versions. SQLite remains an embedded/single-host option;
+unknown migration versions. Authorization is performed immediately before
+the database transaction so host authorization services may use persistence
+without re-entering the same serialized connection. SQLite remains an embedded/single-host option;
 multi-host services need a separate relational adapter with equivalent
 locking and uniqueness guarantees.
