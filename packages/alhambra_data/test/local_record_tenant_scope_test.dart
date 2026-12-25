@@ -41,7 +41,15 @@ void main() {
     });
 
     test('composite key does not collide on delimiter characters', () {
-      store.save(_record(id: 'c', organizationId: 'a/b'));
+      store.save(
+        LocalRecord(
+          resourceType: 'c',
+          resourceId: 'd',
+          organizationId: 'a/b',
+          updatedAt: DateTime.utc(2026, 1, 1),
+          payload: const {},
+        ),
+      );
       store.save(
         LocalRecord(
           resourceType: 'b/c',
