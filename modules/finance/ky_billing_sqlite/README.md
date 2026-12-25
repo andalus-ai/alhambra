@@ -1,6 +1,6 @@
 # ky_billing_sqlite
 
-Optional SQLite schema/migration support for Billing. It reuses the host's
+Optional SQLite schema, migration and invoice-issue support for Billing. It reuses the host's
 already-open alhambra_data.Database; it does not own a SQLite connection,
 database lifecycle, encryption, backup or recovery.
 
@@ -23,7 +23,7 @@ try {
 The host owns database lifecycle. Production hosts should open the database
 once, inject it into capabilities, and close it only at host shutdown.
 
-## Schema v1
+## Schema v2
 
 - billing_schema: Billing-owned migration marker; never uses SQLite
   user_version or mutates Accounting's schema marker.
@@ -33,8 +33,8 @@ once, inject it into capabilities, and close it only at host shutdown.
 - billing_invoice_snapshots: versioned immutable issued-document payloads
   and content fingerprints.
 - billing_numbering_counters: scoped series/period counters.
-- billing_issue_idempotency: unique scoped source/request identity and
-  fingerprint.
+- billing_issue_idempotency: unique scoped source/request identity,
+  fingerprint algorithm and fingerprint (schema v2).
 - billing_audit: append-only invoice audit evidence.
 - billing_outbox: events committed in the same host transaction as invoice
   state.
@@ -46,14 +46,21 @@ deletes. A new correction must be represented as a new business record/version.
 
 ## Important limits
 
-This milestone creates the schema only. It does not implement invoice issue,
-number reservation, idempotency replay/conflict handling, audit/outbox writers,
-a read adapter, authorization or a dispatcher. It does not define the full
-issued snapshot payload contract or parse BillingInvoiceMoneyTotals; the
-payload schema must be reviewed before production writes are enabled.
+`BillingSqliteInvoiceIssuer` implements the issue transaction against the
+host-injected Database. The host must provide actor authorization, scope-aware invoice
+number formatting and a clock. It atomically reserves the scoped sequence,
+constructs and persists the immutable snapshot, records idempotency, audit and
+outbox state, and returns only after commit. Identical retries replay the
+original snapshot; a changed fingerprint conflicts. The adapter does not
+calculate tax, dispatch outbox events, settle AR, post GL, or convert legacy
+double-based DTOs.
 
 The migrator requires an already-open database and runs schema creation and
-version-marker update in one Database.transaction. It rejects newer or
-unknown migration versions. SQLite remains an embedded/single-host option;
+version-marker updates in one Database.transaction. Version 2 adds explicit
+fingerprint-algorithm metadata; old v1 rows are marked `legacy-unspecified`
+and are not silently treated as equivalent to a new fingerprint algorithm. It rejects newer or
+unknown migration versions. Authorization is performed immediately before
+the database transaction so host authorization services may use persistence
+without re-entering the same serialized connection. SQLite remains an embedded/single-host option;
 multi-host services need a separate relational adapter with equivalent
 locking and uniqueness guarantees.

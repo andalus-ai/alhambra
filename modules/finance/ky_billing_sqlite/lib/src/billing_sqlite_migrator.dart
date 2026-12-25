@@ -9,7 +9,7 @@ import 'package:alhambra_data/alhambra_data.dart';
 final class BillingSqliteMigrator {
   const BillingSqliteMigrator();
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   Future<void> migrate(Database database) async {
     await database.transaction((tx) async {
@@ -32,22 +32,41 @@ final class BillingSqliteMigrator {
           'Billing schema $current is newer than supported $schemaVersion.',
         );
       }
-      if (current == schemaVersion) return;
-      if (current != 0) {
-        throw StateError('No Billing migration path from schema $current.');
+      var version = current;
+      if (version == 0) {
+        await _createVersionOne(tx);
+        await tx.execute(
+          'INSERT INTO billing_schema(singleton, version) VALUES (1, 1)',
+        );
+        version = 1;
       }
-
-      await _createVersionOne(tx);
-      await tx.execute(
-        'INSERT INTO billing_schema(singleton, version) VALUES (1, :version)',
-        parameters: {'version': schemaVersion},
-      );
+      if (version == 1) {
+        await _migrateVersionTwo(tx);
+        await tx.execute(
+          'UPDATE billing_schema SET version = 2 WHERE singleton = 1',
+        );
+        version = 2;
+      }
+      if (version != schemaVersion) {
+        throw StateError('No Billing migration path from schema $version.');
+      }
     });
   }
 
   int _readVersion(Object? value) {
     if (value is int && value >= 0) return value;
     throw FormatException('Invalid Billing schema version marker.', value);
+  }
+
+  Future<void> _migrateVersionTwo(DatabaseTransaction tx) async {
+    // Older v1 records have no algorithm metadata. Mark them explicitly as
+    // legacy-unknown so an idempotent retry fails closed rather than assuming
+    // its fingerprint algorithm.
+    await tx.execute('''
+      ALTER TABLE billing_issue_idempotency
+      ADD COLUMN fingerprint_algorithm TEXT NOT NULL
+      DEFAULT 'legacy-unspecified'
+    ''');
   }
 
   Future<void> _createVersionOne(DatabaseTransaction tx) async {

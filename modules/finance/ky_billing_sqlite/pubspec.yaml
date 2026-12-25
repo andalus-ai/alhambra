@@ -1,13 +1,19 @@
 name: ky_billing_sqlite
-description: Optional Billing SQLite schema and migration adapter over host-injected Alhambra Data.
+description: Optional Billing SQLite schema, migrations and issue adapter over host-injected Alhambra Data.
 version: 0.1.0
 publish_to: none
 environment:
   sdk: ">=3.12.0 <4.0.0"
 dependencies:
+  ky_billing_application:
+    path: ../ky_billing_application
+  ky_billing_domain:
+    path: ../ky_billing_domain
   alhambra_data:
     path: ../../../packages/alhambra_data
 dev_dependencies:
+  ky_money:
+    path: ../ky_money
   alhambra_data_sqlite:
     path: ../../../packages/alhambra_data_sqlite
   lints: ^6.0.0

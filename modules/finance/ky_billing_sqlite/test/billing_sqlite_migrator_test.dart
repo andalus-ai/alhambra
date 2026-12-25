@@ -15,7 +15,7 @@ void main() {
       await database.close();
     });
 
-    test('creates schema v1 and is idempotent', () async {
+    test('creates current schema and is idempotent', () async {
       const migrator = BillingSqliteMigrator();
       await migrator.migrate(database);
       await migrator.migrate(database);
