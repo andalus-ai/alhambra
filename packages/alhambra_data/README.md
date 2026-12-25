@@ -53,6 +53,49 @@ also cancel/drain tenant-bound work and clear tenant-specific in-memory view
 state as appropriate; do not call a global cache `clear()` when only one
 tenant is being switched.
 
+
+## Cache namespaces
+
+The base `Cache` contract remains intentionally small and backward-compatible:
+its `clear()` method clears the entire cache. Do not use it to implement a
+tenant switch or tenant logout when the cache may contain entries belonging
+to other tenants.
+
+For independently invalidatable partitions, use the optional
+`PartitionedCache` capability and compose a `CacheNamespace` view:
+
+```dart
+final cache = MemoryCache();
+final tenantCache = CacheNamespace(
+  cache: cache,
+  namespace: 'tenant:<stable-organization-id>',
+);
+
+await tenantCache.put('profile', profile);
+final cachedProfile = await tenantCache.get<Profile>('profile');
+
+// Clears only this namespace; other tenants and global keys remain.
+await tenantCache.clear();
+```
+
+Namespace identifiers must be stable and unique within the backing cache.
+Avoid secrets or access tokens in namespace names. The namespace API separates
+global string keys from namespaced keys and isolates each namespace from every
+other namespace. `CacheNamespace.clear()` delegates to
+`PartitionedCache.clearNamespace`; it never falls back to global `Cache.clear`.
+
+Adapters that only implement `Cache` remain compatible but cannot be wrapped
+in `CacheNamespace`. A persistent or remote adapter must implement
+`PartitionedCache` with durable, atomic namespace filtering/invalidation
+before it can safely support tenant-scoped cache lifecycle. Do not simulate
+that capability with a process-local key registry: it loses invalidation
+metadata on restart and can leave stale tenant data behind.
+
+`MemoryCache` implements `PartitionedCache` for in-process use and tests.
+The current `alhambra_data_sqlite` adapter does not implement a cache
+contract; no persistent SQLite cache semantics are implied by this API.
+These namespaces are local data partitioning, not authorization or encryption.
+
 ## Verification
 
 Package tests:
