@@ -532,3 +532,10 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Outbox writes are transactional; delivery is not implemented here and remains at-least-once. Consumers must deduplicate by event ID.
 - M2-E5 does not implement a reader, dispatcher, AR allocation, GL posting, tax calculation or legacy `double` conversion. Keep legacy Billing as a migration source.
 - See `Docs/capabilities/finance/BILLING_SQLITE_ISSUE_COORDINATOR_M2E5.md`.
+## M2-E report-release mutation contract
+
+- Report Release UI must await `financialReportReleaseGovernanceReadyProvider` before showing sign-off/distribution evidence or enabling actions. Hydration failure is an error, never an empty/default governance state.
+- Persisted sign-off/distribution UI actions must call `recordResolutionAndPersist` or `clearResolutionAndPersist`; do not use legacy synchronous notifier mutations for user-visible durable actions.
+- Show success only after the awaited repository `persist()` completes. On failure, retain the pending state, block subsequent mutations, and offer `retryPendingPersistence()` rather than replaying the same action and duplicating audit events.
+- Keep sign-off and distribution separate. Their independent snapshot keys do not form a cross-store transaction.
+- See `Docs/capabilities/finance/M2E_AWAITED_REPORT_RELEASE_MUTATIONS.md`.
