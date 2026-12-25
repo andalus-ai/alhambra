@@ -61,6 +61,7 @@ class KitchenBoardController extends ChangeNotifier {
   KitchenTicketActionHistoryFilter _selectedActionHistoryFilter =
       KitchenTicketActionHistoryFilter.all;
   KitchenTicketActionResult? _lastActionResult;
+  String? _ticketSelectionAnnouncement;
   KitchenTicketActionHistory _actionHistory = KitchenTicketActionHistory();
   List<KitchenHandoffAuditEntry> _handoffAuditEntries = const [];
   final Map<String, Map<String, KitchenHandoffVerificationRecord>>
@@ -104,6 +105,12 @@ class KitchenBoardController extends ChangeNotifier {
 
   /// Most recent ticket action result produced by this controller.
   KitchenTicketActionResult? get lastActionResult => _lastActionResult;
+
+  /// Latest explicit operator ticket-selection announcement, if any.
+  ///
+  /// Background queue refreshes and automatic selection normalization do not
+  /// change this value; only a new explicit [selectTicket] action does.
+  String? get ticketSelectionAnnouncement => _ticketSelectionAnnouncement;
 
   /// Recent ticket action outcomes, newest first.
   KitchenTicketActionHistory get actionHistory => _actionHistory;
@@ -345,6 +352,8 @@ class KitchenBoardController extends ChangeNotifier {
 
     _selectedStationId = nextStationId;
     _selectedTicketId = nextTicketId;
+    _ticketSelectionAnnouncement =
+        'Selected ticket for ${ticket.customerLabel}, ${ticket.stationName}, order ${ticket.orderId}.';
     notifyListeners();
   }
 
@@ -353,6 +362,7 @@ class KitchenBoardController extends ChangeNotifier {
     if (_selectedTicketId == null) return;
 
     _selectedTicketId = null;
+    _ticketSelectionAnnouncement = null;
     notifyListeners();
   }
 
