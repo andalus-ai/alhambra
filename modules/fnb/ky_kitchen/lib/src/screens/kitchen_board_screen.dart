@@ -314,6 +314,8 @@ class _TicketQueuePane extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (controller.ticketSelectionAnnouncement case final announcement?)
+          Semantics(liveRegion: true, label: announcement),
         _TicketQueueHeader(
           selectedLoad: selectedLoad,
           ticketCount: visibleTicketCount,
