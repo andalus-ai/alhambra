@@ -518,3 +518,17 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Do not add legacy `double` conversion, tax calculation, AR settlement, GL posting or payment execution to Billing issuance.
 - M2-E4 adds contracts/tests only. Do not claim a production issue coordinator, authorization implementation, SQL writer or dispatcher exists until the next adapter milestone passes replay, mismatch, concurrency, scope-isolation and failure-injection tests.
 - See `Docs/capabilities/finance/BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md`.
+
+
+## Billing SQLite issue coordinator (M2-E5)
+
+- Use `BillingSqliteInvoiceIssuer` only with an already-open host-injected `alhambra_data.Database`; never open/close the connection or create a parallel database abstraction.
+- The host must inject actor authorization, invoice-number formatting policy and clock. Do not invent legal invoice prefixes, period formats, sequence padding or tax rules inside the adapter.
+- SQLite `BEGIN IMMEDIATE` and the host transaction boundary must cover scoped counter reservation, immutable snapshot, invoice row, idempotency record, append-only audit and outbox. Return a receipt only after commit.
+- Authorize before returning an idempotent replay. A revoked actor must not retrieve a prior receipt through a retry.
+- Persist both fingerprint algorithm and content fingerprint. Legacy v1 idempotency rows migrate to `legacy-unspecified`; do not assume their algorithm or replay them as if verified.
+- Same scoped source identity + same algorithm/fingerprint + same invoice ID returns the original snapshot. Changed fingerprint/algorithm or invoice ID conflicts. Scope every query by tenant AND legal entity.
+- Snapshot factory is deterministic and side-effect-free; validate invoice ID, tenant, legal entity, reserved number and transaction issue time before any insert.
+- Outbox writes are transactional; delivery is not implemented here and remains at-least-once. Consumers must deduplicate by event ID.
+- M2-E5 does not implement a reader, dispatcher, AR allocation, GL posting, tax calculation or legacy `double` conversion. Keep legacy Billing as a migration source.
+- See `Docs/capabilities/finance/BILLING_SQLITE_ISSUE_COORDINATOR_M2E5.md`.
