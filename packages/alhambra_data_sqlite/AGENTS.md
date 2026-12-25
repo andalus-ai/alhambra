@@ -8,6 +8,9 @@ These rules supplement the repository root `AGENTS.md`.
 - Use `BEGIN IMMEDIATE` for write transactions and preserve the original operation error if rollback fails; dispose an uncertain connection after rollback failure.
 - Do not claim cross-connection, cross-process or cross-device atomicity from a per-instance operation queue.
 - Keep SQL parameter binding explicit and reject missing named parameters rather than silently binding null.
+- Scope every LocalRecord lookup, update and deletion by the full composite identity, including the encoded organization scope.
+- Keep the local-record scope migration transactional and idempotent. Do not change its marker or reinterpret legacy `_` rows without an explicit recovery strategy.
+- Tenant-facing pending-record queries must filter by organization. Keep unscoped enumeration clearly marked as a trusted global-coordinator API.
 - Run formatting, static analysis and the complete package test suite. Do not infer Android/iOS/Web support from Dart VM tests.
 - Any mobile or Web backend must be a separate, explicitly supported implementation with platform-specific build and lifecycle evidence.
 
