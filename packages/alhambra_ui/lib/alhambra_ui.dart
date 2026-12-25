@@ -81,6 +81,7 @@ export 'src/feedback/progress.dart';
 
 // Search
 export 'src/search/ah_search_field.dart';
+export 'src/search/ah_search.dart';
 export 'src/search/ah_search_query.dart';
 export 'src/search/search_field.dart';
 export 'src/search/search_results.dart';
