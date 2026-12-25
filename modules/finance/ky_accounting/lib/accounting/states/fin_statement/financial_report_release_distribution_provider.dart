@@ -251,8 +251,14 @@ class FinancialReportReleaseDistributionNotifier
     repository.appendAuditEvent(event);
     final currentRepository = repository;
     if (currentRepository is HydratableFinancialReportReleaseDistributionRepository) {
-      await currentRepository.persist();
+      try {
+        await currentRepository.persist();
+      } catch (error) {
+        _persistenceError = error;
+        rethrow;
+      }
     }
+    _persistenceError = null;
     if (!_isDisposed) state = repository.loadResolutions();
     return event;
   }
