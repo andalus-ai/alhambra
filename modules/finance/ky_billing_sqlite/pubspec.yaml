@@ -5,6 +5,10 @@ publish_to: none
 environment:
   sdk: ">=3.12.0 <4.0.0"
 dependencies:
+  ky_billing_application:
+    path: ../ky_billing_application
+  ky_billing_domain:
+    path: ../ky_billing_domain
   alhambra_data:
     path: ../../../packages/alhambra_data
 dev_dependencies:
