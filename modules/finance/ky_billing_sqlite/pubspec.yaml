@@ -12,6 +12,8 @@ dependencies:
   alhambra_data:
     path: ../../../packages/alhambra_data
 dev_dependencies:
+  ky_money:
+    path: ../ky_money
   alhambra_data_sqlite:
     path: ../../../packages/alhambra_data_sqlite
   lints: ^6.0.0
