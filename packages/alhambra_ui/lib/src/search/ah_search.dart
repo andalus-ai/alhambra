@@ -120,7 +120,9 @@ class _AHSearchState extends State<AHSearch> {
                 enabled: widget.enabled,
                 autofocus: widget.autofocus,
                 onChanged: _updateText,
-                onSubmitted: (_) => widget.onSubmitted?.call(widget.query),
+                onSubmitted: (_) => widget.onSubmitted?.call(
+                  widget.query.copyWith(text: widget.controller.text, page: 1),
+                ),
               ),
             ),
             if (_canShowAdvanced) ...[
