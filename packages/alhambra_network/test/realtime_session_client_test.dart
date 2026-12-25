@@ -154,6 +154,35 @@ void main() {
       await session.dispose();
     });
 
+
+    test('fails when client heartbeat receives no matching pong', () async {
+      final socket = _Socket();
+      final session = RealtimeSessionClient(
+        socket: socket,
+        handshakeTimeout: const Duration(seconds: 1),
+        heartbeatInterval: const Duration(milliseconds: 5),
+        heartbeatTimeout: const Duration(milliseconds: 10),
+      );
+      final failure = Completer<RealtimeSessionFailure>();
+      final subscription = session.events
+          .where((event) => event is RealtimeSessionFailure)
+          .listen((event) => failure.complete(event as RealtimeSessionFailure));
+
+      final connecting = session.connect('ws://example.test/realtime');
+      await Future<void>.delayed(Duration.zero);
+      socket.receive(_systemMessage(RealtimeSystemMessageKind.ready, {
+        'protocol_version': realtimeProtocolVersion,
+      }));
+      await connecting;
+
+      await failure.future.timeout(const Duration(seconds: 1));
+      expect(session.state, RealtimeSessionState.failed);
+      expect(socket.sentMessage(1).kind, RealtimeSystemMessageKind.ping);
+
+      await subscription.cancel();
+      await session.dispose();
+    });
+
     test('emits application messages after readiness', () async {
       final socket = _Socket();
       final session = RealtimeSessionClient(
