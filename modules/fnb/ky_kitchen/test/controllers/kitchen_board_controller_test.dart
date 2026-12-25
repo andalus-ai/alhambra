@@ -79,6 +79,32 @@ void main() {
     expect(controller.selectedTicket?.stationName, 'Bar');
   });
 
+  test('explicit ticket selection exposes one operator announcement', () {
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+    );
+
+    expect(controller.ticketSelectionAnnouncement, isNull);
+
+    controller.selectTicket('bar-ready');
+
+    expect(
+      controller.ticketSelectionAnnouncement,
+      'Selected ticket for Table 4, Bar, order order-2.',
+    );
+
+    controller.updateNow(controller.queue.now.add(const Duration(minutes: 1)));
+
+    expect(
+      controller.ticketSelectionAnnouncement,
+      'Selected ticket for Table 4, Bar, order order-2.',
+    );
+
+    controller.clearTicketSelection();
+    expect(controller.ticketSelectionAnnouncement, isNull);
+  });
+
   test('controller tracks and prunes handoff verification steps', () {
     final controller = KitchenBoardController(
       stations: _stations,
