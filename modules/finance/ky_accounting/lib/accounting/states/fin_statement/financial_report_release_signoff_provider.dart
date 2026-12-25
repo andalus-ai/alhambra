@@ -103,6 +103,7 @@ class FinancialReportReleaseSignOffNotifier
   final FinancialReportReleaseSignOffAuditService auditService;
   var _isDisposed = false;
   Object? _hydrationError;
+  Object? _persistenceError;
   late final Future<void> _hydrationFuture;
 
   FinancialReportReleaseSignOffNotifier({
@@ -117,6 +118,10 @@ class FinancialReportReleaseSignOffNotifier
     final error = _hydrationError;
     if (error != null) {
       throw StateError('Financial report sign-off hydration failed: $error');
+    }
+    final persistenceError = _persistenceError;
+    if (persistenceError != null) {
+      throw StateError('A previous report sign-off save failed; retry pending persistence before another mutation: $persistenceError');
     }
   }
 
@@ -156,10 +161,36 @@ class FinancialReportReleaseSignOffNotifier
     repository.appendAuditEvent(event);
     final currentRepository = repository;
     if (currentRepository is HydratableFinancialReportReleaseSignOffRepository) {
-      await currentRepository.persist();
+      try {
+        await currentRepository.persist();
+      } catch (error) {
+        _persistenceError = error;
+        rethrow;
+      }
     }
+    _persistenceError = null;
     if (!_isDisposed) state = repository.loadResolutions();
     return event;
+  }
+
+  /// Retries the latest in-memory snapshot after a failed durable write.
+  Future<void> retryPendingPersistence() async {
+    await _hydrationFuture;
+    final hydrationError = _hydrationError;
+    if (hydrationError != null) {
+      throw StateError('Report release hydration failed: $hydrationError');
+    }
+    final currentRepository = repository;
+    if (currentRepository is HydratableFinancialReportReleaseSignOffRepository) {
+      try {
+        await currentRepository.persist();
+      } catch (error) {
+        _persistenceError = error;
+        rethrow;
+      }
+    }
+    _persistenceError = null;
+    if (!_isDisposed) state = repository.loadResolutions();
   }
 
   /// Clears a resolution and persists its audit evidence before publishing state.
