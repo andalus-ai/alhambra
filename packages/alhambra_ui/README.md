@@ -25,17 +25,19 @@ workspace presentation, feedback, search, shared components, app configuration
 and A2UI surfaces.
 
 Canonical short-prefix shared primitives include AHStatusBadge, AHStatusPill,
-AHMetricChip, AHTextFormField and AHSearchField. Deprecated long-prefix
-status/metric names and older search/form APIs remain exported for source
-compatibility; do not introduce new consumers on deprecated names. Consult the
-package AGENTS.md before adding or migrating components.
+AHMetricChip, AHTextFormField and AHSearchField. The AHSearch query contract
+includes AHSearchQuery, AHSearchFilterGroup, AHSearchCondition, AHSearchSort
+and their operator/direction enums. Deprecated long-prefix status/metric names
+and older search/form APIs remain exported for source compatibility; do not
+introduce new consumers on deprecated names. Consult the package AGENTS.md
+before adding or migrating components.
 
 ## Component placement
 
 Follow the repository's canonical
 [atomic/composite/domain-specific composition model](../../Docs/architecture/UI_COMPONENT_COMPOSITION_MODEL_M0.md):
 
-1. **Atomic:** neutral visual building blocks such as AHStatusPill.
+1. **Atomic:** neutral visual building blocks such as AHStatusPill and AHSearchField.
 2. **Composite:** a domain-neutral presentation pattern built from atomics;
    promote it into this package only with evidence of reuse by multiple
    independent capabilities.
@@ -45,6 +47,14 @@ Follow the repository's canonical
 This is an ownership model, not a requirement to create a folder or package for
 each layer. A one-capability composition stays with that capability. Never add
 a vertical wrapper solely to rename or forward a canonical AH* primitive.
+
+## Search
+
+AHSearch is the unified search experience planned over the existing
+AHSearchField. The backend-neutral query/filter/sort contract is implemented;
+the composite filter editor and advanced responsive UI are subsequent
+increments. See the
+[AHSearch foundation contract](../../Docs/capabilities/ui/AH_SEARCH_FOUNDATION.md).
 
 ## Dependencies and platform scope
 
