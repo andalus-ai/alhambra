@@ -126,9 +126,11 @@ class _FinancialReportReleaseCenterScreenState
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: () => ref.invalidate(
-                    financialReportReleaseGovernanceReadyProvider,
-                  ),
+                  onPressed: () {
+                    ref.invalidate(financialReportReleaseSignOffProvider);
+                    ref.invalidate(financialReportReleaseDistributionProvider);
+                    ref.invalidate(financialReportReleaseGovernanceReadyProvider);
+                  },
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('Retry loading'),
                 ),
