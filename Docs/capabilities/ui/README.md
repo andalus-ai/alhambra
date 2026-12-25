@@ -6,6 +6,7 @@ UI packages own neutral presentation and shell primitives. Dashboard and
 business screens are optional feature contributions, not mandatory shell
 content.
 
+- [AHSearch foundation contract](AH_SEARCH_FOUNDATION.md) — backend-neutral keyword, filter-group, condition, sorting and pagination contracts for the reusable search experience.
 - [Foundation, UI and plugin package ownership M5](../FOUNDATION_UI_PLUGIN_PACKAGE_MAP_M5.md) — canonical package boundary, dependency direction and atomic/composite/domain-specific UI placement.
 - [UI package boundaries](../../ALHAMBRA_UI_PACKAGE_BOUNDARIES.md)
 - [Layout plugin extensibility](../../LAYOUT_PLUGIN_EXTENSIBILITY.md)
