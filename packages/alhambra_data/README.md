@@ -27,11 +27,38 @@ support one platform or product. A mobile/Web implementation must be a
 separate adapter implementing the existing contracts with platform-specific
 build, lifecycle, restart, migration and durability evidence.
 
+## Tenant-scoped local records
+
+`LocalRecord.organizationId` is part of record identity. The in-memory store
+uses a structured composite key; the SQLite adapter uses a tagged, reversible
+encoding so a tenant ID cannot alias the context-free scope or delimiter
+characters in another key segment.
+
+Use `get`, `listForOrg`, `purge` and
+`pendingSyncRecordsForOrg(organizationId)` with the active organization for
+tenant-facing work. The legacy `pendingSyncRecords` getter intentionally
+returns pending records from every scope and is reserved for a trusted global
+coordinator. It must not be used directly as a tenant-facing data source.
+
+The SQLite adapter migrates existing untagged organization keys transactionally.
+Legacy `_` values are interpreted as context-free because that is how the
+previous reader decoded them. A historical tenant whose ID was literally `_`
+cannot be distinguished from a context-free record after the fact; the old
+representation had already collapsed those identities. New writes support
+that tenant ID without collision.
+
+These are local partitioning guarantees, not authorization. The server must
+continue to authenticate and authorize every operation. Tenant changes should
+also cancel/drain tenant-bound work and clear tenant-specific in-memory view
+state as appropriate; do not call a global cache `clear()` when only one
+tenant is being switched.
+
 ## Verification
 
 Package tests:
 - `test/alhambra_data_test.dart`
 - `test/alhambra_data_p12_test.dart`
+- `test/local_record_tenant_scope_test.dart`
 
 Run `dart format --output=none --set-exit-if-changed .`,
 `dart analyze` and `dart test` from this directory. A contract test or
