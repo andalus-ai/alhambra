@@ -117,7 +117,7 @@ void main() {
     addTearDown(notifier.dispose);
 
     await expectLater(notifier.ensureReady(), throwsStateError);
-    expect(
+    await expectLater(
       notifier.recordResolutionAndPersist(
         periodKey: 'FY2026',
         periodLabel: 'FY2026',
