@@ -96,13 +96,17 @@ void main() {
       expect(counter.single['next_value'], 2);
     });
 
-    test('snapshot factory failure rolls back number reservation and all writes', () async {
+    test('outbox failure rolls back reserved number and all issue writes', () async {
+      await database.execute('''
+        CREATE TRIGGER reject_billing_outbox
+        BEFORE INSERT ON billing_outbox
+        BEGIN
+          SELECT RAISE(ABORT, 'injected outbox failure');
+        END
+      ''');
       await expectLater(
-        issuer.issue(
-          scope: _scope(),
-          request: _request(factory: _ThrowingFactory()),
-        ),
-        throwsStateError,
+        issuer.issue(scope: _scope(), request: _request()),
+        throwsA(isA<Object>()),
       );
       expect(await _count(database, 'billing_numbering_counters'), 0);
       expect(await _count(database, 'billing_invoices'), 0);
@@ -181,11 +185,22 @@ void main() {
         )
       )
     ''');
+    await legacy.execute('''
+      INSERT INTO billing_issue_idempotency(
+        tenant_id, legal_entity_id, source_system, source_type, source_id,
+        request_version, content_fingerprint, invoice_id, recorded_at_micros
+      ) VALUES ('tenant-a', 'entity-a', 'commerce', 'order', 'order-a', 1,
+                'legacy-fingerprint', 'invoice-a', 1)
+    ''');
     await const BillingSqliteMigrator().migrate(legacy);
     final columns = await legacy.query(
       'PRAGMA table_info(billing_issue_idempotency)',
     );
     expect(columns.map((row) => row['name']), contains('fingerprint_algorithm'));
+    final oldRows = await legacy.query(
+      'SELECT fingerprint_algorithm FROM billing_issue_idempotency',
+    );
+    expect(oldRows.single['fingerprint_algorithm'], 'legacy-unspecified');
     final marker = await legacy.query(
       'SELECT version FROM billing_schema WHERE singleton = 1',
     );
