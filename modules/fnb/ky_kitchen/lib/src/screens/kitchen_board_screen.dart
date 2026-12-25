@@ -380,6 +380,8 @@ class _TicketQueuePane extends StatelessWidget {
         ],
         KitchenTicketDetailPanel(
           ticket: selectedTicket,
+          emptyMessage: controller.ticketSelectionAnnouncement ??
+              'No ticket selected. Choose a ticket from the queue.',
           now: controller.queue.now,
           averageFireMinutes: selectedLoad?.station.averageFireMinutes,
           verifiedHandoffStepIds: selectedTicket == null
