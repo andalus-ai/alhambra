@@ -152,3 +152,17 @@ These rules supplement the repository root `AGENTS.md`.
   scenario exercises successful native lifecycle operations; it does not
   simulate native close failures, process death, power loss, physical devices,
   cross-process writers or filesystem corruption.
+
+
+## App lifecycle resume M32
+
+- Keep the Flutter lifecycle transition scenario in a dedicated native
+  integration test and run it on both Android and iOS native lanes.
+- Verify the observer receives inactive, paused and resumed notifications in
+  order; after resume, verify the retained native database connection can read
+  committed rows and accept a new committed write.
+- Be explicit that test-binding lifecycle dispatch is not OS-driven
+  backgrounding, suspension, process scheduling, process death or power-loss
+  evidence. Keep the separate M21 process-restart scenario distinct.
+- Do not add automatic database close/reopen policy to the adapter; lifecycle
+  ownership remains with the application host.

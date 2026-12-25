@@ -51,6 +51,7 @@ PY
 
 mkdir -p "$HOST_DIR/integration_test"
 cp "$TEST_DIR/sqflite_native_integration_test.dart" "$HOST_DIR/integration_test/"
+cp "$TEST_DIR/sqflite_app_lifecycle_resume_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_process_restart_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_interrupted_write_test.dart" "$HOST_DIR/integration_test/"
@@ -59,6 +60,7 @@ flutter pub get
 
 # Retain the M20 low-level and preference-store conformance checks.
 flutter test integration_test/sqflite_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
+flutter test integration_test/sqflite_app_lifecycle_resume_test.dart --reporter expanded -d "$DEVICE_ID"
 flutter test integration_test/dashboard_preference_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
 flutter test integration_test/dashboard_preference_interrupted_write_test.dart --reporter expanded -d "$DEVICE_ID"
 
