@@ -319,3 +319,9 @@ class FinancialReportReleaseDistributionNotifier
     super.dispose();
   }
 }
+
+/// Keeps report-release UI unavailable until both independent stores hydrate.
+final financialReportReleaseGovernanceReadyProvider = FutureProvider<void>((ref) async {
+  await ref.read(financialReportReleaseSignOffProvider.notifier).ensureReady();
+  await ref.read(financialReportReleaseDistributionProvider.notifier).ensureReady();
+});
