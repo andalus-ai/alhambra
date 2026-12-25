@@ -31,12 +31,20 @@ final class BillingSqliteInvoiceIssuer implements BillingInvoiceIssuer {
     required BillingScope scope,
     required BillingInvoiceIssueRequest request,
   }) {
-    return _database.transaction((tx) async {
-      // Authorization happens before reading an idempotent result or writing.
-      // A retry must not become a way to retrieve an invoice after access was
-      // revoked.
-      await _authorizer.authorizeIssue(scope: scope, request: request);
+    // Authorize before opening the database transaction. The host authorizer
+    // may itself use persistence; calling it from inside this connection's
+    // transaction could deadlock the serialized Database operation queue.
+    // A retry must not become a way to retrieve an invoice after access was
+    // revoked.
+    return _authorizeAndIssue(scope: scope, request: request);
+  }
 
+  Future<BillingInvoiceIssueReceipt> _authorizeAndIssue({
+    required BillingScope scope,
+    required BillingInvoiceIssueRequest request,
+  }) async {
+    await _authorizer.authorizeIssue(scope: scope, request: request);
+    return _database.transaction((tx) async {
       final identity = request.identity;
       final existing = await tx.query(
         '''
