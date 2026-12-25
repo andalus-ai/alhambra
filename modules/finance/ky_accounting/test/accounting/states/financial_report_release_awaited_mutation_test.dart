@@ -118,7 +118,7 @@ void main() {
 
     await expectLater(notifier.ensureReady(), throwsStateError);
     expect(
-      () => notifier.recordResolutionAndPersist(
+      notifier.recordResolutionAndPersist(
         periodKey: 'FY2026',
         periodLabel: 'FY2026',
         item: FinancialReportReleaseSignOffItem(requirement: requirement),
