@@ -143,6 +143,7 @@ class FinancialReportReleaseDistributionNotifier
   final FinancialReportReleaseDistributionAuditService auditService;
   var _isDisposed = false;
   Object? _hydrationError;
+  Object? _persistenceError;
   late final Future<void> _hydrationFuture;
 
   FinancialReportReleaseDistributionNotifier({
@@ -157,6 +158,10 @@ class FinancialReportReleaseDistributionNotifier
     final error = _hydrationError;
     if (error != null) {
       throw StateError('Financial report distribution hydration failed: $error');
+    }
+    final persistenceError = _persistenceError;
+    if (persistenceError != null) {
+      throw StateError('A previous report distribution save failed; retry pending persistence before another mutation: $persistenceError');
     }
   }
 
@@ -196,10 +201,36 @@ class FinancialReportReleaseDistributionNotifier
     repository.appendAuditEvent(event);
     final currentRepository = repository;
     if (currentRepository is HydratableFinancialReportReleaseDistributionRepository) {
-      await currentRepository.persist();
+      try {
+        await currentRepository.persist();
+      } catch (error) {
+        _persistenceError = error;
+        rethrow;
+      }
     }
+    _persistenceError = null;
     if (!_isDisposed) state = repository.loadResolutions();
     return event;
+  }
+
+  /// Retries the latest in-memory snapshot after a failed durable write.
+  Future<void> retryPendingPersistence() async {
+    await _hydrationFuture;
+    final hydrationError = _hydrationError;
+    if (hydrationError != null) {
+      throw StateError('Report release hydration failed: $hydrationError');
+    }
+    final currentRepository = repository;
+    if (currentRepository is HydratableFinancialReportReleaseDistributionRepository) {
+      try {
+        await currentRepository.persist();
+      } catch (error) {
+        _persistenceError = error;
+        rethrow;
+      }
+    }
+    _persistenceError = null;
+    if (!_isDisposed) state = repository.loadResolutions();
   }
 
   /// Clears a resolution and persists its audit evidence before publishing state.
