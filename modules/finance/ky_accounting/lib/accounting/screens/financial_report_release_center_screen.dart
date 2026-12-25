@@ -100,6 +100,44 @@ class _FinancialReportReleaseCenterScreenState
 
   @override
   Widget build(BuildContext context) {
+    final releaseReadiness = ref.watch(
+      financialReportReleaseGovernanceReadyProvider,
+    );
+    if (releaseReadiness.isLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Report Release')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (releaseReadiness.hasError) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Report Release')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline_rounded, size: 36),
+                const SizedBox(height: 12),
+                const Text(
+                  'Report release evidence could not be loaded. Release actions are unavailable until storage is healthy.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => ref.invalidate(
+                    financialReportReleaseGovernanceReadyProvider,
+                  ),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry loading'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final pack = ref.watch(financialReportPackProvider);
     final period = ref.watch(selectedFinancialPeriodProvider);
     final signOffItems = ref.watch(
@@ -713,12 +751,12 @@ class _FinancialReportReleaseCenterScreenState
     );
   }
 
-  void _saveDistributionStatus(
+  Future<void> _saveDistributionStatus(
     BuildContext context,
     WidgetRef ref,
     FinancialReportReleaseDistributionItem item,
     FinancialReportReleaseDistributionStatus status,
-  ) {
+  ) async {
     final periodKey = ref.read(
       currentFinancialReportReleaseSignOffPeriodKeyProvider,
     );
@@ -735,55 +773,99 @@ class _FinancialReportReleaseCenterScreenState
               : 'DIST-${item.id.toUpperCase()}',
     );
 
-    ref
-        .read(financialReportReleaseDistributionProvider.notifier)
-        .recordResolution(
-          periodKey: periodKey,
-          periodLabel: periodLabel,
-          item: item,
-          resolution: resolution,
-        );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item.recipient.name} marked ${status.label}.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final notifier = ref.read(financialReportReleaseDistributionProvider.notifier);
+    try {
+      await notifier.recordResolutionAndPersist(
+        periodKey: periodKey,
+        periodLabel: periodLabel,
+        item: item,
+        resolution: resolution,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${item.recipient.name} marked ${status.label}.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Distribution status was not confirmed as saved: $error'),
+          action: SnackBarAction(
+            label: 'Retry save',
+            onPressed: () async {
+              try {
+                await notifier.retryPendingPersistence();
+              } catch (retryError) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Save retry failed: $retryError')),
+                );
+              }
+            },
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
-  void _clearDistributionStatus(
+  Future<void> _clearDistributionStatus(
     BuildContext context,
     WidgetRef ref,
     FinancialReportReleaseDistributionItem item,
-  ) {
+  ) async {
     final periodKey = ref.read(
       currentFinancialReportReleaseSignOffPeriodKeyProvider,
     );
     final periodLabel = ref.read(selectedFinancialPeriodProvider).label;
-    ref
-        .read(financialReportReleaseDistributionProvider.notifier)
-        .clearResolution(
-          periodKey: periodKey,
-          periodLabel: periodLabel,
-          item: item,
-          actor: 'Current user',
-        );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item.recipient.name} distribution status cleared.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final notifier = ref.read(financialReportReleaseDistributionProvider.notifier);
+    try {
+      await notifier.clearResolutionAndPersist(
+        periodKey: periodKey,
+        periodLabel: periodLabel,
+        item: item,
+        actor: 'Current user',
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${item.recipient.name} distribution status cleared.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Distribution status was not confirmed as saved: $error'),
+          action: SnackBarAction(
+            label: 'Retry save',
+            onPressed: () async {
+              try {
+                await notifier.retryPendingPersistence();
+              } catch (retryError) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Save retry failed: $retryError')),
+                );
+              }
+            },
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
-  void _saveResolution(
+  Future<void> _saveResolution(
     BuildContext context,
     WidgetRef ref,
     FinancialReportReleaseSignOffItem item,
     FinancialReportReleaseSignOffStatus status,
-  ) {
+  ) async {
     final periodKey = ref.read(
       currentFinancialReportReleaseSignOffPeriodKeyProvider,
     );
@@ -797,47 +879,91 @@ class _FinancialReportReleaseCenterScreenState
       evidenceReference: 'SIGNOFF-${item.role.name.toUpperCase()}',
     );
 
-    ref
-        .read(financialReportReleaseSignOffProvider.notifier)
-        .recordResolution(
-          periodKey: periodKey,
-          periodLabel: periodLabel,
-          item: item,
-          resolution: resolution,
-        );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item.requirement.title} marked ${status.label}.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final notifier = ref.read(financialReportReleaseSignOffProvider.notifier);
+    try {
+      await notifier.recordResolutionAndPersist(
+        periodKey: periodKey,
+        periodLabel: periodLabel,
+        item: item,
+        resolution: resolution,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${item.requirement.title} marked ${status.label}.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Sign-off was not confirmed as saved: $error'),
+          action: SnackBarAction(
+            label: 'Retry save',
+            onPressed: () async {
+              try {
+                await notifier.retryPendingPersistence();
+              } catch (retryError) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Save retry failed: $retryError')),
+                );
+              }
+            },
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
-  void _clearResolution(
+  Future<void> _clearResolution(
     BuildContext context,
     WidgetRef ref,
     FinancialReportReleaseSignOffItem item,
-  ) {
+  ) async {
     final periodKey = ref.read(
       currentFinancialReportReleaseSignOffPeriodKeyProvider,
     );
     final periodLabel = ref.read(selectedFinancialPeriodProvider).label;
-    ref
-        .read(financialReportReleaseSignOffProvider.notifier)
-        .clearResolution(
-          periodKey: periodKey,
-          periodLabel: periodLabel,
-          item: item,
-          actor: 'Current user',
-        );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item.requirement.title} sign-off cleared.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final notifier = ref.read(financialReportReleaseSignOffProvider.notifier);
+    try {
+      await notifier.clearResolutionAndPersist(
+        periodKey: periodKey,
+        periodLabel: periodLabel,
+        item: item,
+        actor: 'Current user',
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${item.requirement.title} sign-off cleared.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Sign-off was not confirmed as saved: $error'),
+          action: SnackBarAction(
+            label: 'Retry save',
+            onPressed: () async {
+              try {
+                await notifier.retryPendingPersistence();
+              } catch (retryError) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Save retry failed: $retryError')),
+                );
+              }
+            },
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   String _noteForStatus(
