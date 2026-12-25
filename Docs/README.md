@@ -9,6 +9,8 @@ README. Documentation is grouped by capability and ownership.
 
 - [WebSocket transport adapter RT-03](architecture/WEBSOCKET_TRANSPORT_ADAPTER_RT03.md) — adds an injected platform connector and lifecycle-aware WebSocket adapter while keeping platform bindings and reliability policies outside the pure-Dart core.
 
+- [Realtime session handshake and liveness RT-04](architecture/REALTIME_SESSION_HANDSHAKE_RT04.md) — negotiates a supported protocol version before application traffic and defines ping/pong liveness deadlines above the WebSocket transport.
+
 - [Realtime protocol contract RT-01](architecture/REALTIME_PROTOCOL_CONTRACT_RT01.md) — transport-neutral message envelope, versioning, subscriptions, delivery/recovery, security, backpressure and conformance requirements; specification only, implementation pending audit.
 
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
