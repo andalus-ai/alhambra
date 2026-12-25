@@ -7,7 +7,7 @@
 The host opens and owns one `alhambra_data.Database`, applies `BillingSqliteMigrator`, and injects that database into `BillingSqliteInvoiceIssuer`. The host also injects:
 
 - `BillingInvoiceIssueAuthorizer`: checks the actor's permission for the trusted tenant/legal-entity scope.
-- `BillingInvoiceNumberFormatter`: applies the legal entity's configured numbering policy to a reserved sequence.
+- `BillingInvoiceNumberFormatter`: applies the trusted scope's configured numbering policy to a reserved sequence.
 - A clock: supplies the authoritative issue timestamp.
 
 The adapter does not open/close the database, create another storage abstraction, invent invoice-number formatting rules, or own host identity and authorization.
@@ -16,7 +16,7 @@ The adapter does not open/close the database, create another storage abstraction
 
 The adapter runs the issue operation inside one host `Database.transaction`. The SQLite adapter uses `BEGIN IMMEDIATE`, serializes operations on the connection, and acquires the write reservation before the callback.
 
-1. Authorize the actor before reading a prior idempotent receipt or mutating records.
+1. Authorize the actor immediately before entering the database transaction, before reading a prior idempotent receipt or mutating records. This occurs outside the serialized connection transaction so an authorization service may safely use persistence without re-entering the same connection.
 2. Look up the source idempotency tuple under tenant AND legal entity.
 3. If it exists, compare fingerprint algorithm, fingerprint and stable invoice ID; return the stored immutable snapshot for an identical retry, otherwise raise a conflict.
 4. Reject a colliding invoice ID in the same tenant/legal-entity scope.
