@@ -115,7 +115,7 @@ void main() {
       final first = await issuer.issue(scope: _scope(), request: _request());
       final second = await issuer.issue(
         scope: _scope(tenant: 'tenant-b', entity: 'entity-b'),
-        request: _request(invoiceId: 'invoice-a'),
+        request: _request(invoiceId: 'invoice-a', tenant: 'tenant-b', entity: 'entity-b'),
       );
 
       expect(first.snapshot.invoiceNumber, 'SER-202612-000001');
@@ -200,6 +200,8 @@ BillingInvoiceIssueRequest _request({
   String invoiceId = 'invoice-a',
   String fingerprint = 'sha256:request-a',
   BillingInvoiceSnapshotFactory? factory,
+  String tenant = 'tenant-a',
+  String entity = 'entity-a',
 }) => BillingInvoiceIssueRequest(
   invoiceId: invoiceId,
   numberingSeriesId: 'SER',
@@ -212,7 +214,11 @@ BillingInvoiceIssueRequest _request({
     fingerprintAlgorithm: 'sha-256-canonical-json-v1',
     contentFingerprint: fingerprint,
   ),
-  snapshotFactory: factory ?? _SnapshotFactory(),
+  snapshotFactory: factory ?? _SnapshotFactory(
+    invoiceId: invoiceId,
+    tenantId: tenant,
+    legalEntityId: entity,
+  ),
 );
 
 class _Authorizer implements BillingInvoiceIssueAuthorizer {
@@ -237,6 +243,16 @@ class _NumberFormatter implements BillingInvoiceNumberFormatter {
 }
 
 class _SnapshotFactory implements BillingInvoiceSnapshotFactory {
+  _SnapshotFactory({
+    required this.invoiceId,
+    required this.tenantId,
+    required this.legalEntityId,
+  });
+
+  final String invoiceId;
+  final String tenantId;
+  final String legalEntityId;
+
   @override
   BillingInvoiceSnapshot create({
     required String invoiceNumber,
@@ -246,9 +262,9 @@ class _SnapshotFactory implements BillingInvoiceSnapshotFactory {
     final ten = Money.fromMajorUnits(currency: currency, units: BigInt.from(10));
     final zero = Money.zero(currency);
     return BillingInvoiceSnapshot(
-      invoiceId: 'invoice-a',
-      tenantId: 'tenant-a',
-      legalEntityId: 'entity-a',
+      invoiceId: invoiceId,
+      tenantId: tenantId,
+      legalEntityId: legalEntityId,
       invoiceNumber: invoiceNumber,
       issuedAt: issuedAt,
       seller: _party(BillingInvoicePartyRole.seller, 'seller'),
