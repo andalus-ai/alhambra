@@ -211,8 +211,14 @@ class FinancialReportReleaseSignOffNotifier
     repository.appendAuditEvent(event);
     final currentRepository = repository;
     if (currentRepository is HydratableFinancialReportReleaseSignOffRepository) {
-      await currentRepository.persist();
+      try {
+        await currentRepository.persist();
+      } catch (error) {
+        _persistenceError = error;
+        rethrow;
+      }
     }
+    _persistenceError = null;
     if (!_isDisposed) state = repository.loadResolutions();
     return event;
   }
