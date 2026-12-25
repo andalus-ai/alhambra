@@ -67,6 +67,7 @@ class AlhambraProfileDefinition {
           kind: AlhambraProfileKind.demo,
           requiredCapabilities: const {
             AlhambraProfileCapabilities.sampleData,
+            AlhambraProfileCapabilities.demoDataReset,
           },
           forbiddenCapabilities: const {
             AlhambraProfileCapabilities.productionCredentials,

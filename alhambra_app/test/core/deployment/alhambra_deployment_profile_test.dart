@@ -26,6 +26,7 @@ void main() {
         legacyMode: 'production',
         enabledCapabilities: const [
           AlhambraProfileCapabilities.sampleData,
+          AlhambraProfileCapabilities.demoDataReset,
         ],
       );
 
@@ -52,7 +53,7 @@ void main() {
       );
     });
 
-    test('demo cannot start before the host provides sample data', () {
+    test('demo requires both seeded data and a reset service', () {
       final context = AlhambraDeploymentProfileBootstrap.resolve(
         profileId: 'demo',
       );
@@ -60,7 +61,10 @@ void main() {
       expect(context.isReady, isFalse);
       expect(
         context.validation.issues.map((issue) => issue.capability),
-        contains(AlhambraProfileCapabilities.sampleData),
+        containsAll([
+          AlhambraProfileCapabilities.sampleData,
+          AlhambraProfileCapabilities.demoDataReset,
+        ]),
       );
     });
 

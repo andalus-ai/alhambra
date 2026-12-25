@@ -23,7 +23,15 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 - Inject the immutable context through `deploymentProfileContextProvider`; do not create a second profile registry or plugin lifecycle.
 - Only attest capabilities after the concrete host adapter and its required guarantees are configured and tested. Package dependencies and UI visibility are not evidence or authorization.
 - Keep `AlhambraEdition` licensing separate from deployment profiles and Flutter debug/profile/release build modes.
-- Demo, staging and production remain blocked until their respective sample-data and production infrastructure milestones establish the required capabilities.
+- Demo is enabled only after its isolated seed and reset service succeed; staging and production remain blocked until their infrastructure milestones establish the required capabilities.
+
+## Demo deployment data
+
+- Demo uses a separate `alhambra/demo/<edition>` storage directory and a dedicated `alhambra_demo_data` box.
+- Seed only synthetic, deterministic fixtures with stable IDs and a versioned manifest; preserve completed demo edits across normal restarts.
+- Reset may clear only the dedicated demo-data box. Never call application-wide Hive/database deletion or touch development, staging, production or external backend data.
+- Attest `data.sample` and `data.demo_reset` only after seeding and reset-service construction succeed.
+- Keep generic host fixtures separate from domain-owned aggregates; future plugins must contribute through their own explicit fixture/reset contracts.
 
 ## Validation
 

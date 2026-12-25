@@ -13,3 +13,4 @@ Optional capabilities must remain independently selectable.
 - [Capability map](../README.md)
 - [Deployment profile foundation M1](DEPLOYMENT_PROFILES_M1.md)
 - [Deployment profile host bootstrap integration M2](DEPLOYMENT_PROFILE_HOST_BOOTSTRAP_M2.md)
+- [Deployment profile demo implementation M3](DEPLOYMENT_PROFILE_DEMO_M3.md)
