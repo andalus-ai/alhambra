@@ -10,7 +10,6 @@ These rules supplement the repository root `AGENTS.md`.
 - Test deterministic ordering, absent optional contributions, duplicate IDs, empty states, responsive constraints and accessibility behavior.
 - Run `dart format`, `flutter analyze` and focused widget tests from this package. Report actual outcomes; do not infer CI success.
 
-
 ## Unified design-system boundary
 
 - Treat this package as the canonical shared presentation foundation for every Alhambra capability, including F&B. Do not add a dependency on any vertical module.
@@ -22,13 +21,16 @@ These rules supplement the repository root `AGENTS.md`.
 - Do not create a second component registry, plugin API, design-token engine or application shell.
 - Follow `Docs/capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M1.md` for the F&B component inventory and staged migration gates.
 
-
 ## Search component consolidation
 
-- Use `AHSearchField` for new shared search-input presentation. Keep query state, controllers, debounce, search execution and result navigation in the consuming capability or host.
+- Use `AHSearchField` for atomic search-input presentation and `AHSearchQuery` for the backend-neutral request contract.
+- Build the unified `AHSearch` composite on these existing owners; do not replace or duplicate them.
+- Keep query state, controllers, debounce, search execution, field definitions, validation, authorization, persistence and result navigation in the consuming capability or host.
+- Keep filter field keys and domain-specific labels in the owning capability. Translate query contracts through a host adapter; never couple this package to Numou or a specific search backend.
+- Advanced filters are opt-in. Preserve a lightweight simple-search path.
 - Treat `SearchField` as a deprecated compatibility API; do not build new consumers on it.
-- Reuse `SearchOverlay`, `SearchResultsView` and `UiSearchResult` where their global-search contract fits. Do not create parallel search registries or result engines.
-
+- Reuse `SearchOverlay`, `SearchResultsView` and `UiSearchResult` where their existing global-search contract fits. Do not create parallel search registries or result engines.
+- Follow `Docs/capabilities/ui/AH_SEARCH_FOUNDATION.md` for query semantics and security boundaries.
 
 ## Form input consolidation
 
@@ -37,7 +39,6 @@ These rules supplement the repository root `AGENTS.md`.
 - Keep `AlhambraTextField` as a deprecated compatibility API; do not create new consumers on the legacy name.
 - Do not move vertical-specific number/date/select behavior or validation semantics into this package.
 
-
 ## Atomic, composite and domain-specific components
 
 - Follow `Docs/architecture/UI_COMPONENT_COMPOSITION_MODEL_M0.md`: atomic primitives own neutral visual behavior; composites combine atomics into domain-neutral patterns only when real cross-capability reuse exists; domain-specific components map capability state/policy to presentation and remain in the owning capability.
@@ -45,7 +46,6 @@ These rules supplement the repository root `AGENTS.md`.
 - Shared composites accept presentation data and caller-owned callbacks/actions. They do not fetch data, authorize, persist, route or mutate domain state.
 - Example: `AHStatusPill` is atomic; a neutral `AHReportStatus` pattern could be composite if multiple capabilities need the same report-status presentation; `FinancialReportReleaseStatus` remains Finance-owned and maps Finance states to shared visual primitives.
 - Names in the architecture document are illustrative proposals, not existing public APIs. Add them only after consumer evidence and tests.
-
 
 ## Icon badge primitive
 
