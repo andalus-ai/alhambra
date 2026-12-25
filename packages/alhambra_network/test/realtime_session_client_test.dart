@@ -81,10 +81,8 @@ void main() {
       final socket = _Socket();
       final session = RealtimeSessionClient(socket: socket);
 
-      await session.connect('ws://example.test/realtime').then(
-        (_) {},
-        onError: (_) {},
-      );
+      final connecting = session.connect('ws://example.test/realtime');
+      await Future<void>.delayed(Duration.zero);
       final message = RealtimeMessage(
         messageId: 'app-1',
         kind: 'commerce.order.updated',
@@ -92,6 +90,8 @@ void main() {
         payload: const {'order_id': 'o-1'},
       );
       await expectLater(session.send(message), throwsStateError);
+      await session.close();
+      await expectLater(connecting, throwsStateError);
       await session.dispose();
     });
 
