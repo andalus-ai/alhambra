@@ -25,6 +25,14 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 - Keep `AlhambraEdition` licensing separate from deployment profiles and Flutter debug/profile/release build modes.
 - Demo, staging and production remain blocked until their respective sample-data and production infrastructure milestones establish the required capabilities.
 
+## Demo deployment data
+
+- Demo uses a separate `alhambra/demo/<edition>` storage directory and a dedicated `alhambra_demo_data` box.
+- Seed only synthetic, deterministic fixtures with stable IDs and a versioned manifest; preserve completed demo edits across normal restarts.
+- Reset may clear only the dedicated demo-data box. Never call application-wide Hive/database deletion or touch development, staging, production or external backend data.
+- Attest `data.sample` and `data.demo_reset` only after seeding and reset-service construction succeed.
+- Keep generic host fixtures separate from domain-owned aggregates; future plugins must contribute through their own explicit fixture/reset contracts.
+
 ## Validation
 
 Run ARB validation, `flutter gen-l10n`, formatting, host analysis and localization tests. The standalone host currently has an external local path dependency; report dependency-resolution limitations instead of claiming a complete host validation.

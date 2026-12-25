@@ -11,13 +11,9 @@ void main() {
         profileId: '',
         legacyMode: '',
       );
-
       expect(context.profile.id, 'development');
       expect(context.isReady, isTrue);
-      expect(
-        context.resolution.source,
-        AlhambraProfileResolutionSource.defaultProfile,
-      );
+      expect(context.resolution.source, AlhambraProfileResolutionSource.defaultProfile);
     });
 
     test('explicit profile takes precedence over legacy mode', () {
@@ -26,49 +22,39 @@ void main() {
         legacyMode: 'production',
         enabledCapabilities: const [
           AlhambraProfileCapabilities.sampleData,
+          AlhambraProfileCapabilities.demoDataReset,
         ],
       );
-
       expect(context.profile.id, 'demo');
       expect(context.isReady, isTrue);
-      expect(
-        context.resolution.source,
-        AlhambraProfileResolutionSource.explicitProfile,
-      );
+      expect(context.resolution.source, AlhambraProfileResolutionSource.explicitProfile);
     });
 
-    test('legacy production mode resolves but fails closed without evidence',
-        () {
+    test('legacy production mode resolves but fails closed without evidence', () {
       final context = AlhambraDeploymentProfileBootstrap.resolve(
         profileId: '',
         legacyMode: 'production',
       );
-
       expect(context.profile.id, 'production');
       expect(context.isReady, isFalse);
-      expect(
-        () => context.requireValid(),
-        throwsA(isA<AlhambraProfileValidationException>()),
-      );
+      expect(() => context.requireValid(), throwsA(isA<AlhambraProfileValidationException>()));
     });
 
-    test('demo cannot start before the host provides sample data', () {
-      final context = AlhambraDeploymentProfileBootstrap.resolve(
-        profileId: 'demo',
-      );
-
+    test('demo requires both seeded data and a reset service', () {
+      final context = AlhambraDeploymentProfileBootstrap.resolve(profileId: 'demo');
       expect(context.isReady, isFalse);
       expect(
         context.validation.issues.map((issue) => issue.capability),
-        contains(AlhambraProfileCapabilities.sampleData),
+        containsAll([
+          AlhambraProfileCapabilities.sampleData,
+          AlhambraProfileCapabilities.demoDataReset,
+        ]),
       );
     });
 
     test('unknown profile identifiers fail closed', () {
       expect(
-        () => AlhambraDeploymentProfileBootstrap.resolve(
-          profileId: 'prodution',
-        ),
+        () => AlhambraDeploymentProfileBootstrap.resolve(profileId: 'prodution'),
         throwsA(isA<UnknownAlhambraProfileException>()),
       );
     });
@@ -77,10 +63,6 @@ void main() {
   test('host provider requires explicit bootstrap injection', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-
-    expect(
-      () => container.read(deploymentProfileContextProvider),
-      throwsStateError,
-    );
+    expect(() => container.read(deploymentProfileContextProvider), throwsStateError);
   });
 }

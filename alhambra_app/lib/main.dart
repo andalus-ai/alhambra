@@ -15,7 +15,10 @@ import 'core/license/license_service.dart';
 import 'providers/module_manager_provider.dart';
 import 'providers/locale_preference_provider.dart';
 import 'providers/deployment_profile_provider.dart';
+import 'providers/demo_data_service_provider.dart';
 import 'core/deployment/alhambra_deployment_profile.dart';
+import 'core/demo/demo_data_service.dart';
+import 'core/demo/hive_demo_data_store.dart';
 
 class _NoProxyOverrides extends HttpOverrides {
   @override
@@ -29,14 +32,23 @@ class _NoProxyOverrides extends HttpOverrides {
   }
 }
 
-Future<void> _initHiveStorage(AlhambraEdition edition) async {
+Future<Box<dynamic>?> _initHiveStorage(
+  AlhambraEdition edition, {
+  required String profileId,
+}) async {
   Directory storageDir;
   try {
     final appSupport = await getApplicationSupportDirectory();
-    storageDir = Directory('${appSupport.path}/alhambra/${edition.name}');
+    final profileStoragePath = profileId == 'demo'
+        ? '${appSupport.path}/alhambra/demo/${edition.name}'
+        : '${appSupport.path}/alhambra/${edition.name}';
+    storageDir = Directory(profileStoragePath);
   } catch (_) {
     final home = Platform.environment['HOME'] ?? '.';
-    storageDir = Directory('$home/.alhambra/storage/${edition.name}');
+    final profileStoragePath = profileId == 'demo'
+        ? '$home/.alhambra/storage/demo/${edition.name}'
+        : '$home/.alhambra/storage/${edition.name}';
+    storageDir = Directory(profileStoragePath);
   }
 
   if (!storageDir.existsSync()) {
@@ -67,6 +79,11 @@ Future<void> _initHiveStorage(AlhambraEdition edition) async {
       await Hive.openBox(boxName);
     }
   }
+
+  if (profileId == 'demo') {
+    return Hive.openBox<dynamic>('alhambra_demo_data');
+  }
+  return null;
 }
 
 Future<void> runAlhambraApp({
@@ -76,22 +93,55 @@ Future<void> runAlhambraApp({
   String? legacyMode,
   Iterable<String> enabledProfileCapabilities = const [],
 }) async {
-  final profileContext = AlhambraDeploymentProfileBootstrap.resolve(
+  final preliminaryContext = AlhambraDeploymentProfileBootstrap.resolve(
     profileId: profileId,
     legacyMode: legacyMode,
     enabledCapabilities: enabledProfileCapabilities,
   );
-  profileContext.requireValid();
+
+  // Unknown profiles, non-demo profiles and explicitly forbidden demo
+  // capabilities fail before storage or plugin initialization.
+  final hasForbiddenCapability = preliminaryContext.validation.issues.any(
+    (issue) => issue.code == 'profile.forbidden_capability_enabled',
+  );
+  if (preliminaryContext.profile.kind != AlhambraProfileKind.demo ||
+      hasForbiddenCapability) {
+    preliminaryContext.requireValid();
+  }
 
   WidgetsFlutterBinding.ensureInitialized();
   coreChartsBundle.register();
 
-  await _initHiveStorage(edition);
+  final demoBox = await _initHiveStorage(
+    edition,
+    profileId: preliminaryContext.profile.id,
+  );
+  final enabledCapabilities = Set<String>.from(enabledProfileCapabilities);
+  DemoDataService? demoDataService;
+
+  if (preliminaryContext.profile.kind == AlhambraProfileKind.demo) {
+    if (demoBox == null) {
+      throw StateError('Demo profile storage was not initialized.');
+    }
+    demoDataService = DemoDataService(HiveDemoDataStore(demoBox));
+    await demoDataService.seedIfEmpty();
+    enabledCapabilities
+      ..add(AlhambraProfileCapabilities.sampleData)
+      ..add(AlhambraProfileCapabilities.demoDataReset);
+  }
+
+  final profileContext = AlhambraDeploymentProfileBootstrap.resolve(
+    profileId: preliminaryContext.profile.id,
+    enabledCapabilities: enabledCapabilities,
+  );
+  profileContext.requireValid();
   HttpOverrides.global = _NoProxyOverrides();
 
   final container = ProviderContainer(
     overrides: [
       deploymentProfileContextProvider.overrideWithValue(profileContext),
+      if (demoDataService != null)
+        demoDataServiceProvider.overrideWithValue(demoDataService),
       injectedProPluginsProvider.overrideWithValue(additionalPlugins),
     ],
   );
