@@ -32,11 +32,6 @@ final class BillingSqliteMigrator {
           'Billing schema $current is newer than supported $schemaVersion.',
         );
       }
-      if (current > schemaVersion) {
-        throw StateError(
-          'Billing schema $current is newer than supported $schemaVersion.',
-        );
-      }
       var version = current;
       if (version == 0) {
         await _createVersionOne(tx);
