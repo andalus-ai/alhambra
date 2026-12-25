@@ -94,57 +94,63 @@ void main() {
     });
 
     test('legacy scope migration preserves global and tenant rows', () async {
-      await db.execute('''
-        CREATE TABLE local_records (
-          org_id TEXT NOT NULL,
-          resource_type TEXT NOT NULL,
-          resource_id TEXT NOT NULL,
-          version INTEGER,
-          etag TEXT,
-          updated_at TEXT NOT NULL,
-          server_updated_at TEXT,
-          state TEXT NOT NULL DEFAULT 'synced',
-          deleted INTEGER NOT NULL DEFAULT 0,
-          payload TEXT,
-          PRIMARY KEY (org_id, resource_type, resource_id)
-        )
-      ''');
-      await db.execute('''
-        INSERT INTO local_records
-          (org_id, resource_type, resource_id, updated_at, state, deleted)
-        VALUES
-          ('_', 'workspace', 'global-legacy', '2026-01-01T00:00:00.000Z', 'synced', 0),
-          ('org-A', 'workspace', 'tenant-legacy', '2026-01-01T00:00:00.000Z', 'synced', 0)
-      ''');
+      final legacyDb = await _openDb();
+      try {
+        final legacyStore = Sqlite3LocalRecordStore(legacyDb);
+        await legacyDb.execute('''
+          CREATE TABLE local_records (
+            org_id TEXT NOT NULL,
+            resource_type TEXT NOT NULL,
+            resource_id TEXT NOT NULL,
+            version INTEGER,
+            etag TEXT,
+            updated_at TEXT NOT NULL,
+            server_updated_at TEXT,
+            state TEXT NOT NULL DEFAULT 'synced',
+            deleted INTEGER NOT NULL DEFAULT 0,
+            payload TEXT,
+            PRIMARY KEY (org_id, resource_type, resource_id)
+          )
+        ''');
+        await legacyDb.execute('''
+          INSERT INTO local_records
+            (org_id, resource_type, resource_id, updated_at, state, deleted)
+          VALUES
+            ('_', 'workspace', 'global-legacy', '2026-01-01T00:00:00.000Z', 'synced', 0),
+            ('org-A', 'workspace', 'tenant-legacy', '2026-01-01T00:00:00.000Z', 'synced', 0)
+        ''');
 
-      await store.init();
+        await legacyStore.init();
 
-      expect(
-        (await store.get(
-          resourceType: 'workspace',
-          resourceId: 'global-legacy',
-        ))?.organizationId,
-        isNull,
-      );
-      expect(
-        (await store.get(
-          resourceType: 'workspace',
-          resourceId: 'tenant-legacy',
-          organizationId: 'org-A',
-        ))?.organizationId,
-        'org-A',
-      );
+        expect(
+          (await legacyStore.get(
+            resourceType: 'workspace',
+            resourceId: 'global-legacy',
+          ))?.organizationId,
+          isNull,
+        );
+        expect(
+          (await legacyStore.get(
+            resourceType: 'workspace',
+            resourceId: 'tenant-legacy',
+            organizationId: 'org-A',
+          ))?.organizationId,
+          'org-A',
+        );
 
-      // Re-running init must not encode already migrated values a second time.
-      await store.init();
-      expect(
-        (await store.get(
-          resourceType: 'workspace',
-          resourceId: 'tenant-legacy',
-          organizationId: 'org-A',
-        ))?.organizationId,
-        'org-A',
-      );
+        // Re-running init must not encode already migrated values a second time.
+        await legacyStore.init();
+        expect(
+          (await legacyStore.get(
+            resourceType: 'workspace',
+            resourceId: 'tenant-legacy',
+            organizationId: 'org-A',
+          ))?.organizationId,
+          'org-A',
+        );
+      } finally {
+        await legacyDb.close();
+      }
     });
   });
 }
