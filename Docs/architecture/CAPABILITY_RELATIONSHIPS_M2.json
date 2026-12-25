@@ -46,8 +46,7 @@
       "status": "present",
       "owner": "fnb",
       "paths": [
-        "modules/fnb",
-        "modules/coffee"
+        "modules/fnb"
       ],
       "evidence": [
         "modules/README.md",
