@@ -52,11 +52,21 @@ authorize selectors, persist cursors or restore subscriptions after reconnect.
 `WebSocketTransportClient` adapts an injected `WebSocketConnector` and
 `WebSocketConnection` to the shared `WebSocketClient` event contract. Hosts
 provide the platform socket implementation and may inject authorization
-headers. The adapter validates `ws://`/`wss://` URLs, exposes lifecycle state,
-forwards frames, and closes resources idempotently. It deliberately does not
-implement handshake/version negotiation, heartbeat, reconnect, token refresh,
-acknowledgement/replay, durable delivery or backend integration. Do not infer
-those capabilities from a connected socket or the message envelope.
+headers.
+
+`RealtimeSessionClient` builds a negotiated session on that socket. It sends
+`system.hello` with supported protocol versions and waits for `system.ready`
+before reporting readiness or allowing application sends. The baseline
+heartbeat uses `system.ping`/`system.pong` and fails the session when a
+configured liveness deadline is missed. Server-initiated pings are answered
+with a matching pong. Set `heartbeatInterval: Duration.zero` to disable client
+heartbeat scheduling when the server/transport owns liveness.
+
+The session layer does not implement reconnect, token refresh, subscription
+restoration, acknowledgement/replay, durable delivery, bounded outbound
+queues or exactly-once semantics. The handshake message kinds and payload
+fields are a protocol contract: servers must implement the same contract
+before clients enable this session mode.
 
 ## Policy boundaries
 
