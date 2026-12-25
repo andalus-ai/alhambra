@@ -317,34 +317,43 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Flexible(
-        fit: FlexFit.loose,
-        child: Center(
-          child: AspectRatio(
-            aspectRatio: 4 / 3,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: _scanner.preview,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      // Reserve most of the host height for the controls and status. A camera
+      // preview must not consume the full viewport on landscape/tablet layouts.
+      final previewHeight = constraints.maxHeight.isFinite
+          ? constraints.maxHeight * 0.38
+          : 240.0;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: previewHeight,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: _scanner.preview,
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Text(_status ?? 'Camera is idle'),
-      const SizedBox(height: 12),
-      FilledButton.icon(
-        onPressed: _scanButtonAction,
-        icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
-        label: Text(_scanButtonLabel),
-      ),
-      const SizedBox(height: 8),
-      const Text(
-        'Camera access is requested only after you tap Start. '
-        'Scanning pauses when this app leaves the foreground.',
-      ),
-    ],
+          const SizedBox(height: 12),
+          Text(_status ?? 'Camera is idle'),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _scanButtonAction,
+            icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
+            label: Text(_scanButtonLabel),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Camera access is requested only after you tap Start. '
+            'Scanning pauses when this app leaves the foreground.',
+          ),
+        ],
+      );
+    },
   );
 }
