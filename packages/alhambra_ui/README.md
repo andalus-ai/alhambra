@@ -50,10 +50,10 @@ a vertical wrapper solely to rename or forward a canonical AH* primitive.
 
 ## Search
 
-AHSearch is the unified search experience planned over the existing
-AHSearchField. The backend-neutral query/filter/sort contract is implemented;
-the composite filter editor and advanced responsive UI are subsequent
-increments. See the
+AHSearch composes the existing AHSearchField for simple and advanced
+search. Its backend-neutral query/filter/sort contract and expandable
+host-provided filter slot are implemented. A built-in generic filter editor,
+saved searches, facets and backend adapters remain subsequent increments. See the
 [AHSearch foundation contract](../../Docs/capabilities/ui/AH_SEARCH_FOUNDATION.md).
 
 ## Dependencies and platform scope
