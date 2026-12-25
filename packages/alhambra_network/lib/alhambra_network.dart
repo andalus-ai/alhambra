@@ -35,6 +35,7 @@ export 'src/client/mock_network_client.dart';
 export 'src/realtime/protocol_message.dart';
 export 'src/realtime/realtime_dispatcher.dart';
 export 'src/realtime/realtime_subscription_registry.dart';
+export 'src/realtime/realtime_session_client.dart';
 
 // WebSocket
 export 'src/websocket/websocket_client.dart';
