@@ -1,6 +1,6 @@
 # AHSearch foundation contract
 
-Status: **implemented contract types; composite UI implementation follows**
+Status: **query contracts and first AHSearch composite implemented; advanced filter editor remains host-composed**
 
 Owner: `packages/alhambra_ui`  
 Public import: `package:alhambra_ui/alhambra_ui.dart`
@@ -17,6 +17,15 @@ The existing `AHSearchField` remains the atomic input. Existing `SearchOverlay`,
 - The consuming capability owns field definitions, domain labels, field/value validation, permissions, query execution, debounce, cancellation, pagination lifecycle, persistence and result navigation.
 - A host adapter translates `AHSearchQuery` into Numou, a remote search provider, a local index or another implementation.
 - Search UI visibility is not authorization. The backend/host must enforce access to searchable records and fields.
+
+## Composite component
+
+`AHSearch` composes the existing `AHSearchField` and exposes two modes:
+
+- `AHSearchMode.simple`: keyword field only.
+- `AHSearchMode.advanced`: keyword field plus an expandable region rendered by the caller-provided `AHSearchFilterBuilder`.
+
+The filter builder receives the current `AHSearchQuery` and a callback to publish updated query values. This is intentionally a slot rather than a generic hardcoded form engine: each capability supplies its own field definitions and validation while reusing the same responsive disclosure and query contract. The component does not fetch results. `onSubmitted` receives the latest controller text, and typing resets the page to one while preserving filters, sorting and page size.
 
 ## Query contract
 
@@ -52,7 +61,7 @@ The contract deliberately does not prescribe field types, a query serialization 
 
 ## Current implementation boundary
 
-The first foundation increment adds the immutable query/filter/sort contract and exports it from the package barrel. It does not yet claim that the AHSearch composite UI, filter editor, saved searches, facets or backend adapters are implemented.
+The current increment adds the immutable query/filter/sort contract, the simple/advanced AHSearch composition and focused widget tests. It does not yet provide a built-in filter editor, saved searches, facets, suggestions/history, result pagination controls or backend adapters.
 
 ## Verification
 
