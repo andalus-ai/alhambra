@@ -915,3 +915,11 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   whole-board rebuilds.
 - Test a real keyboard Tab focus followed by a priority reorder, and assert
   that the same focused node remains active.
+
+
+## Kitchen operator feedback and selection announcements
+
+- Keep ticket action outcomes on the existing `KitchenTicketActionFeedbackBanner` backed by `AHInlineNotice`; do not add a second live region for the same outcome.
+- Announce a ticket selection only when an operator explicitly selects a different ticket through the board's selection command. Use the board controller's single selection announcement and one screen-level live region so selecting from the queue, dispatch, pacing or service-alert surfaces does not create duplicate announcements.
+- Do not announce automatic selection normalization, queue refreshes, time ticks, priority reordering, or routine rebuilds. A cleared explicit selection clears its announcement.
+- Selection announcements are feedback, not authorization or a substitute for the selected ticket's semantic state. Preserve the selected state on the ticket card and keep focus behavior governed by the existing identity keys and traversal groups.

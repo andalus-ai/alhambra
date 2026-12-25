@@ -159,6 +159,33 @@ void main() {
     expect(find.text('Pass pacing'), findsOneWidget);
   });
 
+  testWidgets('selection from dispatch is announced once by the board', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+    );
+
+    await tester.pumpWidget(_testApp(controller));
+    await tester.ensureVisible(find.text('Bar handoff - 2 items'));
+    await tester.pump();
+    await tester.tap(find.text('Bar handoff - 2 items'));
+    await tester.pump();
+
+    final announcement = find.bySemanticsLabel(
+      'Selected ticket for Table 4, Bar, order order-2.',
+    );
+    expect(announcement, findsOneWidget);
+    expect(
+      tester.getSemantics(announcement).hasFlag(SemanticsFlag.isLiveRegion),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('kitchen board screen serves ready tickets from dispatch', (
     tester,
   ) async {
