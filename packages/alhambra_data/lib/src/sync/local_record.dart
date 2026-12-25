@@ -4,41 +4,29 @@ import 'sync_status.dart';
 
 /// A generic local persistence record wrapping any domain payload.
 ///
-/// Synchronization metadata is kept **separate** from domain semantics —
-/// the payload is opaque at this layer.
-///
-/// Every tenant-owned record carries [organizationId] to prevent cross-tenant
-/// data leakage inside the local database.
+/// Synchronization metadata is kept separate from domain semantics — the
+/// payload is opaque at this layer. Tenant-owned records carry
+/// [organizationId]; stores must include it in every identity and query scope.
 @immutable
 final class LocalRecord {
-  /// Domain resource type (e.g. `'workspace'`, `'artifact'`).
+  /// Domain resource type (e.g. 'workspace', 'artifact').
   final String resourceType;
-
   /// Domain resource identifier.
   final String resourceId;
-
-  /// Tenant context — all queries must filter on this when present.
+  /// Tenant context. Null is reserved for explicitly context-free records.
   final String? organizationId;
-
-  /// Optimistic concurrency version from the server, or `null` if unknown.
+  /// Optimistic concurrency version from the server, or null if unknown.
   final int? version;
-
-  /// ETag from the server, used for `If-Match` request headers.
+  /// ETag from the server, used for If-Match request headers.
   final String? etag;
-
   /// When this local record was last written (local clock).
   final DateTime updatedAt;
-
   /// When the server last confirmed this record (server clock).
   final DateTime? serverUpdatedAt;
-
   /// Current sync state of this record.
   final SyncRecordState state;
-
-  /// Soft-delete tombstone flag — `true` means delete is queued but
-  /// not yet confirmed by the server.
+  /// Soft-delete tombstone flag.
   final bool deleted;
-
   /// Opaque domain payload stored as a map.
   final Map<String, Object?> payload;
 
@@ -97,13 +85,16 @@ final class LocalRecord {
 
 /// In-memory store for [LocalRecord]s — for testing and in-process use.
 ///
-/// Keys are `'$organizationId/$resourceType/$resourceId'` to enforce
-/// tenant isolation.
+/// Uses a structured composite key, so null scope, tenant IDs, and delimiter
+/// characters cannot alias one another.
 final class InMemoryLocalRecordStore {
-  final Map<String, LocalRecord> _store = {};
+  final Map<(String?, String, String), LocalRecord> _store = {};
 
-  String _key(String? orgId, String resourceType, String resourceId) =>
-      '${orgId ?? '_'}/$resourceType/$resourceId';
+  (String?, String, String) _key(
+    String? orgId,
+    String resourceType,
+    String resourceId,
+  ) => (orgId, resourceType, resourceId);
 
   /// Saves (inserts or updates) a [record].
   void save(LocalRecord record) {
@@ -111,7 +102,7 @@ final class InMemoryLocalRecordStore {
         record;
   }
 
-  /// Retrieves the record for the given tenant + resource, or `null`.
+  /// Retrieves the record for the given tenant + resource, or null.
   LocalRecord? get({
     required String resourceType,
     required String resourceId,
@@ -124,12 +115,23 @@ final class InMemoryLocalRecordStore {
       .where((r) => r.organizationId == organizationId && !r.deleted)
       .toList();
 
-  /// Lists all pending-sync records across all orgs.
+  /// Lists pending records for exactly one organization.
+  List<LocalRecord> pendingSyncRecordsForOrg(String organizationId) =>
+      _store.values
+          .where((r) =>
+              r.organizationId == organizationId &&
+              r.state == SyncRecordState.pendingSync)
+          .toList();
+
+  /// Lists pending records across all scopes.
+  ///
+  /// This is an intentionally unscoped coordinator API. Tenant-facing
+  /// consumers must use [pendingSyncRecordsForOrg] instead.
   List<LocalRecord> get pendingSyncRecords => _store.values
       .where((r) => r.state == SyncRecordState.pendingSync)
       .toList();
 
-  /// Deletes a record permanently from the local store (after confirmed server delete).
+  /// Deletes a record permanently from the local store.
   void purge({
     required String resourceType,
     required String resourceId,
