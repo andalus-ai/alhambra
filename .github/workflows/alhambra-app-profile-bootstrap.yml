@@ -6,6 +6,7 @@ on:
       - "alhambra_app/**"
       - "packages/alhambra_profile/**"
       - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_api/**"
       - "run-dev.sh"
       - "run-prod.sh"
       - ".github/workflows/alhambra-app-profile-bootstrap.yml"
@@ -13,6 +14,7 @@ on:
     paths:
       - "alhambra_app/**"
       - "packages/alhambra_profile/**"
+      - "packages/alhambra_plugin_api/**"
       - "run-dev.sh"
       - "run-prod.sh"
       - ".github/workflows/alhambra-app-profile-bootstrap.yml"
