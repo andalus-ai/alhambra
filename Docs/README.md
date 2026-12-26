@@ -45,6 +45,7 @@ README. Documentation is grouped by capability and ownership.
 - [Deployment profile host bootstrap integration M2](capabilities/foundation/DEPLOYMENT_PROFILE_HOST_BOOTSTRAP_M2.md) — wires profile resolution and fail-closed capability validation into the transitional Flutter host before storage/provider/plugin startup.
 - [Deployment profile demo implementation M3](capabilities/foundation/DEPLOYMENT_PROFILE_DEMO_M3.md) — adds isolated demo storage, deterministic synthetic fixtures, idempotent seeding and a demo-only reset service.
 - [Deployment profile plugin demo contributions M3b](capabilities/foundation/DEPLOYMENT_PROFILE_DEMO_M3B.md) — adds the opt-in plugin fixture contract, per-plugin schema namespaces and host-managed reconciliation.
+- [Deployment profile Catalog demo composition M3d](capabilities/foundation/DEPLOYMENT_PROFILE_CATALOG_DEMO_M3D.md) — adds a host-owned, namespace-scoped Catalog demo reader and profile-specific plugin composition while preserving injected production readers.
 
 - [Repository overview](../README.md)
 - [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)

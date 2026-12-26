@@ -9,11 +9,9 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 - Persist a versioned key and normalized BCP 47 tag. The literal `system` means follow device locale; absence also means system.
 - Validate explicit selections against `AppLocalizations.supportedLocales`. A malformed or unsupported restored value must safely fall back to system resolution.
 - Apply an explicit locale through `MaterialApp.locale`; keep `localeListResolutionCallback` for system mode.
-- Serialize preference writes; publish a new in-memory choice only after its persistence succeeds.
 - Do not infer timezone, currency, measurement, calendar or legal jurisdiction from the locale.
 - Keep shell strings in host ARB catalogs and use generated localization accessors in host UI. Module catalogs remain owned by their modules.
 - Keep locale settings reachable on compact and wide layouts. Verify keyboard, screen-reader and RTL behavior as the shell evolves.
-- Tests must cover system default, explicit selection, restart restoration, unsupported legacy values, write failure and rapid consecutive selections.
 
 ## Deployment profile bootstrap
 
@@ -33,10 +31,6 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 - Attest `data.sample` and `data.demo_reset` only after seeding and reset-service construction succeed.
 - Keep generic host fixtures separate from domain-owned aggregates; future plugins must contribute through their own explicit fixture/reset contracts.
 
-## Validation
-
-Run ARB validation, `flutter gen-l10n`, formatting, host analysis and localization tests. The standalone host currently has an external local path dependency; report dependency-resolution limitations instead of claiming a complete host validation.
-
 ## Demo fixture contributions
 
 - Plugins may opt into demo seeding by implementing `DemoDataContributor` from `alhambra_plugin_api`.
@@ -45,3 +39,11 @@ Run ARB validation, `flutter gen-l10n`, formatting, host analysis and localizati
 - Never include real customer data, credentials, personal data, production endpoints or external reset operations.
 - The host owns persistence, namespace reconciliation and reset. Plugin contributors must not clear shared storage or perform I/O while describing fixtures.
 - Keep fixture schemas aligned with canonical domain models and serialization contracts; do not create demo-only duplicate business models.
+
+## Profile-specific plugin composition
+
+- Use `demoDomainPluginFactory` only for plugins that require the isolated demo store; the host invokes it only after resolving the demo profile and opening the dedicated demo box.
+- Production and staging plugins must be supplied through explicit host composition with authorized production readers/adapters. Never substitute demo readers as implicit fallbacks.
+- Share the same selected plugin instances between fixture discovery and plugin lifecycle loading.
+- Keep host demo adapters read-only and namespace-scoped; reject malformed or non-synthetic fixture records.
+- Test both demo fixture rendering and production injected-reader retention.

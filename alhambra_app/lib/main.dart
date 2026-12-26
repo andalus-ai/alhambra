@@ -19,6 +19,8 @@ import 'providers/deployment_profile_provider.dart';
 import 'providers/demo_data_service_provider.dart';
 import 'core/deployment/alhambra_deployment_profile.dart';
 import 'core/demo/demo_data_service.dart';
+import 'core/demo/demo_data_store.dart';
+import 'core/demo/demo_plugin_composition.dart';
 import 'core/demo/hive_demo_data_store.dart';
 
 class _NoProxyOverrides extends HttpOverrides {
@@ -91,6 +93,7 @@ Future<void> runAlhambraApp({
   AlhambraEdition edition = AlhambraEdition.community,
   List<AlhambraPlugin> additionalPlugins = const [],
   List<AlhambraPlugin> additionalDomainPlugins = const [],
+  DemoDomainPluginFactory? demoDomainPluginFactory,
   String? profileId,
   String? legacyMode,
   Iterable<String> enabledProfileCapabilities = const [],
@@ -114,24 +117,32 @@ Future<void> runAlhambraApp({
   WidgetsFlutterBinding.ensureInitialized();
   coreChartsBundle.register();
 
-  // Resolve the host-selected composition once for fixtures and plugin loading.
+  // Resolve the platform bundle once. Domain plugins are selected after the
+  // demo store exists so demo-only adapters can be composed safely.
   final platformPlugins =
       AlhambraCommunityPluginBundle.createPlatformPlugins();
-  final selectedPlugins = [...platformPlugins, ...additionalDomainPlugins];
 
   final demoBox = await _initHiveStorage(
     edition,
     profileId: preliminaryContext.profile.id,
   );
+  final demoStore = demoBox == null ? null : HiveDemoDataStore(demoBox);
+  final selectedDomainPlugins = selectDomainPluginsForProfile(
+    demoProfile: preliminaryContext.profile.kind == AlhambraProfileKind.demo,
+    configuredPlugins: additionalDomainPlugins,
+    demoStore: demoStore,
+    demoPluginFactory: demoDomainPluginFactory,
+  );
+  final selectedPlugins = [...platformPlugins, ...selectedDomainPlugins];
   final enabledCapabilities = Set<String>.from(enabledProfileCapabilities);
   DemoDataService? demoDataService;
 
   if (preliminaryContext.profile.kind == AlhambraProfileKind.demo) {
-    if (demoBox == null) {
+    if (demoStore == null) {
       throw StateError('Demo profile storage was not initialized.');
     }
     demoDataService = DemoDataService(
-      HiveDemoDataStore(demoBox),
+      demoStore,
       contributors: _demoDataContributorsFor(selectedPlugins),
     );
     await demoDataService.seedIfEmpty();
@@ -152,7 +163,7 @@ Future<void> runAlhambraApp({
       deploymentProfileContextProvider.overrideWithValue(profileContext),
       platformPluginBundleProvider.overrideWithValue(platformPlugins),
       injectedDomainPluginPacksProvider.overrideWithValue(
-        additionalDomainPlugins,
+        selectedDomainPlugins,
       ),
       if (demoDataService != null)
         demoDataServiceProvider.overrideWithValue(demoDataService),
