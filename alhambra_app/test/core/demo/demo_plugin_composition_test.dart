@@ -1,3 +1,4 @@
+import 'package:alhambra/core/demo/demo_data_namespace_reader.dart';
 import 'package:alhambra/core/demo/demo_data_store.dart';
 import 'package:alhambra/core/demo/demo_plugin_composition.dart';
 import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
@@ -43,7 +44,7 @@ void main() {
     final production = selectDomainPluginsForProfile(
       demoProfile: false,
       configuredPlugins: [configured],
-      demoStore: null,
+      demoFixtureReader: null,
       demoPluginFactory: (_) {
         factoryCalls++;
         return [_Plugin()];
@@ -53,15 +54,15 @@ void main() {
     expect(production, [configured]);
     expect(factoryCalls, 0);
 
-    final demoStore = _MemoryDemoDataStore();
+    final demoReader = DemoDataNamespaceReader(_MemoryDemoDataStore());
     final demoPlugin = _Plugin();
     final demo = selectDomainPluginsForProfile(
       demoProfile: true,
       configuredPlugins: [configured],
-      demoStore: demoStore,
-      demoPluginFactory: (receivedStore) {
+      demoFixtureReader: demoReader,
+      demoPluginFactory: (receivedReader) {
         factoryCalls++;
-        expect(identical(receivedStore, demoStore), isTrue);
+        expect(identical(receivedReader, demoReader), isTrue);
         return [demoPlugin];
       },
     );
@@ -70,12 +71,12 @@ void main() {
     expect(factoryCalls, 1);
   });
 
-  test('demo profile without its dedicated store fails closed', () {
+  test('demo profile without its read-only fixture reader fails closed', () {
     expect(
       () => selectDomainPluginsForProfile(
         demoProfile: true,
         configuredPlugins: const [],
-        demoStore: null,
+        demoFixtureReader: null,
       ),
       throwsStateError,
     );

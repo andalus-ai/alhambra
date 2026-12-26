@@ -1,5 +1,3 @@
-import 'package:alhambra_plugin_api/alhambra_plugin_api.dart';
-
 import 'commerce_catalog_product.dart';
 import 'commerce_catalog_plugin.dart';
 import 'commerce_catalog_reader.dart';

@@ -47,24 +47,21 @@ final class _ProductionCatalogReader implements CommerceCatalogReader {
 
 void main() {
   testWidgets(
-    'demo profile selects host reader and displays plugin-contributed fixtures',
+    'demo profile selects host fixture reader and displays plugin fixtures',
     (tester) async {
       final store = _MemoryDemoDataStore();
       final selected = selectDomainPluginsForProfile(
         demoProfile: true,
         configuredPlugins: const [],
-        demoStore: store,
-        demoPluginFactory: (demoStore) {
-          final fixtureReader = DemoDataNamespaceReader(demoStore);
-          return [
-            createDemoCommerceCatalogPlugin(
-              query: ({required limit}) => fixtureReader.readFixtures(
-                contributorId: CommerceCatalogPlugin.pluginId,
-                limit: limit,
-              ),
+        demoFixtureReader: DemoDataNamespaceReader(store),
+        demoPluginFactory: (fixtureReader) => [
+          createDemoCommerceCatalogPlugin(
+            query: ({required limit}) => fixtureReader.readFixtures(
+              contributorId: CommerceCatalogPlugin.pluginId,
+              limit: limit,
             ),
-          ];
-        },
+          ),
+        ],
       );
       final catalogPlugin = selected.whereType<CommerceCatalogPlugin>().single;
 
@@ -109,7 +106,7 @@ void main() {
       configuredPlugins: [
         CommerceCatalogPlugin(reader: productionReader),
       ],
-      demoStore: null,
+      demoFixtureReader: null,
       demoPluginFactory: (_) {
         demoFactoryCalls++;
         return [
@@ -137,12 +134,12 @@ void main() {
     expect(store.values, isEmpty);
   });
 
-  test('demo composition requires the host demo store', () {
+  test('demo composition requires the host fixture reader', () {
     expect(
       () => selectDomainPluginsForProfile(
         demoProfile: true,
         configuredPlugins: const [],
-        demoStore: null,
+        demoFixtureReader: null,
       ),
       throwsStateError,
     );

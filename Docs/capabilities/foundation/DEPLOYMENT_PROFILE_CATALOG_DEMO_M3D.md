@@ -6,34 +6,30 @@
 ## Composition
 
 An embedding host may provide a `DemoDomainPluginFactory` to
-`runAlhambraApp`. The callback receives the already-isolated demo store and
-is evaluated only after the deployment profile resolves to `demo`. It may
-return compiled plugins whose fixture contributions are seeded by the host
-before plugin startup.
+`runAlhambraApp`. The callback receives a read-only `DemoDataNamespaceReader`
+and is evaluated only after the deployment profile resolves to `demo`. It
+does not receive the backing store or write/reset operations.
 
 The Catalog composition is:
 
 ```dart
 runAlhambraApp(
   profileId: 'demo',
-  demoDomainPluginFactory: (store) {
-    final fixtures = DemoDataNamespaceReader(store);
-    return [
+  demoDomainPluginFactory: (fixtures) => [
       createDemoCommerceCatalogPlugin(
         query: ({required limit}) => fixtures.readFixtures(
           contributorId: CommerceCatalogPlugin.pluginId,
           limit: limit,
         ),
       ),
-    ];
-  },
+    ],
 );
 ```
 
 The host's `DemoDataNamespaceReader` reads only the selected contributor's
 `plugin/<plugin-id>/` namespace, validates the stable namespace identity and
 `synthetic: true` marker, and returns immutable generic records. It never
-exposes the backing Hive box or reads another plugin's namespace.
+exposes the backing Hive box or write/delete/reset operations.
 
 The Catalog plugin owns the mapping from its serialized fixture schema to
 `CommerceCatalogProduct`. This keeps Alhambra's host independent of the
@@ -60,7 +56,7 @@ The host integration tests cover:
   catalog products through the actual plugin view;
 - production composition retaining its injected reader and never invoking the
   demo factory or reading demo storage;
-- fail-closed demo composition when the demo store is absent;
+- fail-closed demo composition when the read-only fixture reader is absent;
 - namespace isolation, stable ordering, immutable records and rejection of
   non-synthetic fixtures.
 
