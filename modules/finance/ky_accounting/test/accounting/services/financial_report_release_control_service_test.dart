@@ -3,9 +3,10 @@ import 'package:ky_accounting/accounting/models/financial_report_package_fingerp
 import 'package:ky_accounting/accounting/models/financial_report_package_integrity.dart';
 import 'package:ky_accounting/accounting/models/financial_report_release_distribution.dart';
 import 'package:ky_accounting/accounting/models/financial_report_release_signoff.dart';
+import 'package:ky_accounting/accounting/models/financial_report_release_control.dart';
 import 'package:ky_accounting/accounting/services/financial_report_release_control_service.dart';
 
-const _asOf = DateTime(2026, 12, 21);
+final _asOf = DateTime(2026, 12, 21);
 
 FinancialReportPackageIntegrity _integrity({
   FinancialReportPackageIntegrityStatus status =
@@ -36,7 +37,7 @@ FinancialReportReleaseSignOffItem _signOff({
       requiredBeforeRelease: requiredBeforeRelease,
     ),
     resolution: signed
-        ? const FinancialReportReleaseSignOffResolution(
+        ? FinancialReportReleaseSignOffResolution(
             requirementId: 'approval',
             status: FinancialReportReleaseSignOffStatus.signed,
             signer: 'Finance director',

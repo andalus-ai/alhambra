@@ -67,6 +67,11 @@ jobs:
           fi
           printf '%s\n' "${changed_files}" | xargs -r dart format --output=none --set-exit-if-changed
 
+      - name: Run report-release repository contract tests
+        run: |
+          flutter test test/accounting/repositories/financial_report_release_repository_persistence_test.dart
+          flutter test test/accounting/repositories/financial_report_release_snapshot_decode_test.dart
+
       - name: Analyze package
         run: flutter analyze --fatal-infos
 

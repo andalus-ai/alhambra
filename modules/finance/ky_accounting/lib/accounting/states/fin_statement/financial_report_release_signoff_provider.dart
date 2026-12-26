@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -103,12 +105,25 @@ class FinancialReportReleaseSignOffNotifier
   Object? _hydrationError;
   Object? _persistenceError;
   late final Future<void> _hydrationFuture;
+  Future<void> _mutationTail = Future<void>.value();
 
   FinancialReportReleaseSignOffNotifier({
     required this.repository,
     required this.auditService,
   }) : super(repository.loadResolutions()) {
     _hydrationFuture = _hydrateFromRepository();
+  }
+
+  Future<T> _serializeMutation<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _mutationTail = _mutationTail.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
   }
 
   Future<void> ensureReady() async {
@@ -147,7 +162,7 @@ class FinancialReportReleaseSignOffNotifier
     required String periodLabel,
     required FinancialReportReleaseSignOffItem item,
     required FinancialReportReleaseSignOffResolution resolution,
-  }) async {
+  }) => _serializeMutation(() async {
     await ensureReady();
     repository.upsertResolution(periodKey: periodKey, resolution: resolution);
     final event = auditService.resolutionSaved(
@@ -169,10 +184,10 @@ class FinancialReportReleaseSignOffNotifier
     _persistenceError = null;
     if (!_isDisposed) state = repository.loadResolutions();
     return event;
-  }
+  });
 
   /// Retries the latest in-memory snapshot after a failed durable write.
-  Future<void> retryPendingPersistence() async {
+  Future<void> retryPendingPersistence() => _serializeMutation(() async {
     await _hydrationFuture;
     final hydrationError = _hydrationError;
     if (hydrationError != null) {
@@ -189,7 +204,7 @@ class FinancialReportReleaseSignOffNotifier
     }
     _persistenceError = null;
     if (!_isDisposed) state = repository.loadResolutions();
-  }
+  });
 
   /// Clears a resolution and persists its audit evidence before publishing state.
   Future<FinancialReportReleaseSignOffAuditEvent> clearResolutionAndPersist({
@@ -198,7 +213,7 @@ class FinancialReportReleaseSignOffNotifier
     required FinancialReportReleaseSignOffItem item,
     required String actor,
     DateTime? occurredAt,
-  }) async {
+  }) => _serializeMutation(() async {
     await ensureReady();
     repository.removeResolution(periodKey: periodKey, requirementId: item.id);
     final event = auditService.cleared(
@@ -221,7 +236,7 @@ class FinancialReportReleaseSignOffNotifier
     _persistenceError = null;
     if (!_isDisposed) state = repository.loadResolutions();
     return event;
-  }
+  });
 
   void upsertResolution({
     required String periodKey,
