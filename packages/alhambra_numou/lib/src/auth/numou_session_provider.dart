@@ -1,5 +1,6 @@
 import 'package:alhambra_identity/alhambra_identity.dart';
 
+import '../tenancy/numou_tenant_context_manager.dart';
 import 'numou_token_store.dart';
 
 /// Secure/local session snapshot port used to restore Alhambra identity state.
@@ -23,13 +24,16 @@ final class NumouSessionProvider implements IdentityProvider {
     required NumouSessionStore sessionStore,
     required NumouSessionRevoker sessionRevoker,
     required NumouTokenStore tokenStore,
+    NumouTenantContextManager? tenantContextManager,
   })  : _sessionStore = sessionStore,
         _sessionRevoker = sessionRevoker,
-        _tokenStore = tokenStore;
+        _tokenStore = tokenStore,
+        _tenantContextManager = tenantContextManager;
 
   final NumouSessionStore _sessionStore;
   final NumouSessionRevoker _sessionRevoker;
   final NumouTokenStore _tokenStore;
+  final NumouTenantContextManager? _tenantContextManager;
 
   @override
   Future<Session?> currentSession() async {
@@ -66,6 +70,17 @@ final class NumouSessionProvider implements IdentityProvider {
     if (session != null) {
       try {
         await _sessionRevoker.revoke(session);
+      } catch (error, stackTrace) {
+        captureFailure(error, stackTrace);
+      }
+    }
+
+    // Clear the shared tenant context first so its configured lifecycle hook
+    // can invalidate the previous tenant's cache namespace. Still attempt the
+    // token-store clear independently if that operation fails.
+    if (_tenantContextManager != null) {
+      try {
+        await _tenantContextManager.clear();
       } catch (error, stackTrace) {
         captureFailure(error, stackTrace);
       }
