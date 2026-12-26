@@ -4,6 +4,7 @@ import 'package:ky_accounting/accounting/models/financial_report_package_fingerp
 import 'package:ky_accounting/accounting/models/financial_report_package_integrity.dart';
 import 'package:ky_accounting/accounting/models/financial_report_release_distribution.dart';
 import 'package:ky_accounting/accounting/models/financial_report_release_signoff.dart';
+import 'package:ky_accounting/accounting/models/financial_report_release_control.dart';
 import 'package:ky_accounting/accounting/repositories/financial_report_release_distribution_repository_provider.dart';
 import 'package:ky_accounting/accounting/repositories/financial_report_release_signoff_repository_provider.dart';
 import 'package:ky_accounting/accounting/states/fin_statement/financial_report_management_measure_reconciliation_provider.dart';
@@ -44,7 +45,7 @@ final _verifiedIntegrity = FinancialReportPackageIntegrity(
 );
 
 FinancialReportReleaseSignOffResolution _signedResolution() {
-  return const FinancialReportReleaseSignOffResolution(
+  return FinancialReportReleaseSignOffResolution(
     requirementId: 'approval',
     status: FinancialReportReleaseSignOffStatus.signed,
     signer: 'Finance director',
@@ -54,7 +55,7 @@ FinancialReportReleaseSignOffResolution _signedResolution() {
 }
 
 FinancialReportReleaseDistributionResolution _acknowledgedResolution() {
-  return const FinancialReportReleaseDistributionResolution(
+  return FinancialReportReleaseDistributionResolution(
     recipientId: 'board',
     status: FinancialReportReleaseDistributionStatus.acknowledged,
     owner: 'Company secretary',
