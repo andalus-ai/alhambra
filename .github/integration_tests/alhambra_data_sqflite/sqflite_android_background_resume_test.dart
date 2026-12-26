@@ -35,13 +35,15 @@ void main() {
           parameters: {'value': 'before-background'},
         );
 
+        // The CI runner waits for this native log marker, sends HOME, then
+        // foregrounds the same installed app with Android's launcher intent.
         await const MethodChannel('alhambra/sqflite_lifecycle_test')
-            .invokeMethod<void>('backgroundAndResume');
-        await resumed.future.timeout(const Duration(seconds: 15));
+            .invokeMethod<void>('readyForExternalBackground');
+        await resumed.future.timeout(const Duration(seconds: 20));
 
         final pausedIndex = observedStates.indexOf(AppLifecycleState.paused);
         final resumedIndex = observedStates.indexOf(AppLifecycleState.resumed);
-        expect(pausedIndex, isNonNegative);
+        expect(pausedIndex, greaterThanOrEqualTo(0));
         expect(resumedIndex, greaterThan(pausedIndex));
         expect(database.isOpen, isTrue);
 
