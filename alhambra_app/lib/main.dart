@@ -114,7 +114,7 @@ Future<void> runAlhambraApp({
     }
     demoDataService = DemoDataService(
       HiveDemoDataStore(demoBox),
-      contributors: selectedPlugins.whereType<DemoDataContributor>(),
+      contributors: _demoDataContributorsFor(selectedPlugins),
     );
     await demoDataService.seedIfEmpty();
     enabledCapabilities
@@ -145,6 +145,23 @@ Future<void> runAlhambraApp({
     container: container,
     child: const AlhambraApp(),
   ));
+}
+
+List<DemoDataContributor> _demoDataContributorsFor(
+  Iterable<AlhambraPlugin> plugins,
+) {
+  final contributors = <DemoDataContributor>[];
+  for (final plugin in plugins) {
+    if (plugin is! DemoDataContributor) continue;
+    if (plugin.demoDataContributorId != plugin.metadata.id) {
+      throw StateError(
+        'Demo data contributor ID must match plugin ID: '
+        '${plugin.metadata.id}.',
+      );
+    }
+    contributors.add(plugin);
+  }
+  return List.unmodifiable(contributors);
 }
 
 void main() async {

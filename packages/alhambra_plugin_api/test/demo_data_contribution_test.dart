@@ -7,11 +7,16 @@ void main() {
       id: 'sample-1',
       data: {'kind': 'sample', 'synthetic': true},
     );
-    expect(() => fixture.data['kind'] = 'changed', throwsUnsupportedError);
+
+    expect(
+      () => fixture.data['kind'] = 'changed',
+      throwsUnsupportedError,
+    );
   });
 
   test('contributors expose stable plugin identity and schema', () {
     final contributor = _Contributor();
+
     expect(contributor.demoDataContributorId, 'example.catalog');
     expect(contributor.demoDataSchemaVersion, 1);
     expect(contributor.demoDataFixtures.single.id, 'sample-1');
@@ -19,9 +24,17 @@ void main() {
 }
 
 final class _Contributor implements DemoDataContributor {
-  @override String get demoDataContributorId => 'example.catalog';
-  @override int get demoDataSchemaVersion => 1;
-  @override List<DemoDataFixture> get demoDataFixtures => [
-    DemoDataFixture(id: 'sample-1', data: {'kind':'catalog-item','synthetic':true}),
-  ];
+  @override
+  String get demoDataContributorId => 'example.catalog';
+
+  @override
+  int get demoDataSchemaVersion => 1;
+
+  @override
+  List<DemoDataFixture> get demoDataFixtures => [
+        DemoDataFixture(
+          id: 'sample-1',
+          data: {'kind': 'catalog-item', 'synthetic': true},
+        ),
+      ];
 }
