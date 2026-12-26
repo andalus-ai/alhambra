@@ -123,6 +123,7 @@ class DemoDataService {
 
   /// Clears only the dedicated demo-data box and reseeds selected plugins.
   Future<void> reset() async {
+    _validateContributors(_contributors);
     await _store.clear();
     await seedIfEmpty();
   }
