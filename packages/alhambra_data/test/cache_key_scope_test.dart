@@ -61,15 +61,20 @@ void main() {
 
     test('TTL is forwarded to the backing cache', () async {
       final scoped = CacheKeyScope(cache: tenant, scope: 'module');
-      await scoped.put<String>('ephemeral', 'value',
-          ttl: const Duration(milliseconds: 1));
+      await scoped.put<String>(
+        'ephemeral',
+        'value',
+        ttl: const Duration(milliseconds: 1),
+      );
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(await scoped.get<String>('ephemeral'), isNull);
     });
 
     test('rejects a blank owner scope', () {
-      expect(() => CacheKeyScope(cache: tenant, scope: '  '),
-          throwsArgumentError);
+      expect(
+        () => CacheKeyScope(cache: tenant, scope: '  '),
+        throwsArgumentError,
+      );
     });
   });
 }
