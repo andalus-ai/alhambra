@@ -31,8 +31,6 @@ dependencies:
     path: ../packages/alhambra_sdk
   alhambra_plugin_project:
     path: ../packages/alhambra_plugin_project
-  commerce_catalog_plugin:
-    path: ../examples/commerce_catalog_plugin
   flutter:
     sdk: flutter
 
@@ -68,12 +66,15 @@ dev_dependencies:
   flutter_lints: ^4.0.0
   flutter_gen_runner:
   mocktail: ^1.0.4
+  commerce_catalog_plugin:
+    path: ../examples/commerce_catalog_plugin
+
 
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icons/alhambra-logo.png"
-  min_sdk_android: 21
+  min_sdk_android: 21 # android min sdk min:16, default 21
   web:
     generate: true
     image_path: "assets/icons/alhambra-logo.png"
@@ -82,18 +83,20 @@ flutter_launcher_icons:
   windows:
     generate: true
     image_path: "assets/icons/alhambra-logo.png"
-    icon_size: 48
+    icon_size: 48 # min:48, max:256, default: 48
   macos:
     generate: true
     image_path: "assets/icons/alhambra-logo.png"
 
+
 flutter:
   generate: true
   uses-material-design: true
+
   assets:
-    - assets/images/
-    - assets/icons/
-    - assets/audio/
-    - assets/fonts/
-    - assets/data/
-    - pubspec.yaml
+  - assets/images/
+  - assets/icons/
+  - assets/audio/
+  - assets/fonts/
+  - assets/data/
+  - pubspec.yaml

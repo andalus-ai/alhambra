@@ -1,4 +1,4 @@
-import 'package:alhambra/core/demo/demo_commerce_catalog_reader.dart';
+import 'package:alhambra/core/demo/demo_data_namespace_reader.dart';
 import 'package:alhambra/core/demo/demo_data_service.dart';
 import 'package:alhambra/core/demo/demo_data_store.dart';
 import 'package:alhambra/core/demo/demo_plugin_composition.dart';
@@ -54,9 +54,17 @@ void main() {
         demoProfile: true,
         configuredPlugins: const [],
         demoStore: store,
-        demoPluginFactory: (demoStore) => [
-          createDemoCommerceCatalogPlugin(demoStore),
-        ],
+        demoPluginFactory: (demoStore) {
+          final fixtureReader = DemoDataNamespaceReader(demoStore);
+          return [
+            createDemoCommerceCatalogPlugin(
+              query: ({required limit}) => fixtureReader.readFixtures(
+                contributorId: CommerceCatalogPlugin.pluginId,
+                limit: limit,
+              ),
+            ),
+          ];
+        },
       );
       final catalogPlugin = selected.whereType<CommerceCatalogPlugin>().single;
 
@@ -104,7 +112,11 @@ void main() {
       demoStore: null,
       demoPluginFactory: (_) {
         demoFactoryCalls++;
-        return [createDemoCommerceCatalogPlugin(store)];
+        return [
+          createDemoCommerceCatalogPlugin(
+            query: ({required limit}) async => const [],
+          ),
+        ];
       },
     );
     final catalogPlugin = selected.whereType<CommerceCatalogPlugin>().single;

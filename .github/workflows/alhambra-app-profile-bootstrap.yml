@@ -44,15 +44,15 @@ jobs:
       - name: Resolve host dependencies
         run: flutter pub get
       - name: Check changed host Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/core/deployment/alhambra_deployment_profile.dart lib/core/demo/demo_data_store.dart lib/core/demo/hive_demo_data_store.dart lib/core/demo/demo_data_service.dart lib/core/demo/demo_commerce_catalog_reader.dart lib/core/demo/demo_plugin_composition.dart lib/providers/deployment_profile_provider.dart lib/providers/demo_data_service_provider.dart test/core/deployment/alhambra_deployment_profile_test.dart test/core/demo/demo_data_service_test.dart test/core/demo/demo_commerce_catalog_reader_test.dart test/core/demo/demo_plugin_composition_test.dart
+        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/core/deployment/alhambra_deployment_profile.dart lib/core/demo/demo_data_store.dart lib/core/demo/hive_demo_data_store.dart lib/core/demo/demo_data_service.dart lib/core/demo/demo_data_namespace_reader.dart lib/core/demo/demo_plugin_composition.dart lib/providers/deployment_profile_provider.dart lib/providers/demo_data_service_provider.dart test/core/deployment/alhambra_deployment_profile_test.dart test/core/demo/demo_data_service_test.dart test/core/demo/demo_data_namespace_reader_test.dart test/core/demo/demo_commerce_catalog_reader_test.dart test/core/demo/demo_plugin_composition_test.dart
       - name: Analyze profile bootstrap integration
-        run: flutter analyze --no-fatal-infos lib/main.dart lib/core/deployment/alhambra_deployment_profile.dart lib/core/demo/demo_data_store.dart lib/core/demo/hive_demo_data_store.dart lib/core/demo/demo_data_service.dart lib/core/demo/demo_commerce_catalog_reader.dart lib/core/demo/demo_plugin_composition.dart lib/providers/deployment_profile_provider.dart lib/providers/demo_data_service_provider.dart test/core/deployment/alhambra_deployment_profile_test.dart test/core/demo/demo_data_service_test.dart test/core/demo/demo_commerce_catalog_reader_test.dart test/core/demo/demo_plugin_composition_test.dart
+        run: flutter analyze --no-fatal-infos lib/main.dart lib/core/deployment/alhambra_deployment_profile.dart lib/core/demo/demo_data_store.dart lib/core/demo/hive_demo_data_store.dart lib/core/demo/demo_data_service.dart lib/core/demo/demo_data_namespace_reader.dart lib/core/demo/demo_plugin_composition.dart lib/providers/deployment_profile_provider.dart lib/providers/demo_data_service_provider.dart test/core/deployment/alhambra_deployment_profile_test.dart test/core/demo/demo_data_service_test.dart test/core/demo/demo_data_namespace_reader_test.dart test/core/demo/demo_commerce_catalog_reader_test.dart test/core/demo/demo_plugin_composition_test.dart
       - name: Test deployment profile bootstrap
         run: flutter test test/core/deployment/alhambra_deployment_profile_test.dart
       - name: Test demo fixture lifecycle
         run: flutter test test/core/demo/demo_data_service_test.dart
       - name: Test Catalog demo host integration
-        run: flutter test test/core/demo/demo_commerce_catalog_reader_test.dart test/core/demo/demo_plugin_composition_test.dart
+        run: flutter test test/core/demo/demo_data_namespace_reader_test.dart test/core/demo/demo_commerce_catalog_reader_test.dart test/core/demo/demo_plugin_composition_test.dart
       - name: Resolve plugin API package dependencies
         working-directory: packages/alhambra_plugin_api
         run: flutter pub get

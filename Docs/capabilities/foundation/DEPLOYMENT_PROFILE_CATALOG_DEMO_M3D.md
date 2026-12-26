@@ -1,31 +1,43 @@
 # Deployment profile Catalog demo composition M3d
 
 **Status:** Implemented; CI evidence pending.  
-**Ownership:** The Catalog plugin owns its synthetic fixture schema and read-only UI contract. The Alhambra host owns demo storage, profile-specific composition and the adapter that projects namespaced records into the plugin's read port.
+**Ownership:** The Catalog plugin owns its synthetic fixture schema and read-only UI contract. The Alhambra host owns demo storage, profile-specific plugin selection and a generic namespace-scoped fixture reader. The Catalog plugin maps its own serialized fixture schema into its normal read model.
 
 ## Composition
 
 An embedding host may provide a `DemoDomainPluginFactory` to
 `runAlhambraApp`. The callback receives the already-isolated demo store and
-is evaluated only after the deployment profile has resolved to `demo`.
-It may return compiled plugins whose fixture contributions are then seeded
-by the host before plugin startup.
+is evaluated only after the deployment profile resolves to `demo`. It may
+return compiled plugins whose fixture contributions are seeded by the host
+before plugin startup.
 
 The Catalog composition is:
 
 ```dart
 runAlhambraApp(
   profileId: 'demo',
-  demoDomainPluginFactory: (store) => [
-    createDemoCommerceCatalogPlugin(store),
-  ],
+  demoDomainPluginFactory: (store) {
+    final fixtures = DemoDataNamespaceReader(store);
+    return [
+      createDemoCommerceCatalogPlugin(
+        query: ({required limit}) => fixtures.readFixtures(
+          contributorId: CommerceCatalogPlugin.pluginId,
+          limit: limit,
+        ),
+      ),
+    ];
+  },
 );
 ```
 
-The host helper creates `DemoCommerceCatalogReader`, which reads only
-`plugin/andalus.commerce.catalog/` records and validates the fixture kind,
-synthetic marker, identity and display fields before returning immutable
-Catalog read models. It does not read the plugin manifest or other namespaces.
+The host's `DemoDataNamespaceReader` reads only the selected contributor's
+`plugin/<plugin-id>/` namespace, validates the stable namespace identity and
+`synthetic: true` marker, and returns immutable generic records. It never
+exposes the backing Hive box or reads another plugin's namespace.
+
+The Catalog plugin owns the mapping from its serialized fixture schema to
+`CommerceCatalogProduct`. This keeps Alhambra's host independent of the
+Commerce example package and avoids introducing a second Catalog domain model.
 
 ## Production boundary
 
@@ -48,7 +60,9 @@ The host integration tests cover:
   catalog products through the actual plugin view;
 - production composition retaining its injected reader and never invoking the
   demo factory or reading demo storage;
-- fail-closed demo composition when the demo store is absent.
+- fail-closed demo composition when the demo store is absent;
+- namespace isolation, stable ordering, immutable records and rejection of
+  non-synthetic fixtures.
 
-The demo reader is a read-only projection. It does not own Product, Pricing,
-Inventory, customer identity, persistence, authorization or catalog writes.
+The generic host reader is read-only and does not own Product, Pricing,
+Inventory, customer identity, authorization or catalog writes.

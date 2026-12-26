@@ -9,9 +9,11 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 - Persist a versioned key and normalized BCP 47 tag. The literal `system` means follow device locale; absence also means system.
 - Validate explicit selections against `AppLocalizations.supportedLocales`. A malformed or unsupported restored value must safely fall back to system resolution.
 - Apply an explicit locale through `MaterialApp.locale`; keep `localeListResolutionCallback` for system mode.
+- Serialize preference writes; publish a new in-memory choice only after its persistence succeeds.
 - Do not infer timezone, currency, measurement, calendar or legal jurisdiction from the locale.
 - Keep shell strings in host ARB catalogs and use generated localization accessors in host UI. Module catalogs remain owned by their modules.
 - Keep locale settings reachable on compact and wide layouts. Verify keyboard, screen-reader and RTL behavior as the shell evolves.
+- Tests must cover system default, explicit selection, restart restoration, unsupported legacy values, write failure and rapid consecutive selections.
 
 ## Deployment profile bootstrap
 
@@ -30,6 +32,10 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 - Reset may clear only the dedicated demo-data box. Never call application-wide Hive/database deletion or touch development, staging, production or external backend data.
 - Attest `data.sample` and `data.demo_reset` only after seeding and reset-service construction succeed.
 - Keep generic host fixtures separate from domain-owned aggregates; future plugins must contribute through their own explicit fixture/reset contracts.
+
+## Validation
+
+Run ARB validation, `flutter gen-l10n`, formatting, host analysis and localization tests. The standalone host currently has an external local path dependency; report dependency-resolution limitations instead of claiming a complete host validation.
 
 ## Demo fixture contributions
 
