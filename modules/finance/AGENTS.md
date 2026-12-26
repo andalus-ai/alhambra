@@ -541,6 +541,8 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - See `Docs/capabilities/finance/M2E_AWAITED_REPORT_RELEASE_MUTATIONS.md`.
 
  
+See `Docs/capabilities/finance/M2F_REPORT_RELEASE_PERSISTENCE_INTEGRITY.md` for the CI findings and corrective changes.
+
 ## M2-F report-release persistence integrity
 
 - Awaited sign-off and distribution mutations must serialize per notifier. Do not allow overlapping writes to race snapshots or publish an older completion after a newer mutation.
