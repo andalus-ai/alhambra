@@ -16,13 +16,13 @@ The Catalog composition is:
 runAlhambraApp(
   profileId: 'demo',
   demoDomainPluginFactory: (fixtures) => [
-      createDemoCommerceCatalogPlugin(
-        query: ({required limit}) => fixtures.readFixtures(
-          contributorId: CommerceCatalogPlugin.pluginId,
-          limit: limit,
-        ),
+    createDemoCommerceCatalogPlugin(
+      query: ({required limit}) => fixtures.readFixtures(
+        contributorId: CommerceCatalogPlugin.pluginId,
+        limit: limit,
       ),
-    ],
+    ),
+  ],
 );
 ```
 

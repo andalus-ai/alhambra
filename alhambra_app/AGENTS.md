@@ -48,7 +48,7 @@ Run ARB validation, `flutter gen-l10n`, formatting, host analysis and localizati
 
 ## Profile-specific plugin composition
 
-- Use `demoDomainPluginFactory` only for plugins that require the isolated demo store; the host invokes it only after resolving the demo profile and opening the dedicated demo box.
+- Use `demoDomainPluginFactory` only for plugins that require demo fixture reads; the host invokes it only after resolving the demo profile and passes a read-only `DemoDataNamespaceReader`, never the backing store.
 - Production and staging plugins must be supplied through explicit host composition with authorized production readers/adapters. Never substitute demo readers as implicit fallbacks.
 - Share the same selected plugin instances between fixture discovery and plugin lifecycle loading.
 - Keep host demo adapters read-only and namespace-scoped; reject malformed or non-synthetic fixture records.
