@@ -87,7 +87,12 @@ class DemoDataService {
     if (manifest is! Map ||
         manifest['schemaVersion'] != schemaVersion ||
         manifest['seedId'] != seedId) {
-      if (_store.keys.isNotEmpty) await _store.clear();
+      final staleHostKeys =
+          _store.keys.where((key) => key.startsWith('fixture/')).toList();
+      for (final key in staleHostKeys) {
+        await _store.delete(key);
+      }
+      await _store.delete(_manifestKey);
       for (final fixture in _hostFixtures) {
         await _store.write('fixture/${fixture['id']}', fixture);
       }

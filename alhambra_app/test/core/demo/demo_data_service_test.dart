@@ -131,6 +131,37 @@ void main() {
       expect(store.values.length, 8);
     });
 
+
+    test('host schema upgrade preserves selected plugin data', () async {
+      await store.write('__manifest__', {
+        'schemaVersion': 1,
+        'seedId': 'alhambra-demo-v1',
+        'fixtureCount': 6,
+      });
+      await store.write('fixture/old-host-record', {'synthetic': true});
+      await store.write(
+        'plugin/example.catalog/item-001',
+        {'name': 'Plugin edit', 'synthetic': true},
+      );
+      await store.write('__plugin_manifest__/example.catalog', {
+        'schemaVersion': 1,
+        'fixtureCount': 1,
+      });
+      await store.write('__contributors__', ['example.catalog']);
+
+      final upgraded = DemoDataService(
+        store,
+        contributors: [_CatalogContributor()],
+      );
+      await upgraded.seedIfEmpty();
+
+      expect(store.values.containsKey('fixture/old-host-record'), isFalse);
+      expect(
+        (store.values['plugin/example.catalog/item-001'] as Map)['name'],
+        'Plugin edit',
+      );
+    });
+
     test('refuses to downgrade a newer host schema', () async {
       await store.write('__manifest__', {
         'schemaVersion': DemoDataService.schemaVersion + 1,
