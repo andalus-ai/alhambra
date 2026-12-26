@@ -1,4 +1,4 @@
-import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
 
 /// Accessible, callback-driven part hierarchy for one composite definition.
