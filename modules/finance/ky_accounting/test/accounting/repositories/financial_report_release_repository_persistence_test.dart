@@ -6,9 +6,14 @@ import 'package:ky_accounting/accounting/repositories/local_financial_report_rel
 class _RecordingSnapshotStore implements FinanceSnapshotStore {
   int writeCount = 0;
   final snapshots = <Map<String, dynamic>>[];
+  final Map<String, dynamic>? readValue = {
+    'schemaVersion': 1,
+    'resolutionsByPeriod': <String, dynamic>{},
+    'auditEvents': <dynamic>[],
+  };
 
   @override
-  Future<Map<String, dynamic>?> read() async => null;
+  Future<Map<String, dynamic>?> read() async => readValue;
 
   @override
   Future<void> write(Map<String, dynamic> snapshot) async {
@@ -26,6 +31,7 @@ void main() {
       );
 
       repository.clear();
+      await repository.hydrate();
       await Future<void>.delayed(Duration.zero);
       expect(store.writeCount, 0);
 
