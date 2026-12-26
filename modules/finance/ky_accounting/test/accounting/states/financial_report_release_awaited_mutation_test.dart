@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ky_accounting/accounting/models/financial_report_release_distribution.dart';
 import 'package:ky_accounting/accounting/models/financial_report_release_signoff.dart';
@@ -42,6 +44,39 @@ class _DistributionRepository
   Future<void> persist() async {
     persistCalls++;
     if (failPersistence) throw StateError('write unavailable');
+  }
+}
+
+
+class _SerialSignOffRepository extends _SignOffRepository {
+  final firstWriteStarted = Completer<void>();
+  final allowFirstWrite = Completer<void>();
+  final persistedSnapshots = <Map<String, List<FinancialReportReleaseSignOffResolution>>>[];
+
+  @override
+  Future<void> persist() async {
+    persistCalls++;
+    persistedSnapshots.add(loadResolutions());
+    if (persistCalls == 1) {
+      firstWriteStarted.complete();
+      await allowFirstWrite.future;
+    }
+  }
+}
+
+class _SerialDistributionRepository extends _DistributionRepository {
+  final firstWriteStarted = Completer<void>();
+  final allowFirstWrite = Completer<void>();
+  final persistedSnapshots = <Map<String, List<FinancialReportReleaseDistributionResolution>>>[];
+
+  @override
+  Future<void> persist() async {
+    persistCalls++;
+    persistedSnapshots.add(loadResolutions());
+    if (persistCalls == 1) {
+      firstWriteStarted.complete();
+      await allowFirstWrite.future;
+    }
   }
 }
 
@@ -198,4 +233,176 @@ void main() {
     );
     expect(repository.loadResolutions(), isEmpty);
   });
+
+  test('sign-off awaited mutations serialize concurrent writes', () async {
+    final repository = _SerialSignOffRepository();
+    var eventId = 0;
+    final notifier = FinancialReportReleaseSignOffNotifier(
+      repository: repository,
+      auditService: FinancialReportReleaseSignOffAuditService(
+        nextId: () => 'signoff-event-${++eventId}',
+      ),
+    );
+    addTearDown(notifier.dispose);
+    final item = FinancialReportReleaseSignOffItem(requirement: requirement);
+    final first = FinancialReportReleaseSignOffResolution(
+      requirementId: 'approval',
+      status: FinancialReportReleaseSignOffStatus.signed,
+      signer: 'Finance director',
+      signedAt: DateTime(2026, 12, 26),
+      note: 'First save.',
+    );
+    final second = FinancialReportReleaseSignOffResolution(
+      requirementId: 'approval',
+      status: FinancialReportReleaseSignOffStatus.signed,
+      signer: 'Finance director',
+      signedAt: DateTime(2026, 12, 27),
+      note: 'Second save.',
+    );
+
+    final firstWrite = notifier.recordResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: item,
+      resolution: first,
+    );
+    await repository.firstWriteStarted.future;
+    final secondWrite = notifier.recordResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: item,
+      resolution: second,
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.persistCalls, 1);
+    expect(repository.persistedSnapshots.single['FY2026']!.single.note, 'First save.');
+    expect(notifier.state, isEmpty);
+
+    repository.allowFirstWrite.complete();
+    await Future.wait([firstWrite, secondWrite]);
+    expect(repository.persistCalls, 2);
+    expect(repository.persistedSnapshots[1]['FY2026']!.single.note, 'Second save.');
+    expect(notifier.state['FY2026']!.single.note, 'Second save.');
+    expect(repository.loadAuditEvents(), hasLength(2));
+  });
+
+  test('distribution awaited mutations serialize concurrent writes', () async {
+    final repository = _SerialDistributionRepository();
+    var eventId = 0;
+    final notifier = FinancialReportReleaseDistributionNotifier(
+      repository: repository,
+      auditService: FinancialReportReleaseDistributionAuditService(
+        nextId: () => 'distribution-event-${++eventId}',
+      ),
+    );
+    addTearDown(notifier.dispose);
+    final first = FinancialReportReleaseDistributionResolution(
+      recipientId: 'board',
+      status: FinancialReportReleaseDistributionStatus.sent,
+      owner: 'Company secretary',
+      updatedAt: DateTime(2026, 12, 26),
+      note: 'First dispatch.',
+    );
+    final second = FinancialReportReleaseDistributionResolution(
+      recipientId: 'board',
+      status: FinancialReportReleaseDistributionStatus.acknowledged,
+      owner: 'Company secretary',
+      updatedAt: DateTime(2026, 12, 27),
+      note: 'Acknowledged.',
+    );
+
+    final firstWrite = notifier.recordResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: FinancialReportReleaseDistributionItem(recipient: recipient),
+      resolution: first,
+    );
+    await repository.firstWriteStarted.future;
+    final secondWrite = notifier.recordResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: FinancialReportReleaseDistributionItem(recipient: recipient),
+      resolution: second,
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.persistCalls, 1);
+    expect(repository.persistedSnapshots.single['FY2026']!.single.note, 'First dispatch.');
+    expect(notifier.state, isEmpty);
+
+    repository.allowFirstWrite.complete();
+    await Future.wait([firstWrite, secondWrite]);
+    expect(repository.persistCalls, 2);
+    expect(repository.persistedSnapshots[1]['FY2026']!.single.note, 'Acknowledged.');
+    expect(notifier.state['FY2026']!.single.note, 'Acknowledged.');
+    expect(repository.loadAuditEvents(), hasLength(2));
+  });
+
+  test('sign-off clear persists before publishing removal', () async {
+    final repository = _SignOffRepository()..failPersistence = false;
+    final notifier = FinancialReportReleaseSignOffNotifier(
+      repository: repository,
+      auditService: FinancialReportReleaseSignOffAuditService(
+        nextId: () => 'signoff-event',
+      ),
+    );
+    addTearDown(notifier.dispose);
+    final item = FinancialReportReleaseSignOffItem(requirement: requirement);
+    final resolution = FinancialReportReleaseSignOffResolution(
+      requirementId: 'approval',
+      status: FinancialReportReleaseSignOffStatus.signed,
+      signer: 'Finance director',
+      signedAt: DateTime(2026, 12, 26),
+      note: 'Approved.',
+    );
+    await notifier.recordResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: item,
+      resolution: resolution,
+    );
+    await notifier.clearResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: item,
+      actor: 'Finance director',
+    );
+    expect(notifier.state['FY2026'], isEmpty);
+    expect(repository.persistCalls, 2);
+    expect(repository.loadAuditEvents(), hasLength(2));
+  });
+
+  test('distribution clear persists before publishing removal', () async {
+    final repository = _DistributionRepository()..failPersistence = false;
+    final notifier = FinancialReportReleaseDistributionNotifier(
+      repository: repository,
+      auditService: FinancialReportReleaseDistributionAuditService(
+        nextId: () => 'distribution-event',
+      ),
+    );
+    addTearDown(notifier.dispose);
+    final item = FinancialReportReleaseDistributionItem(recipient: recipient);
+    final resolution = FinancialReportReleaseDistributionResolution(
+      recipientId: 'board',
+      status: FinancialReportReleaseDistributionStatus.acknowledged,
+      owner: 'Company secretary',
+      updatedAt: DateTime(2026, 12, 26),
+      note: 'Acknowledged.',
+    );
+    await notifier.recordResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: item,
+      resolution: resolution,
+    );
+    await notifier.clearResolutionAndPersist(
+      periodKey: 'FY2026',
+      periodLabel: 'FY2026',
+      item: item,
+      actor: 'Company secretary',
+    );
+    expect(notifier.state['FY2026'], isEmpty);
+    expect(repository.persistCalls, 2);
+    expect(repository.loadAuditEvents(), hasLength(2));
+  });
+
 }
