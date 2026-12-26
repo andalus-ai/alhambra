@@ -17,7 +17,9 @@ the parser into their app router and persisting any allowed presentation state.
 
 ## Commerce plugins
 
-[`commerce_catalog_plugin/`](commerce_catalog_plugin/README.md) demonstrates a host-injected read-only Catalog contribution.
+[`commerce_catalog_plugin/`](commerce_catalog_plugin/README.md) demonstrates
+a host-injected read-only Catalog contribution and plugin-owned synthetic demo
+fixtures through `DemoDataContributor`.
 
 [`commerce_ordering_plugin/`](commerce_ordering_plugin/README.md) demonstrates Cart, Checkout and Order contributions with host-owned Payment and Fulfillment ports.
 - [`commerce_pos_plugin/`](commerce_pos_plugin/README.md) demonstrates a host-composed POS terminal shell that delegates sale launch to shared commerce capabilities.
