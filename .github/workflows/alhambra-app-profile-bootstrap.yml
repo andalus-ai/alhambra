@@ -5,6 +5,8 @@ on:
     paths:
       - "alhambra_app/**"
       - "packages/alhambra_profile/**"
+      - "packages/alhambra_plugin_api/**"
+      - "packages/alhambra_plugin_api/**"
       - "run-dev.sh"
       - "run-prod.sh"
       - ".github/workflows/alhambra-app-profile-bootstrap.yml"
@@ -12,6 +14,7 @@ on:
     paths:
       - "alhambra_app/**"
       - "packages/alhambra_profile/**"
+      - "packages/alhambra_plugin_api/**"
       - "run-dev.sh"
       - "run-prod.sh"
       - ".github/workflows/alhambra-app-profile-bootstrap.yml"
@@ -47,5 +50,13 @@ jobs:
         run: flutter test test/core/deployment/alhambra_deployment_profile_test.dart
       - name: Test demo fixture lifecycle
         run: flutter test test/core/demo/demo_data_service_test.dart
+      - name: Resolve plugin API package dependencies
+        working-directory: packages/alhambra_plugin_api
+        run: flutter pub get
+      - name: Format and test plugin demo contribution contract
+        working-directory: packages/alhambra_plugin_api
+        run: |
+          dart format --output=none --set-exit-if-changed lib/plugin_api/demo/demo_data_contribution.dart lib/alhambra_plugin_api.dart test/demo_data_contribution_test.dart
+          flutter test test/demo_data_contribution_test.dart
       - name: Validate launcher shell syntax
         run: bash -n ../run-dev.sh ../run-prod.sh

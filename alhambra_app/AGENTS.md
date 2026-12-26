@@ -36,3 +36,12 @@ This file refines the repository-level `AGENTS.md` for the transitional Flutter 
 ## Validation
 
 Run ARB validation, `flutter gen-l10n`, formatting, host analysis and localization tests. The standalone host currently has an external local path dependency; report dependency-resolution limitations instead of claiming a complete host validation.
+
+## Demo fixture contributions
+
+- Plugins may opt into demo seeding by implementing `DemoDataContributor` from `alhambra_plugin_api`.
+- Use the plugin's stable ID as the contributor namespace and increment its fixture schema version when serialized fixture structure changes.
+- Return deterministic, side-effect-free fixtures with stable local IDs; every payload must explicitly set `synthetic: true`.
+- Never include real customer data, credentials, personal data, production endpoints or external reset operations.
+- The host owns persistence, namespace reconciliation and reset. Plugin contributors must not clear shared storage or perform I/O while describing fixtures.
+- Keep fixture schemas aligned with canonical domain models and serialization contracts; do not create demo-only duplicate business models.

@@ -12,6 +12,7 @@ import 'screens/locale_settings_page.dart';
 import 'theme/app_colors.dart';
 import 'core/license/edition.dart';
 import 'core/license/license_service.dart';
+import 'core/plugins/alhambra_community_plugin_bundle.dart';
 import 'providers/module_manager_provider.dart';
 import 'providers/locale_preference_provider.dart';
 import 'providers/deployment_profile_provider.dart';
@@ -89,6 +90,7 @@ Future<Box<dynamic>?> _initHiveStorage(
 Future<void> runAlhambraApp({
   AlhambraEdition edition = AlhambraEdition.community,
   List<AlhambraPlugin> additionalPlugins = const [],
+  List<AlhambraPlugin> additionalDomainPlugins = const [],
   String? profileId,
   String? legacyMode,
   Iterable<String> enabledProfileCapabilities = const [],
@@ -112,6 +114,11 @@ Future<void> runAlhambraApp({
   WidgetsFlutterBinding.ensureInitialized();
   coreChartsBundle.register();
 
+  // Resolve the host-selected composition once for fixtures and plugin loading.
+  final platformPlugins =
+      AlhambraCommunityPluginBundle.createPlatformPlugins();
+  final selectedPlugins = [...platformPlugins, ...additionalDomainPlugins];
+
   final demoBox = await _initHiveStorage(
     edition,
     profileId: preliminaryContext.profile.id,
@@ -123,7 +130,10 @@ Future<void> runAlhambraApp({
     if (demoBox == null) {
       throw StateError('Demo profile storage was not initialized.');
     }
-    demoDataService = DemoDataService(HiveDemoDataStore(demoBox));
+    demoDataService = DemoDataService(
+      HiveDemoDataStore(demoBox),
+      contributors: _demoDataContributorsFor(selectedPlugins),
+    );
     await demoDataService.seedIfEmpty();
     enabledCapabilities
       ..add(AlhambraProfileCapabilities.sampleData)
@@ -140,6 +150,10 @@ Future<void> runAlhambraApp({
   final container = ProviderContainer(
     overrides: [
       deploymentProfileContextProvider.overrideWithValue(profileContext),
+      platformPluginBundleProvider.overrideWithValue(platformPlugins),
+      injectedDomainPluginPacksProvider.overrideWithValue(
+        additionalDomainPlugins,
+      ),
       if (demoDataService != null)
         demoDataServiceProvider.overrideWithValue(demoDataService),
       injectedProPluginsProvider.overrideWithValue(additionalPlugins),
@@ -155,6 +169,23 @@ Future<void> runAlhambraApp({
     container: container,
     child: const AlhambraApp(),
   ));
+}
+
+List<DemoDataContributor> _demoDataContributorsFor(
+  Iterable<AlhambraPlugin> plugins,
+) {
+  final contributors = <DemoDataContributor>[];
+  for (final plugin in plugins) {
+    if (plugin is! DemoDataContributor) continue;
+    if (plugin.demoDataContributorId != plugin.metadata.id) {
+      throw StateError(
+        'Demo data contributor ID must match plugin ID: '
+        '${plugin.metadata.id}.',
+      );
+    }
+    contributors.add(plugin);
+  }
+  return List.unmodifiable(contributors);
 }
 
 void main() async {

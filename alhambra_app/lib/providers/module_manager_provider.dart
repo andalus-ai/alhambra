@@ -15,6 +15,11 @@ final moduleManagerProvider = Provider<ModuleManager>((ref) {
   return ModuleManager(runtime: runtime);
 });
 
+/// Platform plugin instances selected by the current host composition.
+final platformPluginBundleProvider = Provider<List<AlhambraPlugin>>((ref) {
+  return AlhambraCommunityPluginBundle.createPlatformPlugins();
+});
+
 final pluginManagerProvider = Provider<PluginManager>((ref) {
   final runtime = ref.watch(extensionRuntimeProvider);
   final manager = PluginManager(runtime: runtime);
@@ -22,7 +27,7 @@ final pluginManagerProvider = Provider<PluginManager>((ref) {
   // The reusable loader itself has no built-in plugin imports.
   BuiltInPluginLoader(
     pluginManager: manager,
-    platformPlugins: AlhambraCommunityPluginBundle.createPlatformPlugins(),
+    platformPlugins: ref.watch(platformPluginBundleProvider),
     domainPluginPacks: ref.watch(injectedDomainPluginPacksProvider),
     onPluginError: (plugin, error, stackTrace) {
       developer.log(
