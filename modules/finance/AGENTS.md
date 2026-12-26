@@ -539,3 +539,12 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Show success only after the awaited repository `persist()` completes. On failure, retain the pending state, block subsequent mutations, and offer `retryPendingPersistence()` rather than replaying the same action and duplicating audit events.
 - Keep sign-off and distribution separate. Their independent snapshot keys do not form a cross-store transaction.
 - See `Docs/capabilities/finance/M2E_AWAITED_REPORT_RELEASE_MUTATIONS.md`.
+
+ 
+## M2-F report-release persistence integrity
+
+- Awaited sign-off and distribution mutations must serialize per notifier. Do not allow overlapping writes to race snapshots or publish an older completion after a newer mutation.
+- A failed write blocks later awaited mutations until the pending snapshot is retried successfully; retries must not append a second audit event for the same user action.
+- Test record, clear, concurrent mutation ordering, hydration failure, write failure and retry for both independent repositories.
+- Keep sign-off and distribution as separate persistence stores. Per-store serialization does not create a cross-store transaction or atomic release commit.
+- Preserve the repository's real public barrel contract in package smoke tests; remove stale template Calculator tests rather than reintroducing placeholder APIs.
