@@ -25,3 +25,16 @@ These are test-contract failures, not evidence that the awaited persistence impl
 Sign-off and distribution remain separate snapshots and do not form a cross-store transaction. The host storage adapter still defines transaction, encryption, tenant binding, backup/restore and crash-durability guarantees. CI must validate the corrected test suite before any claim of passing behavior.
 
 Repository-wide catalog, architecture-baseline and documentation merge-base failures are tracked separately; this Finance patch must not weaken those validators or absorb unrelated module ownership changes.
+
+
+## M2-G — serialized mutation integrity
+
+Both report-release notifiers now serialize awaited record, clear and retry operations through a per-notifier future queue. Each queued operation awaits the previous operation before it can mutate the repository or begin persistence. A failed operation completes its caller with the original error without poisoning the queue; the existing pending-persistence guard still blocks later writes until an explicit retry succeeds.
+
+Regression coverage includes:
+- Two concurrent sign-off saves persist ordered snapshots and publish only the final completed state.
+- Two concurrent distribution saves have the same ordering guarantee.
+- Sign-off clear and distribution clear persist their audit evidence before publishing removal.
+- Retry and hydration failure behavior remains covered by the M2-E tests.
+
+The queue is local to each notifier. It does not coordinate sign-off with distribution, and it does not make the two independent snapshots transactional. Legacy synchronous compatibility methods remain non-durable; persisted UI actions must use awaited methods.
