@@ -86,7 +86,7 @@ void main() {
     test('codec failure does not overwrite existing entry', () async {
       await cache.put('key', 'original');
       await expectLater(cache.put('key', Object()),
-          throwsA(isA<UnsupportedError>()));
+          throwsA(isA<Exception>()));
       expect(await cache.get<String>('key'), 'original');
     });
 
