@@ -339,10 +339,11 @@ void main() {
 
   test('sign-off clear persists before publishing removal', () async {
     final repository = _SignOffRepository()..failPersistence = false;
+    var eventId = 0;
     final notifier = FinancialReportReleaseSignOffNotifier(
       repository: repository,
       auditService: FinancialReportReleaseSignOffAuditService(
-        nextId: () => 'signoff-event',
+        nextId: () => 'signoff-event-${++eventId}',
       ),
     );
     addTearDown(notifier.dispose);
@@ -373,10 +374,11 @@ void main() {
 
   test('distribution clear persists before publishing removal', () async {
     final repository = _DistributionRepository()..failPersistence = false;
+    var eventId = 0;
     final notifier = FinancialReportReleaseDistributionNotifier(
       repository: repository,
       auditService: FinancialReportReleaseDistributionAuditService(
-        nextId: () => 'distribution-event',
+        nextId: () => 'distribution-event-${++eventId}',
       ),
     );
     addTearDown(notifier.dispose);
