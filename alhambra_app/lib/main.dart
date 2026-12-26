@@ -12,6 +12,7 @@ import 'screens/locale_settings_page.dart';
 import 'theme/app_colors.dart';
 import 'core/license/edition.dart';
 import 'core/license/license_service.dart';
+import 'core/plugins/alhambra_community_plugin_bundle.dart';
 import 'providers/module_manager_provider.dart';
 import 'providers/locale_preference_provider.dart';
 import 'providers/deployment_profile_provider.dart';
@@ -50,23 +51,15 @@ Future<Box<dynamic>?> _initHiveStorage(
         : '$home/.alhambra/storage/${edition.name}';
     storageDir = Directory(profileStoragePath);
   }
-
-  if (!storageDir.existsSync()) {
-    storageDir.createSync(recursive: true);
-  }
-
+  if (!storageDir.existsSync()) storageDir.createSync(recursive: true);
   try {
     for (final entity in storageDir.listSync()) {
       if (entity is File && entity.path.endsWith('.lock')) {
-        try {
-          entity.deleteSync();
-        } catch (_) {}
+        try { entity.deleteSync(); } catch (_) {}
       }
     }
   } catch (_) {}
-
   await Hive.initFlutter(storageDir.path);
-
   for (final boxName in [
     'alhambra_prefs',
     'alhambra_sessions',
@@ -79,16 +72,14 @@ Future<Box<dynamic>?> _initHiveStorage(
       await Hive.openBox(boxName);
     }
   }
-
-  if (profileId == 'demo') {
-    return Hive.openBox<dynamic>('alhambra_demo_data');
-  }
+  if (profileId == 'demo') return Hive.openBox<dynamic>('alhambra_demo_data');
   return null;
 }
 
 Future<void> runAlhambraApp({
   AlhambraEdition edition = AlhambraEdition.community,
   List<AlhambraPlugin> additionalPlugins = const [],
+  List<AlhambraPlugin> additionalDomainPlugins = const [],
   String? profileId,
   String? legacyMode,
   Iterable<String> enabledProfileCapabilities = const [],
@@ -98,9 +89,6 @@ Future<void> runAlhambraApp({
     legacyMode: legacyMode,
     enabledCapabilities: enabledProfileCapabilities,
   );
-
-  // Unknown profiles, non-demo profiles and explicitly forbidden demo
-  // capabilities fail before storage or plugin initialization.
   final hasForbiddenCapability = preliminaryContext.validation.issues.any(
     (issue) => issue.code == 'profile.forbidden_capability_enabled',
   );
@@ -108,49 +96,51 @@ Future<void> runAlhambraApp({
       hasForbiddenCapability) {
     preliminaryContext.requireValid();
   }
-
   WidgetsFlutterBinding.ensureInitialized();
   coreChartsBundle.register();
 
+  // One selected composition is shared by demo fixture discovery and loading.
+  final platformPlugins = AlhambraCommunityPluginBundle.createPlatformPlugins();
+  final selectedPlugins = [...platformPlugins, ...additionalDomainPlugins];
   final demoBox = await _initHiveStorage(
     edition,
     profileId: preliminaryContext.profile.id,
   );
   final enabledCapabilities = Set<String>.from(enabledProfileCapabilities);
   DemoDataService? demoDataService;
-
   if (preliminaryContext.profile.kind == AlhambraProfileKind.demo) {
     if (demoBox == null) {
       throw StateError('Demo profile storage was not initialized.');
     }
-    demoDataService = DemoDataService(HiveDemoDataStore(demoBox));
+    demoDataService = DemoDataService(
+      HiveDemoDataStore(demoBox),
+      contributors: selectedPlugins.whereType<DemoDataContributor>(),
+    );
     await demoDataService.seedIfEmpty();
     enabledCapabilities
       ..add(AlhambraProfileCapabilities.sampleData)
       ..add(AlhambraProfileCapabilities.demoDataReset);
   }
-
   final profileContext = AlhambraDeploymentProfileBootstrap.resolve(
     profileId: preliminaryContext.profile.id,
     enabledCapabilities: enabledCapabilities,
   );
   profileContext.requireValid();
   HttpOverrides.global = _NoProxyOverrides();
-
   final container = ProviderContainer(
     overrides: [
       deploymentProfileContextProvider.overrideWithValue(profileContext),
+      platformPluginBundleProvider.overrideWithValue(platformPlugins),
+      injectedDomainPluginPacksProvider.overrideWithValue(additionalDomainPlugins),
       if (demoDataService != null)
         demoDataServiceProvider.overrideWithValue(demoDataService),
       injectedProPluginsProvider.overrideWithValue(additionalPlugins),
     ],
   );
-
   final licenseNotifier = container.read(licenseProvider.notifier);
   licenseNotifier.switchEdition(edition);
   container.read(pluginManagerProvider);
   container.read(proPluginHostProvider);
-
   runApp(UncontrolledProviderScope(
     container: container,
     child: const AlhambraApp(),
@@ -169,7 +159,6 @@ final _localizationConfig = AlhambraLocalizationConfig(
 
 class AlhambraApp extends ConsumerWidget {
   const AlhambraApp({super.key});
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final localePreference = ref.watch(localePreferenceProvider);
@@ -183,9 +172,7 @@ class AlhambraApp extends ConsumerWidget {
       supportedLocales: _localizationConfig.supportedLocales,
       localeListResolutionCallback: (preferredLocales, _) =>
           _localizationConfig.resolve(preferredLocales),
-      routes: {
-        '/settings/language': (_) => const LocaleSettingsPage(),
-      },
+      routes: {'/settings/language': (_) => const LocaleSettingsPage()},
       home: const MainHomeScreen(),
     );
   }
