@@ -1,6 +1,6 @@
 import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:alhambra_extension/alhambra_extension.dart';
+import 'package:alhambra_sdk/alhambra_extension.dart';
 import '../core/license/license_service.dart';
 import '../core/license/pro_plugin_host.dart';
 import '../core/plugins/builtin_plugin_loader.dart';
