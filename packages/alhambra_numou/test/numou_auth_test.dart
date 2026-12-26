@@ -317,7 +317,7 @@ NumouTokenSet _tokens({
 
 
 final class _MemoryTenantAuthStore
-    implements NumouTenantContextStore, NumouVersionedTokenStore {
+    implements NumouTenantContextStore {
   NumouTenantContext? context;
   NumouTokenSet? tokens;
 
