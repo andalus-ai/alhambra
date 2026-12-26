@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:alhambra_data/alhambra_data.dart';
 import 'package:alhambra_identity/alhambra_identity.dart';
 import 'package:alhambra_numou/alhambra_numou.dart';
 import 'package:test/test.dart';
@@ -218,6 +219,46 @@ void main() {
       expect(sessionStore.session, isNull);
     });
 
+    test('sign-out invalidates the active tenant cache namespace', () async {
+      final sharedStore = _MemoryTenantAuthStore();
+      final cache = MemoryCache();
+      final lifecycle = NumouTenantCacheLifecycle(cache: cache);
+      final manager = NumouTenantContextManager(
+        store: sharedStore,
+        onTenantInvalidated: lifecycle.invalidateTenant,
+      );
+      final revision = await manager.beginSwitch();
+      await manager.activate(
+        switchRevision: revision,
+        context: NumouTenantContext(
+          tenantId: 'tenant-a',
+          activatedAt: DateTime.now(),
+        ),
+        tenantBoundTokens: _tokens(
+          accessToken: 'tenant-a-access',
+          refreshToken: 'tenant-a-refresh',
+          expiresAt: DateTime.now().add(const Duration(hours: 1)),
+        ),
+      );
+      await cache.put('global', 'keep');
+      await cache.putInNamespace('tenant-a', 'profile', 'remove');
+      await cache.putInNamespace('tenant-b', 'profile', 'keep');
+      final provider = NumouSessionProvider(
+        sessionStore: _MemorySessionStore(null),
+        sessionRevoker: _FakeRevoker(),
+        tokenStore: sharedStore,
+        tenantContextManager: manager,
+      );
+
+      await provider.signOut();
+
+      expect(await sharedStore.readContext(), isNull);
+      expect(await sharedStore.read(), isNull);
+      expect(await cache.get<String>('global'), 'keep');
+      expect(await cache.getInNamespace<String>('tenant-a', 'profile'), isNull);
+      expect(await cache.getInNamespace<String>('tenant-b', 'profile'), 'keep');
+    });
+
     test('clears local credentials even if reading the session fails',
         () async {
       final store = _MemorySessionStore(null)
@@ -273,6 +314,47 @@ NumouTokenSet _tokens({
       refreshToken: refreshToken,
       expiresAt: expiresAt,
     );
+
+
+final class _MemoryTenantAuthStore
+    implements NumouTenantContextStore, NumouVersionedTokenStore {
+  NumouTenantContext? context;
+  NumouTokenSet? tokens;
+
+  @override
+  Future<NumouTenantContext?> readContext() async => context;
+
+  @override
+  Future<NumouTokenSet?> read() async => tokens;
+
+  @override
+  Future<void> write(NumouTokenSet value) async => tokens = value;
+
+  @override
+  Future<bool> writeIfCurrent({
+    required String expectedAccessToken,
+    required NumouTokenSet tokens,
+  }) async {
+    if (this.tokens?.accessToken != expectedAccessToken) return false;
+    this.tokens = tokens;
+    return true;
+  }
+
+  @override
+  Future<void> activate({
+    required NumouTenantContext context,
+    required NumouTokenSet tokens,
+  }) async {
+    this.context = context;
+    this.tokens = tokens;
+  }
+
+  @override
+  Future<void> clear() async {
+    context = null;
+    tokens = null;
+  }
+}
 
 final class _MemoryTokenStore implements NumouTokenStore {
   _MemoryTokenStore(this.tokens);
