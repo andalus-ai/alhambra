@@ -79,7 +79,8 @@ class LocalFinancialReportReleaseSignOffRepository
     }
 
     if (_dirtyDuringHydrate) {
-      await _queuePersist();
+      // Preserve the in-memory mutation, but never turn hydration into an
+      // implicit write. The caller must explicitly await persist().
       return;
     }
 
