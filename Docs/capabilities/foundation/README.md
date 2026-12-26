@@ -15,3 +15,4 @@ Optional capabilities must remain independently selectable.
 - [Deployment profile host bootstrap integration M2](DEPLOYMENT_PROFILE_HOST_BOOTSTRAP_M2.md)
 - [Deployment profile demo implementation M3](DEPLOYMENT_PROFILE_DEMO_M3.md)
 - [Deployment profile plugin demo contributions M3b](DEPLOYMENT_PROFILE_DEMO_M3B.md)
+- [Deployment profile Catalog demo composition M3d](DEPLOYMENT_PROFILE_CATALOG_DEMO_M3D.md)

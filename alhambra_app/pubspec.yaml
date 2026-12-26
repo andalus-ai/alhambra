@@ -66,6 +66,8 @@ dev_dependencies:
   flutter_lints: ^4.0.0
   flutter_gen_runner:
   mocktail: ^1.0.4
+  commerce_catalog_plugin:
+    path: ../examples/commerce_catalog_plugin
 
 
 flutter_launcher_icons:

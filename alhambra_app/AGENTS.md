@@ -45,3 +45,11 @@ Run ARB validation, `flutter gen-l10n`, formatting, host analysis and localizati
 - Never include real customer data, credentials, personal data, production endpoints or external reset operations.
 - The host owns persistence, namespace reconciliation and reset. Plugin contributors must not clear shared storage or perform I/O while describing fixtures.
 - Keep fixture schemas aligned with canonical domain models and serialization contracts; do not create demo-only duplicate business models.
+
+## Profile-specific plugin composition
+
+- Use `demoDomainPluginFactory` only for plugins that require the isolated demo store; the host invokes it only after resolving the demo profile and opening the dedicated demo box.
+- Production and staging plugins must be supplied through explicit host composition with authorized production readers/adapters. Never substitute demo readers as implicit fallbacks.
+- Share the same selected plugin instances between fixture discovery and plugin lifecycle loading.
+- Keep host demo adapters read-only and namespace-scoped; reject malformed or non-synthetic fixture records.
+- Test both demo fixture rendering and production injected-reader retention.
