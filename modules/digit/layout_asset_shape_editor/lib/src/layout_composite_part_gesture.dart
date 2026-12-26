@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:alhambra_layout_core/layout_core.dart';
-import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
 
 /// Handles available around a selected composite part.
 enum LayoutCompositePartHandle {
