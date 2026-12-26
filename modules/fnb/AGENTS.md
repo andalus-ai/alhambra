@@ -932,3 +932,19 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Announce the prior ticket's closure/removal through the existing single board selection live region and show the same recovery instruction in the empty detail panel.
 - Do not move keyboard focus programmatically to an unrelated ticket. Preserve normal traversal and stable identity keys.
 - Filter/station changes remain explicit operator actions and may retain their existing preferred-ticket behavior; background data updates and lifecycle transitions must not auto-select a replacement.
+
+
+## Kitchen ticket lifecycle integration (M27)
+
+- Keep the legal preparation lifecycle covered as one controller-level
+  sequence: queued → firing → plating → ready → served.
+- A ready ticket with required service context must remain unservable until
+  every required handoff verification step is complete.
+- Assert both the active queue outcome and the archived handoff audit when a
+  ticket closes; action history must preserve the applied transition sequence.
+- Reuse the canonical KitchenBoardController, ticket action plan and existing
+  handoff verification/audit models. Do not add a parallel lifecycle engine.
+- Keep Commerce acceptance/order/payment outside the Kitchen ticket lifecycle;
+  Kitchen begins with an accepted-order-derived ticket.
+- See
+  [F&B Kitchen ticket lifecycle integration M27](../../Docs/architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md).

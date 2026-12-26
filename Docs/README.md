@@ -350,3 +350,6 @@ navigation layer; do not add another long inventory to this file.
 - [Commerce POS bootstrap reservation evidence gate M35](architecture/commerce/COMMERCE_POS_BOOTSTRAP_RESERVATION_EVIDENCE_GATE_M35.md) — requires complete all-absent evidence and exact journal/authorization identity before a reservation result can be constructed; records why the current host/storage graph cannot yet provide a real atomic coordinator.
 
 - [Native sqflite app lifecycle resume M32](MOBILE_SQLITE_APP_LIFECYCLE_RESUME_M32.md) — verifies the retained native SQLite connection remains usable after Flutter inactive/paused/resumed lifecycle notifications, while explicitly distinguishing test-binding dispatch from OS backgrounding and suspension.
+
+
+- [F&B Kitchen ticket lifecycle integration M27](architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md) — adds a controller-level regression for queued → firing → plating → ready → verified handoff → served, including active-queue closure, action history and handoff audit assertions.
