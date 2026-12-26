@@ -75,7 +75,7 @@ void main() {
     );
     addTearDown(notifier.dispose);
 
-    const resolution = FinancialReportReleaseSignOffResolution(
+    final resolution = FinancialReportReleaseSignOffResolution(
       requirementId: 'approval',
       status: FinancialReportReleaseSignOffStatus.signed,
       signer: 'Finance director',
@@ -122,7 +122,7 @@ void main() {
         periodKey: 'FY2026',
         periodLabel: 'FY2026',
         item: FinancialReportReleaseSignOffItem(requirement: requirement),
-        resolution: const FinancialReportReleaseSignOffResolution(
+        resolution: FinancialReportReleaseSignOffResolution(
           requirementId: 'approval',
           status: FinancialReportReleaseSignOffStatus.signed,
           signer: 'Finance director',
@@ -145,7 +145,7 @@ void main() {
     );
     addTearDown(notifier.dispose);
 
-    const resolution = FinancialReportReleaseDistributionResolution(
+    final resolution = FinancialReportReleaseDistributionResolution(
       recipientId: 'board',
       status: FinancialReportReleaseDistributionStatus.acknowledged,
       owner: 'Company secretary',
@@ -186,7 +186,7 @@ void main() {
         periodKey: 'FY2026',
         periodLabel: 'FY2026',
         item: FinancialReportReleaseDistributionItem(recipient: recipient),
-        resolution: const FinancialReportReleaseDistributionResolution(
+        resolution: FinancialReportReleaseDistributionResolution(
           recipientId: 'board',
           status: FinancialReportReleaseDistributionStatus.acknowledged,
           owner: 'Company secretary',
