@@ -564,3 +564,37 @@ authorization.
 The helper does not cancel transport work or reverse server-side mutations.
 Hosts may separately cancel/drain tenant-scoped work during tenant changes or
 sign-out.
+
+
+## Tenant cache lifecycle (M20)
+
+`NumouTenantCacheLifecycle` connects tenant-context invalidation to the existing `alhambra_data.PartitionedCache` contract without making the generic cache depend on identity or Numou.
+
+Compose one shared lifecycle callback with the tenant context manager:
+
+```dart
+final tenantCacheLifecycle = NumouTenantCacheLifecycle(
+  cache: persistentPartitionedCache,
+);
+final tenantContextManager = NumouTenantContextManager(
+  store: tenantStore,
+  onTenantInvalidated: tenantCacheLifecycle.invalidateTenant,
+);
+```
+
+The manager reads the previous context, clears the secure tenant envelope, and then asks the lifecycle adapter to clear exactly that tenant namespace. Both cleanup operations are attempted; the first failure is surfaced after cleanup attempts finish. A cache-clear failure does not restore old credentials or reactivate the previous tenant. A context-read failure still attempts credential clearing but cannot identify a namespace to invalidate, so the host must surface the cleanup error and apply its own recovery policy.
+
+For sign-out, pass the same manager to `NumouSessionProvider`:
+
+```dart
+final sessionProvider = NumouSessionProvider(
+  sessionStore: sessionStore,
+  sessionRevoker: oidcSessionRevoker,
+  tokenStore: tenantStore,
+  tenantContextManager: tenantContextManager,
+);
+```
+
+Sign-out clears the tenant manager (and its namespace callback) as well as attempting the token-store clear independently. Remote revocation failure does not skip local cleanup. The tenant cache adapter never clears global entries or another tenant's namespace.
+
+The host must derive namespace IDs from the trusted, server-validated tenant context. Namespaces are local partitioning, not authorization or encryption. This lifecycle invalidates cache entries on explicit tenant switch and sign-out; it does not imply that all app caches are tenant-owned. Global, user-scoped and device-scoped caches need their own explicit ownership policy.
