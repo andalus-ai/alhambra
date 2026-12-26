@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:alhambra_layout_core/layout_core.dart';
-import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
 
 import 'layout_composite_edit_session.dart';
 

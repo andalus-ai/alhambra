@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:alhambra_layout_core/layout_core.dart';
 import 'package:alhambra_layout_editor/layout_editor.dart';
-import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
 import 'package:flutter/foundation.dart';
 
 import 'layout_composite_part_gesture.dart';
