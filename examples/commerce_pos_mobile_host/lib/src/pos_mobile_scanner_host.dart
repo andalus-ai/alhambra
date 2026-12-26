@@ -49,6 +49,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   bool _requiresReopen = false;
   int _lifecycleGeneration = 0;
   int _compositionGeneration = 0;
+  Future<void>? _lifecycleStopFuture;
   String? _status;
   MobilePOSBarcodeScanner get _scanner => widget.composition.scanner;
 
@@ -132,14 +133,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         await scanner.stop();
         return;
       }
-      // A permission dialog or camera initialization can outlive the app's
-      // foreground session. Never report an active scan after a lifecycle stop.
+      // Lifecycle handling owns the stop when a foreground session changes.
+      // Do not enqueue a second stop here: it can race the host's recovery UI.
       if (!_foreground || lifecycleGenerationAtStart != _lifecycleGeneration) {
-        await scanner.stop();
-        if (!mounted ||
-            compositionGenerationAtStart != _compositionGeneration) {
-          return;
-        }
         setState(() {
           _starting = false;
           _scanning = false;
@@ -200,30 +196,49 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     }
   }
 
-  Future<void> _stopForLifecycle() async {
-    if (!_scanning && !_starting) {
-      return;
+  Future<void> _stopForLifecycle() {
+    final existing = _lifecycleStopFuture;
+    if (existing != null) {
+      return existing;
     }
+    if (!_scanning && !_starting) {
+      return Future<void>.value();
+    }
+
     final scanner = _scanner;
     final compositionGeneration = _compositionGeneration;
-    var stopFailed = false;
-    try {
-      await scanner.stop();
-    } catch (_) {
-      // Never expose native error text or claim that capture is safely idle.
-      stopFailed = true;
-    }
-    if (!mounted || compositionGeneration != _compositionGeneration) {
-      return;
-    }
+
+    // Publish the paused state immediately. Native camera shutdown may take
+    // time, but the user must not be left looking at a stale Stop action.
     setState(() {
       _starting = false;
       _scanning = false;
-      _requiresReopen = _requiresReopen || stopFailed;
-      _status = stopFailed
-          ? 'Unable to stop the camera. Close and reopen the scanner.'
-          : 'Paused — tap Start to scan again';
+      _status = 'Paused — tap Start to scan again';
     });
+
+    final stop = () async {
+      try {
+        await scanner.stop();
+      } catch (_) {
+        // Never expose native error text or claim that capture is safely idle.
+        if (!mounted || compositionGeneration != _compositionGeneration) {
+          return;
+        }
+        setState(() {
+          _requiresReopen = true;
+          _status = 'Unable to stop the camera. Close and reopen the scanner.';
+        });
+      }
+    }();
+
+    late final Future<void> trackedStop;
+    trackedStop = stop.whenComplete(() {
+      if (identical(_lifecycleStopFuture, trackedStop)) {
+        _lifecycleStopFuture = null;
+      }
+    });
+    _lifecycleStopFuture = trackedStop;
+    return trackedStop;
   }
 
   Future<void> _handleStreamError(
