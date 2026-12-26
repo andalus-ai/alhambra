@@ -18,6 +18,60 @@ trap 'rm -rf "$HOST_PARENT"' EXIT
 
 flutter create --platforms=android,ios --project-name alhambra_sqflite_host "$HOST_DIR"
 
+# Add a test-only Android channel that performs an actual task background /
+# foreground transition. The generated host is temporary and never shipped.
+ANDROID_ACTIVITY="$HOST_DIR/android/app/src/main/kotlin/com/example/alhambra_sqflite_host/MainActivity.kt"
+mkdir -p "$(dirname "$ANDROID_ACTIVITY")"
+cat > "$ANDROID_ACTIVITY" <<'KOTLIN'
+package com.example.alhambra_sqflite_host
+
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "alhambra/sqflite_lifecycle_test"
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "backgroundAndResume") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+
+            if (!moveTaskToBack(true)) {
+                result.error(
+                    "BACKGROUND_FAILED",
+                    "Android did not move the integration task to the background.",
+                    null
+                )
+                return@setMethodCallHandler
+            }
+
+            Handler(Looper.getMainLooper()).postDelayed({
+                try {
+                    val intent = Intent(this, MainActivity::class.java).apply {
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        )
+                    }
+                    startActivity(intent)
+                    result.success(null)
+                } catch (error: Exception) {
+                    result.error("FOREGROUND_FAILED", error.message, null)
+                }
+            }, 750)
+        }
+    }
+}
+KOTLIN
+
 python3 - "$HOST_DIR/pubspec.yaml" "$PACKAGE_PATH" "$HOST_PACKAGE_PATH" "$DATA_PACKAGE_PATH" <<'PY'
 from pathlib import Path
 import sys
