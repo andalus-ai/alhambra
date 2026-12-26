@@ -166,3 +166,18 @@ These rules supplement the repository root `AGENTS.md`.
   evidence. Keep the separate M21 process-restart scenario distinct.
 - Do not add automatic database close/reopen policy to the adapter; lifecycle
   ownership remains with the application host.
+
+
+## Android OS background and foreground M33
+
+- Keep OS-driven Android task background/foreground coverage in the generated
+  integration host, not in the reusable sqflite adapter.
+- With a file-backed native database connection open, move the Android task
+  to the background and foreground it again; assert the observer receives
+  paused then resumed, the same adapter remains open, committed data is
+  readable and a new write succeeds.
+- Keep the Android-only evidence explicit. An iOS test skip is not iOS
+  background/foreground evidence; M32's test-binding lifecycle scenario is a
+  separate, narrower check.
+- Do not infer process-death, memory-pressure, physical-device, power-loss,
+  cross-process or filesystem-fault guarantees from a task transition test.
