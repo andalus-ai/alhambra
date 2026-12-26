@@ -545,7 +545,7 @@ See `Docs/capabilities/finance/M2F_REPORT_RELEASE_PERSISTENCE_INTEGRITY.md` for 
 
 ## M2-F report-release persistence integrity
 
-- Awaited sign-off and distribution mutations must serialize per notifier. Do not allow overlapping writes to race snapshots or publish an older completion after a newer mutation.
+- Awaited sign-off and distribution record, clear and retry mutations serialize per notifier. Do not allow overlapping writes to race snapshots or publish an older completion after a newer mutation.
 - A failed write blocks later awaited mutations until the pending snapshot is retried successfully; retries must not append a second audit event for the same user action.
 - Test record, clear, concurrent mutation ordering, hydration failure, write failure and retry for both independent repositories.
 - Keep sign-off and distribution as separate persistence stores. Per-store serialization does not create a cross-store transaction or atomic release commit.
