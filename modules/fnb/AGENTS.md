@@ -923,3 +923,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Announce a ticket selection only when an operator explicitly selects a different ticket through the board's selection command. Use the board controller's single selection announcement and one screen-level live region so selecting from the queue, dispatch, pacing or service-alert surfaces does not create duplicate announcements.
 - Do not announce automatic selection normalization, queue refreshes, time ticks, priority reordering, or routine rebuilds. A cleared explicit selection clears its announcement.
 - Selection announcements are feedback, not authorization or a substitute for the selected ticket's semantic state. Preserve the selected state on the ticket card and keep focus behavior governed by the existing identity keys and traversal groups.
+
+
+## Kitchen selected-ticket lifecycle recovery
+
+- When an update or ticket action removes the selected ticket from the open queue, clear the selected ticket instead of silently choosing the next priority ticket.
+- Keep the station scope intact. The operator can choose another ticket in that scope, or deliberately clear/change the station filter to reach another station.
+- Announce the prior ticket's closure/removal through the existing single board selection live region and show the same recovery instruction in the empty detail panel.
+- Do not move keyboard focus programmatically to an unrelated ticket. Preserve normal traversal and stable identity keys.
+- Filter/station changes remain explicit operator actions and may retain their existing preferred-ticket behavior; background data updates and lifecycle transitions must not auto-select a replacement.
