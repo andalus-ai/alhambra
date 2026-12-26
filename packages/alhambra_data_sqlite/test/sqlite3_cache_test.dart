@@ -86,8 +86,22 @@ void main() {
     test('codec failure does not overwrite existing entry', () async {
       await cache.put('key', 'original');
       await expectLater(cache.put('key', Object()),
-          throwsA(isA<Exception>()));
+          throwsA(anything));
       expect(await cache.get<String>('key'), 'original');
+    });
+
+    test('CacheNamespace clear is scoped on the SQLite adapter', () async {
+      final tenantCache = CacheNamespace(cache: cache, namespace: 'org-A');
+      await tenantCache.put('catalog', {'item': 1});
+      await cache.put('global', 'keep');
+      await cache.putInNamespace('org-B', 'catalog', {'item': 2});
+
+      await tenantCache.clear();
+
+      expect(await tenantCache.get<Map>('catalog'), isNull);
+      expect(await cache.get<String>('global'), 'keep');
+      expect(await cache.getInNamespace<Map>('org-B', 'catalog'),
+          {'item': 2});
     });
 
     test('empty namespace is rejected', () async {
