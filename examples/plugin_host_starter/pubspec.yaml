@@ -22,7 +22,10 @@ dependencies:
   alhambra_ui:
     path: ../../packages/alhambra_ui
   ky_gantt:
-    path: ../../modules/project/ky_gantt
+    git:
+      url: https://github.com/andalus-ai/alhambra-project.git
+      ref: 740373d91de630c66fb1ac49c23ba56111a58465
+      path: ky_gantt
   flutter_riverpod: ^3.4.2
 
 dev_dependencies:
