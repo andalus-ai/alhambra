@@ -54,3 +54,11 @@ The host adapter and repository contract suite must cover:
 ## Next implementation boundary
 
 First refactor local report-release repositories so mutations are side-effect-free and the awaited application path owns the single persistence call. Preserve legacy synchronous APIs only if their durability semantics are explicitly marked as non-durable or they are migrated to an awaited contract. Then add adapter conformance tests for the concrete host store. Do not invent a new generic database abstraction or claim durability from the interface alone.
+
+## M2-H implementation progress
+
+The local sign-off and distribution repositories now have side-effect-free synchronous mutation methods. They mark in-memory state dirty for hydration-race protection but do not launch writes. The explicit `persist()` call captures one complete versioned snapshot at invocation and queues that snapshot for storage. The awaited notifier remains the owner of the single persistence call for a logical user mutation.
+
+Added focused repository contract tests that assert synchronous mutation starts no hidden write and an explicit persist performs exactly one write containing the complete snapshot envelope. The Accounting workflow now runs these focused repository tests before the broad package analyzer, so legacy package-wide analysis failures do not suppress this narrow validation evidence.
+
+This is an intermediate guarantee only. It does not establish atomic storage replacement, cross-process concurrency control, crash durability, encryption or backup/restore. Those still require concrete host adapter conformance tests.
