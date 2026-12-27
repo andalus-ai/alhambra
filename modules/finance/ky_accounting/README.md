@@ -1,6 +1,6 @@
 # ky_accounting
 
-**Status: transitional Flutter Accounting package; not yet a standalone, publishable capability.**
+**Status: transitional Alhambra Accounting package; product-neutral capability boundary under consolidation.**
 
 This package currently combines Flutter screens/widgets, Riverpod application state, legacy accounting workflows, exact-money posting contracts and repository implementations. Its dependencies are declared directly, but the package is not independently deployable until the host storage adapters are composed and the remaining consumer/test boundary is verified.
 
@@ -25,7 +25,7 @@ The Accounting package no longer imports the Kaysir local database service. The 
 
 Both providers fail closed by default. The non-ledger snapshot store must be bound to trusted tenant and legal-entity context. The posted-ledger store must not use a global preference key or generic non-transactional key/value storage.
 
-The existing logical snapshot keys and serialized payload shapes are retained. The host integration that still owns Kaysir must implement the legacy reader and verify/import historical data before changing physical storage. This package does not claim existing user data has been migrated.
+The existing logical snapshot keys and serialized payload shapes are retained. A host-specific compatibility adapter must implement the legacy reader and verify/import historical data before changing physical storage. This package does not claim existing user data has been migrated.
 This package currently combines:
 - Flutter screens and widgets;
 - Riverpod application state and routing integration;
@@ -52,7 +52,7 @@ Do not move files or create a second domain implementation until imports, serial
 
 ## Known unresolved dependency
 
-The legacy local snapshot adapters import `package:kaysir/services/local_database/local_storage_service.dart`. No matching package dependency or in-repository package source was found in the audited Alhambra package boundary. This remains a package-resolution blocker; do not invent a Git/path dependency. The adapters must be migrated to an explicitly injected Alhambra storage port or moved into a separately maintained host integration package after compatibility and consumer review.
+Legacy local snapshot adapters still import a product-specific storage service (`package:kaysir/services/local_database/local_storage_service.dart`). That is an invalid dependency for a reusable Alhambra capability and a package-resolution blocker. Do not restore that dependency or introduce another product-specific storage import. Replace these adapters with explicit, host-injected Alhambra storage ports; keep legacy decoding/migration in an optional compatibility adapter outside the accounting domain.
 
 ## Current direct dependencies
 
@@ -74,6 +74,17 @@ Do not treat internal file paths as a supported public API. Do not publish this 
 See [Finance module family](../README.md), [Finance capability](../../../Docs/capabilities/finance/README.md), [M1-U host-injected storage](../../../Docs/capabilities/finance/M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md) and [M0 consolidation baseline](../../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md).
 ## Validation status
 
-The manifest has not yet been verified with `flutter pub get`, `flutter analyze` or `flutter test` in this environment. The unresolved `kaysir` import is expected to prevent a clean standalone package resolution until its ownership is addressed.
+The manifest has not yet been verified with `flutter pub get`, `flutter analyze` or `flutter test` in this environment. The unresolved product-specific storage import is expected to prevent clean standalone package resolution until the adapter boundary is repaired.
 
 See [M1-T package boundary and dependency audit](../../../Docs/capabilities/finance/M1T_KY_ACCOUNTING_PACKAGE_BOUNDARY.md), [Finance module family](../README.md), and [Finance capability](../../../Docs/capabilities/finance/README.md).
+
+
+## Product-neutral ownership and naming migration
+
+The historical `ky_` package prefix is a compatibility-era name, not a domain or product identity. It must not define Accounting's long-term public identity.
+
+- Canonical ownership is Alhambra Finance / Accounting. No Kaysir application, database, UI, route, provider or lifecycle is a dependency of the capability.
+- Keep `ky_accounting` and `ky_accounting_sqlite` as transitional compatibility package paths until repository-wide imports, manifests, generated files, tests, persisted formats and downstream consumers have been inventoried.
+- The intended neutral package identities are `alhambra_accounting` for the reusable Accounting domain/application contracts and `alhambra_accounting_sqlite` for the optional SQLite adapter. A separate Flutter presentation/composition package may be retained only if consumer evidence justifies it.
+- Do not perform a blind directory rename. Introduce neutral packages as additive forwarding/migration surfaces, migrate consumers, verify serialization and plugin composition, then deprecate and retire legacy paths in a separately reviewed change.
+- Product integrations must depend on Accounting's public contracts and provide their own host composition. No product-specific persistence implementation belongs inside the Accounting domain package.
