@@ -11,6 +11,11 @@ These rules supplement the repository root `AGENTS.md`.
 - Scope every LocalRecord lookup, update and deletion by the full composite identity, including the encoded organization scope.
 - Keep the local-record scope migration transactional and idempotent. Do not change its marker or reinterpret legacy `_` rows without an explicit recovery strategy.
 - Tenant-facing pending-record queries must filter by organization. Keep unscoped enumeration clearly marked as a trusted global-coordinator API.
+- Cache adapters must implement the shared `PartitionedCache` contract; scoped clear must be a durable SQL predicate, never a process-local key registry or global clear fallback.
+- Cache value serialization must be explicit through `CacheValueCodec`; document supported types and propagate codec errors. Do not silently stringify arbitrary objects.
+- Keep cache global scope disjoint from every namespace and use collision-free namespace encoding. Treat namespace IDs as partition metadata, not authorization or encryption.
+- Persist TTL with an unambiguous UTC numeric timestamp; expired values must never be returned.
+- Never silently fall back to preferences or in-memory storage after SQLite initialization or write failures.
 - Run formatting, static analysis and the complete package test suite. Do not infer Android/iOS/Web support from Dart VM tests.
 - Any mobile or Web backend must be a separate, explicitly supported implementation with platform-specific build and lifecycle evidence.
 

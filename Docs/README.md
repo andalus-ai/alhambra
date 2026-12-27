@@ -31,6 +31,7 @@ README. Documentation is grouped by capability and ownership.
 - [Kitchen ticket accessibility M22](architecture/fnb/FNB_KITCHEN_TICKET_ACCESSIBILITY_M22.md) — preserves full item, modifier, dietary and note context in ticket-card semantics and enforces 48px action targets under large-text mobile layouts.
 - [Kitchen board focus retention M24](architecture/fnb/FNB_KITCHEN_FOCUS_RETENTION_M24.md) — gives station/ticket cards identity-based keys and verifies keyboard focus survives a ticket priority reorder.
 - [Kitchen operator feedback and selection announcements M25](architecture/fnb/FNB_KITCHEN_OPERATOR_FEEDBACK_M25.md) — announces explicit ticket selections once at the board boundary while preserving the existing action-outcome live region and suppressing refresh noise.
+- [Kitchen selected-ticket lifecycle recovery M26](architecture/fnb/FNB_KITCHEN_SELECTION_RECOVERY_M26.md) — clears a ticket that closes or disappears without selecting an unrelated replacement, and gives operators a clear queue recovery prompt.
 - [Kitchen board focus order and semantic navigation M23](architecture/fnb/FNB_KITCHEN_FOCUS_ORDER_SEMANTIC_NAVIGATION_M23.md) — groups station and ticket pane keyboard traversal, marks pane headings semantically and avoids noisy live announcements.
 - [Kitchen board responsive composition M19](architecture/fnb/FNB_KITCHEN_RESPONSIVE_COMPOSITION_M19.md) — verifies mobile, tablet and desktop station/ticket pane composition without adding a new layout abstraction.\n- [Kitchen board focus order and semantic navigation M23](architecture/fnb/FNB_KITCHEN_FOCUS_ORDER_SEMANTIC_NAVIGATION_M23.md) — groups station and ticket pane keyboard traversal, marks pane headings semantically and avoids noisy live announcements.
 
@@ -43,6 +44,8 @@ README. Documentation is grouped by capability and ownership.
 - [Deployment profile foundation M1](capabilities/foundation/DEPLOYMENT_PROFILES_M1.md) — pure-Dart deployment profile contracts, resolver, capability preflight and host integration boundaries.
 - [Deployment profile host bootstrap integration M2](capabilities/foundation/DEPLOYMENT_PROFILE_HOST_BOOTSTRAP_M2.md) — wires profile resolution and fail-closed capability validation into the transitional Flutter host before storage/provider/plugin startup.
 - [Deployment profile demo implementation M3](capabilities/foundation/DEPLOYMENT_PROFILE_DEMO_M3.md) — adds isolated demo storage, deterministic synthetic fixtures, idempotent seeding and a demo-only reset service.
+- [Deployment profile plugin demo contributions M3b](capabilities/foundation/DEPLOYMENT_PROFILE_DEMO_M3B.md) — adds the opt-in plugin fixture contract, per-plugin schema namespaces and host-managed reconciliation.
+- [Deployment profile Catalog demo composition M3d](capabilities/foundation/DEPLOYMENT_PROFILE_CATALOG_DEMO_M3D.md) — adds a host-owned, namespace-scoped Catalog demo reader and profile-specific plugin composition while preserving injected production readers.
 
 - [Repository overview](../README.md)
 - [Documentation structure and ownership](DOCUMENTATION_STRUCTURE.md)
@@ -351,3 +354,5 @@ navigation layer; do not add another long inventory to this file.
 - [Native sqflite app lifecycle resume M32](MOBILE_SQLITE_APP_LIFECYCLE_RESUME_M32.md) — verifies the retained native SQLite connection remains usable after Flutter inactive/paused/resumed lifecycle notifications, while explicitly distinguishing test-binding dispatch from OS backgrounding and suspension.
 
 - [Android native SQLite background and foreground M33](MOBILE_SQLITE_ANDROID_BACKGROUND_FOREGROUND_M33.md) — exercises a real Android emulator task background/foreground transition while retaining an open native SQLite connection; explicitly does not claim iOS OS-driven lifecycle coverage.
+
+- [F&B Kitchen ticket lifecycle integration M27](architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md) — adds a controller-level regression for queued → firing → plating → ready → verified handoff → served, including active-queue closure, action history and handoff audit assertions.

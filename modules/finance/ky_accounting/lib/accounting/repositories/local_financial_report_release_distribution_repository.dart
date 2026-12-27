@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import '../accounting_core/ports/finance_snapshot_storage.dart';
 
 import '../models/financial_report_release_distribution.dart';
@@ -38,14 +36,12 @@ class LocalFinancialReportReleaseDistributionRepository
   }) {
     super.upsertResolution(periodKey: periodKey, resolution: resolution);
     _dirtyDuringHydrate = true;
-    unawaited(_queuePersist());
   }
 
   @override
   void appendAuditEvent(FinancialReportReleaseDistributionAuditEvent event) {
     super.appendAuditEvent(event);
     _dirtyDuringHydrate = true;
-    unawaited(_queuePersist());
   }
 
   @override
@@ -55,14 +51,12 @@ class LocalFinancialReportReleaseDistributionRepository
   }) {
     super.removeResolution(periodKey: periodKey, recipientId: recipientId);
     _dirtyDuringHydrate = true;
-    unawaited(_queuePersist());
   }
 
   @override
   void clear() {
     super.clear();
     _dirtyDuringHydrate = true;
-    unawaited(_queuePersist());
   }
 
   Future<void> _hydrateFromStore() async {
@@ -87,7 +81,8 @@ class LocalFinancialReportReleaseDistributionRepository
     }
 
     if (_dirtyDuringHydrate) {
-      await _queuePersist();
+      // Preserve the in-memory mutation, but never turn hydration into an
+      // implicit write. The caller must explicitly await persist().
       return;
     }
 
@@ -95,15 +90,14 @@ class LocalFinancialReportReleaseDistributionRepository
   }
 
   Future<void> _queuePersist() {
+    // Capture one complete resolution + audit snapshot at the call boundary.
+    // No repository mutation starts persistence implicitly.
+    final snapshot = FinancialReportReleaseDistributionRepositorySnapshot(
+      resolutionsByPeriod: loadResolutions(),
+      auditEvents: loadAuditEvents(),
+    ).toJson();
     final pending = _persistFuture?.catchError((_) {}) ?? Future<void>.value();
-    return _persistFuture = pending.then((_) {
-      return store.write(
-        FinancialReportReleaseDistributionRepositorySnapshot(
-          resolutionsByPeriod: loadResolutions(),
-          auditEvents: loadAuditEvents(),
-        ).toJson(),
-      );
-    });
+    return _persistFuture = pending.then((_) => store.write(snapshot));
   }
 }
 

@@ -1,7 +1,8 @@
 # alhambra_data_sqlite
 
 Pure-Dart `sqlite3` implementation of selected `alhambra_data` contracts:
-`Database`, `OfflineQueue`, `LocalStore` and `LocalRecordStore`.
+`Database`, `OfflineQueue`, `LocalStore`, `LocalRecordStore` and
+`PartitionedCache`.
 
 ## Ownership
 
@@ -14,6 +15,41 @@ The adapter serializes operations on a single SQLite connection and uses
 transaction-scoped handles. It does not expose raw SQLite connection or
 transaction objects to consumers. Do not infer cross-connection/process
 atomicity from an instance-local operation queue.
+
+## Persistent cache
+
+`Sqlite3Cache` implements the shared `PartitionedCache` contract. Global
+keys and namespace keys are stored in disjoint tagged scopes; namespace clear
+deletes only rows for that namespace. The implementation uses the existing
+`Sqlite3Database` and does not introduce another database abstraction.
+
+A codec is required explicitly:
+
+```dart
+final cache = Sqlite3Cache(
+  database,
+  codec: const JsonCacheValueCodec(),
+);
+await cache.init();
+
+final tenantCache = CacheNamespace(
+  cache: cache,
+  namespace: organizationId,
+);
+await tenantCache.put('catalog', catalogJson);
+await tenantCache.clear(); // only this namespace
+```
+
+The JSON codec supports JSON-compatible values (null, booleans, numbers,
+strings, lists and string-keyed maps). Custom objects, including DateTime,
+require an application-defined `CacheValueCodec`. Codec failures propagate;
+there is no silent fallback or implicit object serialization. TTL expiry is
+stored as UTC epoch microseconds and expired rows are deleted on read.
+
+Namespaces are local partition metadata, not authorization credentials,
+encryption boundaries or proof of server-side tenant access. The host must
+derive stable namespaces from trusted authenticated tenant context. The
+database file is not encrypted by this adapter.
 
 ## Local record tenant scope
 
@@ -50,6 +86,7 @@ initialization or write failures. See [package agent rules](AGENTS.md).
 Test entrypoints:
 - `test/alhambra_data_sqlite_test.dart`
 - `test/local_record_tenant_scope_test.dart`
+- `test/sqlite3_cache_test.dart`
 
 Run `dart format --output=none --set-exit-if-changed .`,
 `dart analyze` and `dart test` from this directory. Dart VM tests do not

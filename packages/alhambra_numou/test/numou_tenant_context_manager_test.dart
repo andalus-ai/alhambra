@@ -1,3 +1,4 @@
+import 'package:alhambra_data/alhambra_data.dart';
 import 'package:alhambra_numou/alhambra_numou.dart';
 import 'package:test/test.dart';
 
@@ -92,6 +93,74 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('tenant switch invalidates only the previous tenant cache', () async {
+      final cache = MemoryCache();
+      final lifecycle = NumouTenantCacheLifecycle(cache: cache);
+      final wiredManager = NumouTenantContextManager(
+        store: store,
+        onTenantInvalidated: lifecycle.invalidateTenant,
+      );
+
+      final firstRevision = await wiredManager.beginSwitch();
+      await wiredManager.activate(
+        switchRevision: firstRevision,
+        context: _context('tenant-a'),
+        tenantBoundTokens: _tokens('tenant-a-token'),
+      );
+      await cache.put('global', 'keep');
+      await cache.putInNamespace('tenant-a', 'catalog', 'remove-a');
+      await cache.putInNamespace('tenant-b', 'catalog', 'keep-b');
+
+      final secondRevision = await wiredManager.beginSwitch();
+
+      expect(secondRevision, greaterThan(firstRevision));
+      expect(await cache.get<String>('global'), 'keep');
+      expect(await cache.getInNamespace<String>('tenant-a', 'catalog'), isNull);
+      expect(await cache.getInNamespace<String>('tenant-b', 'catalog'), 'keep-b');
+    });
+
+    test('clear invalidates only the active tenant cache namespace', () async {
+      final cache = MemoryCache();
+      final lifecycle = NumouTenantCacheLifecycle(cache: cache);
+      final wiredManager = NumouTenantContextManager(
+        store: store,
+        onTenantInvalidated: lifecycle.invalidateTenant,
+      );
+      final revision = await wiredManager.beginSwitch();
+      await wiredManager.activate(
+        switchRevision: revision,
+        context: _context('tenant-a'),
+        tenantBoundTokens: _tokens('tenant-a-token'),
+      );
+      await cache.put('global', 'keep');
+      await cache.putInNamespace('tenant-a', 'private', 'remove');
+      await cache.putInNamespace('tenant-b', 'private', 'keep');
+
+      await wiredManager.clear();
+
+      expect(await cache.get<String>('global'), 'keep');
+      expect(await cache.getInNamespace<String>('tenant-a', 'private'), isNull);
+      expect(await cache.getInNamespace<String>('tenant-b', 'private'), 'keep');
+    });
+
+    test('cache invalidation failure does not skip credential clearing', () async {
+      final wiredManager = NumouTenantContextManager(
+        store: store,
+        onTenantInvalidated: (_) async => throw StateError('cache unavailable'),
+      );
+      final revision = await wiredManager.beginSwitch();
+      await wiredManager.activate(
+        switchRevision: revision,
+        context: _context('tenant-a'),
+        tenantBoundTokens: _tokens('tenant-a-token'),
+      );
+
+      await expectLater(wiredManager.clear(), throwsStateError);
+
+      expect(await store.readContext(), isNull);
+      expect(await store.read(), isNull);
     });
 
     test('does not expose context without a valid access credential', () async {

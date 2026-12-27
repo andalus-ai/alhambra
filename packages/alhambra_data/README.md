@@ -130,3 +130,53 @@ the tenant-bound credential and authorize every mutation independently. A
 cancel/drain overlapping sync runs during tenant changes, and tenant-protected
 dispatchers should additionally compose the Numou request lifecycle guard when
 using Numou.
+
+## Cache ownership inside a tenant (M21)
+
+A tenant namespace is the invalidation boundary, not the key-ownership
+boundary. When several capabilities share that tenant namespace, give each
+capability a stable CacheKeyScope rather than inventing ad-hoc string
+prefixes:
+
+```dart
+final tenantCache = CacheNamespace(
+  cache: partitionedCache,
+  namespace: trustedTenantId,
+);
+final catalogCache = CacheKeyScope(
+  cache: tenantCache,
+  scope: 'commerce.catalog',
+);
+final crmCache = CacheKeyScope(
+  cache: tenantCache,
+  scope: 'crm.contacts',
+);
+
+await catalogCache.put('item:42', catalogItem);
+await crmCache.put('contact:42', crmContact);
+
+// Tenant lifecycle clears the enclosing tenant namespace once.
+await tenantCache.clear();
+```
+
+CacheKeyScope exposes only get/put/remove, intentionally no clear().
+Feature-level code therefore cannot accidentally clear another feature's
+entries or the whole tenant partition. Use stable, non-secret owner IDs; nested
+scopes are supported. The scope/key encoding is deterministic and
+delimiter-safe. The @alhambra-scope: prefix is reserved: do not write raw
+keys with that prefix into the same backing cache view.
+
+Ownership rules:
+
+- Global, user/device and tenant data must use distinct explicit ownership
+  boundaries; do not put tenant-owned values in the unscoped global cache.
+- Within a tenant namespace, every capability must use a unique stable owner
+  scope. Do not share an owner scope between unrelated modules.
+- Only the tenant lifecycle/composition root should retain the
+  CacheNamespace and call its clear(); feature services receive their
+  CacheKeyScope view.
+- A cache namespace or key scope is local partitioning, not authorization,
+  encryption, membership proof or a substitute for server-side checks.
+- A cache API cannot prove that every caller chose the correct scope. Enforce
+  ownership through dependency injection and code review; do not treat the
+  helper as a security boundary.

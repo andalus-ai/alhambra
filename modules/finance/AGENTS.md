@@ -539,3 +539,25 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Show success only after the awaited repository `persist()` completes. On failure, retain the pending state, block subsequent mutations, and offer `retryPendingPersistence()` rather than replaying the same action and duplicating audit events.
 - Keep sign-off and distribution separate. Their independent snapshot keys do not form a cross-store transaction.
 - See `Docs/capabilities/finance/M2E_AWAITED_REPORT_RELEASE_MUTATIONS.md`.
+
+ 
+See `Docs/capabilities/finance/M2F_REPORT_RELEASE_PERSISTENCE_INTEGRITY.md` for the CI findings and corrective changes.
+
+## M2-F report-release persistence integrity
+
+- Awaited sign-off and distribution record, clear and retry mutations serialize per notifier. Do not allow overlapping writes to race snapshots or publish an older completion after a newer mutation.
+- A failed write blocks later awaited mutations until the pending snapshot is retried successfully; retries must not append a second audit event for the same user action.
+- Test record, clear, concurrent mutation ordering, hydration failure, write failure and retry for both independent repositories.
+- Keep sign-off and distribution as separate persistence stores. Per-store serialization does not create a cross-store transaction or atomic release commit.
+- Preserve the repository's real public barrel contract in package smoke tests; remove stale template Calculator tests rather than reintroducing placeholder APIs.
+
+
+## M2-H report-release host persistence contract
+
+- Treat `FinanceSnapshotStore.read/write` as an asynchronous whole-snapshot port only; the interface does not itself guarantee atomic replacement, crash durability, encryption, backup/restore or remote consistency.
+- Each report-release snapshot must keep its resolution state and corresponding audit evidence in the same versioned envelope. Do not split one logical mutation into independent resolution and audit writes.
+- Local sign-off/distribution repository mutation methods must not launch hidden fire-and-forget persistence for the awaited application path. A logical awaited mutation must have one observable commit result.
+- A completed `persist()` call is not proof of atomicity or crash durability until the concrete host adapter documents and tests its commit boundary.
+- Bind every snapshot read/write to trusted host-provided tenant AND legal-entity scope. Fail closed on missing scope, malformed records and unsupported schema versions.
+- Keep sign-off and distribution independent; no cross-store transaction is implied.
+- See `Docs/capabilities/finance/M2H_REPORT_RELEASE_HOST_PERSISTENCE_CONTRACT.md` for the audit findings and adapter acceptance matrix.

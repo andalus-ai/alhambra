@@ -105,6 +105,59 @@ void main() {
     expect(controller.ticketSelectionAnnouncement, isNull);
   });
 
+  test('removed selected ticket stays unselected until operator recovers', () {
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+      initialStationId: 'bar',
+      initialTicketId: 'bar-ready',
+    );
+
+    final remainingTickets = controller.queue.tickets.where(
+      (ticket) => ticket.id != 'bar-ready',
+    );
+    controller.updateData(
+      queue: KitchenTicketQueue(
+        tickets: remainingTickets,
+        now: controller.queue.now,
+      ),
+    );
+
+    expect(controller.selectedTicketId, isNull);
+    expect(controller.selectedTicket, isNull);
+    expect(
+      controller.ticketSelectionAnnouncement,
+      'Previously selected ticket for Table 4, Bar, order order-2 is no longer available. Choose another ticket from the queue.',
+    );
+
+    controller.clearStationSelection();
+    expect(controller.selectedTicketId, 'late-grill');
+  });
+
+  test('closing selected ticket does not select an unrelated open ticket', () {
+    final controller = KitchenBoardController(
+      stations: _stations,
+      queue: _testQueue(),
+      initialStationId: 'bar',
+      initialTicketId: 'bar-ready',
+    );
+
+    controller.setHandoffStepVerified(
+      ticketId: 'bar-ready',
+      stepId: 'service-alerts',
+      verified: true,
+    );
+    controller.applySelectedTicketAction(KitchenTicketAction.serve);
+
+    expect(controller.selectedTicketId, isNull);
+    expect(controller.selectedTicket, isNull);
+    expect(
+      controller.ticketSelectionAnnouncement,
+      contains('Previously selected ticket for Table 4, Bar, order order-2 was served.'),
+    );
+    expect(controller.visibleTickets, isEmpty);
+  });
+
   test('controller tracks and prunes handoff verification steps', () {
     final controller = KitchenBoardController(
       stations: _stations,
