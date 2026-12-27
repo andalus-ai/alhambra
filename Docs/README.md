@@ -1,5 +1,7 @@
 # Alhambra documentation
 
+- [Cache ownership consumer audit M22](architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) — classifies inspected cache and persistence consumers, records why no generic-cache migration was safe yet, and defines adoption gates for tenant-aware consumers.
+
 This is the navigation entry point, not a second copy of the repository
 README. Documentation is grouped by capability and ownership.
 
