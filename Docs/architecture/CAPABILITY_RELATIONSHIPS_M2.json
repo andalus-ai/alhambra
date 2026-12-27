@@ -81,6 +81,21 @@
       "evidence": [
         "packages/alhambra_supply_chain_inventory_domain/README.md"
       ]
+    },
+    {
+      "id": "package:alhambra-finance-cash",
+      "kind": "package",
+      "catalog_ref": "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json#modules/finance/alhambra_finance_cash/pubspec.yaml",
+      "name": "Alhambra Finance Cash",
+      "status": "present",
+      "owner": "finance-cash",
+      "paths": [
+        "modules/finance/alhambra_finance_cash"
+      ],
+      "evidence": [
+        "modules/finance/alhambra_finance_cash/README.md",
+        "Docs/capabilities/finance/CASH_FOUNDATION_M2.md"
+      ]
     }
   ],
   "relationships": [
@@ -127,6 +142,24 @@
         {
           "path": "modules/README.md",
           "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Finance capability."
+        }
+      ]
+    },
+    {
+      "id": "finance-composes-cash",
+      "from": "module:finance",
+      "type": "composes",
+      "to": "package:alhambra-finance-cash",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/finance/README.md",
+          "claim": "Finance family documents Finance Cash as an optional capability package, not a mandatory family dependency."
+        },
+        {
+          "path": "Docs/capabilities/finance/CASH_FOUNDATION_M2.md",
+          "claim": "Finance Cash owns exact-money cash accounts, movements, physical counts and persistence ports independently of POS and Accounting."
         }
       ]
     }

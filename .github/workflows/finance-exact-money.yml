@@ -1,4 +1,4 @@
-name: Finance Money and Billing domain contracts
+name: Finance Money, Billing and Cash domain contracts
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - "modules/finance/ky_billing_domain/**"
       - "modules/finance/ky_billing_application/**"
       - "modules/finance/ky_billing_sqlite/**"
+      - "modules/finance/alhambra_finance_cash/**"
       - ".github/workflows/finance-exact-money.yml"
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - "modules/finance/ky_billing_domain/**"
       - "modules/finance/ky_billing_application/**"
       - "modules/finance/ky_billing_sqlite/**"
+      - "modules/finance/alhambra_finance_cash/**"
       - ".github/workflows/finance-exact-money.yml"
   workflow_dispatch:
 
@@ -121,6 +123,34 @@ jobs:
     defaults:
       run:
         working-directory: modules/finance/ky_billing_sqlite
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Dart SDK
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - name: Report SDK version
+        run: dart --version
+      - name: Resolve dependencies
+        run: dart pub get
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: dart analyze
+      - name: Run tests
+        run: dart test
+
+  cash-domain:
+    name: alhambra_finance_cash / Dart ${{ matrix.sdk }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ["3.12.0", "stable"]
+    defaults:
+      run:
+        working-directory: modules/finance/alhambra_finance_cash
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

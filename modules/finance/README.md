@@ -9,6 +9,7 @@ The family may contain independently owned capabilities, shared financial primit
 ```text
 modules/finance/                     # family / discovery boundary only
   ky_money/                          # exact Money value contract
+  alhambra_finance_cash/              # reusable Cash domain and persistence ports
   alhambra_accounting/                # neutral Flutter-independent Accounting contracts
   wallet/                            # exact-money wallet account/transaction contracts
   ky_currency/                       # legacy currency/FX source; migration candidate
@@ -79,7 +80,8 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | `ky_billing/`, `billing/` | Billing candidate + substantial legacy source | Harvest selectively; package shell and host dependencies still need repair |
 | `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
 | `ky_financial_core/` | Mixed legacy Finance UI/providers | Decompose by actual capability ownership; not canonical Finance Foundation |
-| `cash/` | Cash-management legacy source | Audit for Treasury/Cash ownership and Accounting integration |
+| `cash/` | Cash-management legacy source | Migration source only; harvest verified financial behavior into `alhambra_finance_cash` after consumer and persisted-data review |
+| `alhambra_finance_cash/` | New Finance Cash domain package | Keep POS independent; implement durable adapter and application coordinator in subsequent gates |
 | `ky_cashier/` | Legacy cashier prototype mixing POS, catalog, people, ticketing, receipt and reporting concerns | Do not merge wholesale; POS/Commerce concerns stay in their owners; harvest only verified financial cash-management behavior |
 | `ewallet/` | Wallet/stored-value source | Establish wallet liability, funds-flow and reconciliation contracts |
 | `financial_closing/` | Close/report legacy source | Split close orchestration, Accounting controls and Reporting ownership |
@@ -141,6 +143,7 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [Cashier and POS consolidation M0](../../Docs/capabilities/finance/CASHIER_POS_CONSOLIDATION_M0.md)
 - [Cashier and POS source audit M1](../../Docs/capabilities/finance/CASHIER_POS_SOURCE_AUDIT_M1.md)
+- [Finance Cash Foundation M2](../../Docs/capabilities/finance/CASH_FOUNDATION_M2.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
 
