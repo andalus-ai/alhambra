@@ -6,10 +6,14 @@ import 'numou_tenant_context_store.dart';
 /// authority. The host begins a switch before requesting tenant exchange and
 /// activates only the latest successful exchange result.
 final class NumouTenantContextManager {
-  NumouTenantContextManager({required NumouTenantContextStore store})
-      : _store = store;
+  NumouTenantContextManager({
+    required NumouTenantContextStore store,
+    Future<void> Function(String tenantId)? onTenantInvalidated,
+  })  : _store = store,
+        _onTenantInvalidated = onTenantInvalidated;
 
   final NumouTenantContextStore _store;
+  final Future<void> Function(String tenantId)? _onTenantInvalidated;
   Future<void> _writeTail = Future<void>.value();
   int _switchRevision = 0;
 
@@ -17,8 +21,9 @@ final class NumouTenantContextManager {
   /// credentials, and returns a revision ticket for the exchange operation.
   Future<int> beginSwitch() {
     final revision = ++_switchRevision;
-    final operation =
-        _writeTail.catchError((Object _) {}).then((_) => _store.clear());
+    final operation = _writeTail
+        .catchError((Object _) {})
+        .then((_) => _clearActiveTenant());
     _writeTail = operation;
     return operation.then((_) => revision);
   }
@@ -127,10 +132,49 @@ final class NumouTenantContextManager {
   /// exchange tickets and request leases.
   Future<void> clear() {
     ++_switchRevision;
-    final operation =
-        _writeTail.catchError((Object _) {}).then((_) => _store.clear());
+    final operation = _writeTail
+        .catchError((Object _) {})
+        .then((_) => _clearActiveTenant());
     _writeTail = operation;
     return operation;
+  }
+
+  /// Clears credentials/context and then invalidates only the previous
+  /// tenant's local cache namespace. Cleanup attempts both operations and
+  /// surfaces the first failure after both have been attempted.
+  Future<void> _clearActiveTenant() async {
+    NumouTenantContext? previousContext;
+    Object? failure;
+    StackTrace? failureStack;
+
+    void capture(Object error, StackTrace stackTrace) {
+      failure ??= error;
+      failureStack ??= stackTrace;
+    }
+
+    try {
+      previousContext = await _store.readContext();
+    } catch (error, stackTrace) {
+      capture(error, stackTrace);
+    }
+
+    try {
+      await _store.clear();
+    } catch (error, stackTrace) {
+      capture(error, stackTrace);
+    }
+
+    if (previousContext != null && _onTenantInvalidated != null) {
+      try {
+        await _onTenantInvalidated(previousContext!.tenantId);
+      } catch (error, stackTrace) {
+        capture(error, stackTrace);
+      }
+    }
+
+    if (failure != null) {
+      Error.throwWithStackTrace(failure!, failureStack!);
+    }
   }
 }
 

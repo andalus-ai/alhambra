@@ -9,7 +9,7 @@ dependencies:
     path: ../layout_core
   alhambra_layout_asset_processing:
     path: ../layout_asset_processing
-  alhambra_layout_shape:
+  alhambra_layout_asset_shape:
     path: ../layout_asset_shape
   image: ^4.13.1
 dev_dependencies:

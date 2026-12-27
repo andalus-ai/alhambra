@@ -1,5 +1,5 @@
 import 'package:alhambra_layout_core/layout_core.dart' show LayoutMetadataAssetReference;
-import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
 import 'layout_composite_shape_editing.dart';
 

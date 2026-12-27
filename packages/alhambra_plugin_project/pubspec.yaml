@@ -17,7 +17,10 @@ dependencies:
   alhambra_plugin_api:
     path: ../alhambra_plugin_api
   ky_project_management:
-    path: ../../modules/project/ky_project_management
+    git:
+      url: https://github.com/andalus-ai/alhambra-project.git
+      ref: 740373d91de630c66fb1ac49c23ba56111a58465
+      path: ky_project_management
 
 dev_dependencies:
   flutter_test:

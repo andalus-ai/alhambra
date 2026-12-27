@@ -18,6 +18,11 @@ class HiveDemoDataStore implements DemoDataStore {
   Future<void> write(String key, Object value) => _box.put(key, value);
 
   @override
+  Future<void> delete(String key) async {
+    await _box.delete(key);
+  }
+
+  @override
   Future<void> clear() async {
     await _box.clear();
   }
