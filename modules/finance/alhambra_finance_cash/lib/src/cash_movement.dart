@@ -2,7 +2,7 @@ import 'package:ky_money/ky_money.dart';
 
 import 'cash_scope.dart';
 
-enum CashMovementKind { receipt, disbursement, transfer, adjustment }
+enum CashMovementKind { openingBalance, receipt, disbursement, transfer, adjustment }
 
 enum CashAdjustmentDirection { increase, decrease }
 
@@ -76,6 +76,11 @@ final class CashMovement {
     if (fromAccountId != null) _required(fromAccountId!, 'fromAccountId');
     if (toAccountId != null) _required(toAccountId!, 'toAccountId');
     switch (kind) {
+      case CashMovementKind.openingBalance:
+        if (hasFrom || !hasTo || adjustmentDirection != null) {
+          throw ArgumentError('Opening balance requires only toAccountId.');
+        }
+        break;
       case CashMovementKind.receipt:
         if (hasFrom || !hasTo || adjustmentDirection != null) {
           throw ArgumentError('Receipt requires only toAccountId.');
