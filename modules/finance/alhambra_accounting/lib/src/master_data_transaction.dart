@@ -66,6 +66,37 @@ class FinancialPeriodAuditEvent {
 
 enum FinancialPeriodAuditAction { closed, reopened }
 
+/// Transactional integration event emitted by a master-data change.
+///
+/// Payload is a JSON-compatible snapshot. Adapters persist it in the same
+/// transaction as the aggregate and audit event; delivery is handled later by
+/// the host outbox dispatcher.
+class AccountingMasterDataOutboxMessage {
+  AccountingMasterDataOutboxMessage({
+    required this.id,
+    required this.aggregateType,
+    required this.aggregateId,
+    required this.eventType,
+    required this.occurredAt,
+    required this.idempotencyKey,
+    required Map<String, Object?> payload,
+  }) : payload = Map.unmodifiable(payload) {
+    _require(id, 'id');
+    _require(aggregateType, 'aggregateType');
+    _require(aggregateId, 'aggregateId');
+    _require(eventType, 'eventType');
+    _require(idempotencyKey, 'idempotencyKey');
+  }
+
+  final String id;
+  final String aggregateType;
+  final String aggregateId;
+  final String eventType;
+  final DateTime occurredAt;
+  final String idempotencyKey;
+  final Map<String, Object?> payload;
+}
+
 void _require(String value, String name) {
   if (value.trim().isEmpty) throw ArgumentError.value(value, name, 'must not be empty');
 }
@@ -124,6 +155,10 @@ abstract interface class AccountingMasterDataTransaction {
   Future<List<FinancialPeriodAuditEvent>> listFinancialPeriodAudit({
     String? periodKey,
   });
+
+  /// Appends a durable integration event in the same transaction as the
+  /// corresponding master-data and audit writes.
+  Future<void> appendOutboxMessage(AccountingMasterDataOutboxMessage message);
 }
 
 /// Atomic, trusted-scope unit of work for Accounting master data.
