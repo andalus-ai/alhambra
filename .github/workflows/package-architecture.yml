@@ -47,12 +47,16 @@ jobs:
         run: python -m unittest discover -s scripts/architecture -p 'test_*.py' -v
       - name: Validate package inventory and boundaries
         run: python scripts/architecture/check_packages.py --baseline scripts/architecture/package_architecture_baseline.json --json-output build/package-inventory.json
+      # Generate diagnostic evidence even when the boundary checker reports
+      # known migration debt. The checker remains a required failing gate.
       - name: Generate Dart source dependency graph
+        if: always()
         run: |
           python scripts/architecture/source_dependency_graph.py \
             --json-output build/architecture/source-dependency-graph.json \
             --markdown-output build/architecture/source-dependency-graph.md
       - name: Upload source dependency graph
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alhambra-source-dependency-graph
@@ -61,6 +65,7 @@ jobs:
             build/architecture/source-dependency-graph.md
           if-no-files-found: error
       - name: Upload package inventory
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alhambra-package-inventory
