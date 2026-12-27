@@ -218,6 +218,8 @@ final class RealtimeSubscriptionCoordinator {
     } else if (event is RealtimeSessionFailure ||
         event is RealtimeSessionClosed) {
       _session = null;
+      _sessionGeneration++;
+      _confirmedSubscriptionIds.clear();
       _failPending(StateError('Realtime session ended during subscription operation.'));
     }
   }
