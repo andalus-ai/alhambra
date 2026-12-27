@@ -283,7 +283,7 @@ void main() {
           scope: scope,
           accountId: 'drawer-1',
           nextStatus: CashAccountStatus.closed,
-          expectedRevision: 1,
+          expectedRevision: 2,
           actorId: 'admin-1',
           reason: 'Close drawer',
           occurredAt: DateTime.utc(2026, 1, 5),
