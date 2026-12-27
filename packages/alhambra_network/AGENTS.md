@@ -19,3 +19,7 @@ These rules apply to `packages/alhambra_network/**`.
 - Heartbeat deadlines are failure detection, not proof of server health or delivery. Do not automatically replay commands or infer message delivery from a pong.
 - Server and client implementations must agree on the handshake payload before enabling negotiated sessions. Keep tenant/principal authorization and credential refresh in the trusted host/backend boundary.
 - Test handshake timeout, unsupported version, early application sends, liveness timeout, and deterministic cleanup. Do not claim runtime/platform verification from fake-socket tests.
+
+- `RealtimeSessionClient` must bound outbound queued frames and inbound frame bytes. Queue capacity includes the active write; overflow is explicit and must never silently drop accepted commands.
+- A failed ordered write invalidates later queued writes on that connection; reject them rather than continuing under an uncertain delivery order. Do not describe local send completion as server acknowledgement.
+- Keep queue limits configurable and test UTF-8 byte accounting, saturation, FIFO serialization, write failure, pending cancellation and disposal. The session remains transport-neutral and must not add automatic replay.

@@ -62,9 +62,17 @@ configured liveness deadline is missed. Server-initiated pings are answered
 with a matching pong. Set `heartbeatInterval: Duration.zero` to disable client
 heartbeat scheduling when the server/transport owns liveness.
 
-The session layer does not implement reconnect, token refresh, subscription
-restoration, acknowledgement/replay, durable delivery, bounded outbound
-queues or exactly-once semantics. The handshake message kinds and payload
+The session layer applies bounded FIFO outbound writes (default 256 pending
+frames / 4 MiB) and rejects inbound text frames above the configured byte
+limit (default 1 MiB). Capacity includes the in-flight write. Overflow is
+reported to the caller; accepted frames are never silently dropped. A failed
+write rejects later queued frames because ordering on that connection is no
+longer trustworthy. These controls provide memory/backpressure bounds, not
+acknowledgement, durable delivery or exactly-once semantics.
+
+`RealtimeSendQueue` is also available as a standalone transport-neutral
+primitive. Its sender must represent one ordered write operation. Discarding
+pending frames does not cancel a platform write that has already started. The handshake message kinds and payload
 fields are a protocol contract: servers must implement the same contract
 before clients enable this session mode.
 

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'protocol_message.dart';
+import 'realtime_send_queue.dart';
 import '../websocket/websocket_client.dart';
 
 /// Reserved protocol message kinds used during session establishment/liveness.
@@ -61,6 +63,9 @@ final class RealtimeSessionClient {
     this.handshakeTimeout = const Duration(seconds: 10),
     this.heartbeatInterval = const Duration(seconds: 30),
     this.heartbeatTimeout = const Duration(seconds: 10),
+    this.maxInboundFrameBytes = 1024 * 1024,
+    this.maxOutboundPendingMessages = 256,
+    this.maxOutboundPendingBytes = 4 * 1024 * 1024,
     DateTime Function()? clock,
   })  : _socket = socket,
         _codec = codec,
@@ -74,6 +79,14 @@ final class RealtimeSessionClient {
     if (heartbeatTimeout <= Duration.zero) {
       throw ArgumentError.value(heartbeatTimeout, 'heartbeatTimeout');
     }
+    if (maxInboundFrameBytes < 1) {
+      throw ArgumentError.value(maxInboundFrameBytes, 'maxInboundFrameBytes');
+    }
+    _outbound = RealtimeSendQueue(
+      sender: _socket.send,
+      maxPendingMessages: maxOutboundPendingMessages,
+      maxPendingBytes: maxOutboundPendingBytes,
+    );
   }
 
   final WebSocketClient _socket;
@@ -82,6 +95,10 @@ final class RealtimeSessionClient {
   final Duration handshakeTimeout;
   final Duration heartbeatInterval;
   final Duration heartbeatTimeout;
+  final int maxInboundFrameBytes;
+  final int maxOutboundPendingMessages;
+  final int maxOutboundPendingBytes;
+  late final RealtimeSendQueue _outbound;
   final StreamController<RealtimeSessionEvent> _events =
       StreamController<RealtimeSessionEvent>.broadcast();
 
@@ -143,7 +160,7 @@ final class RealtimeSessionClient {
         'The system namespace is reserved.',
       );
     }
-    await _socket.send(_codec.encode(message));
+    await _outbound.enqueue(_codec.encode(message));
   }
 
   Future<void> close() async {
@@ -151,6 +168,7 @@ final class RealtimeSessionClient {
     if (_state == RealtimeSessionState.closing) return;
     _state = RealtimeSessionState.closing;
     _cancelTimers();
+    _outbound.discardPending();
     await _socketSubscription?.cancel();
     _socketSubscription = null;
     try {
@@ -168,6 +186,7 @@ final class RealtimeSessionClient {
 
   Future<void> dispose() async {
     await close();
+    _outbound.close();
     await _events.close();
   }
 
@@ -186,9 +205,9 @@ final class RealtimeSessionClient {
           'supported_protocol_versions': [realtimeProtocolVersion],
         },
       );
-      _socket.send(_codec.encode(hello)).catchError((Object error) {
-        _fail(error);
-      });
+      unawaited(_outbound.enqueue(_codec.encode(hello)).catchError((Object error) {
+        unawaited(_fail(error));
+      }));
       return;
     }
     if (event is WebSocketMessage) {
@@ -210,6 +229,10 @@ final class RealtimeSessionClient {
   void _handleFrame(Object data) {
     if (data is! String) {
       _fail(const FormatException('Realtime protocol expects text JSON frames.'));
+      return;
+    }
+    if (utf8.encode(data).length > maxInboundFrameBytes) {
+      _fail(const FormatException('Realtime frame exceeds the configured byte limit.'));
       return;
     }
     late final RealtimeMessage message;
@@ -295,9 +318,9 @@ final class RealtimeSessionClient {
       sentAt: _clock().toUtc(),
       payload: payload,
     );
-    _socket.send(_codec.encode(message)).catchError((Object error) {
-      _fail(error);
-    });
+    unawaited(_outbound.enqueue(_codec.encode(message)).catchError((Object error) {
+      unawaited(_fail(error));
+    }));
   }
 
   Future<void> _fail(Object error) async {
@@ -308,6 +331,7 @@ final class RealtimeSessionClient {
     }
     _state = RealtimeSessionState.failed;
     _cancelTimers();
+    _outbound.discardPending();
     _events.add(RealtimeSessionFailure(error));
     if (!(_readyCompleter?.isCompleted ?? true)) {
       _readyCompleter!.completeError(error);
