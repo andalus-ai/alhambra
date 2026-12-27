@@ -17,6 +17,7 @@ on:
       - "modules/finance/ky_billing_application/**"
       - "modules/finance/ky_billing_sqlite/**"
       - "modules/finance/alhambra_finance_cash/**"
+      - "modules/finance/alhambra_finance_cash_sqlite/**"
       - ".github/workflows/finance-exact-money.yml"
   workflow_dispatch:
 
