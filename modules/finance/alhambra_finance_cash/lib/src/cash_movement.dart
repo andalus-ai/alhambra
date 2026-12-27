@@ -73,6 +73,8 @@ final class CashMovement {
     }
     final hasFrom = fromAccountId != null;
     final hasTo = toAccountId != null;
+    if (fromAccountId != null) _required(fromAccountId!, 'fromAccountId');
+    if (toAccountId != null) _required(toAccountId!, 'toAccountId');
     switch (kind) {
       case CashMovementKind.receipt:
         if (hasFrom || !hasTo || adjustmentDirection != null) {
@@ -107,6 +109,8 @@ final class CashMovement {
         break;
     }
   }
+
+  static const int schemaVersion = 1;
 
   final String movementId;
   final CashScope scope;
