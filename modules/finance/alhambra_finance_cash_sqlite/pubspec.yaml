@@ -9,6 +9,8 @@ dependencies:
     path: ../../../packages/alhambra_data
   alhambra_finance_cash:
     path: ../alhambra_finance_cash
+  ky_money:
+    path: ../ky_money
 dev_dependencies:
   alhambra_data_sqlite:
     path: ../../../packages/alhambra_data_sqlite
