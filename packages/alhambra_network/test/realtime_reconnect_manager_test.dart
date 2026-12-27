@@ -34,7 +34,9 @@ final class _ReconnectSocket implements WebSocketClient {
   Future<void> send(Object message) async {}
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    await controller.close();
+  }
 }
 
 final class _FixedRandom implements Random {
