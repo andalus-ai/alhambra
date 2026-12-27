@@ -15,7 +15,8 @@ modules/finance/                     # family / discovery boundary only
   ky_accounting/                     # Accounting consolidation candidate
   billing/                            # legacy Billing source
   ky_billing/                         # Billing consolidation candidate
-  cash/                               # legacy cash-management source
+  cash/                               # legacy Treasury/Cash source; financial owner
+  ky_cashier/                         # legacy cashier prototype; migration source only
   ewallet/                            # stored-value/wallet source
   financial_closing/                  # legacy close/report source
   inventory/                          # ownership migration source; Inventory owns stock
@@ -76,6 +77,7 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
 | `ky_financial_core/` | Mixed legacy Finance UI/providers | Decompose by actual capability ownership; not canonical Finance Foundation |
 | `cash/` | Cash-management legacy source | Audit for Treasury/Cash ownership and Accounting integration |
+| `ky_cashier/` | Legacy cashier prototype mixing POS, catalog, people, ticketing, receipt and reporting concerns | Do not merge wholesale; POS/Commerce concerns stay in their owners; harvest only verified financial cash-management behavior |
 | `ewallet/` | Wallet/stored-value source | Establish wallet liability, funds-flow and reconciliation contracts |
 | `financial_closing/` | Close/report legacy source | Split close orchestration, Accounting controls and Reporting ownership |
 | `inventory/` | Domain leakage / migration source | Move stock ownership to Inventory/Supply Chain after consumer audit |
@@ -134,6 +136,7 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Finance family boundary proposal and rationale](../../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md)
 - [Finance family source and package map](../../Docs/capabilities/finance/M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
 - [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
+- [Cashier and POS consolidation M0](../../Docs/capabilities/finance/CASHIER_POS_CONSOLIDATION_M0.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
 
