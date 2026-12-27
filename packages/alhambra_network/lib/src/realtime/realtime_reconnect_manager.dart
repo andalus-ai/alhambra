@@ -109,7 +109,7 @@ final class RealtimeReconnectManager {
 
   Future<void> dispose() async {
     if (_state == RealtimeReconnectState.disposed) return;
-    _generation++;
+    _advanceGeneration();
     _cancelRetryWait();
     await _detachSession();
     _setState(RealtimeReconnectState.disposed);
