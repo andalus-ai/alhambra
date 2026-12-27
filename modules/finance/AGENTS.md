@@ -18,7 +18,7 @@ Finance is an optional, independently composable capability. It owns financial t
 - Keep monetary primitives and accounting domain contracts Flutter-independent.
 - Keep screens, Riverpod providers, routing, persistence, device APIs, PDF/document export and provider SDKs outside the domain core.
 - Use host-injected ports and immutable DTOs across capability boundaries.
-- Finance must not depend on POS, Commerce, Project, Inventory UI or the transitional `alhambra/` application.
+- Finance must not depend on POS, Commerce, Project, Inventory UI or any product-specific application.
 - Reuse Alhambra's existing plugin API/runtime/host. Do not introduce another module manager or manifest system.
 - Keep packages optional and dependencies acyclic.
 
