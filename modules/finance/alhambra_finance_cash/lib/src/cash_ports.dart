@@ -37,7 +37,12 @@ abstract interface class CashTransaction {
 
   /// Creates an account with a unique code within its legal entity. The account
   /// creation and optional opening-balance movement may share this transaction.
-  Future<void> createAccount(CashAccount account);
+  Future<void> createAccount({
+    required CashAccount account,
+    required String actorId,
+    required String reason,
+    required DateTime occurredAt,
+  });
 
   /// Applies an audited lifecycle transition using optimistic concurrency.
   /// Active may become suspended or closed; suspended may become active or
@@ -48,6 +53,9 @@ abstract interface class CashTransaction {
     required String accountId,
     required CashAccountStatus nextStatus,
     required int expectedRevision,
+    required String actorId,
+    required String reason,
+    required DateTime occurredAt,
     DateTime? closedAt,
   });
 
