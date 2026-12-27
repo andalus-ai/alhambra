@@ -18,6 +18,36 @@ trap 'rm -rf "$HOST_PARENT"' EXIT
 
 flutter create --platforms=android,ios --project-name alhambra_sqflite_host "$HOST_DIR"
 
+# Add a test-only Android channel that signals when the integration test
+# is ready for the runner to background and foreground the installed app.
+ANDROID_ACTIVITY="$HOST_DIR/android/app/src/main/kotlin/com/example/alhambra_sqflite_host/MainActivity.kt"
+mkdir -p "$(dirname "$ANDROID_ACTIVITY")"
+cat > "$ANDROID_ACTIVITY" <<'KOTLIN'
+package com.example.alhambra_sqflite_host
+
+import android.util.Log
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "alhambra/sqflite_lifecycle_test"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "readyForExternalBackground") {
+                Log.i("ALHAMBRA_LIFECYCLE", "READY_FOR_BACKGROUND")
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
+    }
+}
+KOTLIN
+
 python3 - "$HOST_DIR/pubspec.yaml" "$PACKAGE_PATH" "$HOST_PACKAGE_PATH" "$DATA_PACKAGE_PATH" <<'PY'
 from pathlib import Path
 import sys
@@ -52,6 +82,7 @@ PY
 mkdir -p "$HOST_DIR/integration_test"
 cp "$TEST_DIR/sqflite_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/sqflite_app_lifecycle_resume_test.dart" "$HOST_DIR/integration_test/"
+cp "$TEST_DIR/sqflite_android_background_resume_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_process_restart_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_interrupted_write_test.dart" "$HOST_DIR/integration_test/"
@@ -61,6 +92,54 @@ flutter pub get
 # Retain the M20 low-level and preference-store conformance checks.
 flutter test integration_test/sqflite_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
 flutter test integration_test/sqflite_app_lifecycle_resume_test.dart --reporter expanded -d "$DEVICE_ID"
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  # The test is intentionally skipped on iOS; M32 covers iOS framework
+  # lifecycle notifications but not OS-driven background/foreground.
+  flutter test integration_test/sqflite_android_background_resume_test.dart --reporter expanded -d "$DEVICE_ID"
+else
+  GRADLE_FILE="$HOST_DIR/android/app/build.gradle"
+  if [[ ! -f "$GRADLE_FILE" ]]; then
+    GRADLE_FILE="$HOST_DIR/android/app/build.gradle.kts"
+  fi
+  APP_ID="$(grep -Eho 'applicationId[[:space:]]*=?[[:space:]]*"[^"]+"' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
+  if [[ -z "$APP_ID" ]]; then
+    echo "Could not determine generated Android application ID." >&2
+    exit 1
+  fi
+
+  adb -s "$DEVICE_ID" logcat -c -s ALHAMBRA_LIFECYCLE:I
+  LIFECYCLE_LOG="$HOST_PARENT/android-background-resume.log"
+  flutter test integration_test/sqflite_android_background_resume_test.dart \
+    --reporter expanded -d "$DEVICE_ID" >"$LIFECYCLE_LOG" 2>&1 &
+  TEST_PID=$!
+  READY=0
+  for attempt in $(seq 1 90); do
+    if adb -s "$DEVICE_ID" logcat -d -s ALHAMBRA_LIFECYCLE:I | grep -q "READY_FOR_BACKGROUND"; then
+      READY=1
+      break
+    fi
+    if ! kill -0 "$TEST_PID" 2>/dev/null; then
+      cat "$LIFECYCLE_LOG"
+      exit 1
+    fi
+    sleep 1
+  done
+  if [[ "$READY" -ne 1 ]]; then
+    kill "$TEST_PID" 2>/dev/null || true
+    cat "$LIFECYCLE_LOG"
+    echo "Integration app did not reach the background-transition checkpoint." >&2
+    exit 1
+  fi
+
+  adb -s "$DEVICE_ID" shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb -s "$DEVICE_ID" shell monkey -p "$APP_ID" 1
+  if ! wait "$TEST_PID"; then
+    cat "$LIFECYCLE_LOG"
+    exit 1
+  fi
+  cat "$LIFECYCLE_LOG"
+fi
 flutter test integration_test/dashboard_preference_native_integration_test.dart --reporter expanded -d "$DEVICE_ID"
 flutter test integration_test/dashboard_preference_interrupted_write_test.dart --reporter expanded -d "$DEVICE_ID"
 

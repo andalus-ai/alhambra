@@ -353,5 +353,6 @@ navigation layer; do not add another long inventory to this file.
 
 - [Native sqflite app lifecycle resume M32](MOBILE_SQLITE_APP_LIFECYCLE_RESUME_M32.md) — verifies the retained native SQLite connection remains usable after Flutter inactive/paused/resumed lifecycle notifications, while explicitly distinguishing test-binding dispatch from OS backgrounding and suspension.
 
+- [Android native SQLite background and foreground M33](MOBILE_SQLITE_ANDROID_BACKGROUND_FOREGROUND_M33.md) — exercises a real Android emulator task background/foreground transition while retaining an open native SQLite connection; explicitly does not claim iOS OS-driven lifecycle coverage.
 
 - [F&B Kitchen ticket lifecycle integration M27](architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md) — adds a controller-level regression for queued → firing → plating → ready → verified handoff → served, including active-queue closure, action history and handoff audit assertions.
