@@ -39,6 +39,21 @@
       ]
     },
     {
+      "id": "module:fnb",
+      "kind": "module-family",
+      "catalog_ref": "modules/catalog.json#fnb",
+      "name": "Food and Beverage",
+      "status": "present",
+      "owner": "fnb",
+      "paths": [
+        "modules/fnb"
+      ],
+      "evidence": [
+        "modules/README.md",
+        "modules/catalog.json"
+      ]
+    },
+    {
       "id": "module:finance",
       "kind": "module-family",
       "catalog_ref": "modules/catalog.json#finance",
@@ -54,18 +69,17 @@
       ]
     },
     {
-      "id": "module:fnb",
-      "kind": "module-family",
-      "catalog_ref": "modules/catalog.json#fnb",
-      "name": "Food and Beverage",
+      "id": "package:supply-chain-inventory-domain",
+      "kind": "package",
+      "catalog_ref": "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json#packages/alhambra_supply_chain_inventory_domain/pubspec.yaml",
+      "name": "Supply Chain Inventory Domain",
       "status": "present",
-      "owner": "fnb",
+      "owner": "supply-chain-inventory",
       "paths": [
-        "modules/fnb"
+        "packages/alhambra_supply_chain_inventory_domain"
       ],
       "evidence": [
-        "modules/README.md",
-        "modules/catalog.json"
+        "packages/alhambra_supply_chain_inventory_domain/README.md"
       ]
     },
     {
@@ -97,34 +111,52 @@
         "modules/finance/alhambra_finance_cash_sqlite/README.md",
         "Docs/capabilities/finance/CASH_FOUNDATION_M2B.md"
       ]
-    },
-    {
-      "id": "package:supply-chain-inventory-domain",
-      "kind": "package",
-      "catalog_ref": "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json#packages/alhambra_supply_chain_inventory_domain/pubspec.yaml",
-      "name": "Supply Chain Inventory Domain",
-      "status": "present",
-      "owner": "supply-chain-inventory",
-      "paths": [
-        "packages/alhambra_supply_chain_inventory_domain"
-      ],
-      "evidence": [
-        "packages/alhambra_supply_chain_inventory_domain/README.md"
-      ]
     }
   ],
   "relationships": [
     {
-      "id": "cash-sqlite-implements-cash-ports",
-      "from": "package:alhambra-finance-cash-sqlite",
-      "type": "depends_on",
-      "to": "package:alhambra-finance-cash",
+      "id": "fnb-composes-commerce",
+      "from": "module:fnb",
+      "type": "composes",
+      "to": "module:commerce",
       "confidence": "documented",
       "status": "documented",
       "evidence": [
         {
-          "path": "modules/finance/alhambra_finance_cash_sqlite/README.md",
-          "claim": "The optional SQLite adapter implements the persistence ports of the database-independent Finance Cash domain."
+          "path": "modules/README.md",
+          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Commerce, Inventory and Finance capabilities."
+        }
+      ]
+    },
+    {
+      "id": "fnb-composes-inventory-domain",
+      "from": "module:fnb",
+      "type": "composes",
+      "to": "package:supply-chain-inventory-domain",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/README.md",
+          "claim": "The F&B family guide describes F&B as composing shared Inventory capability."
+        },
+        {
+          "path": "packages/alhambra_supply_chain_inventory_domain/README.md",
+          "claim": "The Inventory package identifies Supply Chain Inventory as owner of warehouses, stock, receipts, lots, reservations and movements, and documents an F&B integration seam."
+        }
+      ]
+    },
+    {
+      "id": "fnb-composes-finance",
+      "from": "module:fnb",
+      "type": "composes",
+      "to": "module:finance",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/README.md",
+          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Finance capability."
         }
       ]
     },
@@ -147,48 +179,16 @@
       ]
     },
     {
-      "id": "fnb-composes-commerce",
-      "from": "module:fnb",
-      "type": "composes",
-      "to": "module:commerce",
+      "id": "cash-sqlite-implements-cash-ports",
+      "from": "package:alhambra-finance-cash-sqlite",
+      "type": "depends_on",
+      "to": "package:alhambra-finance-cash",
       "confidence": "documented",
       "status": "documented",
       "evidence": [
         {
-          "path": "modules/README.md",
-          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Commerce, Inventory and Finance capabilities."
-        }
-      ]
-    },
-    {
-      "id": "fnb-composes-finance",
-      "from": "module:fnb",
-      "type": "composes",
-      "to": "module:finance",
-      "confidence": "documented",
-      "status": "documented",
-      "evidence": [
-        {
-          "path": "modules/README.md",
-          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Finance capability."
-        }
-      ]
-    },
-    {
-      "id": "fnb-composes-inventory-domain",
-      "from": "module:fnb",
-      "type": "composes",
-      "to": "package:supply-chain-inventory-domain",
-      "confidence": "documented",
-      "status": "documented",
-      "evidence": [
-        {
-          "path": "modules/README.md",
-          "claim": "The F&B family guide describes F&B as composing shared Inventory capability."
-        },
-        {
-          "path": "packages/alhambra_supply_chain_inventory_domain/README.md",
-          "claim": "The Inventory package identifies Supply Chain Inventory as owner of warehouses, stock, receipts, lots, reservations and movements, and documents an F&B integration seam."
+          "path": "modules/finance/alhambra_finance_cash_sqlite/README.md",
+          "claim": "The optional SQLite adapter implements the persistence ports of the database-independent Finance Cash domain."
         }
       ]
     }
