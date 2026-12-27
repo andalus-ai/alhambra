@@ -134,6 +134,13 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
+      "path": "modules/digit/layout_asset_shape/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
       "path": "modules/digit/layout_asset_shape_editor/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "digit",
@@ -142,13 +149,6 @@
     },
     {
       "path": "modules/digit/layout_asset_shape_preview/pubspec.yaml",
-      "ownership_layer": "domain-capability-candidate",
-      "logical_owner": "digit",
-      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "modules/digit/layout_asset_shape/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "digit",
       "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
@@ -176,6 +176,13 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
+      "path": "modules/digit/layout_editor/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "digit",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
       "path": "modules/digit/layout_editor_core/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "digit",
@@ -184,13 +191,6 @@
     },
     {
       "path": "modules/digit/layout_editor_flutter/pubspec.yaml",
-      "ownership_layer": "domain-capability-candidate",
-      "logical_owner": "digit",
-      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "modules/digit/layout_editor/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "digit",
       "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
@@ -225,25 +225,11 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
-      "path": "modules/finance/alhambra_accounting/pubspec.yaml",
-      "ownership_layer": "domain-capability",
-      "logical_owner": "finance-accounting",
-      "disposition": "product-neutral Flutter-independent Accounting contracts; current public surface is deliberately narrow and ledger extraction remains staged",
-      "evidence": "modules/finance/alhambra_accounting/README.md and modules/finance/alhambra_accounting/lib/alhambra_accounting.dart; package presence does not prove full Accounting capability readiness"
-    },
-    {
-      "path": "modules/finance/alhambra_finance_cash_sqlite/pubspec.yaml",
-      "ownership_layer": "integration-adapter",
-      "logical_owner": "finance-cash",
-      "disposition": "optional SQLite persistence adapter over alhambra_data.Database; host owns database lifecycle, encryption, backup, recovery and platform qualification",
-      "evidence": "modules/finance/alhambra_finance_cash_sqlite/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2B.md; adapter presence does not prove host platform or deployment qualification"
-    },
-    {
-      "path": "modules/finance/alhambra_finance_cash/pubspec.yaml",
-      "ownership_layer": "domain-capability",
-      "logical_owner": "finance-cash",
-      "disposition": "new exact-money Cash domain and persistence-port contracts; adapter and application readiness not yet established",
-      "evidence": "modules/finance/alhambra_finance_cash/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2.md; package presence does not prove runtime or durable adapter readiness"
+      "path": "modules/finance/ky_accounting/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
       "path": "modules/finance/ky_accounting_sqlite/pubspec.yaml",
@@ -253,7 +239,7 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
-      "path": "modules/finance/ky_accounting/pubspec.yaml",
+      "path": "modules/finance/ky_billing/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "finance",
       "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
@@ -279,20 +265,6 @@
       "logical_owner": "finance",
       "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "modules/finance/ky_billing/pubspec.yaml",
-      "ownership_layer": "domain-capability-candidate",
-      "logical_owner": "finance",
-      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "modules/finance/ky_cashier/pubspec.yaml",
-      "ownership_layer": "legacy-or-shared-candidate",
-      "logical_owner": "finance",
-      "disposition": "legacy migration-only starter package manifest; not a production cashier or Finance capability",
-      "evidence": "modules/finance/ky_cashier/README.md classifies this package as legacy application source and prohibits publishing or wholesale migration"
     },
     {
       "path": "modules/finance/ky_currency/pubspec.yaml",
@@ -344,6 +316,13 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
+      "path": "modules/fnb/ky_kitchen/pubspec.yaml",
+      "ownership_layer": "domain-capability-candidate",
+      "logical_owner": "fnb",
+      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
       "path": "modules/fnb/ky_kitchen_network/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "fnb",
@@ -358,7 +337,7 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
-      "path": "modules/fnb/ky_kitchen/pubspec.yaml",
+      "path": "modules/fnb/ky_restaurant/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "fnb",
       "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
@@ -366,13 +345,6 @@
     },
     {
       "path": "modules/fnb/ky_restaurant_kitchen/pubspec.yaml",
-      "ownership_layer": "domain-capability-candidate",
-      "logical_owner": "fnb",
-      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "modules/fnb/ky_restaurant/pubspec.yaml",
       "ownership_layer": "domain-capability-candidate",
       "logical_owner": "fnb",
       "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
@@ -405,13 +377,6 @@
       "logical_owner": "mobility",
       "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "modules/payment/adapters/stripe_flutter/pubspec.yaml",
-      "ownership_layer": "integration-adapter",
-      "logical_owner": "payment",
-      "disposition": "optional provider-specific Flutter adapter; keep isolated from provider-neutral payment core",
-      "evidence": "tracked pubspec.yaml path on main; package manifest identifies Stripe Flutter adapter and depends on alhambra_payment_core"
     },
     {
       "path": "modules/payment/core/pubspec.yaml",
@@ -575,6 +540,13 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
+      "path": "packages/alhambra_data/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
       "path": "packages/alhambra_data_file_local/pubspec.yaml",
       "ownership_layer": "shared-infrastructure",
       "logical_owner": "Shared technical or presentation infrastructure",
@@ -617,7 +589,7 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
-      "path": "packages/alhambra_data/pubspec.yaml",
+      "path": "packages/alhambra_identity/pubspec.yaml",
       "ownership_layer": "shared-infrastructure",
       "logical_owner": "Shared technical or presentation infrastructure",
       "disposition": "optional; validate domain neutrality and dependency direction",
@@ -632,13 +604,6 @@
     },
     {
       "path": "packages/alhambra_identity_sqlite/pubspec.yaml",
-      "ownership_layer": "shared-infrastructure",
-      "logical_owner": "Shared technical or presentation infrastructure",
-      "disposition": "optional; validate domain neutrality and dependency direction",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "packages/alhambra_identity/pubspec.yaml",
       "ownership_layer": "shared-infrastructure",
       "logical_owner": "Shared technical or presentation infrastructure",
       "disposition": "optional; validate domain neutrality and dependency direction",
@@ -687,6 +652,13 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
+      "path": "packages/alhambra_network/pubspec.yaml",
+      "ownership_layer": "shared-infrastructure",
+      "logical_owner": "Shared technical or presentation infrastructure",
+      "disposition": "optional; validate domain neutrality and dependency direction",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
       "path": "packages/alhambra_network_connectivity/pubspec.yaml",
       "ownership_layer": "shared-infrastructure",
       "logical_owner": "Shared technical or presentation infrastructure",
@@ -695,13 +667,6 @@
     },
     {
       "path": "packages/alhambra_network_dio/pubspec.yaml",
-      "ownership_layer": "shared-infrastructure",
-      "logical_owner": "Shared technical or presentation infrastructure",
-      "disposition": "optional; validate domain neutrality and dependency direction",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "packages/alhambra_network/pubspec.yaml",
       "ownership_layer": "shared-infrastructure",
       "logical_owner": "Shared technical or presentation infrastructure",
       "disposition": "optional; validate domain neutrality and dependency direction",
@@ -722,17 +687,17 @@
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
-      "path": "packages/alhambra_plugin_host_services/pubspec.yaml",
-      "ownership_layer": "review-required",
-      "logical_owner": "Unclassified package",
-      "disposition": "manual ownership review required",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
       "path": "packages/alhambra_plugin_host/pubspec.yaml",
       "ownership_layer": "framework-infrastructure-review",
       "logical_owner": "Framework API/runtime/host surface",
       "disposition": "review dependency direction and minimal-host needs",
+      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "packages/alhambra_plugin_host_services/pubspec.yaml",
+      "ownership_layer": "review-required",
+      "logical_owner": "Unclassified package",
+      "disposition": "manual ownership review required",
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
@@ -853,6 +818,41 @@
       "logical_owner": "Shared technical or presentation infrastructure",
       "disposition": "optional; validate domain neutrality and dependency direction",
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/payment/adapters/stripe_flutter/pubspec.yaml",
+      "ownership_layer": "integration-adapter",
+      "logical_owner": "payment",
+      "disposition": "optional provider-specific Flutter adapter; keep isolated from provider-neutral payment core",
+      "evidence": "tracked pubspec.yaml path on main; package manifest identifies Stripe Flutter adapter and depends on alhambra_payment_core"
+    },
+    {
+      "path": "modules/finance/alhambra_finance_cash/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "finance-cash",
+      "disposition": "new exact-money Cash domain and persistence-port contracts; adapter and application readiness not yet established",
+      "evidence": "modules/finance/alhambra_finance_cash/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2.md; package presence does not prove runtime or durable adapter readiness"
+    },
+    {
+      "path": "modules/finance/alhambra_accounting/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "finance-accounting",
+      "disposition": "product-neutral Flutter-independent Accounting contracts; current public surface is deliberately narrow and ledger extraction remains staged",
+      "evidence": "modules/finance/alhambra_accounting/README.md and modules/finance/alhambra_accounting/lib/alhambra_accounting.dart; package presence does not prove full Accounting capability readiness"
+    },
+    {
+      "path": "modules/finance/ky_cashier/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy migration-only starter package manifest; not a production cashier or Finance capability",
+      "evidence": "modules/finance/ky_cashier/README.md classifies this package as legacy application source and prohibits publishing or wholesale migration"
+    },
+    {
+      "path": "modules/finance/alhambra_finance_cash_sqlite/pubspec.yaml",
+      "ownership_layer": "integration-adapter",
+      "logical_owner": "finance-cash",
+      "disposition": "optional SQLite persistence adapter over alhambra_data.Database; host owns database lifecycle, encryption, backup, recovery and platform qualification",
+      "evidence": "modules/finance/alhambra_finance_cash_sqlite/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2B.md; adapter presence does not prove host platform or deployment qualification"
     }
   ]
 }
