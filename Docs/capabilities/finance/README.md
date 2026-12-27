@@ -92,6 +92,7 @@ The generic POS capability remains Commerce-owned. Finance consumes versioned sh
 - [M3-K1 shared Accounting master-data transaction](M3K1_SHARED_ACCOUNTING_MASTER_DATA_TRANSACTION.md)
 - [M3-K2 product-neutral Alhambra Accounting ownership](M3K2_PRODUCT_NEUTRAL_ACCOUNTING_OWNERSHIP.md)
 - [M3-K3 neutral Accounting core contracts](M3K3_NEUTRAL_ACCOUNTING_CORE_CONTRACTS.md)
+- [M3-K4 exact posting contract extraction](M3K4_EXACT_POSTING_CONTRACT_EXTRACTION.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)
