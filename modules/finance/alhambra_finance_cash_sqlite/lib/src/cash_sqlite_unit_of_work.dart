@@ -60,6 +60,8 @@ final class _CashSqliteTransaction implements CashTransaction {
     required String reason,
     required DateTime occurredAt,
   }) async {
+    _required(actorId, 'actorId');
+    _required(reason, 'reason');
     if (account.revision != 1 || account.status != CashAccountStatus.active) {
       throw ArgumentError('New Cash accounts must be active at revision 1.');
     }
@@ -114,6 +116,8 @@ final class _CashSqliteTransaction implements CashTransaction {
     required DateTime occurredAt,
     DateTime? closedAt,
   }) async {
+    _required(actorId, 'actorId');
+    _required(reason, 'reason');
     final account = await getAccount(scope, accountId);
     if (account == null) throw CashPersistenceConflict('cash_account_not_found');
     if (account.revision != expectedRevision) {
@@ -274,6 +278,19 @@ final class _CashSqliteTransaction implements CashTransaction {
       }
       if (account.revision != expectedAccountRevisions[accountId]) {
         throw CashPersistenceConflict('cash_account_revision_conflict');
+      }
+      final balance = await getBalance(movement.scope, accountId);
+      if (balance == null) throw CashPersistenceConflict('cash_account_not_found');
+      if (account.kind == CashAccountKind.physicalDrawer ||
+          account.kind == CashAccountKind.pettyCashFund) {
+        final delta = Money(
+          currency: movement.amount.currency,
+          coefficient: movement.amount.coefficient * BigInt.from(_entrySign(movement, accountId)),
+          scale: movement.amount.scale,
+        );
+        if (balance.balance.add(delta).coefficient.isNegative) {
+          throw CashPersistenceConflict('cash_insufficient_balance');
+        }
       }
       accounts[accountId] = account;
     }
@@ -612,4 +629,10 @@ BigInt _readBigInt(Object? value, String field) {
     throw FormatException('Invalid Cash $field.', value);
   }
   return BigInt.parse(value);
+}
+
+void _required(String value, String field) {
+  if (value.trim().isEmpty) {
+    throw ArgumentError.value(value, field, 'Must not be blank.');
+  }
 }
