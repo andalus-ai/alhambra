@@ -23,3 +23,9 @@ These rules apply to `packages/alhambra_network/**`.
 - `RealtimeSessionClient` must bound outbound queued frames and inbound frame bytes. Queue capacity includes the active write; overflow is explicit and must never silently drop accepted commands.
 - A failed ordered write invalidates later queued writes on that connection; reject them rather than continuing under an uncertain delivery order. Do not describe local send completion as server acknowledgement.
 - Keep queue limits configurable and test UTF-8 byte accounting, saturation, FIFO serialization, write failure, pending cancellation and disposal. The session remains transport-neutral and must not add automatic replay.
+
+- `RealtimeReconnectManager` is an optional transport-neutral lifecycle coordinator, not a platform connectivity service. Inject a factory that creates a fresh session/socket for every attempt.
+- Retry only within an explicit budget and use capped exponential backoff with full jitter. Hosts own permanent/transient error classification and may inject connectivity gating.
+- Stop/dispose must invalidate stale generations and cancel scheduled retry waits. Never let callbacks from an old session mutate the current lifecycle.
+- Reconnection performs a fresh protocol handshake only. Never replay business commands, infer delivery, refresh credentials implicitly, or restore domain subscriptions inside the network package.
+- Test retry budgets, permanent-error classification, fresh-session creation, cancellation and post-ready failure recovery. Fake-socket tests do not establish native/browser transport conformance.
