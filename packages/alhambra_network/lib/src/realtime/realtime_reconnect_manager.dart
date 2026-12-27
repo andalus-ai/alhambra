@@ -171,19 +171,29 @@ final class RealtimeReconnectManager {
     _lastError = error;
     // Invalidate callbacks from the failed session before starting recovery.
     final nextGeneration = ++_generation;
-    unawaited(_detachSession());
+    _setState(RealtimeReconnectState.waitingToRetry);
+    unawaited(_recoverAfterEstablishedFailure(error, nextGeneration));
+  }
+
+  Future<void> _recoverAfterEstablishedFailure(
+    Object error,
+    int generation,
+  ) async {
+    await _detachSession();
+    if (!_isCurrent(generation)) return;
     if (!_shouldRetry(error) || _reconnectAttempts >= maxReconnectAttempts) {
       _setState(RealtimeReconnectState.exhausted);
       return;
     }
     _reconnectAttempts++;
-    _setState(RealtimeReconnectState.waitingToRetry);
-    unawaited(_waitBeforeRetry(nextGeneration, _retryDelay(_reconnectAttempts))
-        .then((_) async {
-      if (_isCurrent(nextGeneration)) {
-        await _runAttempts(nextGeneration);
-      }
-    }));
+    await _waitBeforeRetry(generation, _retryDelay(_reconnectAttempts));
+    if (!_isCurrent(generation)) return;
+    try {
+      await _runAttempts(generation);
+    } catch (_) {
+      // The manager exposes exhaustion and lastError as state; background
+      // recovery must not leak an unhandled asynchronous error.
+    }
   }
 
   Future<void> _waitBeforeRetry(int generation, Duration delay) async {
