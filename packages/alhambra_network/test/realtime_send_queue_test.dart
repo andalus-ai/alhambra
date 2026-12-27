@@ -56,6 +56,28 @@ void main() {
       queue.close();
     });
 
+    test('rejects aggregate pending-byte overflow', () async {
+      final gate = Completer<void>();
+      final queue = RealtimeSendQueue(
+        maxPendingMessages: 3,
+        maxPendingBytes: 4,
+        sender: (_) => gate.future,
+      );
+
+      final accepted = queue.enqueue('abc');
+      await expectLater(
+        queue.enqueue('de'),
+        throwsA(isA<RealtimeQueueFullException>()),
+      );
+      expect(queue.pendingMessages, 1);
+      expect(queue.pendingBytes, 3);
+
+      gate.complete();
+      await accepted;
+      expect(queue.pendingBytes, 0);
+      queue.close();
+    });
+
     test('discard rejects waiting frames but lets in-flight write settle',
         () async {
       final gate = Completer<void>();
