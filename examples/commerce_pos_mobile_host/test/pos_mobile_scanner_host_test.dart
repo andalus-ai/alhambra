@@ -232,6 +232,46 @@ void main() {
     expect(driver.disposeCalls, 1);
   });
 
+  testWidgets('publishes paused state while camera stop is pending', (
+    tester,
+  ) async {
+    final driver = _FakeDriver()..stopGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop scanning'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+
+    // The host updates immediately instead of waiting for native shutdown.
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
+    expect(driver.stopCalls, 1);
+
+    // Further background notifications must not enqueue duplicate stops.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    expect(driver.stopCalls, 1);
+
+    driver.stopGate!.complete();
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   testWidgets('locks scanner when lifecycle stop fails', (tester) async {
     final driver = _FakeDriver();
     final composition = POSMobileHardwareComposition(
@@ -372,6 +412,7 @@ class _FakeDriver implements MobilePOSScannerDriver {
   Object? startError;
   Object? stopError;
   Completer<void>? startGate;
+  Completer<void>? stopGate;
 
   @override
   Stream<MobilePOSScannerReading> get readings => controller.stream;
@@ -392,6 +433,7 @@ class _FakeDriver implements MobilePOSScannerDriver {
   @override
   Future<void> stop() async {
     stopCalls++;
+    await stopGate?.future;
     if (stopError case final error?) throw error;
   }
 

@@ -34,6 +34,27 @@ The reader must enforce tenant/workspace visibility and authorization. The
 plugin receives only a read model and has no direct access to repositories,
 database connections, Product internals or legacy app state.
 
+## Demo fixtures
+
+The plugin also implements `DemoDataContributor`. Its three deterministic
+catalog fixtures are synthetic Product/Catalog read-model projections. The
+host can seed them only when this plugin is explicitly selected for a demo
+profile:
+
+```dart
+final demo = DemoDataService(
+  demoStore,
+  contributors: [catalogPlugin],
+);
+await demo.seedIfEmpty();
+```
+
+The host owns the demo store and maps the namespaced fixture records into the
+host's demo query adapter. The plugin's normal `CommerceCatalogReader` remains
+the only path used by the view; no demo storage dependency is introduced into
+the plugin. Increment `demoDataSchemaVersion` when the serialized fixture
+shape changes. Do not reuse these records in staging or production.
+
 ## Ownership
 
 - Product owns product identity, SKU and variant master data.

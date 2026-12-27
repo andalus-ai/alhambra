@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:alhambra_layout_core/layout_core.dart';
-import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
 
 /// Non-interactive handle overlay to stack above [LayoutEditorCanvas].

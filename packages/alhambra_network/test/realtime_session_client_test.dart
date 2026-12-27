@@ -213,5 +213,37 @@ void main() {
       await subscription.cancel();
       await session.dispose();
     });
+    test('fails closed when an inbound frame exceeds the byte limit', () async {
+      final socket = _Socket();
+      final session = RealtimeSessionClient(
+        socket: socket,
+        heartbeatInterval: Duration.zero,
+        maxInboundFrameBytes: 256,
+      );
+      final failure = Completer<RealtimeSessionFailure>();
+      final subscription = session.events
+          .where((event) => event is RealtimeSessionFailure)
+          .listen((event) => failure.complete(event as RealtimeSessionFailure));
+
+      final connecting = session.connect('ws://example.test/realtime');
+      await Future<void>.delayed(Duration.zero);
+      socket.receive(_systemMessage(RealtimeSystemMessageKind.ready, {
+        'protocol_version': realtimeProtocolVersion,
+      }));
+      await connecting;
+
+      socket.receive(RealtimeMessage(
+        messageId: 'oversized',
+        kind: 'test.large',
+        sentAt: DateTime.utc(2026),
+        payload: {'value': List<String>.filled(512, 'x').join()},
+      ));
+
+      await failure.future.timeout(const Duration(seconds: 1));
+      expect(session.state, RealtimeSessionState.failed);
+      expect(socket.closed, isTrue);
+      await subscription.cancel();
+      await session.dispose();
+    });
   });
 }

@@ -5,7 +5,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
-import 'package:alhambra_extension/alhambra_extension.dart';
+import 'package:alhambra_sdk/alhambra_extension.dart';
 
 class CommandPaletteDialog extends StatefulWidget {
   final CommandRegistry registry;

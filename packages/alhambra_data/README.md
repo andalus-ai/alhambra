@@ -53,6 +53,49 @@ also cancel/drain tenant-bound work and clear tenant-specific in-memory view
 state as appropriate; do not call a global cache `clear()` when only one
 tenant is being switched.
 
+
+## Cache namespaces
+
+The base `Cache` contract remains intentionally small and backward-compatible:
+its `clear()` method clears the entire cache. Do not use it to implement a
+tenant switch or tenant logout when the cache may contain entries belonging
+to other tenants.
+
+For independently invalidatable partitions, use the optional
+`PartitionedCache` capability and compose a `CacheNamespace` view:
+
+```dart
+final cache = MemoryCache();
+final tenantCache = CacheNamespace(
+  cache: cache,
+  namespace: 'tenant:<stable-organization-id>',
+);
+
+await tenantCache.put('profile', profile);
+final cachedProfile = await tenantCache.get<Profile>('profile');
+
+// Clears only this namespace; other tenants and global keys remain.
+await tenantCache.clear();
+```
+
+Namespace identifiers must be stable and unique within the backing cache.
+Avoid secrets or access tokens in namespace names. The namespace API separates
+global string keys from namespaced keys and isolates each namespace from every
+other namespace. `CacheNamespace.clear()` delegates to
+`PartitionedCache.clearNamespace`; it never falls back to global `Cache.clear`.
+
+Adapters that only implement `Cache` remain compatible but cannot be wrapped
+in `CacheNamespace`. A persistent or remote adapter must implement
+`PartitionedCache` with durable, atomic namespace filtering/invalidation
+before it can safely support tenant-scoped cache lifecycle. Do not simulate
+that capability with a process-local key registry: it loses invalidation
+metadata on restart and can leave stale tenant data behind.
+
+`MemoryCache` implements `PartitionedCache` for in-process use and tests.
+The current `alhambra_data_sqlite` adapter does not implement a cache
+contract; no persistent SQLite cache semantics are implied by this API.
+These namespaces are local data partitioning, not authorization or encryption.
+
 ## Verification
 
 Package tests:
@@ -87,3 +130,57 @@ the tenant-bound credential and authorize every mutation independently. A
 cancel/drain overlapping sync runs during tenant changes, and tenant-protected
 dispatchers should additionally compose the Numou request lifecycle guard when
 using Numou.
+
+## Cache ownership inside a tenant (M21)
+## Consumer adoption status (M22)
+
+The generic cache contracts are opt-in. The current host stores reviewed for M22 are dedicated demo-profile storage, generic key/value adapters, a POS outbox snapshot port and application-local ObjectBox persistence; they are not interchangeable implementations of `Cache`. Do not wrap them in tenant namespaces merely because they persist data. A tenant-aware consumer must be migrated at its actual owner with trusted tenant identity, complete call-site tracing, persisted-data migration and cross-tenant lifecycle tests. See the [M22 consumer audit](../../Docs/architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) for the inspected surfaces and adoption criteria.
+
+
+A tenant namespace is the invalidation boundary, not the key-ownership
+boundary. When several capabilities share that tenant namespace, give each
+capability a stable CacheKeyScope rather than inventing ad-hoc string
+prefixes:
+
+```dart
+final tenantCache = CacheNamespace(
+  cache: partitionedCache,
+  namespace: trustedTenantId,
+);
+final catalogCache = CacheKeyScope(
+  cache: tenantCache,
+  scope: 'commerce.catalog',
+);
+final crmCache = CacheKeyScope(
+  cache: tenantCache,
+  scope: 'crm.contacts',
+);
+
+await catalogCache.put('item:42', catalogItem);
+await crmCache.put('contact:42', crmContact);
+
+// Tenant lifecycle clears the enclosing tenant namespace once.
+await tenantCache.clear();
+```
+
+CacheKeyScope exposes only get/put/remove, intentionally no clear().
+Feature-level code therefore cannot accidentally clear another feature's
+entries or the whole tenant partition. Use stable, non-secret owner IDs; nested
+scopes are supported. The scope/key encoding is deterministic and
+delimiter-safe. The @alhambra-scope: prefix is reserved: do not write raw
+keys with that prefix into the same backing cache view.
+
+Ownership rules:
+
+- Global, user/device and tenant data must use distinct explicit ownership
+  boundaries; do not put tenant-owned values in the unscoped global cache.
+- Within a tenant namespace, every capability must use a unique stable owner
+  scope. Do not share an owner scope between unrelated modules.
+- Only the tenant lifecycle/composition root should retain the
+  CacheNamespace and call its clear(); feature services receive their
+  CacheKeyScope view.
+- A cache namespace or key scope is local partitioning, not authorization,
+  encryption, membership proof or a substitute for server-side checks.
+- A cache API cannot prove that every caller chose the correct scope. Enforce
+  ownership through dependency injection and code review; do not treat the
+  helper as a security boundary.

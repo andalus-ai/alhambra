@@ -11,7 +11,7 @@ import 'package:ky_accounting/accounting/states/fin_statement/financial_report_p
 import 'package:ky_accounting/accounting/states/fin_statement/financial_report_release_distribution_provider.dart';
 import 'package:ky_accounting/accounting/states/fin_statement/financial_report_release_signoff_provider.dart';
 
-const _asOf = DateTime(2026, 12, 21);
+final _asOf = DateTime(2026, 12, 21);
 const _periodKey = 'FY2026';
 
 final _requirement = FinancialReportReleaseSignOffRequirement(
@@ -44,7 +44,7 @@ final _verifiedIntegrity = FinancialReportPackageIntegrity(
 );
 
 FinancialReportReleaseSignOffResolution _signedResolution() {
-  return const FinancialReportReleaseSignOffResolution(
+  return FinancialReportReleaseSignOffResolution(
     requirementId: 'approval',
     status: FinancialReportReleaseSignOffStatus.signed,
     signer: 'Finance director',
@@ -54,7 +54,7 @@ FinancialReportReleaseSignOffResolution _signedResolution() {
 }
 
 FinancialReportReleaseDistributionResolution _acknowledgedResolution() {
-  return const FinancialReportReleaseDistributionResolution(
+  return FinancialReportReleaseDistributionResolution(
     recipientId: 'board',
     status: FinancialReportReleaseDistributionStatus.acknowledged,
     owner: 'Company secretary',

@@ -211,4 +211,74 @@ void main() {
     }
   });
 
+  testWidgets('native SQLite survives repeated queued close and reopen cycles',
+      (tester) async {
+    final directory = await getDatabasesPath();
+    final path = '$directory/alhambra_native_lifecycle_stress.sqlite';
+    await deleteDatabase(path);
+
+    const cycles = 12;
+    const writesPerCycle = 4;
+    final database = SqfliteDatabase(path: path);
+
+    try {
+      await database.open();
+      await database.execute(
+        'CREATE TABLE lifecycle_records ('
+        'id INTEGER PRIMARY KEY, cycle INTEGER NOT NULL, value TEXT NOT NULL)',
+      );
+
+      for (var cycle = 0; cycle < cycles; cycle++) {
+        final queuedWrites = [
+          for (var write = 0; write < writesPerCycle; write++)
+            database.execute(
+              'INSERT INTO lifecycle_records (cycle, value) '
+              'VALUES (:cycle, :value)',
+              parameters: {
+                'cycle': cycle,
+                'value': 'cycle-$cycle-write-$write',
+              },
+            ),
+        ];
+
+        // Queue lifecycle requests immediately after the writes. The adapter's
+        // FIFO contract requires close, reopen and the following read to run
+        // after every write in this batch.
+        final queuedClose = database.close();
+        final queuedOpen = database.open();
+        final queuedRead = database.query(
+          'SELECT COUNT(*) AS count FROM lifecycle_records',
+        );
+
+        await Future.wait([...queuedWrites, queuedClose, queuedOpen]);
+        expect(database.isOpen, isTrue);
+        expect((await queuedRead).single['count'], (cycle + 1) * writesPerCycle);
+
+        final cycleRows = await database.query(
+          'SELECT value FROM lifecycle_records WHERE cycle = :cycle '
+          'ORDER BY id',
+          parameters: {'cycle': cycle},
+        );
+        expect(cycleRows, [
+          for (var write = 0; write < writesPerCycle; write++)
+            {'value': 'cycle-$cycle-write-$write'},
+        ]);
+      }
+
+      // Duplicate lifecycle calls must remain safe after the stress sequence.
+      await Future.wait([database.close(), database.close(), database.close()]);
+      expect(database.isOpen, isFalse);
+      await Future.wait([database.open(), database.open(), database.open()]);
+      expect(database.isOpen, isTrue);
+
+      final allRows = await database.query(
+        'SELECT COUNT(*) AS count FROM lifecycle_records',
+      );
+      expect(allRows.single['count'], cycles * writesPerCycle);
+    } finally {
+      await database.close();
+      await deleteDatabase(path);
+    }
+  });
+
 }

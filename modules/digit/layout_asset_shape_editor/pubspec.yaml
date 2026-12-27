@@ -12,7 +12,7 @@ dependencies:
     path: ../layout_core
   alhambra_layout_editor:
     path: ../layout_editor
-  alhambra_layout_shape:
+  alhambra_layout_asset_shape:
     path: ../layout_asset_shape
 dev_dependencies:
   flutter_test:

@@ -9,13 +9,15 @@ The family may contain independently owned capabilities, shared financial primit
 ```text
 modules/finance/                     # family / discovery boundary only
   ky_money/                          # exact Money value contract
+  alhambra_accounting/                # neutral Flutter-independent Accounting contracts
   wallet/                            # exact-money wallet account/transaction contracts
   ky_currency/                       # legacy currency/FX source; migration candidate
   accounting/                         # legacy Accounting UI/source
   ky_accounting/                     # Accounting consolidation candidate
   billing/                            # legacy Billing source
   ky_billing/                         # Billing consolidation candidate
-  cash/                               # legacy cash-management source
+  cash/                               # legacy Treasury/Cash source; financial owner
+  ky_cashier/                         # legacy cashier prototype; migration source only
   ewallet/                            # stored-value/wallet source
   financial_closing/                  # legacy close/report source
   inventory/                          # ownership migration source; Inventory owns stock
@@ -41,6 +43,7 @@ A directory or `pubspec.yaml` does not prove package readiness, independent rele
 There is **no monolithic Finance Foundation package**. Reuse the smallest stable owner:
 
 - `ky_money` owns exact Money, currency-code value semantics and explicit rounding.
+- `alhambra_accounting` owns only proven product-neutral, Flutter-independent Accounting contracts; it must not become a catch-all Finance foundation.
 - `wallet` owns wallet account read models and posted transaction contracts over `ky_money`. Payment methods, provider attempts and payment execution remain Payment-owned; ledger posting and durable balance authority remain trusted Finance services. It stays Flutter-independent and owns no currency catalog, FX provider, ledger, invoice, tax, persistence, tenant authorization or UI.
 - Currency catalog and currency metadata are reference-data concerns. Keep provider/network/UI implementations outside value primitives.
 - FX quotes and conversion policies belong to an explicit FX capability or narrow contract package if multiple consumers require them. Do not make FX mandatory for Money.
@@ -68,14 +71,16 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | Source path | Classification | Direction |
 |---|---|---|
 | `ky_money/` | Shared primitive package | Keep small; preserve exact arithmetic and serialization contract |
+| `alhambra_accounting/` | Neutral Accounting core contracts | SDK-only package; scope and non-ledger snapshot contracts extracted; ledger/domain extraction remains staged |
 | `wallet/` | New Flutter-independent wallet account snapshot and exact transaction contracts | Additive Finance capability over `ky_money`; Passenger migration remains pending |
-| `ky_accounting/`, `accounting/` | Accounting candidate + legacy UI/source | Canonicalize Accounting ownership; keep compatibility while tracing consumers |
-| `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only |
+| `ky_accounting/`, `accounting/` | Accounting capability + legacy UI/source | Canonical Alhambra Accounting ownership; neutral package migration is additive and consumer-driven |
+| `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only; neutral package identity is a staged migration |
 | `ky_billing_domain/` | New Flutter-independent exact invoice totals contract over `ky_money` | Additive contract; no legacy DTO or persistence migration yet |
 | `ky_billing/`, `billing/` | Billing candidate + substantial legacy source | Harvest selectively; package shell and host dependencies still need repair |
 | `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
 | `ky_financial_core/` | Mixed legacy Finance UI/providers | Decompose by actual capability ownership; not canonical Finance Foundation |
 | `cash/` | Cash-management legacy source | Audit for Treasury/Cash ownership and Accounting integration |
+| `ky_cashier/` | Legacy cashier prototype mixing POS, catalog, people, ticketing, receipt and reporting concerns | Do not merge wholesale; POS/Commerce concerns stay in their owners; harvest only verified financial cash-management behavior |
 | `ewallet/` | Wallet/stored-value source | Establish wallet liability, funds-flow and reconciliation contracts |
 | `financial_closing/` | Close/report legacy source | Split close orchestration, Accounting controls and Reporting ownership |
 | `inventory/` | Domain leakage / migration source | Move stock ownership to Inventory/Supply Chain after consumer audit |
@@ -134,6 +139,7 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Finance family boundary proposal and rationale](../../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md)
 - [Finance family source and package map](../../Docs/capabilities/finance/M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
 - [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
+- [Cashier and POS consolidation M0](../../Docs/capabilities/finance/CASHIER_POS_CONSOLIDATION_M0.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
 

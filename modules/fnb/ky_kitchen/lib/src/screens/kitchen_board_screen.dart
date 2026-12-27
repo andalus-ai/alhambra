@@ -314,6 +314,8 @@ class _TicketQueuePane extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (controller.ticketSelectionAnnouncement case final announcement?)
+          Semantics(liveRegion: true, label: announcement),
         _TicketQueueHeader(
           selectedLoad: selectedLoad,
           ticketCount: visibleTicketCount,
@@ -378,6 +380,13 @@ class _TicketQueuePane extends StatelessWidget {
         ],
         KitchenTicketDetailPanel(
           ticket: selectedTicket,
+          emptyMessage:
+              controller.ticketSelectionAnnouncement?.startsWith(
+                    'Previously selected ticket',
+                  ) ==
+                  true
+              ? 'No ticket selected. Choose another ticket from this station, or clear the station filter.'
+              : 'No ticket selected. Choose a ticket from the queue.',
           now: controller.queue.now,
           averageFireMinutes: selectedLoad?.station.averageFireMinutes,
           verifiedHandoffStepIds: selectedTicket == null

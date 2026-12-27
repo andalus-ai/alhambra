@@ -3,13 +3,13 @@
   "repository": "andalus-ai/alhambra",
   "ref": "main",
   "snapshot_date": "2026-12-21",
-  "manifest_count": 115,
+  "manifest_count": 116,
   "counts": {
     "product/application": 1,
     "example/demo": 8,
     "domain-capability-candidate": 51,
     "legacy-or-shared-candidate": 6,
-    "integration-adapter": 2,
+    "integration-adapter": 3,
     "framework-infrastructure-review": 4,
     "shared-infrastructure": 19,
     "domain-capability": 8,
@@ -825,6 +825,13 @@
       "logical_owner": "Shared technical or presentation infrastructure",
       "disposition": "optional; validate domain neutrality and dependency direction",
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
+    },
+    {
+      "path": "modules/payment/adapters/stripe_flutter/pubspec.yaml",
+      "ownership_layer": "integration-adapter",
+      "logical_owner": "payment",
+      "disposition": "optional provider-specific Flutter adapter; keep isolated from provider-neutral payment core",
+      "evidence": "tracked pubspec.yaml path on main; package manifest identifies Stripe Flutter adapter and depends on alhambra_payment_core"
     }
   ]
 }

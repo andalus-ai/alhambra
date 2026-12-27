@@ -10,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  alhambra_accounting:
+    path: ../alhambra_accounting
   alhambra_ui:
     path: ../../../packages/alhambra_ui
   crypto: ^3.0.6

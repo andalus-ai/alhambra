@@ -11,8 +11,9 @@
       "status": "present",
       "classification": "domain-capability-family",
       "owner": "commerce",
-      "purpose": "Commerce and POS capability family; nested packages retain individual package ownership.",
-      "documentation": "modules/commerce/README.md"
+      "purpose": "Commercial capability family (Catalog, Cart, Checkout, Order, Channel, Promotion and POS composition); consumes Product, Payment, Finance, Supply Chain, CRM and Hardware owners without duplicating their domain records.",
+      "documentation": "modules/commerce/README.md",
+      "review_note": "Legacy source tree under staged consolidation; see Docs/architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md. Do not infer package/plugin readiness from folders."
     },
     {
       "id": "project",
@@ -79,13 +80,12 @@
       "id": "layout-builder-tools",
       "name": "Layout builder tools",
       "paths": [
-        "modules/tools/ky_layout_builder",
-        "modules/tools/layout_builder"
+        "modules/tools/ky_layout_builder"
       ],
       "status": "present",
       "classification": "shared-tooling-review",
       "owner": "tools",
-      "purpose": "Layout-builder source trees under consolidation and package-boundary audit.",
+      "purpose": "Remaining in-repository legacy layout-builder tooling; the multipurpose Digit layout-builder product is maintained in its separate repository.",
       "documentation": "Docs/architecture/LAYOUT_BUILDER_FOUNDATION_AUDIT_M0.md"
     },
     {
@@ -142,11 +142,12 @@
       "paths": [
         "modules/coffee"
       ],
-      "status": "present",
+      "status": "source-absent",
       "classification": "vertical-product-pack-candidate",
       "owner": "coffee",
       "purpose": "Coffee vertical source family; verify composition and shared domain ownership before extraction.",
-      "documentation": "modules/fnb/README.md"
+      "documentation": "modules/fnb/README.md",
+      "review_note": "Source directory is absent from the current tree; verify repository ownership and consumers before restoring or recreating it."
     },
     {
       "id": "security",
@@ -179,7 +180,6 @@
         "modules/gallery",
         "modules/household",
         "modules/job",
-        "modules/consul",
         "modules/common"
       ],
       "status": "present",

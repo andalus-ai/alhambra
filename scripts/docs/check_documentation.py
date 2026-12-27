@@ -206,7 +206,8 @@ def main() -> int:
             added: list[str] = []
         elif args.base_ref:
             paths, added = changed_paths(args.base_ref, args.head_ref)
-            errors.extend(check_document_ownership(added))\n            errors.extend(check_owner_readmes(newly_added_owner_directories(args.base_ref, args.head_ref)))
+            errors.extend(check_document_ownership(added))
+            errors.extend(check_owner_readmes(newly_added_owner_directories(args.base_ref, args.head_ref)))
         else:
             paths, added = [], []
 

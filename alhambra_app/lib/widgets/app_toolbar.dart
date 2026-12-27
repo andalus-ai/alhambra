@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:alhambra_extension/alhambra_extension.dart';
+import 'package:alhambra_sdk/alhambra_extension.dart';
 import '../config/translations/app_localizations.dart';
 import '../providers/module_manager_provider.dart';
 import '../theme/app_colors.dart';

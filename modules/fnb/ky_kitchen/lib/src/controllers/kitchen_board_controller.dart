@@ -61,6 +61,7 @@ class KitchenBoardController extends ChangeNotifier {
   KitchenTicketActionHistoryFilter _selectedActionHistoryFilter =
       KitchenTicketActionHistoryFilter.all;
   KitchenTicketActionResult? _lastActionResult;
+  String? _ticketSelectionAnnouncement;
   KitchenTicketActionHistory _actionHistory = KitchenTicketActionHistory();
   List<KitchenHandoffAuditEntry> _handoffAuditEntries = const [];
   final Map<String, Map<String, KitchenHandoffVerificationRecord>>
@@ -104,6 +105,12 @@ class KitchenBoardController extends ChangeNotifier {
 
   /// Most recent ticket action result produced by this controller.
   KitchenTicketActionResult? get lastActionResult => _lastActionResult;
+
+  /// Latest explicit operator ticket-selection announcement, if any.
+  ///
+  /// Background queue refreshes and automatic selection normalization do not
+  /// change this value; only a new explicit [selectTicket] action does.
+  String? get ticketSelectionAnnouncement => _ticketSelectionAnnouncement;
 
   /// Recent ticket action outcomes, newest first.
   KitchenTicketActionHistory get actionHistory => _actionHistory;
@@ -250,6 +257,10 @@ class KitchenBoardController extends ChangeNotifier {
       return;
     }
 
+    final previouslySelectedTicket = _selectedTicketId == null
+        ? null
+        : _ticketById(_selectedTicketId!);
+
     if (stations != null) {
       _stations = List<FnbKitchenStation>.unmodifiable(stations);
     }
@@ -265,7 +276,10 @@ class KitchenBoardController extends ChangeNotifier {
 
     _rebuildBoard();
     _pruneHandoffVerification();
-    _normalizeSelection(chooseStationWhenMissing: false);
+    _normalizeSelection(
+      chooseStationWhenMissing: false,
+      previouslySelectedTicket: previouslySelectedTicket,
+    );
     notifyListeners();
   }
 
@@ -345,6 +359,8 @@ class KitchenBoardController extends ChangeNotifier {
 
     _selectedStationId = nextStationId;
     _selectedTicketId = nextTicketId;
+    _ticketSelectionAnnouncement =
+        'Selected ticket for ${ticket.customerLabel}, ${ticket.stationName}, order ${ticket.orderId}.';
     notifyListeners();
   }
 
@@ -353,6 +369,7 @@ class KitchenBoardController extends ChangeNotifier {
     if (_selectedTicketId == null) return;
 
     _selectedTicketId = null;
+    _ticketSelectionAnnouncement = null;
     notifyListeners();
   }
 
@@ -451,6 +468,9 @@ class KitchenBoardController extends ChangeNotifier {
     }
 
     final ticket = _queue.tickets[ticketIndex];
+    final previouslySelectedTicket = _selectedTicketId == ticketId
+        ? ticket
+        : null;
     final blockReason = ticketActionBlockReason(ticket: ticket, action: action);
     if (blockReason != null) {
       final result = _storeActionResult(
@@ -491,7 +511,10 @@ class KitchenBoardController extends ChangeNotifier {
     _queue = KitchenTicketQueue(tickets: updatedTickets, now: _queue.now);
     _rebuildBoard();
     _pruneHandoffVerification();
-    _normalizeSelection(chooseStationWhenMissing: false);
+    _normalizeSelection(
+      chooseStationWhenMissing: false,
+      previouslySelectedTicket: previouslySelectedTicket,
+    );
     final result = _storeActionResult(
       KitchenTicketActionResult(
         action: action,
@@ -614,7 +637,10 @@ class KitchenBoardController extends ChangeNotifier {
     return true;
   }
 
-  void _normalizeSelection({required bool chooseStationWhenMissing}) {
+  void _normalizeSelection({
+    required bool chooseStationWhenMissing,
+    KitchenTicket? previouslySelectedTicket,
+  }) {
     if (_selectedStationId != null &&
         _loadByStationId(_selectedStationId!) == null) {
       _selectedStationId = null;
@@ -628,7 +654,23 @@ class KitchenBoardController extends ChangeNotifier {
       _selectedStationId = _preferredStationIdForFilter();
     }
 
-    _normalizeTicketSelection(chooseTicketWhenMissing: true);
+    // Lifecycle/data refreshes must not silently move selection to a
+    // different ticket. Operators can choose another ticket from the queue.
+    _normalizeTicketSelection(chooseTicketWhenMissing: false);
+
+    final previous = previouslySelectedTicket;
+    if (previous != null &&
+        _selectedTicketId == null &&
+        !_queue.priorityTickets.any((ticket) => ticket.id == previous.id)) {
+      final current = _ticketById(previous.id);
+      final disposition = current == null
+          ? 'is no longer available'
+          : 'was ${current.stage.label.toLowerCase()}';
+      _ticketSelectionAnnouncement =
+          'Previously selected ticket for ${previous.customerLabel}, '
+          '${previous.stationName}, order ${previous.orderId} $disposition. '
+          'Choose another ticket from the queue.';
+    }
   }
 
   void _normalizeTicketSelection({required bool chooseTicketWhenMissing}) {

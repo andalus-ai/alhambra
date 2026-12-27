@@ -18,6 +18,9 @@ export 'src/cache/cache.dart';
 export 'src/cache/cache_entry.dart';
 export 'src/cache/cache_policy.dart';
 export 'src/cache/memory_cache.dart';
+export 'src/cache/partitioned_cache.dart';
+export 'src/cache/cache_namespace.dart';
+export 'src/cache/cache_key_scope.dart';
 
 // Connectivity
 export 'src/connectivity/connectivity_status.dart';

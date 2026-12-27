@@ -5,7 +5,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 ## Responsibility boundaries
 
 - Commerce owns catalog, cart, checkout and order workflows. Finance owns accounting treatment.
-- POS owns terminal and cash-session workflows, not a second ledger.
+- Commerce/POS owns terminal, cashier, checkout and operational cash-session workflows; Finance owns cash funds, accountable cash movements, settlement/reconciliation and accounting treatment. POS remains independently composable without Finance.
 - Project owns operational budgets and cost attribution; Finance owns accounting treatment and ledger records.
 - Inventory/Supply Chain owns stock items, warehouses, quantities and movements. Finance consumes approved valuation events.
 - Payment-provider execution is a host/adapter concern. A payment attempt or callback is not itself a ledger posting.
@@ -28,7 +28,8 @@ Finance is an optional capability family. It owns financial truth and accounting
 | Area | Classification |
 |---|---|
 | `ky_money/` | Canonical exact-money primitive. |
-| `ky_accounting/` | Accounting domain contracts and migration candidate. |
+| `alhambra_accounting/` | Canonical neutral SDK-only Accounting contracts; currently scope and non-ledger snapshot ports. |
+| `ky_accounting/` | Transitional Flutter application/source package; compatibility re-exports neutral core contracts. |
 | `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
 | `ky_billing_domain/` | Exact invoice totals and immutable invoice snapshots. |
 | `ky_billing_application/` | Flutter-independent read and transactional issue ports. |
@@ -37,8 +38,13 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_financial_core/` | Mixed legacy Finance models/providers/presentation. |
 | `ky_currency/` | Legacy currency/FX source. |
 | `cash/`, `ewallet/` | Legacy Treasury and stored-value source. |
+| `ky_cashier/` | Legacy cashier prototype; migration source only, not canonical Finance ownership. |
 | `financial_closing/` | Legacy close/report source. |
 | `inventory/` | Ownership migration source; Inventory/Supply Chain owns stock. |
+
+## Cashier and POS boundary
+
+The generic POS capability remains Commerce-owned. Finance consumes versioned shift-close and tender-settlement evidence; it owns financial cash balances, cash movements, reconciliation results and Accounting integration. Do not merge the legacy `ky_cashier` application into Finance wholesale. See [Cashier and POS Consolidation M0](CASHIER_POS_CONSOLIDATION_M0.md) for source disposition and migration gates.
 
 ## Architecture and migration evidence
 
@@ -78,6 +84,9 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M3-I strict financial-period snapshot import](M3I_STRICT_PERIOD_SNAPSHOT_IMPORT.md)
 - [M3-J-A authoritative posting-context conformance](M3JA_AUTHORITATIVE_CONTEXT_CONFORMANCE.md)
 - [M3-J-B exact SQLite transaction lifecycle](M3JB_EXACT_SQLITE_TRANSACTION_LIFECYCLE.md)
+- [M3-K1 shared Accounting master-data transaction](M3K1_SHARED_ACCOUNTING_MASTER_DATA_TRANSACTION.md)
+- [M3-K2 product-neutral Alhambra Accounting ownership](M3K2_PRODUCT_NEUTRAL_ACCOUNTING_OWNERSHIP.md)
+- [M3-K3 neutral Accounting core contracts](M3K3_NEUTRAL_ACCOUNTING_CORE_CONTRACTS.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)

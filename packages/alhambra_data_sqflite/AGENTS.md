@@ -137,3 +137,47 @@ These rules supplement the repository root `AGENTS.md`.
   native plugin close-error behavior, physical-device reliability, power-loss
   durability, multi-process lifecycle coordination or filesystem-fault
   recovery.
+
+
+## Native lifecycle stress M31
+
+- On Android and iOS native integration lanes, repeat same-instance batches of
+  bound writes followed by queued close/reopen/read requests against the real
+  sqflite plugin.
+- Assert FIFO ordering by checking that each queued read observes every write
+  from the preceding batch, and verify ordered row values after each cycle.
+- Verify repeated concurrent close and open requests leave one usable adapter
+  state and all committed rows intact.
+- Keep native plugin coverage distinct from FFI fault-injection tests. This
+  scenario exercises successful native lifecycle operations; it does not
+  simulate native close failures, process death, power loss, physical devices,
+  cross-process writers or filesystem corruption.
+
+
+## App lifecycle resume M32
+
+- Keep the Flutter lifecycle transition scenario in a dedicated native
+  integration test and run it on both Android and iOS native lanes.
+- Verify the observer receives inactive, paused and resumed notifications in
+  order; after resume, verify the retained native database connection can read
+  committed rows and accept a new committed write.
+- Be explicit that test-binding lifecycle dispatch is not OS-driven
+  backgrounding, suspension, process scheduling, process death or power-loss
+  evidence. Keep the separate M21 process-restart scenario distinct.
+- Do not add automatic database close/reopen policy to the adapter; lifecycle
+  ownership remains with the application host.
+
+
+## Android OS background and foreground M33
+
+- Keep OS-driven Android task background/foreground coverage in the generated
+  integration host, not in the reusable sqflite adapter.
+- With a file-backed native database connection open, move the Android task
+  to the background and foreground it again; assert the observer receives
+  paused then resumed, the same adapter remains open, committed data is
+  readable and a new write succeeds.
+- Keep the Android-only evidence explicit. An iOS test skip is not iOS
+  background/foreground evidence; M32's test-binding lifecycle scenario is a
+  separate, narrower check.
+- Do not infer process-death, memory-pressure, physical-device, power-loss,
+  cross-process or filesystem-fault guarantees from a task transition test.
