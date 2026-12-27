@@ -37,6 +37,7 @@ export 'src/realtime/realtime_dispatcher.dart';
 export 'src/realtime/realtime_subscription_registry.dart';
 export 'src/realtime/realtime_session_client.dart';
 export 'src/realtime/realtime_send_queue.dart';
+export 'src/realtime/realtime_reconnect_manager.dart';
 
 // WebSocket
 export 'src/websocket/websocket_client.dart';
