@@ -2,10 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart' as sqlite;
-import 'package:ky_accounting/accounting/accounting_core/models/exact_ledger_posting.dart';
-import 'package:ky_accounting/accounting/accounting_core/models/ledger_posting.dart';
-import 'package:ky_accounting/accounting/accounting_core/ports/accounting_posting_transaction.dart';
-import 'package:ky_accounting/accounting/accounting_core/ports/exact_accounting_posting_transaction.dart';
+import 'package:alhambra_accounting/alhambra_accounting.dart';
 
 /// SQLite persistence for exact-money postings. Uses a separate table family
 /// and migration marker; legacy schema and payloads are never rewritten.
@@ -299,27 +296,6 @@ final class _SqliteExactAccountingPostingTransaction
     ]);
   }
 
-  // Legacy methods are intentionally rejected to prevent mixing double-based
-  // records with exact-money postings in one workflow.
-  @override
-  Future<LedgerPosting?> findPostingBySource(PostingSourceIdentity source) =>
-      Future.error(UnsupportedError('Use the exact-money posting API.'));
-
-  @override
-  Future<void> insertPosting(LedgerPosting posting) =>
-      Future.error(UnsupportedError('Use the exact-money posting API.'));
-
-  @override
-  Future<void> insertIdempotencyRecord(PostingIdempotencyRecord record) =>
-      Future.error(UnsupportedError('Use the exact-money posting API.'));
-
-  @override
-  Future<void> appendAuditRecord(AccountingPostingAuditRecord record) =>
-      Future.error(UnsupportedError('Use appendExactAuditRecord.'));
-
-  @override
-  Future<void> appendOutboxMessage(AccountingPostingOutboxMessage message) =>
-      Future.error(UnsupportedError('Use appendExactOutboxMessage.'));
 }
 
 List<Object?> _sourceArgs(PostingSourceIdentity source) => [
