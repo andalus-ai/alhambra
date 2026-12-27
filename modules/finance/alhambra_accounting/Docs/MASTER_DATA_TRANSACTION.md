@@ -2,10 +2,7 @@
 
 ## Contract boundary
 
-`AccountingMasterDataUnitOfWork` is the only write boundary for neutral CoA
-and financial-period master data. It exposes a trusted
-`AccountingPersistenceScope` and executes one callback in one durable
-transaction. The transaction surface deliberately has no delete operation:
+`AccountingMasterDataUnitOfWork` is the neutral combined master-data and exact-ledger transaction boundary. It extends the exact posting unit-of-work contract and supplies a composite transaction that exposes exact posting plus CoA/period operations. The exact-only and combined entry points must use the same physical transaction engine and scope; neither may create a second persistence authority. It exposes a trusted `AccountingPersistenceScope` and executes one callback in one durable transaction. The transaction surface deliberately has no delete operation:
 accounts and periods are retained and changed through controlled replacement
 and lifecycle transitions.
 
@@ -48,10 +45,7 @@ It must then use one master-data transaction to:
 
 A close operation must not be implemented as a period write followed by a
 separate audit write. Reopen must require a non-empty reason and preserve the
-prior close evidence in the audit trail. The master-data transaction does not
-itself create or post a closing journal; that belongs to the exact posting
-workflow and must be coordinated through an explicit application transaction
-strategy.
+prior close evidence in the audit trail. The combined transaction exposes the exact-posting methods as well as master-data methods, so the closing journal, period transition, audit and outbox can participate in the same adapter transaction when policy requires it. Do not call the exact-only UoW from inside the combined callback.
 
 ## Idempotency and retries
 
@@ -61,6 +55,8 @@ requested command fingerprint; a reused key with different intent is a
 conflict. A duplicate key must never create a second transition.
 
 ## Adapter strategy
+
+The earlier M3-K1 `ky_accounting` port remains a compatibility boundary for existing workflow DTOs. It is not a second canonical model or persistence authority; new adapters should implement the neutral contract and provide an explicit mapping at the legacy application boundary.
 
 SQLite and server database implementations can implement this interface
 without leaking database handles into the domain package. SQLite must use a
