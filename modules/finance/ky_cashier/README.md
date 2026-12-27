@@ -1,39 +1,26 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# Legacy Cashier source (migration only)
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Status: **legacy application source; not a production-ready Finance capability**.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+This package is retained as historical source for the cashier prototype. Its current contents include product/category/employee/customer screens, ticketing, receipt HTML generation, reports and a local database helper. The package manifest is still a starter Flutter manifest and does not describe a supported standalone capability.
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+## Ownership disposition
 
-## Features
+- Register, cashier workflow, checkout, tickets/orders, terminal interaction and receipt presentation belong to Commerce/POS.
+- Product/catalog and customer data belong to their respective Commerce/identity capabilities.
+- Employee identity and authorization belong to Workforce/Identity and the host.
+- Cash drawer accounting, cash movements, deposits, withdrawals, cash over/short and financial reconciliation belong to Finance Treasury/Cash.
+- Invoice lifecycle belongs to Billing; journal and ledger posting belong to Accounting.
+- F&B-specific service workflows belong to the F&B domain, not this generic package.
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+Do not merge this package wholesale into Finance and do not treat its screens, local database helper, ticket model, numeric totals or receipt generation as authoritative financial records.
 
-## Getting started
+## Migration rules
 
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
+1. Keep this source unchanged until imports, routes, providers, persistence keys, serialized ticket shapes, backups and consumers have been inventoried.
+2. Harvest only reusable financial cash-management behavior after semantic ownership and exact-money contracts are established.
+3. Keep POS application behavior in `modules/commerce/point_of_sales` and its extracted POS packages.
+4. Preserve legacy imports and persisted formats through reviewed compatibility adapters where real consumers require them.
+5. Do not publish this package or claim production readiness.
 
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
-
-```dart
-const like = 'sample';
-```
-
-## Additional information
-
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+See [Cashier and POS Consolidation M0](../../../Docs/capabilities/finance/CASHIER_POS_CONSOLIDATION_M0.md) for the ownership decision, source inventory, target boundaries and migration gates.
