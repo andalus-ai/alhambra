@@ -1,0 +1,183 @@
+import 'dart:async';
+
+import 'package:alhambra_network/alhambra_network.dart';
+import 'package:test/test.dart';
+
+final class _SubscriptionSocket implements WebSocketClient {
+  _SubscriptionSocket({this.accept = true});
+
+  final bool accept;
+  final StreamController<WebSocketEvent> controller =
+      StreamController<WebSocketEvent>.broadcast(sync: true);
+  final List<RealtimeMessage> sent = [];
+
+  @override
+  Stream<WebSocketEvent> get events => controller.stream;
+
+  @override
+  Future<void> connect(String url) async {
+    controller.add(const WebSocketConnected());
+  }
+
+  @override
+  Future<void> send(Object data) async {
+    final message = const JsonRealtimeMessageCodec().decode(data as String);
+    sent.add(message);
+    if (message.kind == RealtimeSubscriptionMessageKind.subscribe ||
+        message.kind == RealtimeSubscriptionMessageKind.unsubscribe) {
+      final payload = message.payload!;
+      scheduleMicrotask(() => receive(RealtimeMessage(
+            messageId: 'ack-${message.messageId}',
+            kind: RealtimeSubscriptionMessageKind.acknowledgement,
+            sentAt: DateTime.utc(2026),
+            payload: {
+              'request_id': payload['request_id'],
+              'subscription_id': payload['subscription_id'],
+              'operation': payload['operation'],
+              'accepted': accept,
+              if (!accept) 'error_code': 'subscription.denied',
+            },
+          )));
+    }
+  }
+
+  @override
+  Future<void> close() async {}
+
+  void receive(RealtimeMessage message) {
+    controller.add(WebSocketMessage(
+      const JsonRealtimeMessageCodec().encode(message),
+    ));
+  }
+}
+
+Future<RealtimeSessionClient> _readySession(_SubscriptionSocket socket) async {
+  final session = RealtimeSessionClient(
+    socket: socket,
+    heartbeatInterval: Duration.zero,
+  );
+  final connecting = session.connect('wss://example.test/realtime');
+  await Future<void>.delayed(Duration.zero);
+  socket.receive(RealtimeMessage(
+    messageId: 'ready-${DateTime.now().microsecondsSinceEpoch}',
+    kind: RealtimeSystemMessageKind.ready,
+    sentAt: DateTime.utc(2026),
+    payload: {'protocol_version': realtimeProtocolVersion},
+  ));
+  await connecting;
+  return session;
+}
+
+void main() {
+  group('RealtimeSubscriptionCoordinator', () {
+    test('subscribes only after ready and forwards events after ack', () async {
+      final socket = _SubscriptionSocket();
+      final session = await _readySession(socket);
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      final received = <RealtimeSubscriptionEvent>[];
+      final eventSubscription = coordinator.events.listen(received.add);
+      await coordinator.attach(session);
+
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'orders',
+        selector: 'tenant.orders',
+      ));
+
+      expect(socket.sent.map((message) => message.kind),
+          contains(RealtimeSubscriptionMessageKind.subscribe));
+      socket.receive(RealtimeMessage(
+        messageId: 'event-1',
+        kind: RealtimeSubscriptionMessageKind.event,
+        sentAt: DateTime.utc(2026),
+        payload: const {'subscription_id': 'orders', 'order_id': 'o-1'},
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(received, hasLength(1));
+      expect(received.single.subscription.id, 'orders');
+      await eventSubscription.cancel();
+      await coordinator.dispose();
+      await session.dispose();
+    });
+
+    test('restores desired subscription intent on a fresh session', () async {
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      const desired = RealtimeSubscription(
+        id: 'inventory',
+        selector: 'warehouse.inventory',
+      );
+      await coordinator.subscribe(desired);
+
+      final firstSocket = _SubscriptionSocket();
+      final firstSession = await _readySession(firstSocket);
+      await coordinator.attach(firstSession);
+      expect(
+        firstSocket.sent.where((message) =>
+            message.kind == RealtimeSubscriptionMessageKind.subscribe),
+        hasLength(1),
+      );
+
+      await coordinator.detach();
+      final secondSocket = _SubscriptionSocket();
+      final secondSession = await _readySession(secondSocket);
+      await coordinator.attach(secondSession);
+      expect(
+        secondSocket.sent.where((message) =>
+            message.kind == RealtimeSubscriptionMessageKind.subscribe),
+        hasLength(1),
+      );
+
+      await coordinator.dispose();
+      await firstSession.dispose();
+      await secondSession.dispose();
+    });
+
+    test('retains desired intent when the server rejects subscribe', () async {
+      final socket = _SubscriptionSocket(accept: false);
+      final session = await _readySession(socket);
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      await coordinator.attach(session);
+
+      await expectLater(
+        coordinator.subscribe(const RealtimeSubscription(
+          id: 'restricted',
+          selector: 'private.records',
+        )),
+        throwsA(isA<RealtimeSubscriptionException>()),
+      );
+      expect(coordinator.registry['restricted'], isNotNull);
+
+      await coordinator.dispose();
+      await session.dispose();
+    });
+
+    test('unsubscribe removes intent only after acknowledgement', () async {
+      final socket = _SubscriptionSocket();
+      final session = await _readySession(socket);
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      await coordinator.attach(session);
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'alerts',
+        selector: 'tenant.alerts',
+      ));
+
+      expect(await coordinator.unsubscribe('alerts'), isTrue);
+      expect(coordinator.registry['alerts'], isNull);
+      expect(
+        socket.sent.map((message) => message.kind),
+        contains(RealtimeSubscriptionMessageKind.unsubscribe),
+      );
+
+      await coordinator.dispose();
+      await session.dispose();
+    });
+  });
+}
