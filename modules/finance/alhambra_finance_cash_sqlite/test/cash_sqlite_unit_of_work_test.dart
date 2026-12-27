@@ -297,14 +297,14 @@ void main() {
         scope: scope,
         accountId: 'drawer-1',
         nextStatus: CashAccountStatus.suspended,
-        expectedRevision: 1,
+        expectedRevision: 2,
         actorId: 'admin-1',
         reason: 'Temporarily suspend',
         occurredAt: DateTime.utc(2026, 1, 5),
       ),
     );
     expect(suspended.status, CashAccountStatus.suspended);
-    expect(suspended.revision, 2);
+    expect(suspended.revision, 3);
   });
 
   Future<CashAppendReceipt> _append(CashMovement movement) =>
