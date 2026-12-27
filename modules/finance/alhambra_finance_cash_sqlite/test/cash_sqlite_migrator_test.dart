@@ -62,6 +62,20 @@ void main() {
 
   test('immutable evidence tables reject update and delete', () async {
     await const CashSqliteMigrator().migrate(database);
+    await database.execute('''
+      INSERT INTO finance_cash_audit(
+        tenant_id, legal_entity_id, audit_id, aggregate_id, action_code,
+        actor_id, occurred_at_micros, details_json
+      ) VALUES ('tenant-a', 'entity-a', 'audit-1', 'aggregate-1',
+                'cash.test', 'actor-1', 1, '{}')
+    ''');
+    await database.execute('''
+      INSERT INTO finance_cash_outbox(
+        tenant_id, legal_entity_id, event_id, aggregate_id, event_type,
+        event_version, occurred_at_micros, payload_json
+      ) VALUES ('tenant-a', 'entity-a', 'event-1', 'aggregate-1',
+                'cash.test', 1, 1, '{}')
+    ''');
     await expectLater(
       database.execute(
         "UPDATE finance_cash_audit SET action_code = 'tampered'",
