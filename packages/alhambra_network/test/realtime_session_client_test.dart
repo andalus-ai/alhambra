@@ -236,7 +236,7 @@ void main() {
         messageId: 'oversized',
         kind: 'test.large',
         sentAt: DateTime.utc(2026),
-        payload: {'value': 'x' * 512},
+        payload: {'value': List<String>.filled(512, 'x').join()},
       ));
 
       await failure.future.timeout(const Duration(seconds: 1));
