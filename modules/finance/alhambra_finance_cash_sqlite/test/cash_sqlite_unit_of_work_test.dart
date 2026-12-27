@@ -219,6 +219,7 @@ void main() {
   });
 
   test('account closure requires zero balance and is terminal', () async {
+    await _append(receipt(amount: 20));
     await expectLater(
       unitOfWork.runInTransaction(
         (tx) => tx.changeAccountStatus(
