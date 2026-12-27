@@ -28,7 +28,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 | Area | Classification |
 |---|---|
 | `ky_money/` | Canonical exact-money primitive. |
-| `ky_accounting/` | Accounting domain contracts and migration candidate. |
+| `ky_accounting/` | Transitional package path for the Alhambra Accounting capability; domain ownership is product-neutral. |
 | `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
 | `ky_billing_domain/` | Exact invoice totals and immutable invoice snapshots. |
 | `ky_billing_application/` | Flutter-independent read and transactional issue ports. |
@@ -79,6 +79,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 - [M3-J-A authoritative posting-context conformance](M3JA_AUTHORITATIVE_CONTEXT_CONFORMANCE.md)
 - [M3-J-B exact SQLite transaction lifecycle](M3JB_EXACT_SQLITE_TRANSACTION_LIFECYCLE.md)
 - [M3-K1 shared Accounting master-data transaction](M3K1_SHARED_ACCOUNTING_MASTER_DATA_TRANSACTION.md)
+- [M3-K2 product-neutral Alhambra Accounting ownership](M3K2_PRODUCT_NEUTRAL_ACCOUNTING_OWNERSHIP.md)
 - [Billing consolidation M0](BILLING_CAPABILITY_CONSOLIDATION_M0.md)
 - [Billing source and consumer audit M1](BILLING_SOURCE_AND_CONSUMER_AUDIT_M1.md)
 - [Billing host adapter contract M2-D2](BILLING_HOST_ADAPTER_CONTRACT_M2D2.md)

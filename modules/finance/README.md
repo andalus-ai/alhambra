@@ -69,8 +69,8 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 |---|---|---|
 | `ky_money/` | Shared primitive package | Keep small; preserve exact arithmetic and serialization contract |
 | `wallet/` | New Flutter-independent wallet account snapshot and exact transaction contracts | Additive Finance capability over `ky_money`; Passenger migration remains pending |
-| `ky_accounting/`, `accounting/` | Accounting candidate + legacy UI/source | Canonicalize Accounting ownership; keep compatibility while tracing consumers |
-| `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only |
+| `ky_accounting/`, `accounting/` | Accounting capability + legacy UI/source | Canonical Alhambra Accounting ownership; neutral package migration is additive and consumer-driven |
+| `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only; neutral package identity is a staged migration |
 | `ky_billing_domain/` | New Flutter-independent exact invoice totals contract over `ky_money` | Additive contract; no legacy DTO or persistence migration yet |
 | `ky_billing/`, `billing/` | Billing candidate + substantial legacy source | Harvest selectively; package shell and host dependencies still need repair |
 | `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
