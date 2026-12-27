@@ -358,3 +358,8 @@ navigation layer; do not add another long inventory to this file.
 - [Android native SQLite background and foreground M33](MOBILE_SQLITE_ANDROID_BACKGROUND_FOREGROUND_M33.md) — exercises a real Android emulator task background/foreground transition while retaining an open native SQLite connection; explicitly does not claim iOS OS-driven lifecycle coverage.
 
 - [F&B Kitchen ticket lifecycle integration M27](architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md) — adds a controller-level regression for queued → firing → plating → ready → verified handoff → served, including active-queue closure, action history and handoff audit assertions.
+
+
+## F&B unified design system
+
+- [F&B unified design-system extraction M14 — Billing empty-state readiness](capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M14.md) — records the Billing package-boundary blocker and the evidence-backed path to reuse existing AHSectionSurface and AHIconBadge without creating a duplicate empty-state component.
