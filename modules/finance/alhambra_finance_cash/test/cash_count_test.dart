@@ -12,7 +12,7 @@ void main() {
   );
 
   test('count calculates exact overage and shortage', () {
-    final over = CashCount(
+    final shortage = CashCount(
       countId: 'count-1',
       scope: scope,
       accountId: 'drawer-1',
@@ -23,9 +23,9 @@ void main() {
       countedAt: DateTime.utc(2026, 1, 1),
       reason: 'End of day',
     );
-    expect(over.variance, money(-50));
+    expect(shortage.variance, money(-50));
 
-    final shortage = CashCount(
+    final overage = CashCount(
       countId: 'count-2',
       scope: scope,
       accountId: 'drawer-1',
@@ -36,7 +36,7 @@ void main() {
       countedAt: DateTime.utc(2026, 1, 1),
       reason: 'End of day',
     );
-    expect(shortage.variance, money(50));
+    expect(overage.variance, money(50));
   });
 
   test('rejects negative physical count and cross-currency comparison', () {
