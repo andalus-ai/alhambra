@@ -67,8 +67,8 @@ final class RealtimeSubscriptionCoordinator {
 
   RealtimeSessionClient? _session;
   StreamSubscription<RealtimeSessionEvent>? _sessionEvents;
-  final Map<String, Completer<RealtimeSubscriptionAcknowledgement>>
-      _pending = {};
+  final Map<String, _PendingSubscriptionOperation> _pending = {};
+  final Set<String> _confirmedSubscriptionIds = {};
   Future<void> _operationTail = Future<void>.value();
   int _nextRequestId = 0;
   bool _disposed = false;
@@ -90,10 +90,10 @@ final class RealtimeSubscriptionCoordinator {
     _session = session;
     _sessionEvents = session.events.listen(_onSessionEvent);
     for (final subscription in registry.active.toList()) {
-      await _serialize(() => _sendOperation(
-            operation: 'subscribe',
-            subscription: subscription,
-          ));
+      await _serialize(() async {
+        await _sendOperation(operation: 'subscribe', subscription: subscription);
+        _confirmedSubscriptionIds.add(subscription.id);
+      });
     }
   }
 
@@ -106,10 +106,10 @@ final class RealtimeSubscriptionCoordinator {
     }
     if (existing == null) registry.add(subscription);
     if (!isAttached || existing != null) return;
-    await _serialize(() => _sendOperation(
-          operation: 'subscribe',
-          subscription: subscription,
-        ));
+    await _serialize(() async {
+      await _sendOperation(operation: 'subscribe', subscription: subscription);
+      _confirmedSubscriptionIds.add(subscription.id);
+    });
   }
 
   /// Removes intent only after the server acknowledges unsubscription.
@@ -121,10 +121,10 @@ final class RealtimeSubscriptionCoordinator {
     final subscription = registry[subscriptionId];
     if (subscription == null) return false;
     if (isAttached) {
-      await _serialize(() => _sendOperation(
-            operation: 'unsubscribe',
-            subscription: subscription,
-          ));
+      await _serialize(() async {
+        await _sendOperation(operation: 'unsubscribe', subscription: subscription);
+        _confirmedSubscriptionIds.remove(subscription.id);
+      });
     }
     registry.remove(subscriptionId);
     return true;
@@ -135,6 +135,7 @@ final class RealtimeSubscriptionCoordinator {
     await _sessionEvents?.cancel();
     _sessionEvents = null;
     _session = null;
+    _confirmedSubscriptionIds.clear();
     _failPending(StateError('Realtime subscription session detached.'));
   }
 
@@ -162,9 +163,11 @@ final class RealtimeSubscriptionCoordinator {
     }
     final requestId =
         'sub-${_clock().microsecondsSinceEpoch}-${++_nextRequestId}';
-    final completer =
-        Completer<RealtimeSubscriptionAcknowledgement>();
-    _pending[requestId] = completer;
+    final pending = _PendingSubscriptionOperation(
+      subscriptionId: subscription.id,
+      operation: operation,
+    );
+    _pending[requestId] = pending;
     try {
       await session.send(RealtimeMessage(
         messageId: requestId,
@@ -179,7 +182,7 @@ final class RealtimeSubscriptionCoordinator {
           'operation': operation,
         },
       ));
-      final acknowledgement = await completer.future.timeout(
+      final acknowledgement = await pending.completer.future.timeout(
         acknowledgementTimeout,
         onTimeout: () => throw TimeoutException(
           'Realtime subscription $operation acknowledgement timed out.',
@@ -226,9 +229,12 @@ final class RealtimeSubscriptionCoordinator {
         (errorCode != null && errorCode is! String)) {
       return;
     }
-    final completer = _pending[requestId];
-    if (completer == null || completer.isCompleted) return;
-    completer.complete(RealtimeSubscriptionAcknowledgement(
+    final pending = _pending[requestId];
+    if (pending == null ||
+        pending.completer.isCompleted ||
+        pending.subscriptionId != subscriptionId ||
+        pending.operation != operation) return;
+    pending.completer.complete(RealtimeSubscriptionAcknowledgement(
       requestId: requestId,
       subscriptionId: subscriptionId,
       operation: operation,
@@ -241,7 +247,8 @@ final class RealtimeSubscriptionCoordinator {
     final subscriptionId = message.payload?['subscription_id'];
     if (subscriptionId is! String) return;
     final subscription = registry[subscriptionId];
-    if (subscription == null) return;
+    if (subscription == null ||
+        !_confirmedSubscriptionIds.contains(subscriptionId)) return;
     if (!_events.isClosed) {
       _events.add(RealtimeSubscriptionEvent(
         subscription: subscription,
@@ -251,8 +258,10 @@ final class RealtimeSubscriptionCoordinator {
   }
 
   void _failPending(Object error) {
-    for (final completer in _pending.values) {
-      if (!completer.isCompleted) completer.completeError(error);
+    for (final pending in _pending.values) {
+      if (!pending.completer.isCompleted) {
+        pending.completer.completeError(error);
+      }
     }
     _pending.clear();
   }
@@ -272,4 +281,17 @@ final class RealtimeSubscriptionException implements Exception {
 
   @override
   String toString() => 'RealtimeSubscriptionException($code): $message';
+}
+
+
+final class _PendingSubscriptionOperation {
+  _PendingSubscriptionOperation({
+    required this.subscriptionId,
+    required this.operation,
+  });
+
+  final String subscriptionId;
+  final String operation;
+  final Completer<RealtimeSubscriptionAcknowledgement> completer =
+      Completer<RealtimeSubscriptionAcknowledgement>();
 }
