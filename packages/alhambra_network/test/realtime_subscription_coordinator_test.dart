@@ -42,7 +42,9 @@ final class _SubscriptionSocket implements WebSocketClient {
   }
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    await controller.close();
+  }
 
   void receive(RealtimeMessage message) {
     controller.add(WebSocketMessage(
