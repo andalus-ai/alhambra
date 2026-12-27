@@ -7,6 +7,7 @@ Product-neutral, Flutter-independent Accounting domain and persistence contracts
 - Trusted tenant, legal-entity and company persistence scope.
 - Chart of Accounts domain records, classification and configuration validation.
 - Financial-period definition, inclusive calendar boundaries and lifecycle value object.
+- Scoped master-data transaction/unit-of-work contracts, optimistic revisions, immutable period audit and transactional outbox.
 - Non-ledger Finance snapshot ports, explicitly not authoritative ledger storage.
 - Exact-money journal draft and immutable ledger posting models over `ky_money`.
 - Versioned exact-money serialization and canonical posting fingerprint.
@@ -28,6 +29,8 @@ CoA code uniqueness, hierarchy integrity, tenant/legal-entity scope and period o
 
 Closing/reopening a period and appending immutable audit evidence must share one durable transaction with the closing journal reference and outbox event. The period value object does not provide authorization or persistence.
 
+The master-data unit of work is a contract only; no durable CoA/period adapter is claimed yet. Implementations must enforce scoped uniqueness and period-overlap concurrency, optimistic revisions, and atomic aggregate/audit/outbox writes. The existing local period snapshot repository does not satisfy this contract.
+
 The SQLite adapter remains a separate optional package. Server persistence adapters can implement the same contracts without changing Accounting domain models.
 
 ## Compatibility
@@ -36,7 +39,7 @@ The existing `ky_accounting` package forwards CoA models and validation, exact m
 
 Legacy double-based journal/ledger models remain separate compatibility APIs. They must not be mixed into the exact posting workflow.
 
-Financial-period close workflow snapshots and audit DTOs remain transitional in `ky_accounting` until their persisted schema and all consumers can be migrated safely.
+Financial-period close workflow snapshots and audit DTOs remain transitional in `ky_accounting` until their persisted schema and all consumers can be migrated safely. See `Docs/MASTER_DATA_TRANSACTION.md` for durable adapter requirements.
 
 ## Validation
 
