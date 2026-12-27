@@ -69,6 +69,7 @@ final class RealtimeReconnectManager {
   RealtimeSessionClient? _session;
   StreamSubscription<RealtimeSessionEvent>? _sessionSubscription;
   Timer? _retryTimer;
+  Completer<void>? _retryWaiter;
   int _generation = 0;
   int _reconnectAttempts = 0;
   bool _running = false;
@@ -100,8 +101,7 @@ final class RealtimeReconnectManager {
   Future<void> stop() async {
     if (_state == RealtimeReconnectState.disposed) return;
     _generation++;
-    _retryTimer?.cancel();
-    _retryTimer = null;
+    _cancelRetryWait();
     _running = false;
     await _detachSession();
     _setState(RealtimeReconnectState.disconnected);
@@ -110,8 +110,7 @@ final class RealtimeReconnectManager {
   Future<void> dispose() async {
     if (_state == RealtimeReconnectState.disposed) return;
     _generation++;
-    _retryTimer?.cancel();
-    _retryTimer = null;
+    _cancelRetryWait();
     _running = false;
     await _detachSession();
     _setState(RealtimeReconnectState.disposed);
@@ -192,8 +191,10 @@ final class RealtimeReconnectManager {
     await _connectivityGate?.call();
     if (!_isCurrent(generation)) return;
     final completer = Completer<void>();
+    _retryWaiter = completer;
     _retryTimer = Timer(delay, () {
       _retryTimer = null;
+      _retryWaiter = null;
       if (!completer.isCompleted) completer.complete();
     });
     await completer.future;
@@ -208,6 +209,14 @@ final class RealtimeReconnectManager {
     if (cap == 0) return Duration.zero;
     // Full jitter: uniformly sample [0, capped exponential delay].
     return Duration(microseconds: (_random.nextDouble() * cap).floor());
+  }
+
+  void _cancelRetryWait() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final waiter = _retryWaiter;
+    _retryWaiter = null;
+    if (waiter != null && !waiter.isCompleted) waiter.complete();
   }
 
   Future<void> _detachSession() async {
