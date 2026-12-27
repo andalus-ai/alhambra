@@ -2,8 +2,6 @@ import 'chart_of_accounts.dart';
 import 'financial_period.dart';
 import 'persistence_scope.dart';
 import 'exact_posting_transaction.dart';
-import 'exact_ledger_posting.dart';
-import 'posting_records.dart';
 
 /// A value together with its durable optimistic-concurrency revision.
 ///
