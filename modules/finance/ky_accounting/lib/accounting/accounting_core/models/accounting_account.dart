@@ -1,2 +1,6 @@
 /// Compatibility export. New adapters should import alhambra_accounting.
-export 'package:alhambra_accounting/src/chart_of_accounts.dart';
+export 'package:alhambra_accounting/alhambra_accounting.dart'
+    show AccountingAccount, AccountingAccountType, NormalBalance,
+        AccountingReportSection, AccountingCashFlowCategory,
+        AccountingAccountTypeLabel, NormalBalanceLabel,
+        AccountingReportSectionLabel, AccountingCashFlowCategoryLabel;
