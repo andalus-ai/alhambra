@@ -6,7 +6,7 @@ Commerce owns commercial intent and workflows. It does not own every capability 
 
 ## Canonical architecture and ownership
 
-Read [Commerce ownership and consolidation M1](../../Docs/architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md) before moving, adding or deleting Commerce sources. It defines the target ownership matrix, reuse decisions, source dispositions, migration sequence and evidence gates.
+Read [Commerce ownership and consolidation M1](../../Docs/architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md) and [Commerce source and dependency audit M2](../../Docs/architecture/commerce/COMMERCE_SOURCE_DEPENDENCY_AUDIT_M2.md) before moving, adding or deleting Commerce sources. M1 defines target ownership; M2 records source inventory, duplicate evidence, targeted source findings and migration gates.
 
 ## Current source areas
 
