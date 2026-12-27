@@ -218,6 +218,63 @@ void main() {
     expect(await _count('finance_cash_outbox'), 3);
   });
 
+  test('physical cash drawer cannot be overdrawn', () async {
+    await expectLater(
+      unitOfWork.runInTransaction((tx) async {
+        final snapshot = await tx.getBalance(scope, 'drawer-1');
+        return tx.appendMovement(
+          CashMovement(
+            movementId: 'cash-out-1',
+            scope: scope,
+            kind: CashMovementKind.disbursement,
+            amount: money(1),
+            fromAccountId: 'drawer-1',
+            source: CashSourceReference(
+              system: 'cash-office',
+              type: 'cash-disbursement',
+              id: 'cash-out-1',
+              version: 1,
+            ),
+            idempotencyKey: 'cash-out:1',
+            actorId: 'operator-1',
+            reason: 'Petty cash payout',
+            occurredAt: DateTime.utc(2026, 1, 2),
+            recordedAt: DateTime.utc(2026, 1, 2),
+          ),
+          expectedAccountRevisions: {'drawer-1': snapshot!.accountRevision},
+        );
+      }),
+      throwsA(isA<CashPersistenceConflict>()),
+    );
+    expect(await _count('finance_cash_movements'), 0);
+  });
+
+  test('account lookup never crosses tenant/legal-entity scope', () async {
+    final otherScope = CashScope(tenantId: 'tenant-b', legalEntityId: 'entity-b');
+    final found = await unitOfWork.runInTransaction(
+      (tx) => tx.getAccount(otherScope, 'drawer-1'),
+    );
+    expect(found, isNull);
+    await unitOfWork.runInTransaction(
+      (tx) => tx.createAccount(
+        CashAccount(
+          accountId: 'drawer-1',
+          scope: otherScope,
+          code: 'DRAWER',
+          name: 'Other tenant drawer',
+          currency: idr,
+          kind: CashAccountKind.physicalDrawer,
+          createdAt: DateTime.utc(2026, 1, 1),
+          revision: 1,
+        ),
+        actorId: 'admin-b',
+        reason: 'Tenant setup',
+        occurredAt: DateTime.utc(2026, 1, 1),
+      ),
+    );
+    expect(await _count('finance_cash_accounts'), 2);
+  });
+
   test('account closure requires zero balance and is terminal', () async {
     await _append(receipt(amount: 20));
     await expectLater(
