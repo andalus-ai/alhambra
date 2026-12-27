@@ -28,7 +28,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 | Area | Classification |
 |---|---|
 | `ky_money/` | Canonical exact-money primitive. |
-| `ky_accounting/` | Accounting domain contracts and migration candidate. |
+| `ky_accounting/` | Transitional package path for the Alhambra Accounting capability; domain ownership is product-neutral. |
 | `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
 | `ky_billing_domain/` | Exact invoice totals and immutable invoice snapshots. |
 | `ky_billing_application/` | Flutter-independent read and transactional issue ports. |
