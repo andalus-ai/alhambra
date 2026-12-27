@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:alhambra_accounting/alhambra_accounting.dart';
-import 'package:ky_accounting/accounting/accounting_core/ports/exact_accounting_posting_transaction.dart';
 
 /// SQLite persistence for exact-money postings. Uses a separate table family
 /// and migration marker; legacy schema and payloads are never rewritten.
@@ -296,7 +295,6 @@ final class _SqliteExactAccountingPostingTransaction
       message.occurredAt.toUtc().microsecondsSinceEpoch, message.payloadJson,
     ]);
   }
-
 
 }
 
