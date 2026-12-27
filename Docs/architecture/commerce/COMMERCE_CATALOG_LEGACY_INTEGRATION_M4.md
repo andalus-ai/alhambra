@@ -1,99 +1,105 @@
-# Commerce Catalog Legacy Integration — M4
+# Commerce Catalog query contract and legacy integration — M4
 
-Status: **integration seam audited; legacy service hookup intentionally gated**.
+Status: **plugin query contract implemented; production host service remains gated**.
 
-M4 follows the successful M3 host/runtime integration. It audits the current
-legacy Product/Catalog implementation and records the exact adapter boundary
-required before a production host may connect it to the compiled Catalog
-plugin.
+M4 strengthens the existing Catalog plugin's host-injected read boundary. It
+does not create a Product domain package, connect legacy Riverpod state to the
+plugin, or claim that a production Product/Catalog application service exists.
 
-## Findings from the current main branch
+## Current source reconciliation
 
-The Catalog providers in
-`modules/commerce/catalog/states/catalog_provider.dart` and
-`ecommerce_catalog_provider.dart` are byte-for-byte duplicates. Both read
-`productsProvider` from the legacy Product module and perform in-memory
-search/category filtering.
+The current main branch has already consolidated the old provider duplication:
 
-The Product provider in
-`modules/commerce/product/states/product_provider.dart` is not a suitable
-production plugin query service:
+- `modules/commerce/catalog/states/catalog_provider.dart` is the canonical
+  legacy provider implementation.
+- `modules/commerce/catalog/states/ecommerce_catalog_provider.dart` is a
+  deprecated forwarding export, not a second provider implementation.
+- The canonical provider still reads legacy `productsProvider` state and
+  filters its already-loaded collection. This remains a transitional UI path,
+  not a bounded tenant-scoped application query service.
 
-- It is a Riverpod `StateNotifierProvider`, not an application-service port.
-- It imports `ky_core`-owned product state and static `RestClientService`
-  infrastructure.
-- It loads `/products` without an explicit tenant/workspace/access argument
-  at the call site.
-- Its state includes stock fields and it exposes stock mutation methods,
-  which must not become Catalog-owned behavior.
-- Its current read path does not expose a typed query result, cursor, channel
-  visibility policy, or authorization decision to the Catalog boundary.
+Earlier audit text that described the two providers as byte-for-byte
+duplicates is historical and superseded by the M3 reconciliation.
 
-The legacy Product model also combines product master fields, display price,
-and stock quantities. The Catalog plugin's read model deliberately avoids
-importing that type.
+## Implemented plugin contract
 
-## Integration decision
+The existing example package now defines a typed page query rather than a
+single unfiltered list read:
 
-Do **not** wire the plugin to `productsProvider` directly, and do not create
-a convenience adapter that treats the currently loaded Riverpod state as
-proof of tenant authorization. The repository does not yet expose a verified,
-tenant-scoped Product/Catalog application query service suitable for this
-purpose.
+- `CommerceCatalogPageRequest`: bounded page size, optional search term,
+  optional category ID and opaque continuation cursor.
+- `CommerceCatalogPage<T>`: immutable page items and optional next cursor.
+- `CommerceCatalogReader.readPage`: plugin-facing read-only port.
+- `CommerceCatalogReaderAdapter`: validates page bounds, normalizes filters,
+  rejects blank cursors, oversized responses, blank/duplicate IDs and returns
+  immutable results.
+- Demo reader maps only synthetic, namespaced demo fixtures through the same
+  page contract.
 
-The M3 `CommerceCatalogReaderAdapter` remains the correct plugin-side
-anti-corruption adapter. A production host should inject its callback only
-after it can obtain a trusted access context and call an owning service that
-enforces tenant, workspace, channel publication and product visibility rules.
+The view consumes the first bounded page. The query contract is ready for
+host-side pagination/search UI to be added incrementally; it does not yet
+implement interactive filters or next-page controls in the view.
 
-The callback may capture trusted host context in the composition root. It must
-not accept tenant IDs, user IDs, credentials or permission flags supplied by
-the Catalog widget or plugin caller.
+## Ownership and trust boundaries
 
-## Required host query contract
+| Concern | Owner |
+|---|---|
+| Product identity, SKU, variant and descriptive master data | Product capability (legacy source remains transitional) |
+| Channel publication, listing, search and catalog browsing projection | Commerce Catalog |
+| Price calculation, tax/discount policy and price labels | Pricing / host query composition |
+| Stock, reservation and availability truth | Supply Chain Inventory |
+| Cart-line quantity and cart state | Commerce Cart |
+| Principal, tenant/workspace and authorization context | Host / Identity / Security |
+| Plugin lifecycle and UI composition | Alhambra Plugin Runtime / host |
 
-The owning Product/Catalog service must provide these semantics:
+The request's search/category/cursor values are query inputs, not credentials
+or authorization claims. The host must derive principal and tenant/workspace
+from authenticated context. It must enforce channel publication and
+visibility before returning any projection. A channel identifier selected by
+a caller must never widen access.
 
-1. Derive principal and tenant/workspace scope from authenticated host context.
-2. Enforce catalog/channel visibility before returning any product projection.
-3. Apply search, category and pagination in the owning query service, not by
-   downloading an unbounded product collection into the plugin.
-4. Return stable product IDs and immutable display projections.
-5. Obtain price labels from Pricing and availability from Supply Chain; do not
-   interpret legacy Product.price or stock fields as authoritative.
-6. Return only fields required by Catalog presentation. Do not expose
-   persistence entities, provider objects, access tokens or mutable aggregates.
-7. Fail closed when access context or a required authorization decision is
-   unavailable.
+Opaque cursors must be bound by the host to the authenticated scope and query
+shape, and should be integrity-protected, expiring and rejected when stale or
+replayed outside that scope. The plugin never decodes, signs or manufactures
+them.
 
-## Migration plan
+The host query composes display fields from their canonical owners. Legacy
+Product price and stock fields are not authoritative sources for Pricing or
+Supply Chain.
 
-- First establish a tenant-scoped Product/Catalog query service in the owning
-  application/service layer, with contract tests for cross-tenant isolation.
-- Add a host-owned adapter that maps that service's projection into
-  `CommerceCatalogProduct` and captures trusted access context.
-- Compose the adapter into `CommerceCatalogPlugin` from the host composition
-  root; keep the plugin package free of `ky_core`, Riverpod and backend imports.
-- Add host integration tests proving unauthorized and cross-tenant products
-  are never returned, and that price/availability are supplied by their owners.
-- Only then migrate the legacy Catalog route to the plugin contribution.
-  Preserve old route/import compatibility until a repository-wide reference
-  audit and route regression tests prove removal is safe.
+## Production integration remains gated
 
-## Explicitly out of scope
+The repository still does not establish a verified tenant/workspace-scoped
+Product/Catalog application query service. Therefore:
 
-This milestone does not migrate product administration, product persistence,
-catalog publishing, pricing, inventory, cart, checkout, POS or marketplace.
-It does not delete either duplicate provider: code search did not provide a
-complete reference inventory, so deleting or replacing an import path would be
-unsafe.
+- Do not adapt `productsProvider` or its cached state as the plugin reader.
+- Do not accept tenant, workspace, principal, permission or credential values
+  from plugin widgets or query filters.
+- Do not create a parallel Product package from the legacy mixed model.
+- Do not expose Product persistence entities or stock mutation methods to
+  Catalog.
+- Do not claim that the example demo query is a production integration.
 
-## Verification status
+Before production host composition, require:
+1. A canonical Product master projection and owning query service.
+2. Trusted host context and fail-closed tenant/workspace authorization.
+3. Channel publication/visibility policy enforced before projection.
+4. Bounded, deterministic pagination with scope/query-bound opaque cursors.
+5. Price and availability projections from Pricing and Supply Chain owners.
+6. Contract tests for cross-tenant isolation, unpublished products, cursor
+   scope mismatch/expiry, stable ordering, duplicate IDs and partial failures.
+7. Host integration tests proving the plugin has no legacy `ky_core`,
+   Riverpod, backend repository or database dependency.
 
-- M3 Catalog plugin analyze/tests and shared Plugin API contract tests: passed
-  in [Commerce Catalog workflow run 48927665722](https://github.com/andalus-ai/alhambra/actions/runs/48927665722).
-- Repository-wide Package Architecture Guardrails: failed on existing
-  unrelated legacy package boundary violations; not treated as a Catalog
-  plugin failure.
-- M4 legacy provider integration: blocked pending a tenant-scoped owning
-  query service. No unsafe provider hookup is claimed by this milestone.
+## Verification
+
+- Added adapter contract tests for filter normalization, page bounds,
+  immutable results, opaque cursors, oversized pages, duplicate IDs and
+  malformed demo fixtures.
+- Existing plugin activation/deactivation and view tests are updated for the
+  new read port.
+- No local checkout was available during this change; Dart formatting,
+  analyzer and Flutter tests have **not** been run here. The PR CI run is the
+  required executable verification.
+- No legacy provider, route, persisted schema or package ownership was moved
+  or deleted.

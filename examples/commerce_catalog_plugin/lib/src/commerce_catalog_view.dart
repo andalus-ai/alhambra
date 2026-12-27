@@ -17,7 +17,7 @@ class CommerceCatalogView extends StatefulWidget {
 }
 
 class _CommerceCatalogViewState extends State<CommerceCatalogView> {
-  late Future<List<CommerceCatalogProduct>> _productsFuture;
+  late Future<CommerceCatalogPage<CommerceCatalogProduct>> _pageFuture;
 
   @override
   void initState() {
@@ -34,7 +34,7 @@ class _CommerceCatalogViewState extends State<CommerceCatalogView> {
   }
 
   void _load() {
-    _productsFuture = widget.reader.readProducts();
+    _pageFuture = widget.reader.readPage(const CommerceCatalogPageRequest());
   }
 
   void _retry() {
@@ -43,8 +43,8 @@ class _CommerceCatalogViewState extends State<CommerceCatalogView> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<CommerceCatalogProduct>>(
-      future: _productsFuture,
+    return FutureBuilder<CommerceCatalogPage<CommerceCatalogProduct>>(
+      future: _pageFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: Text('Loading catalog…'));
@@ -67,7 +67,8 @@ class _CommerceCatalogViewState extends State<CommerceCatalogView> {
             ),
           );
         }
-        final products = snapshot.data ?? const <CommerceCatalogProduct>[];
+        final products = snapshot.data?.items ??
+            const <CommerceCatalogProduct>[];
         if (products.isEmpty) {
           return const Center(child: Text('No catalog products available.'));
         }

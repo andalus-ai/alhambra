@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 final class _NoopCatalogReader implements CommerceCatalogReader {
   @override
-  Future<List<CommerceCatalogProduct>> readProducts({int limit = 50}) async =>
-      const [];
+  Future<CommerceCatalogPage<CommerceCatalogProduct>> readPage(
+    CommerceCatalogPageRequest request,
+  ) async => CommerceCatalogPage(items: const []);
 }
 
 void main() {
