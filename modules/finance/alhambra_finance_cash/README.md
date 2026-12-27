@@ -48,13 +48,15 @@ currency inference is allowed.
   transfers. Replayed idempotency keys must match the original canonical
   payload; mismatched reuse is a conflict.
 
-## Explicitly not yet implemented
+## Persistence status
 
-This first M2 tranche establishes domain and persistence-port contracts only.
-It does not claim a production repository, SQLite adapter, application
-coordinator, authorization policy, approval workflow, durable audit/outbox,
-recovery worker or POS integration. Those are subsequent gates and require
-adapter-level concurrency, rollback, restart and failure-injection tests.
+The optional `alhambra_finance_cash_sqlite` adapter now provides a durable
+SQLite implementation over `alhambra_data.Database`, including scoped accounts,
+exact signed entries, idempotency, append-only audit/outbox, transactional counts
+and rollback/concurrency tests. It is still not a complete production feature:
+application authorization, variance approval, outbox delivery/recovery, POS
+settlement mapping, Accounting integration and host-specific backup/platform
+qualification remain separate gates. See the [M2B adapter record](../../../Docs/capabilities/finance/CASH_FOUNDATION_M2B.md).
 
 ## Usage
 
@@ -62,4 +64,4 @@ Import alhambra_finance_cash and ky_money. Construct CashScope from trusted
 host context and create monetary values with Money using an explicit currency.
 The host injects a CashUnitOfWork implementation.
 
-The package is not yet a published plugin.
+The domain package is not a published plugin. Persistence is optional and is composed through the separate SQLite adapter or another host-provided `Database` implementation.
