@@ -1,0 +1,71 @@
+import 'cash_account.dart';
+import 'cash_count.dart';
+import 'cash_movement.dart';
+import 'cash_scope.dart';
+
+/// Result of an append attempt. Replays are successful only when the
+/// idempotency key and canonical payload fingerprint match the first write.
+enum CashAppendDisposition { inserted, replayed }
+
+final class CashAppendReceipt {
+  const CashAppendReceipt({
+    required this.movementId,
+    required this.disposition,
+  });
+
+  final String movementId;
+  final CashAppendDisposition disposition;
+}
+
+/// Durable transaction boundary for authoritative Cash mutations.
+///
+/// Implementations must commit movement, idempotency identity, immutable audit
+/// evidence and the required outbox event atomically. They must serialize
+/// competing writes for each affected account and enforce the expected
+/// revision supplied by the application service. A transaction must not report
+/// success before commit.
+abstract interface class CashUnitOfWork {
+  Future<T> runInTransaction<T>(
+    Future<T> Function(CashTransaction transaction) action,
+  );
+}
+
+abstract interface class CashTransaction {
+  Future<CashAccount?> getAccount(CashScope scope, String accountId);
+
+  /// Returns a balance and the revision from the same consistent snapshot.
+  Future<CashAccountBalanceSnapshot?> getBalance(
+    CashScope scope,
+    String accountId,
+  );
+
+  /// Atomically appends a movement and its audit/idempotency/outbox evidence.
+  ///
+  /// [expectedAccountRevisions] must contain exactly the affected account IDs.
+  /// A stale revision or reused idempotency key with a different payload is a
+  /// conflict and must abort the enclosing transaction.
+  Future<CashAppendReceipt> appendMovement(
+    CashMovement movement, {
+    required Map<String, int> expectedAccountRevisions,
+  });
+
+  /// Records a count against the current account revision. Implementations
+  /// must reject a count if the balance/revision changed since it was read.
+  Future<void> appendCount(CashCount count);
+}
+
+/// A point-in-time balance snapshot; the revision changes on every accepted
+/// movement that affects the account.
+final class CashAccountBalanceSnapshot {
+  const CashAccountBalanceSnapshot({
+    required this.accountId,
+    required this.balance,
+    required this.accountRevision,
+    required this.asOf,
+  });
+
+  final String accountId;
+  final Object balance;
+  final int accountRevision;
+  final DateTime asOf;
+}
