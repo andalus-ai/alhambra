@@ -45,7 +45,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 
 ## Accounting master-data contracts
 
-- [M3-K5 master-data contracts](../../modules/finance/alhambra_accounting/Docs/MASTER_DATA_CONTRACTS.md) — neutral CoA and financial-period domain ownership, compatibility limits and persistence requirements.
+- [M3-K5 master-data contracts](../../../modules/finance/alhambra_accounting/Docs/MASTER_DATA_CONTRACTS.md) — neutral CoA and financial-period domain ownership, compatibility limits and persistence requirements.
 
 ## Cashier and POS boundary
 
