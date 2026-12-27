@@ -91,6 +91,11 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.composition != widget.composition) {
       _compositionGeneration++;
+      // Pending operations belong to the old scanner and must not coalesce
+      // with stop requests for the replacement composition.
+      _lifecycleStopFuture = null;
+      _cameraStopFuture = null;
+      _cameraStopOwner = null;
       unawaited(_scanSubscription?.cancel());
       unawaited(oldWidget.composition.dispose());
       _listenToScans();
