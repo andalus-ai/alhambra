@@ -3,16 +3,16 @@
   "repository": "andalus-ai/alhambra",
   "ref": "main",
   "snapshot_date": "2026-12-28",
-  "manifest_count": 117,
+  "manifest_count": 118,
   "counts": {
     "product/application": 1,
     "example/demo": 8,
-    "domain-capability-candidate": 51,
-    "legacy-or-shared-candidate": 6,
+    "domain-capability-candidate": 50,
+    "legacy-or-shared-candidate": 7,
     "integration-adapter": 3,
     "framework-infrastructure-review": 4,
     "shared-infrastructure": 19,
-    "domain-capability": 9,
+    "domain-capability": 10,
     "neutral-foundation": 2,
     "capability-or-integration-review": 1,
     "shared-infrastructure-adapter": 7,
@@ -82,13 +82,6 @@
       "ownership_layer": "example/demo",
       "logical_owner": "Example or design-system showcase",
       "disposition": "observed path; not runtime foundation",
-      "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
-    },
-    {
-      "path": "modules/commerce/ky_cashier/pubspec.yaml",
-      "ownership_layer": "domain-capability-candidate",
-      "logical_owner": "commerce",
-      "disposition": "legacy or emerging capability package; verify core/application/UI/adapters",
       "evidence": "tracked pubspec.yaml path on main; not proof of plugin readiness or runtime reachability"
     },
     {
@@ -839,6 +832,20 @@
       "logical_owner": "finance-cash",
       "disposition": "new exact-money Cash domain and persistence-port contracts; adapter and application readiness not yet established",
       "evidence": "modules/finance/alhambra_finance_cash/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2.md; package presence does not prove runtime or durable adapter readiness"
+    },
+    {
+      "path": "modules/finance/alhambra_accounting/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "finance-accounting",
+      "disposition": "product-neutral Flutter-independent Accounting contracts; current public surface is deliberately narrow and ledger extraction remains staged",
+      "evidence": "modules/finance/alhambra_accounting/README.md and modules/finance/alhambra_accounting/lib/alhambra_accounting.dart; package presence does not prove full Accounting capability readiness"
+    },
+    {
+      "path": "modules/finance/ky_cashier/pubspec.yaml",
+      "ownership_layer": "legacy-or-shared-candidate",
+      "logical_owner": "finance",
+      "disposition": "legacy migration-only starter package manifest; not a production cashier or Finance capability",
+      "evidence": "modules/finance/ky_cashier/README.md classifies this package as legacy application source and prohibits publishing or wholesale migration"
     }
   ]
 }
