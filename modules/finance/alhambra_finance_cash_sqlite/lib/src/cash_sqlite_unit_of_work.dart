@@ -54,7 +54,12 @@ final class _CashSqliteTransaction implements CashTransaction {
   }
 
   @override
-  Future<void> createAccount(CashAccount account) async {
+  Future<void> createAccount({
+    required CashAccount account,
+    required String actorId,
+    required String reason,
+    required DateTime occurredAt,
+  }) async {
     if (account.revision != 1 || account.status != CashAccountStatus.active) {
       throw ArgumentError('New Cash accounts must be active at revision 1.');
     }
@@ -84,16 +89,16 @@ final class _CashSqliteTransaction implements CashTransaction {
       auditId: 'cash-account-created:${account.accountId}',
       aggregateId: account.accountId,
       action: 'cash.account.created',
-      actorId: 'system',
-      occurredAt: account.createdAt,
-      details: {'accountCode': account.code, 'kind': account.kind.name},
+      actorId: actorId,
+      occurredAt: occurredAt,
+      details: {'accountCode': account.code, 'kind': account.kind.name, 'reason': reason},
     );
     await _appendOutbox(
       scope: account.scope,
       eventId: 'cash-account-created:${account.accountId}',
       aggregateId: account.accountId,
       eventType: 'finance.cash.account.created',
-      occurredAt: account.createdAt,
+      occurredAt: occurredAt,
       payload: {'accountId': account.accountId, 'revision': 1},
     );
   }
@@ -104,6 +109,9 @@ final class _CashSqliteTransaction implements CashTransaction {
     required String accountId,
     required CashAccountStatus nextStatus,
     required int expectedRevision,
+    required String actorId,
+    required String reason,
+    required DateTime occurredAt,
     DateTime? closedAt,
   }) async {
     final account = await getAccount(scope, accountId);
@@ -171,16 +179,16 @@ final class _CashSqliteTransaction implements CashTransaction {
       auditId: 'cash-account-status:${accountId}:${next.revision}',
       aggregateId: accountId,
       action: 'cash.account.status_changed',
-      actorId: 'system',
-      occurredAt: timestamp ?? DateTime.now().toUtc(),
-      details: {'from': account.status.name, 'to': nextStatus.name},
+      actorId: actorId,
+      occurredAt: occurredAt,
+      details: {'from': account.status.name, 'to': nextStatus.name, 'reason': reason},
     );
     await _appendOutbox(
       scope: scope,
       eventId: 'cash-account-status:${accountId}:${next.revision}',
       aggregateId: accountId,
       eventType: 'finance.cash.account.status_changed',
-      occurredAt: timestamp ?? DateTime.now().toUtc(),
+      occurredAt: occurredAt,
       payload: {'accountId': accountId, 'revision': next.revision, 'status': nextStatus.name},
     );
     return next;
