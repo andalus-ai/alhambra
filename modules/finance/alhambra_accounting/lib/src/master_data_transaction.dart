@@ -1,6 +1,9 @@
 import 'chart_of_accounts.dart';
 import 'financial_period.dart';
 import 'persistence_scope.dart';
+import 'exact_posting_transaction.dart';
+import 'exact_ledger_posting.dart';
+import 'posting_records.dart';
 
 /// A value together with its durable optimistic-concurrency revision.
 ///
@@ -106,7 +109,19 @@ void _require(String value, String name) {
 /// Every operation is implicitly scoped by the parent unit of work. An adapter
 /// must not accept tenant/company identity from an account, period or caller
 /// payload as a replacement for the trusted [AccountingPersistenceScope].
-abstract interface class AccountingMasterDataTransaction {
+abstract interface class AccountingMasterDataTransaction
+    implements ExactAccountingPostingTransaction {
+  /// Authoritative account context for posting; lookup must be in this UoW scope.
+  Future<AccountingMasterDataVersion<AccountingAccount>?> findPostingAccount(
+    String accountId,
+  );
+
+  /// Returns the unique period containing [entryDate], or null when none exists.
+  /// Ambiguous covering periods must fail closed.
+  Future<AccountingMasterDataVersion<FinancialPeriod>?> findPostingPeriod(
+    DateTime entryDate,
+  );
+
   Future<AccountingMasterDataVersion<AccountingAccount>?> findAccountById(
     String accountId,
   );
@@ -167,9 +182,12 @@ abstract interface class AccountingMasterDataTransaction {
 /// commit fails, all changes must roll back. Implementations must define their
 /// isolation/locking strategy so concurrent code creation and period overlap
 /// cannot both succeed. This contract does not prescribe a database vendor.
-abstract interface class AccountingMasterDataUnitOfWork {
+abstract interface class AccountingMasterDataUnitOfWork
+    implements ExactAccountingPostingUnitOfWork {
   AccountingPersistenceScope get scope;
 
+  /// Combined master-data and exact-ledger transaction. The callback receives
+  /// one transaction/session for all operations; it must not open a nested UoW.
   Future<T> runInTransaction<T>(
     Future<T> Function(AccountingMasterDataTransaction transaction) action,
   );
