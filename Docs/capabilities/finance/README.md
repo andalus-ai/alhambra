@@ -5,7 +5,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 ## Responsibility boundaries
 
 - Commerce owns catalog, cart, checkout and order workflows. Finance owns accounting treatment.
-- POS owns terminal and cash-session workflows, not a second ledger.
+- Commerce/POS owns terminal, cashier, checkout and operational cash-session workflows; Finance owns cash funds, accountable cash movements, settlement/reconciliation and accounting treatment. POS remains independently composable without Finance.
 - Project owns operational budgets and cost attribution; Finance owns accounting treatment and ledger records.
 - Inventory/Supply Chain owns stock items, warehouses, quantities and movements. Finance consumes approved valuation events.
 - Payment-provider execution is a host/adapter concern. A payment attempt or callback is not itself a ledger posting.
@@ -37,8 +37,13 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_financial_core/` | Mixed legacy Finance models/providers/presentation. |
 | `ky_currency/` | Legacy currency/FX source. |
 | `cash/`, `ewallet/` | Legacy Treasury and stored-value source. |
+| `ky_cashier/` | Legacy cashier prototype; migration source only, not canonical Finance ownership. |
 | `financial_closing/` | Legacy close/report source. |
 | `inventory/` | Ownership migration source; Inventory/Supply Chain owns stock. |
+
+## Cashier and POS boundary
+
+The generic POS capability remains Commerce-owned. Finance consumes versioned shift-close and tender-settlement evidence; it owns financial cash balances, cash movements, reconciliation results and Accounting integration. Do not merge the legacy `ky_cashier` application into Finance wholesale. See [Cashier and POS Consolidation M0](CASHIER_POS_CONSOLIDATION_M0.md) for source disposition and migration gates.
 
 ## Architecture and migration evidence
 
