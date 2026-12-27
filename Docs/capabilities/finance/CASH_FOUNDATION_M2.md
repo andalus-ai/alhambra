@@ -50,7 +50,7 @@ CashCount captures expected and physically counted balances against a specific a
 
 ### Persistence port
 
-CashUnitOfWork and CashTransaction define the required durable boundary, including account creation and audited lifecycle transitions. Account codes are unique within a legal entity; closing requires a zero balance and the account identity is never reused. A production implementation must:
+CashUnitOfWork and CashTransaction define the required durable boundary, including account creation and audited lifecycle transitions. Account codes are unique within a legal entity; active accounts may be suspended or closed, suspended accounts may be reactivated or closed, and closed accounts are terminal. Closing requires a zero balance and the account identity is never reused. A production implementation must:
 1. Resolve account and balance snapshots under trusted tenant/legal-entity scope.
 2. Require expected revisions for every affected account and reject stale writes.
 3. Serialize competing writes for overlapping accounts, including transfers.
