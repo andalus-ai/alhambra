@@ -28,7 +28,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 | Area | Classification |
 |---|---|
 | `ky_money/` | Canonical exact-money primitive. |
-| `alhambra_accounting/` | Canonical neutral SDK-only Accounting contracts; currently scope and non-ledger snapshot ports. |
+| `alhambra_accounting/` | Canonical neutral SDK-only Accounting contracts: scope, exact posting, CoA domain/validation and financial-period definition/lifecycle. |
 | `ky_accounting/` | Transitional Flutter application/source package; compatibility re-exports neutral core contracts. |
 | `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
 | `ky_billing_domain/` | Exact invoice totals and immutable invoice snapshots. |
@@ -42,6 +42,10 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_cashier/` | Legacy cashier prototype; migration source only, not canonical Finance ownership. |
 | `financial_closing/` | Legacy close/report source. |
 | `inventory/` | Ownership migration source; Inventory/Supply Chain owns stock. |
+
+## Accounting master-data contracts
+
+- [M3-K5 master-data contracts](../../../modules/finance/alhambra_accounting/Docs/MASTER_DATA_CONTRACTS.md) — neutral CoA and financial-period domain ownership, compatibility limits and persistence requirements.
 
 ## Cashier and POS boundary
 
