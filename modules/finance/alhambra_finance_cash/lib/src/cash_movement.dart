@@ -78,10 +78,12 @@ final class CashMovement {
         if (hasFrom || !hasTo || adjustmentDirection != null) {
           throw ArgumentError('Receipt requires only toAccountId.');
         }
+        break;
       case CashMovementKind.disbursement:
         if (!hasFrom || hasTo || adjustmentDirection != null) {
           throw ArgumentError('Disbursement requires only fromAccountId.');
         }
+        break;
       case CashMovementKind.transfer:
         if (!hasFrom ||
             !hasTo ||
@@ -89,6 +91,7 @@ final class CashMovement {
             adjustmentDirection != null) {
           throw ArgumentError('Transfer requires two distinct accounts.');
         }
+        break;
       case CashMovementKind.adjustment:
         if (hasFrom == hasTo || adjustmentDirection == null) {
           throw ArgumentError(
@@ -101,6 +104,7 @@ final class CashMovement {
             'Adjustment direction must agree with its account side.',
           );
         }
+        break;
     }
   }
 
