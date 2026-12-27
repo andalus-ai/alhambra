@@ -23,8 +23,8 @@ The host owns database lifecycle, encryption, authorization, backup and recovery
   entry exists.
 - Transfers persist two entries and advance both account revisions in the same
   database transaction.
-- Physical drawers and petty-cash funds reject writes that would create a
-  negative balance. Bank/clearing overdraft semantics are not inferred.
+- All account kinds reject writes that would create a negative balance by
+  default. Bank/clearing overdraft semantics require a future explicit policy.
 - Physical count captures expected/count values, currency and account revision.
   Count insert, audit and outbox are atomic.
 - Idempotency is scoped to tenant/legal entity. Canonical serialized request
