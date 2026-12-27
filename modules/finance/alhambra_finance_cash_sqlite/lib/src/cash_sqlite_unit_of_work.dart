@@ -300,16 +300,14 @@ final class _CashSqliteTransaction implements CashTransaction {
       }
       final balance = await getBalance(movement.scope, accountId);
       if (balance == null) throw CashPersistenceConflict('cash_account_not_found');
-      if (account.kind == CashAccountKind.physicalDrawer ||
-          account.kind == CashAccountKind.pettyCashFund) {
-        final delta = Money(
-          currency: movement.amount.currency,
-          coefficient: movement.amount.coefficient * BigInt.from(_entrySign(movement, accountId)),
-          scale: movement.amount.scale,
-        );
-        if (balance.balance.add(delta).coefficient.isNegative) {
-          throw CashPersistenceConflict('cash_insufficient_balance');
-        }
+      final delta = Money(
+        currency: movement.amount.currency,
+        coefficient: movement.amount.coefficient *
+            BigInt.from(_entrySign(movement, accountId)),
+        scale: movement.amount.scale,
+      );
+      if (balance.balance.add(delta).coefficient.isNegative) {
+        throw CashPersistenceConflict('cash_insufficient_balance');
       }
       accounts[accountId] = account;
     }
