@@ -110,7 +110,6 @@ final class RealtimeReconnectManager {
     if (_state == RealtimeReconnectState.disposed) return;
     _generation++;
     _cancelRetryWait();
-    _running = false;
     await _detachSession();
     _setState(RealtimeReconnectState.disposed);
     await _states.close();
