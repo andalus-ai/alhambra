@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:alhambra_data_sqlite/alhambra_data_sqlite.dart';
 import 'package:alhambra_finance_cash/alhambra_finance_cash.dart';
 import 'package:alhambra_finance_cash_sqlite/alhambra_finance_cash_sqlite.dart';
@@ -154,6 +156,51 @@ void main() {
       throwsA(isA<CashPersistenceConflict>()),
     );
     expect(await _count('finance_cash_movements'), 1);
+  });
+
+  test('committed balance survives database close and reopen', () async {
+    final directory = await Directory.systemTemp.createTemp('cash-sqlite-restart-');
+    var persistent = Sqlite3Database('${directory.path}/cash.db');
+    addTearDown(() async {
+      if (persistent.isOpen) await persistent.close();
+      await directory.delete(recursive: true);
+    });
+    await persistent.open();
+    await const CashSqliteMigrator().migrate(persistent);
+    final durable = CashSqliteUnitOfWork(persistent);
+    await durable.runInTransaction(
+      (tx) => tx.createAccount(
+        account('durable-drawer', code: 'DURABLE'),
+        actorId: 'admin-1',
+        reason: 'Durability test',
+        occurredAt: DateTime.utc(2026, 1, 1),
+      ),
+    );
+    await durable.runInTransaction((tx) async {
+      final snapshot = await tx.getBalance(scope, 'durable-drawer');
+      await tx.appendMovement(
+        receipt(
+          id: 'durable-receipt',
+          key: 'durable:receipt:v1',
+          target: 'durable-drawer',
+          amount: 321,
+        ),
+        expectedAccountRevisions: {
+          'durable-drawer': snapshot!.accountRevision,
+        },
+      );
+    });
+    await persistent.close();
+
+    persistent = Sqlite3Database('${directory.path}/cash.db');
+    await persistent.open();
+    await const CashSqliteMigrator().migrate(persistent);
+    final reopened = CashSqliteUnitOfWork(persistent);
+    final snapshot = await reopened.runInTransaction(
+      (tx) => tx.getBalance(scope, 'durable-drawer'),
+    );
+    expect(snapshot!.balance, money(321));
+    expect(snapshot.accountRevision, 2);
   });
 
   test('same idempotency key with changed payload conflicts', () async {
