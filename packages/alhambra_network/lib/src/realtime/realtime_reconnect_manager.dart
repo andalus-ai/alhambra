@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math';
+import 'dart:math' show Random;
 
 import 'realtime_session_client.dart';
 
@@ -212,9 +212,11 @@ final class RealtimeReconnectManager {
     var cap = baseRetryDelay.inMicroseconds;
     for (var i = 1; i < attempt && cap < maxRetryDelay.inMicroseconds; i++) {
       final maximum = maxRetryDelay.inMicroseconds;
-      cap = cap > maximum ~/ 2 ? maximum : min(cap * 2, maximum);
+      cap = cap > maximum ~/ 2 ? maximum : cap * 2;
     }
-    cap = min(cap, maxRetryDelay.inMicroseconds);
+    if (cap > maxRetryDelay.inMicroseconds) {
+      cap = maxRetryDelay.inMicroseconds;
+    }
     if (cap == 0) return Duration.zero;
     // Full jitter: uniformly sample [0, capped exponential delay].
     return Duration(microseconds: (_random.nextDouble() * cap).floor());
