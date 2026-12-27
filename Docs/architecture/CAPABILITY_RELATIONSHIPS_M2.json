@@ -39,6 +39,21 @@
       ]
     },
     {
+      "id": "module:finance",
+      "kind": "module-family",
+      "catalog_ref": "modules/catalog.json#finance",
+      "name": "Finance",
+      "status": "present",
+      "owner": "finance",
+      "paths": [
+        "modules/finance"
+      ],
+      "evidence": [
+        "modules/README.md",
+        "modules/finance/README.md"
+      ]
+    },
+    {
       "id": "module:fnb",
       "kind": "module-family",
       "catalog_ref": "modules/catalog.json#fnb",
@@ -54,18 +69,18 @@
       ]
     },
     {
-      "id": "module:finance",
-      "kind": "module-family",
-      "catalog_ref": "modules/catalog.json#finance",
-      "name": "Finance",
+      "id": "package:alhambra-finance-cash",
+      "kind": "package",
+      "catalog_ref": "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json#modules/finance/alhambra_finance_cash/pubspec.yaml",
+      "name": "Alhambra Finance Cash",
       "status": "present",
-      "owner": "finance",
+      "owner": "finance-cash",
       "paths": [
-        "modules/finance"
+        "modules/finance/alhambra_finance_cash"
       ],
       "evidence": [
-        "modules/README.md",
-        "modules/finance/README.md"
+        "modules/finance/alhambra_finance_cash/README.md",
+        "Docs/capabilities/finance/CASH_FOUNDATION_M2.md"
       ]
     },
     {
@@ -85,6 +100,24 @@
   ],
   "relationships": [
     {
+      "id": "finance-composes-cash",
+      "from": "module:finance",
+      "type": "composes",
+      "to": "package:alhambra-finance-cash",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/finance/README.md",
+          "claim": "Finance family documents Finance Cash as an optional capability package, not a mandatory family dependency."
+        },
+        {
+          "path": "Docs/capabilities/finance/CASH_FOUNDATION_M2.md",
+          "claim": "Finance Cash owns exact-money cash accounts, movements, physical counts and persistence ports independently of POS and Accounting."
+        }
+      ]
+    },
+    {
       "id": "fnb-composes-commerce",
       "from": "module:fnb",
       "type": "composes",
@@ -95,6 +128,20 @@
         {
           "path": "modules/README.md",
           "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Commerce, Inventory and Finance capabilities."
+        }
+      ]
+    },
+    {
+      "id": "fnb-composes-finance",
+      "from": "module:fnb",
+      "type": "composes",
+      "to": "module:finance",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/README.md",
+          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Finance capability."
         }
       ]
     },
@@ -113,20 +160,6 @@
         {
           "path": "packages/alhambra_supply_chain_inventory_domain/README.md",
           "claim": "The Inventory package identifies Supply Chain Inventory as owner of warehouses, stock, receipts, lots, reservations and movements, and documents an F&B integration seam."
-        }
-      ]
-    },
-    {
-      "id": "fnb-composes-finance",
-      "from": "module:fnb",
-      "type": "composes",
-      "to": "module:finance",
-      "confidence": "documented",
-      "status": "documented",
-      "evidence": [
-        {
-          "path": "modules/README.md",
-          "claim": "The F&B family guide describes Restaurant and Kitchen as composing shared Finance capability."
         }
       ]
     }
