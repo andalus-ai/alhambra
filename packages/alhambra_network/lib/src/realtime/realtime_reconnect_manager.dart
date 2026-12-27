@@ -71,6 +71,7 @@ final class RealtimeReconnectManager {
   Timer? _retryTimer;
   Completer<void>? _retryWaiter;
   int _generation = 0;
+  Completer<void> _generationCancelled = Completer<void>();
   int _reconnectAttempts = 0;
   bool _running = false;
   Object? _lastError;
@@ -91,7 +92,7 @@ final class RealtimeReconnectManager {
     }
     if (_state == RealtimeReconnectState.ready) return;
     if (_running) throw StateError('Reconnect manager is already connecting.');
-    _generation++;
+    _advanceGeneration();
     _reconnectAttempts = 0;
     await _runAttempts(_generation);
   }
@@ -100,7 +101,7 @@ final class RealtimeReconnectManager {
   /// again unless [dispose] has been called.
   Future<void> stop() async {
     if (_state == RealtimeReconnectState.disposed) return;
-    _generation++;
+    _advanceGeneration();
     _cancelRetryWait();
     await _detachSession();
     _setState(RealtimeReconnectState.disconnected);
@@ -168,7 +169,8 @@ final class RealtimeReconnectManager {
     if (error == null) return;
     _lastError = error;
     // Invalidate callbacks from the failed session before starting recovery.
-    final nextGeneration = ++_generation;
+    _advanceGeneration();
+    final nextGeneration = _generation;
     _setState(RealtimeReconnectState.waitingToRetry);
     unawaited(_recoverAfterEstablishedFailure(error, nextGeneration));
   }
@@ -196,7 +198,13 @@ final class RealtimeReconnectManager {
 
   Future<void> _waitBeforeRetry(int generation, Duration delay) async {
     if (!_isCurrent(generation)) return;
-    await _connectivityGate?.call();
+    final gate = _connectivityGate;
+    if (gate != null) {
+      await Future.any<void>([
+        gate(),
+        _generationCancelled.future,
+      ]);
+    }
     if (!_isCurrent(generation)) return;
     final completer = Completer<void>();
     _retryWaiter = completer;
@@ -220,6 +228,14 @@ final class RealtimeReconnectManager {
     if (cap == 0) return Duration.zero;
     // Full jitter: uniformly sample [0, capped exponential delay].
     return Duration(microseconds: (_random.nextDouble() * cap).floor());
+  }
+
+  void _advanceGeneration() {
+    if (!_generationCancelled.isCompleted) {
+      _generationCancelled.complete();
+    }
+    _generation++;
+    _generationCancelled = Completer<void>();
   }
 
   void _cancelRetryWait() {
