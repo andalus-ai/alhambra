@@ -119,6 +119,8 @@ void main() {
   testWidgets('kitchen board screen selects tickets from service alerts', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     final controller = KitchenBoardController(
       stations: _stations,
       queue: _testQueue(),
@@ -136,6 +138,16 @@ void main() {
     expect(controller.selectedStationId, 'grill');
     expect(controller.selectedTicketId, 'late-grill');
     expect(find.text('Grill pacing'), findsOneWidget);
+
+    final announcement = find.bySemanticsLabel(
+      'Selected ticket for Table 12, Grill, order order-1.',
+    );
+    expect(announcement, findsOneWidget);
+    expect(
+      tester.getSemantics(announcement).hasFlag(SemanticsFlag.isLiveRegion),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('kitchen board screen focuses station from pressure callout', (
@@ -272,6 +284,8 @@ void main() {
   testWidgets('kitchen board screen selects next due ticket from pacing', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     final controller = KitchenBoardController(
       stations: _stations,
       queue: _testQueue(),
@@ -295,6 +309,16 @@ void main() {
     expect(controller.selectedStationId, 'grill');
     expect(controller.selectedTicketId, 'late-grill');
     expect(find.text('Grill pacing'), findsOneWidget);
+
+    final announcement = find.bySemanticsLabel(
+      'Selected ticket for Table 12, Grill, order order-1.',
+    );
+    expect(announcement, findsOneWidget);
+    expect(
+      tester.getSemantics(announcement).hasFlag(SemanticsFlag.isLiveRegion),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
