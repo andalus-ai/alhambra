@@ -35,6 +35,20 @@ abstract interface class CashUnitOfWork {
 abstract interface class CashTransaction {
   Future<CashAccount?> getAccount(CashScope scope, String accountId);
 
+  /// Creates an account with a unique code within its legal entity. The account
+  /// creation and optional opening-balance movement may share this transaction.
+  Future<void> createAccount(CashAccount account);
+
+  /// Applies an audited lifecycle transition using optimistic concurrency.
+  /// Closing requires a zero balance and a non-reusable account identity.
+  Future<CashAccount> changeAccountStatus({
+    required CashScope scope,
+    required String accountId,
+    required CashAccountStatus nextStatus,
+    required int expectedRevision,
+    DateTime? closedAt,
+  });
+
   /// Returns a balance and the revision from the same consistent snapshot.
   Future<CashAccountBalanceSnapshot?> getBalance(
     CashScope scope,
@@ -57,6 +71,7 @@ abstract interface class CashTransaction {
   /// must reject a count if the balance/revision changed since it was read.
   /// The application layer must restrict physical counts to supported physical
   /// cash-account kinds and require the expected-balance currency to match.
+  /// The count and its immutable audit evidence must commit atomically.
   Future<void> appendCount(CashCount count);
 }
 
