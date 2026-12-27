@@ -11,6 +11,7 @@ Alhambra plugins. Most screens and route registrations still depend on the
 legacy `ky_core` feature API and application-wide state providers.
 
 Before changing a capability, read:
+- [Commerce ownership and consolidation M1](../../Docs/architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md)
 - [Commerce module inventory](README.md)
 - [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
 - [Plugin developer guide](../../Docs/PLUGIN_DEVELOPER_GUIDE.md)
@@ -23,9 +24,10 @@ Before changing a capability, read:
 - Cart owns cart-line state; Checkout orchestrates; Order owns commercial order
   presentation/lifecycle.
 - POS composes these capabilities and owns terminal-specific experience only.
-- Payment execution, accounting/ledger, identity, customer master, inventory,
-  fulfillment and hardware integrations remain with their owning capabilities
-  or optional adapters.
+- Payment execution belongs to `modules/payment`; accounting, Money, billing and
+  cash management belong to Finance; identity/customer master, Inventory,
+  fulfillment and hardware integrations remain with their canonical owners or
+  optional adapters. Commerce orchestrates through public contracts only.
 - Inventory currently located here is transitional. Do not expand its domain
   ownership; plan its extraction to the Supply Chain extension.
 - The nested `ky_cashier/` package is a legacy standalone application, not an

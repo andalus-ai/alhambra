@@ -11,8 +11,9 @@
       "status": "present",
       "classification": "domain-capability-family",
       "owner": "commerce",
-      "purpose": "Commerce and POS capability family; nested packages retain individual package ownership.",
-      "documentation": "modules/commerce/README.md"
+      "purpose": "Commercial capability family (Catalog, Cart, Checkout, Order, Channel, Promotion and POS composition); consumes Product, Payment, Finance, Supply Chain, CRM and Hardware owners without duplicating their domain records.",
+      "documentation": "modules/commerce/README.md",
+      "review_note": "Legacy source tree under staged consolidation; see Docs/architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md. Do not infer package/plugin readiness from folders."
     },
     {
       "id": "project",
