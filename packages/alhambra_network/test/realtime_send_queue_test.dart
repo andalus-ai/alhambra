@@ -70,9 +70,10 @@ void main() {
       final active = queue.enqueue('active');
       final waiting = queue.enqueue('waiting');
       await Future<void>.delayed(Duration.zero);
+      final waitingRejected = expectLater(waiting, throwsStateError);
       queue.discardPending();
 
-      await expectLater(waiting, throwsStateError);
+      await waitingRejected;
       expect(writes, ['active']);
       gate.complete();
       await active;
@@ -95,8 +96,9 @@ void main() {
 
       final bad = queue.enqueue('bad');
       final skipped = queue.enqueue('skipped');
-      await expectLater(bad, throwsStateError);
-      await expectLater(skipped, throwsStateError);
+      final badRejected = expectLater(bad, throwsStateError);
+      final skippedRejected = expectLater(skipped, throwsStateError);
+      await Future.wait([badRejected, skippedRejected]);
       expect(writes, ['bad']);
       expect(queue.pendingMessages, 0);
 
