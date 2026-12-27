@@ -1,37 +1,16 @@
+import 'package:alhambra_accounting/alhambra_accounting.dart';
+
 import '../../models/financial_period_close.dart';
 import '../../models/financial_period_close_audit.dart';
 import '../models/accounting_account.dart';
 import 'exact_accounting_posting_transaction.dart';
 import 'exact_posting_context_transaction.dart';
 
-/// Trusted identity for one accounting persistence transaction.
-///
-/// [companyId] is the identifier used by the exact-ledger posting contract.
-/// The host must explicitly map it to [legalEntityId]; the two values are not
-/// assumed to be interchangeable.
-final class AccountingPersistenceScope {
-  AccountingPersistenceScope({
-    required String tenantId,
-    required String legalEntityId,
-    required String companyId,
-  }) : tenantId = tenantId.trim(),
-       legalEntityId = legalEntityId.trim(),
-       companyId = companyId.trim() {
-    if (this.tenantId.isEmpty ||
-        this.legalEntityId.isEmpty ||
-        this.companyId.isEmpty) {
-      throw ArgumentError(
-        'Tenant, legal-entity and company identifiers are required.',
-      );
-    }
-  }
+/// Compatibility export: the trusted scope value belongs to the neutral core.
+export 'package:alhambra_accounting/alhambra_accounting.dart'
+    show AccountingPersistenceScope;
 
-  final String tenantId;
-  final String legalEntityId;
-  final String companyId;
-}
-
-/// Transaction capability for the canonical Accounting master data.
+/// Transaction capability for canonical Accounting master data.
 ///
 /// Implementations must read and mutate CoA, financial periods, exact ledger,
 /// idempotency, audit and outbox through the same physical transaction/session.
