@@ -8,3 +8,4 @@ export 'src/exact_posting_transaction.dart';
 export 'src/chart_of_accounts.dart';
 export 'src/chart_of_accounts_validation.dart';
 export 'src/financial_period.dart';
+export 'src/master_data_transaction.dart';
