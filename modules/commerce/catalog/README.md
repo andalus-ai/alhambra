@@ -1,29 +1,23 @@
 # Catalog module (legacy migration boundary)
 
-This directory currently contains legacy Riverpod Catalog filters, not an
-independently installable Alhambra plugin.
+This directory contains legacy Riverpod Catalog filters and is not an independently installable Alhambra plugin.
 
 ## Ownership
 
 - Catalog owns published listing/query/filter behavior and storefront browsing.
-- Product owns product identity, SKU, variants, categories and product master
-  data.
+- Product owns product identity, SKU, variants, categories and product master data.
 - Pricing owns price calculation and policy.
 - Supply Chain owns stock and availability truth.
-- Identity/Customer and the host own authenticated access context.
+- Cart owns cart-line state; Checkout orchestrates the transition to an Order.
+- Identity/Security and the host own authenticated access context.
 
 ## Current implementation
 
-Both `states/catalog_provider.dart` and
-`states/ecommerce_catalog_provider.dart` currently contain identical
-providers. They read the legacy Product Riverpod provider and filter the
-already-loaded product list in memory. They are retained until a complete
-import/route reference audit is available.
+- `states/catalog_provider.dart` is the canonical legacy provider implementation.
+- `states/ecommerce_catalog_provider.dart` is a deprecated forwarding export retained for old imports. New imports should use `catalog_provider.dart`.
+- The canonical providers read the legacy Product Riverpod provider and filter the already-loaded product list in memory. This is a compatibility UI path, not a bounded, tenant-scoped production query service.
 
-The legacy Product provider is coupled to `ky_core` and static REST services;
-it does not expose an explicit tenant/workspace-scoped query contract. Do not
-connect it directly to the Alhambra Catalog plugin or treat its cached state
-as an authorization boundary.
+The legacy Product provider is coupled to Kaysir-owned state and static REST services. Its Product model mixes product master data with price, stock-count and UI/cart fields. It does not expose an explicit tenant/workspace-scoped query contract. Do not connect it directly to the Alhambra Catalog plugin or treat cached state as an authorization boundary.
 
 ## Plugin migration
 
@@ -36,7 +30,10 @@ A production host adapter may be added only after the owning Product/Catalog
 service provides trusted tenant/workspace authorization, channel visibility,
 bounded query/pagination and a projection that composes Pricing and Supply
 Chain read models. See
-[`Docs/COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md`](../../../Docs/COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md).
+[`Docs/architecture/commerce/COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md`](../../../Docs/architecture/commerce/COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md)
+and
+[`Docs/architecture/commerce/COMMERCE_CATALOG_PROVIDER_BOUNDARY_M3.md`](../../../Docs/architecture/commerce/COMMERCE_CATALOG_PROVIDER_BOUNDARY_M3.md).
 
-Do not delete duplicate providers or legacy routes until import, export,
-deep-link and route-consumer audits plus regression tests prove compatibility.
+Do not delete the deprecated forwarding export or legacy routes until import,
+export, deep-link, provider and route-consumer audits plus regression tests
+prove compatibility.

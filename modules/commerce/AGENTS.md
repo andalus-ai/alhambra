@@ -12,6 +12,9 @@ legacy `ky_core` feature API and application-wide state providers.
 
 Before changing a capability, read:
 - [Commerce ownership and consolidation M1](../../Docs/architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md)
+- [Commerce source and dependency audit M2](../../Docs/architecture/commerce/COMMERCE_SOURCE_DEPENDENCY_AUDIT_M2.md)
+- [Commerce Catalog provider boundary M3](../../Docs/architecture/commerce/COMMERCE_CATALOG_PROVIDER_BOUNDARY_M3.md)
+- [Commerce Catalog legacy integration M4](../../Docs/architecture/commerce/COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md)
 - [Commerce module inventory](README.md)
 - [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
 - [Plugin developer guide](../../Docs/PLUGIN_DEVELOPER_GUIDE.md)
