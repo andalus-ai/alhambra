@@ -87,8 +87,13 @@ void main() {
 
     expect(controller.ticketSelectionAnnouncement, isNull);
 
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    controller.selectTicket('bar-ready');
     controller.selectTicket('bar-ready');
 
+    expect(notifications, 1);
     expect(
       controller.ticketSelectionAnnouncement,
       'Selected ticket for Table 4, Bar, order order-2.',
