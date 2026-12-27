@@ -102,7 +102,6 @@ final class RealtimeReconnectManager {
     if (_state == RealtimeReconnectState.disposed) return;
     _generation++;
     _cancelRetryWait();
-    _running = false;
     await _detachSession();
     _setState(RealtimeReconnectState.disconnected);
   }
@@ -213,7 +212,8 @@ final class RealtimeReconnectManager {
   Duration _retryDelay(int attempt) {
     var cap = baseRetryDelay.inMicroseconds;
     for (var i = 1; i < attempt && cap < maxRetryDelay.inMicroseconds; i++) {
-      cap = min(cap * 2, maxRetryDelay.inMicroseconds);
+      final maximum = maxRetryDelay.inMicroseconds;
+      cap = cap > maximum ~/ 2 ? maximum : min(cap * 2, maximum);
     }
     cap = min(cap, maxRetryDelay.inMicroseconds);
     if (cap == 0) return Duration.zero;
