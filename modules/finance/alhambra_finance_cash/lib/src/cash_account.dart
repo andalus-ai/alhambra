@@ -46,6 +46,8 @@ final class CashAccount {
     }
   }
 
+  static const int schemaVersion = 1;
+
   final String accountId;
   final CashScope scope;
   final String code;
