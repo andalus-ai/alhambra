@@ -10,6 +10,7 @@ The family may contain independently owned capabilities, shared financial primit
 modules/finance/                     # family / discovery boundary only
   ky_money/                          # exact Money value contract
   alhambra_finance_cash/              # reusable Cash domain and persistence ports
+  alhambra_finance_cash_sqlite/       # optional SQLite persistence adapter
   alhambra_accounting/                # neutral Flutter-independent Accounting contracts
   wallet/                            # exact-money wallet account/transaction contracts
   ky_currency/                       # legacy currency/FX source; migration candidate
@@ -81,7 +82,8 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
 | `ky_financial_core/` | Mixed legacy Finance UI/providers | Decompose by actual capability ownership; not canonical Finance Foundation |
 | `cash/` | Cash-management legacy source | Migration source only; harvest verified financial behavior into `alhambra_finance_cash` after consumer and persisted-data review |
-| `alhambra_finance_cash/` | New Finance Cash domain package | Keep POS independent; implement durable adapter and application coordinator in subsequent gates |
+| `alhambra_finance_cash/` | New Finance Cash domain package | Keep database-independent; application authorization and variance approval remain pending |
+| `alhambra_finance_cash_sqlite/` | Optional SQLite adapter over `alhambra_data.Database` | Host owns lifecycle, encryption, backup and platform qualification |
 | `ky_cashier/` | Legacy cashier prototype mixing POS, catalog, people, ticketing, receipt and reporting concerns | Do not merge wholesale; POS/Commerce concerns stay in their owners; harvest only verified financial cash-management behavior |
 | `ewallet/` | Wallet/stored-value source | Establish wallet liability, funds-flow and reconciliation contracts |
 | `financial_closing/` | Close/report legacy source | Split close orchestration, Accounting controls and Reporting ownership |
