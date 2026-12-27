@@ -40,7 +40,9 @@ abstract interface class CashTransaction {
   Future<void> createAccount(CashAccount account);
 
   /// Applies an audited lifecycle transition using optimistic concurrency.
-  /// Closing requires a zero balance and a non-reusable account identity.
+  /// Active may become suspended or closed; suspended may become active or
+  /// closed. Closed is terminal. Closing requires a zero balance and a
+  /// non-reusable account identity.
   Future<CashAccount> changeAccountStatus({
     required CashScope scope,
     required String accountId,
@@ -61,7 +63,9 @@ abstract interface class CashTransaction {
   /// A stale revision or reused idempotency key with a different payload is a
   /// conflict and must abort the enclosing transaction. The adapter must also
   /// verify every account is active, in the movement scope and in the same
-  /// currency as the movement. Cross-currency transfers are rejected.
+  /// currency as the movement. Cross-currency transfers are rejected. An
+  /// opening-balance movement is accepted at most once per account and only
+  /// when its balance is zero.
   Future<CashAppendReceipt> appendMovement(
     CashMovement movement, {
     required Map<String, int> expectedAccountRevisions,
