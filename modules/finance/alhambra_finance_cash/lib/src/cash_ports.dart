@@ -45,7 +45,9 @@ abstract interface class CashTransaction {
   ///
   /// [expectedAccountRevisions] must contain exactly the affected account IDs.
   /// A stale revision or reused idempotency key with a different payload is a
-  /// conflict and must abort the enclosing transaction.
+  /// conflict and must abort the enclosing transaction. The adapter must also
+  /// verify every account is active, in the movement scope and in the same
+  /// currency as the movement. Cross-currency transfers are rejected.
   Future<CashAppendReceipt> appendMovement(
     CashMovement movement, {
     required Map<String, int> expectedAccountRevisions,
@@ -53,6 +55,8 @@ abstract interface class CashTransaction {
 
   /// Records a count against the current account revision. Implementations
   /// must reject a count if the balance/revision changed since it was read.
+  /// The application layer must restrict physical counts to supported physical
+  /// cash-account kinds and require the expected-balance currency to match.
   Future<void> appendCount(CashCount count);
 }
 
