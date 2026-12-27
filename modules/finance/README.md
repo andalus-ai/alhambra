@@ -9,6 +9,7 @@ The family may contain independently owned capabilities, shared financial primit
 ```text
 modules/finance/                     # family / discovery boundary only
   ky_money/                          # exact Money value contract
+  alhambra_accounting/                # neutral Flutter-independent Accounting contracts
   wallet/                            # exact-money wallet account/transaction contracts
   ky_currency/                       # legacy currency/FX source; migration candidate
   accounting/                         # legacy Accounting UI/source
@@ -42,6 +43,7 @@ A directory or `pubspec.yaml` does not prove package readiness, independent rele
 There is **no monolithic Finance Foundation package**. Reuse the smallest stable owner:
 
 - `ky_money` owns exact Money, currency-code value semantics and explicit rounding.
+- `alhambra_accounting` owns only proven product-neutral, Flutter-independent Accounting contracts; it must not become a catch-all Finance foundation.
 - `wallet` owns wallet account read models and posted transaction contracts over `ky_money`. Payment methods, provider attempts and payment execution remain Payment-owned; ledger posting and durable balance authority remain trusted Finance services. It stays Flutter-independent and owns no currency catalog, FX provider, ledger, invoice, tax, persistence, tenant authorization or UI.
 - Currency catalog and currency metadata are reference-data concerns. Keep provider/network/UI implementations outside value primitives.
 - FX quotes and conversion policies belong to an explicit FX capability or narrow contract package if multiple consumers require them. Do not make FX mandatory for Money.
@@ -69,6 +71,7 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | Source path | Classification | Direction |
 |---|---|---|
 | `ky_money/` | Shared primitive package | Keep small; preserve exact arithmetic and serialization contract |
+| `alhambra_accounting/` | Neutral Accounting core contracts | SDK-only package; scope and non-ledger snapshot contracts extracted; ledger/domain extraction remains staged |
 | `wallet/` | New Flutter-independent wallet account snapshot and exact transaction contracts | Additive Finance capability over `ky_money`; Passenger migration remains pending |
 | `ky_accounting/`, `accounting/` | Accounting capability + legacy UI/source | Canonical Alhambra Accounting ownership; neutral package migration is additive and consumer-driven |
 | `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only; neutral package identity is a staged migration |
