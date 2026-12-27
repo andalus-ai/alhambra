@@ -1,3 +1,5 @@
+import 'package:ky_money/ky_money.dart';
+
 import 'cash_account.dart';
 import 'cash_count.dart';
 import 'cash_movement.dart';
@@ -57,15 +59,26 @@ abstract interface class CashTransaction {
 /// A point-in-time balance snapshot; the revision changes on every accepted
 /// movement that affects the account.
 final class CashAccountBalanceSnapshot {
-  const CashAccountBalanceSnapshot({
+  CashAccountBalanceSnapshot({
     required this.accountId,
     required this.balance,
     required this.accountRevision,
-    required this.asOf,
-  });
+    required DateTime asOf,
+  }) : asOf = asOf.toUtc() {
+    if (accountId.trim().isEmpty) {
+      throw ArgumentError.value(accountId, 'accountId', 'Must not be blank.');
+    }
+    if (accountRevision < 1) {
+      throw ArgumentError.value(
+        accountRevision,
+        'accountRevision',
+        'Must be positive.',
+      );
+    }
+  }
 
   final String accountId;
-  final Object balance;
+  final Money balance;
   final int accountRevision;
   final DateTime asOf;
 }
