@@ -532,6 +532,7 @@ See `Docs/capabilities/finance/BILLING_HOST_PLUGIN_INTEGRATION_AUDIT_M2D.md`.
 - Outbox writes are transactional; delivery is not implemented here and remains at-least-once. Consumers must deduplicate by event ID.
 - M2-E5 does not implement a reader, dispatcher, AR allocation, GL posting, tax calculation or legacy `double` conversion. Keep legacy Billing as a migration source.
 - See `Docs/capabilities/finance/BILLING_SQLITE_ISSUE_COORDINATOR_M2E5.md`.
+
 ## M2-E report-release mutation contract
 
 - Report Release UI must await `financialReportReleaseGovernanceReadyProvider` before showing sign-off/distribution evidence or enabling actions. Hydration failure is an error, never an empty/default governance state.
