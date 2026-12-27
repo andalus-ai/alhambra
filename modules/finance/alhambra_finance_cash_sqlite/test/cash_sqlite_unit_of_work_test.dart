@@ -100,6 +100,62 @@ void main() {
     expect(await _count('finance_cash_outbox'), 2);
   });
 
+  test('opening balance is immutable and accepted only once', () async {
+    CashMovement opening(String id) => CashMovement(
+      movementId: id,
+      scope: scope,
+      kind: CashMovementKind.openingBalance,
+      amount: money(100),
+      toAccountId: 'drawer-1',
+      source: CashSourceReference(
+        system: 'migration',
+        type: 'opening-balance',
+        id: id,
+        version: 1,
+      ),
+      idempotencyKey: 'opening:$id',
+      actorId: 'admin-1',
+      reason: 'Opening migration balance',
+      occurredAt: DateTime.utc(2026, 1, 1),
+      recordedAt: DateTime.utc(2026, 1, 1),
+    );
+
+    await _append(opening('opening-1'));
+    await expectLater(
+      _append(opening('opening-2')),
+      throwsA(isA<CashPersistenceConflict>()),
+    );
+    expect((await _balance('drawer-1')).balance, money(100));
+    expect(await _count('finance_cash_movements'), 1);
+  });
+
+  test('source identity cannot be applied twice under different idempotency keys', () async {
+    await _append(receipt());
+    final duplicate = CashMovement(
+      movementId: 'movement-2',
+      scope: scope,
+      kind: CashMovementKind.receipt,
+      amount: money(100),
+      toAccountId: 'drawer-1',
+      source: CashSourceReference(
+        system: 'settlement',
+        type: 'cash-receipt',
+        id: 'movement-1',
+        version: 1,
+      ),
+      idempotencyKey: 'a-new-key',
+      actorId: 'operator-1',
+      reason: 'Duplicate settlement',
+      occurredAt: DateTime.utc(2026, 1, 2),
+      recordedAt: DateTime.utc(2026, 1, 2, 0, 1),
+    );
+    await expectLater(
+      _append(duplicate),
+      throwsA(isA<CashPersistenceConflict>()),
+    );
+    expect(await _count('finance_cash_movements'), 1);
+  });
+
   test('same idempotency key with changed payload conflicts', () async {
     await _append(receipt());
     await expectLater(
