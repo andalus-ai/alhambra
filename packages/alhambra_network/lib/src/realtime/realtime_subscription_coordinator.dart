@@ -71,6 +71,7 @@ final class RealtimeSubscriptionCoordinator {
   final Set<String> _confirmedSubscriptionIds = {};
   Future<void> _operationTail = Future<void>.value();
   int _nextRequestId = 0;
+  int _sessionGeneration = 0;
   bool _disposed = false;
 
   Stream<RealtimeSubscriptionEvent> get events => _events.stream;
@@ -88,9 +89,11 @@ final class RealtimeSubscriptionCoordinator {
     }
     await detach();
     _session = session;
+    final generation = ++_sessionGeneration;
     _sessionEvents = session.events.listen(_onSessionEvent);
     for (final subscription in registry.active.toList()) {
       await _serialize(() async {
+        _ensureGeneration(generation);
         await _sendOperation(operation: 'subscribe', subscription: subscription);
         _confirmedSubscriptionIds.add(subscription.id);
       });
@@ -106,7 +109,9 @@ final class RealtimeSubscriptionCoordinator {
     }
     if (existing == null) registry.add(subscription);
     if (!isAttached || existing != null) return;
+    final generation = _sessionGeneration;
     await _serialize(() async {
+      _ensureGeneration(generation);
       await _sendOperation(operation: 'subscribe', subscription: subscription);
       _confirmedSubscriptionIds.add(subscription.id);
     });
@@ -121,7 +126,9 @@ final class RealtimeSubscriptionCoordinator {
     final subscription = registry[subscriptionId];
     if (subscription == null) return false;
     if (isAttached) {
+      final generation = _sessionGeneration;
       await _serialize(() async {
+        _ensureGeneration(generation);
         await _sendOperation(operation: 'unsubscribe', subscription: subscription);
         _confirmedSubscriptionIds.remove(subscription.id);
       });
@@ -135,6 +142,7 @@ final class RealtimeSubscriptionCoordinator {
     await _sessionEvents?.cancel();
     _sessionEvents = null;
     _session = null;
+    _sessionGeneration++;
     _confirmedSubscriptionIds.clear();
     _failPending(StateError('Realtime subscription session detached.'));
   }
@@ -264,6 +272,12 @@ final class RealtimeSubscriptionCoordinator {
       }
     }
     _pending.clear();
+  }
+
+  void _ensureGeneration(int generation) {
+    if (generation != _sessionGeneration || !isAttached) {
+      throw StateError('Realtime subscription session changed before operation.');
+    }
   }
 
   void _ensureActive() {
