@@ -46,6 +46,11 @@ Finance is an optional capability family. It owns financial truth and accounting
 
 The generic POS capability remains Commerce-owned. Finance consumes versioned shift-close and tender-settlement evidence; it owns financial cash balances, cash movements, reconciliation results and Accounting integration. Do not merge the legacy `ky_cashier` application into Finance wholesale. See [Cashier and POS Consolidation M0](CASHIER_POS_CONSOLIDATION_M0.md) for source disposition and migration gates.
 
+## Cashier and POS consolidation
+
+- [Cashier and POS consolidation M0](CASHIER_POS_CONSOLIDATION_M0.md)
+- [Cashier and POS source audit M1](CASHIER_POS_SOURCE_AUDIT_M1.md)
+
 ## Architecture and migration evidence
 
 - [Finance family and shared foundation boundaries](FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md)

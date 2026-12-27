@@ -140,6 +140,7 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Finance family source and package map](../../Docs/capabilities/finance/M1N_FAMILY_SOURCE_PACKAGE_MAP.md)
 - [Finance M0 inventory and consolidation plan](../../Docs/FINANCE_MODULE_CONSOLIDATION_M0.md)
 - [Cashier and POS consolidation M0](../../Docs/capabilities/finance/CASHIER_POS_CONSOLIDATION_M0.md)
+- [Cashier and POS source audit M1](../../Docs/capabilities/finance/CASHIER_POS_SOURCE_AUDIT_M1.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
 
