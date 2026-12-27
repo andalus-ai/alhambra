@@ -260,6 +260,25 @@ final class _CashSqliteTransaction implements CashTransaction {
       );
     }
 
+    final sourceRows = await _tx.query(
+      '''
+      SELECT movement_id FROM finance_cash_movements
+      WHERE tenant_id = :tenant AND legal_entity_id = :entity
+        AND source_system = :sourceSystem AND source_type = :sourceType
+        AND source_id = :sourceId AND source_version = :sourceVersion
+      ''',
+      parameters: {
+        ..._scopeParams(movement.scope),
+        'sourceSystem': movement.source.system,
+        'sourceType': movement.source.type,
+        'sourceId': movement.source.id,
+        'sourceVersion': movement.source.version,
+      },
+    );
+    if (sourceRows.isNotEmpty) {
+      throw CashPersistenceConflict('cash_source_identity_already_applied');
+    }
+
     final affected = movement.affectedAccountIds.toList()..sort();
     final supplied = expectedAccountRevisions.keys.toSet();
     if (supplied.length != affected.length ||
