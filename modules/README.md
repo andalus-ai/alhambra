@@ -8,7 +8,7 @@ The [Package & Capability Catalog](../Docs/PACKAGE_CAPABILITY_CATALOG.md) is the
 
 | Area | Classification | Local documentation |
 |---|---|---|
-| `commerce/` | Commerce capability family; POS is a composition over shared capabilities | [Commerce module guide](commerce/README.md), [local rules](commerce/AGENTS.md) |
+| `commerce/` | Commercial capability family and optional POS composition; consumes Product, Payment, Finance, Supply Chain, CRM and Hardware capabilities without taking their ownership | [Commerce module guide](commerce/README.md), [ownership and consolidation M1](../Docs/architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md), [local rules](commerce/AGENTS.md) |
 | `project/` | Project source extracted from this repository by commit `f489d89`; destination transfer is incomplete (destination currently README-only) | [Project architecture](../Docs/capabilities/project/README.md), [Project source extraction recovery M35](../Docs/architecture/project-schedule/PROJECT_SOURCE_EXTRACTION_RECOVERY_M35.md) |
 | `finance/` | Organizational family grouping independent financial capabilities, shared primitives, adapters and legacy migration sources; not one package or runtime dependency | [Finance family guide](finance/README.md), [Wallet capability](finance/wallet/README.md), [family/foundation boundaries](../Docs/capabilities/finance/FINANCE_FAMILY_FOUNDATION_BOUNDARIES.md), [local rules](finance/AGENTS.md) |
 | `mobility/` | Mobility capability family with reusable Ride contracts and a Passenger host | [Mobility family guide](mobility/README.md), [Ride package](mobility/ride/README.md), [Passenger host](mobility/passenger_app/README.md), [local rules](mobility/AGENTS.md) |

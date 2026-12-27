@@ -5,7 +5,7 @@
 This is the navigation entry point, not a second copy of the repository
 README. Documentation is grouped by capability and ownership.
 
-- [Package & Capability Catalog](PACKAGE_CAPABILITY_CATALOG.md) — required central registry and reuse reference for all packages, source-only modules, adapters, UI contributions and vertical compositions.
+- [Package & Capability Catalog](PACKAGE_CAPABILITY_CATALOG.md) — required central registry and reuse reference for all packages, source-only modules, adapters, UI contributions and vertical compositions.\n- [Commerce ownership and consolidation M1](architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md) — establishes commercial capability ownership, cross-family reuse, legacy source dispositions and evidence-gated migration.
 
 - [Realtime core foundation RT-02](architecture/REALTIME_CORE_FOUNDATION_RT02.md) — extends the existing `alhambra_network` owner with a versioned envelope, JSON codec, typed protocol errors, in-process dispatcher and local subscription-intent registry; transport/runtime work remains separate.
 
