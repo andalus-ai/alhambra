@@ -90,7 +90,9 @@ final class RealtimeSubscriptionCoordinator {
     await detach();
     _session = session;
     final generation = ++_sessionGeneration;
-    _sessionEvents = session.events.listen(_onSessionEvent);
+    _sessionEvents = session.events.listen(
+      (event) => _onSessionEvent(event, generation),
+    );
     for (final subscription in registry.active.toList()) {
       await _serialize(() async {
         _ensureGeneration(generation);
@@ -108,10 +110,13 @@ final class RealtimeSubscriptionCoordinator {
       throw StateError('A different subscription already uses this id.');
     }
     if (existing == null) registry.add(subscription);
-    if (!isAttached || existing != null) return;
+    if (!isAttached || _confirmedSubscriptionIds.contains(subscription.id)) {
+      return;
+    }
     final generation = _sessionGeneration;
     await _serialize(() async {
       _ensureGeneration(generation);
+      if (_confirmedSubscriptionIds.contains(subscription.id)) return;
       await _sendOperation(operation: 'subscribe', subscription: subscription);
       _confirmedSubscriptionIds.add(subscription.id);
     });
@@ -177,6 +182,12 @@ final class RealtimeSubscriptionCoordinator {
     );
     _pending[requestId] = pending;
     try {
+      final acknowledgementFuture = pending.completer.future.timeout(
+        acknowledgementTimeout,
+        onTimeout: () => throw TimeoutException(
+          'Realtime subscription $operation acknowledgement timed out.',
+        ),
+      );
       await session.send(RealtimeMessage(
         messageId: requestId,
         kind: operation == 'subscribe'
@@ -190,12 +201,7 @@ final class RealtimeSubscriptionCoordinator {
           'operation': operation,
         },
       ));
-      final acknowledgement = await pending.completer.future.timeout(
-        acknowledgementTimeout,
-        onTimeout: () => throw TimeoutException(
-          'Realtime subscription $operation acknowledgement timed out.',
-        ),
-      );
+      final acknowledgement = await acknowledgementFuture;
       if (!acknowledgement.accepted) {
         throw RealtimeSubscriptionException(
           acknowledgement.errorCode ?? 'subscription.rejected',
@@ -207,7 +213,8 @@ final class RealtimeSubscriptionCoordinator {
     }
   }
 
-  void _onSessionEvent(RealtimeSessionEvent event) {
+  void _onSessionEvent(RealtimeSessionEvent event, int generation) {
+    if (generation != _sessionGeneration) return;
     if (event is RealtimeSessionMessage) {
       final message = event.message;
       if (message.kind == RealtimeSubscriptionMessageKind.acknowledgement) {
@@ -219,6 +226,8 @@ final class RealtimeSubscriptionCoordinator {
         event is RealtimeSessionClosed) {
       _session = null;
       _sessionGeneration++;
+      unawaited(_sessionEvents?.cancel());
+      _sessionEvents = null;
       _confirmedSubscriptionIds.clear();
       _failPending(StateError('Realtime session ended during subscription operation.'));
     }
