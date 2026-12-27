@@ -132,6 +132,10 @@ dispatchers should additionally compose the Numou request lifecycle guard when
 using Numou.
 
 ## Cache ownership inside a tenant (M21)
+## Consumer adoption status (M22)
+
+The generic cache contracts are opt-in. The current host stores reviewed for M22 are dedicated demo-profile storage, generic key/value adapters, a POS outbox snapshot port and application-local ObjectBox persistence; they are not interchangeable implementations of `Cache`. Do not wrap them in tenant namespaces merely because they persist data. A tenant-aware consumer must be migrated at its actual owner with trusted tenant identity, complete call-site tracing, persisted-data migration and cross-tenant lifecycle tests. See the [M22 consumer audit](../../Docs/architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) for the inspected surfaces and adoption criteria.
+
 
 A tenant namespace is the invalidation boundary, not the key-ownership
 boundary. When several capabilities share that tenant namespace, give each
