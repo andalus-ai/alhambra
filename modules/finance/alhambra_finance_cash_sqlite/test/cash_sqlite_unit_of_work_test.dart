@@ -187,6 +187,29 @@ void main() {
     expect(await _count('finance_cash_movements'), 1);
   });
 
+  test('concurrent writers using one revision commit at most once', () async {
+    Future<bool> attempt(String id) async {
+      try {
+        await unitOfWork.runInTransaction((tx) => tx.appendMovement(
+          receipt(id: id, key: 'concurrent:$id'),
+          expectedAccountRevisions: {'drawer-1': 1},
+        ));
+        return true;
+      } on CashPersistenceConflict {
+        return false;
+      }
+    }
+
+    final results = await Future.wait([
+      attempt('concurrent-1'),
+      attempt('concurrent-2'),
+    ]);
+    expect(results.where((result) => result), hasLength(1));
+    expect(results.where((result) => !result), hasLength(1));
+    expect(await _count('finance_cash_movements'), 1);
+    expect((await _balance('drawer-1')).accountRevision, 2);
+  });
+
   test('transfer updates both account balances and revisions atomically', () async {
     await unitOfWork.runInTransaction(
       (tx) => tx.createAccount(
