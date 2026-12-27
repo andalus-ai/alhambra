@@ -35,8 +35,9 @@ currency inference is allowed.
   context. It is not an authorization token.
 - CashAccount defines an accountable funds location and revision; balance is
   derived from accepted movements, not mutated on the account record.
-- CashMovement is immutable. Receipts, disbursements, transfers and
-  adjustments have distinct directional invariants. Corrections append
+- CashMovement is immutable. Opening balance, receipts, disbursements, transfers and
+  adjustments have distinct directional invariants. Opening balance is a distinct
+  first funding movement, not a mutable account field. Corrections append
   compensating movements; existing movements are never edited or deleted.
 - CashCount records expected and physically counted balances against an
   account revision. Variance is counted minus expected; positive is overage and
