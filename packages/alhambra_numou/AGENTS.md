@@ -171,3 +171,17 @@
 - Pass the same `NumouTenantContextManager` to `NumouSessionProvider` in tenant-aware hosts so sign-out invalidates the active tenant cache namespace. Keep the token-store clear as an independent cleanup attempt.
 - Cache namespace IDs are local partition metadata derived from trusted context, never authorization claims, encryption keys or proof of membership. Never clear global or unrelated tenant namespaces during tenant lifecycle transitions.
 - If the previous tenant context cannot be read, credential clearing must still be attempted; do not guess a namespace. Surface the failure so the host can apply a recovery policy.
+
+- Treat the tenant cache namespace as the tenant-wide invalidation boundary.
+  Give each capability a stable, unique CacheKeyScope inside that namespace;
+  do not invent ad-hoc key prefixes or share owner scopes across unrelated
+  capabilities.
+- Feature services should receive only their CacheKeyScope view. Keep the
+  enclosing CacheNamespace at the tenant composition/lifecycle boundary so
+  feature code cannot clear the whole tenant partition.
+- CacheKeyScope is a key-ownership convention, not authorization or a
+  security boundary. Keep the @alhambra-scope: key prefix reserved within
+  the wrapped cache view, and never put secrets in scope identifiers.
+- Keep global, user/device and tenant cache ownership explicit. Never use an
+  unscoped global cache for tenant-owned values, and never call global
+  Cache.clear() for tenant lifecycle cleanup.

@@ -47,6 +47,7 @@ This index organizes Alhambra documentation by capability and ownership. The evi
 - [F&B module consolidation baseline M0](../FNB_MODULE_CONSOLIDATION_M0.md)
 - [F&B source and reuse audit M1](../FNB_MODULE_CONSOLIDATION_M1.md)
 - [F&B Kitchen scoped ticket query M8](../FNB_KITCHEN_SCOPED_TICKET_QUERY_M8.md)
+- [F&B unified design-system extraction M14 — Billing empty-state readiness](fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M14.md) — confirms reuse of existing neutral surface/icon primitives and records why Billing package readiness and consumer tracing must precede migration.
 
 ## Mobility and Passenger
 

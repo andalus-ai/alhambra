@@ -1,5 +1,7 @@
 # Alhambra documentation
 
+- [Cache ownership consumer audit M22](architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) — classifies inspected cache and persistence consumers, records why no generic-cache migration was safe yet, and defines adoption gates for tenant-aware consumers.
+
 This is the navigation entry point, not a second copy of the repository
 README. Documentation is grouped by capability and ownership.
 
@@ -353,5 +355,11 @@ navigation layer; do not add another long inventory to this file.
 
 - [Native sqflite app lifecycle resume M32](MOBILE_SQLITE_APP_LIFECYCLE_RESUME_M32.md) — verifies the retained native SQLite connection remains usable after Flutter inactive/paused/resumed lifecycle notifications, while explicitly distinguishing test-binding dispatch from OS backgrounding and suspension.
 
+- [Android native SQLite background and foreground M33](MOBILE_SQLITE_ANDROID_BACKGROUND_FOREGROUND_M33.md) — exercises a real Android emulator task background/foreground transition while retaining an open native SQLite connection; explicitly does not claim iOS OS-driven lifecycle coverage.
 
 - [F&B Kitchen ticket lifecycle integration M27](architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md) — adds a controller-level regression for queued → firing → plating → ready → verified handoff → served, including active-queue closure, action history and handoff audit assertions.
+
+
+## F&B unified design system
+
+- [F&B unified design-system extraction M14 — Billing empty-state readiness](capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M14.md) — records the Billing package-boundary blocker and the evidence-backed path to reuse existing AHSectionSurface and AHIconBadge without creating a duplicate empty-state component.

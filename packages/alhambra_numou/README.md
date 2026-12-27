@@ -598,3 +598,34 @@ final sessionProvider = NumouSessionProvider(
 Sign-out clears the tenant manager (and its namespace callback) as well as attempting the token-store clear independently. Remote revocation failure does not skip local cleanup. The tenant cache adapter never clears global entries or another tenant's namespace.
 
 The host must derive namespace IDs from the trusted, server-validated tenant context. Namespaces are local partitioning, not authorization or encryption. This lifecycle invalidates cache entries on explicit tenant switch and sign-out; it does not imply that all app caches are tenant-owned. Global, user-scoped and device-scoped caches need their own explicit ownership policy.
+
+
+### Tenant cache ownership inside a shared namespace (M21)
+
+Use the tenant ID from the active, server-validated local context as the
+partition namespace, then give each capability its own stable key scope:
+
+```dart
+final tenantCache = CacheNamespace(
+  cache: partitionedCache,
+  namespace: lease.tenantId,
+);
+final ordersCache = CacheKeyScope(
+  cache: tenantCache,
+  scope: 'commerce.orders',
+);
+final contactsCache = CacheKeyScope(
+  cache: tenantCache,
+  scope: 'crm.contacts',
+);
+```
+
+Pass capability services only their `CacheKeyScope` view. Keep the parent
+`CacheNamespace` at the tenant composition boundary and wire the same
+`PartitionedCache` into `NumouTenantCacheLifecycle`; tenant switch/sign-out
+then invalidates every capability scope in that tenant with one namespace
+clear. Feature-level cache views intentionally expose no clear operation.
+
+Use stable, unique capability identifiers and never include tokens or other
+secrets in namespace/scope names. These identifiers partition local data only;
+Numou server-side authentication and authorization remain authoritative.

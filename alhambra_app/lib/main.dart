@@ -19,6 +19,7 @@ import 'providers/deployment_profile_provider.dart';
 import 'providers/demo_data_service_provider.dart';
 import 'core/deployment/alhambra_deployment_profile.dart';
 import 'core/demo/demo_data_service.dart';
+import 'core/demo/demo_data_namespace_reader.dart';
 import 'core/demo/demo_plugin_composition.dart';
 import 'core/demo/hive_demo_data_store.dart';
 
@@ -126,10 +127,12 @@ Future<void> runAlhambraApp({
     profileId: preliminaryContext.profile.id,
   );
   final demoStore = demoBox == null ? null : HiveDemoDataStore(demoBox);
+  final demoFixtureReader =
+      demoStore == null ? null : DemoDataNamespaceReader(demoStore);
   final selectedDomainPlugins = selectDomainPluginsForProfile(
     demoProfile: preliminaryContext.profile.kind == AlhambraProfileKind.demo,
     configuredPlugins: additionalDomainPlugins,
-    demoStore: demoStore,
+    demoFixtureReader: demoFixtureReader,
     demoPluginFactory: demoDomainPluginFactory,
   );
   final selectedPlugins = [...platformPlugins, ...selectedDomainPlugins];
