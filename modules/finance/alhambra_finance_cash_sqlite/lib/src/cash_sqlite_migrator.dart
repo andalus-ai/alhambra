@@ -32,9 +32,15 @@ final class CashSqliteMigrator {
       }
       if (current == 0) {
         await _createV1(tx);
-        await tx.execute(
-          'INSERT INTO finance_cash_schema(singleton, version) VALUES (1, 1)',
-        );
+        if (rows.isEmpty) {
+          await tx.execute(
+            'INSERT INTO finance_cash_schema(singleton, version) VALUES (1, 1)',
+          );
+        } else {
+          await tx.execute(
+            'UPDATE finance_cash_schema SET version = 1 WHERE singleton = 1 AND version = 0',
+          );
+        }
       }
       if (current != 0 && current != schemaVersion) {
         throw StateError('No Finance Cash migration path from $current.');
@@ -50,8 +56,8 @@ final class CashSqliteMigrator {
   Future<void> _createV1(DatabaseTransaction tx) async {
     await tx.execute('''
       CREATE TABLE finance_cash_accounts (
-        tenant_id TEXT NOT NULL,
-        legal_entity_id TEXT NOT NULL,
+        tenant_id TEXT NOT NULL CHECK (length(trim(tenant_id)) > 0),
+        legal_entity_id TEXT NOT NULL CHECK (length(trim(legal_entity_id)) > 0),
         account_id TEXT NOT NULL,
         code TEXT NOT NULL,
         name TEXT NOT NULL,
