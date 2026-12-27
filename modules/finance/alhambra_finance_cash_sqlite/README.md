@@ -37,8 +37,9 @@ contract.
 - Count, audit and outbox writes share one transaction.
 - Movement, entry, count, idempotency, audit and outbox tables are append-only
   at the SQL layer.
-- Physical drawers and petty-cash funds cannot be overdrawn by this adapter.
-  Bank and clearing account policy must be explicitly governed by the host.
+- All account kinds reject negative balances by default. Bank overdraft or
+  clearing-account negative-balance semantics require a future explicit,
+  injected policy; they are not implicitly enabled.
 - Opening balance is a one-time first movement. FX is not supported by a
   single cash transfer.
 - Account status and revision changes are transactional; closed accounts are
