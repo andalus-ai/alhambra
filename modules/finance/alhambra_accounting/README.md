@@ -7,7 +7,7 @@ Product-neutral, Flutter-independent Accounting domain and persistence contracts
 - Trusted tenant, legal-entity and company persistence scope.
 - Chart of Accounts domain records, classification and configuration validation.
 - Financial-period definition, inclusive calendar boundaries and lifecycle value object.
-- Scoped master-data transaction/unit-of-work contracts, optimistic revisions, immutable period audit and transactional outbox.
+- Scoped combined master-data/exact-posting transaction and unit-of-work contracts, optimistic revisions, immutable period audit and transactional outbox.
 - Non-ledger Finance snapshot ports, explicitly not authoritative ledger storage.
 - Exact-money journal draft and immutable ledger posting models over `ky_money`.
 - Versioned exact-money serialization and canonical posting fingerprint.
@@ -29,7 +29,7 @@ CoA code uniqueness, hierarchy integrity, tenant/legal-entity scope and period o
 
 Closing/reopening a period and appending immutable audit evidence must share one durable transaction with the closing journal reference and outbox event. The period value object does not provide authorization or persistence.
 
-The master-data unit of work is a contract only; no durable CoA/period adapter is claimed yet. Implementations must enforce scoped uniqueness and period-overlap concurrency, optimistic revisions, and atomic aggregate/audit/outbox writes. The existing local period snapshot repository does not satisfy this contract.
+The combined master-data unit of work is a contract only; no durable CoA/period adapter is claimed yet. Its exact-only and combined entry points must share one physical transaction engine. Implementations must enforce scoped uniqueness and period-overlap concurrency, optimistic revisions, and atomic aggregate/audit/outbox writes. The existing local period snapshot repository does not satisfy this contract.
 
 The SQLite adapter remains a separate optional package. Server persistence adapters can implement the same contracts without changing Accounting domain models.
 
