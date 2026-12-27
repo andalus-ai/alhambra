@@ -33,7 +33,9 @@ void main() {
     recordedAt: DateTime.utc(2026, 1, 1, 10, 1),
   );
 
-  test('receipt increases only the destination account', () {
+  test('opening balance and receipt increase only the destination account', () {
+    final opening = movement(kind: CashMovementKind.openingBalance);
+    expect(opening.affectedAccountIds, {'drawer-1'});
     final result = movement();
     expect(result.affectedAccountIds, {'drawer-1'});
     expect(result.amount.coefficient, BigInt.from(100));
