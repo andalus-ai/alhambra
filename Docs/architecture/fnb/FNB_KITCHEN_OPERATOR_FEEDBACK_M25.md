@@ -29,6 +29,7 @@ The announcement identifies the selected ticket using its customer/service label
 ## Validation
 
 - Added controller coverage for explicit selection, clock update stability and clearing.
-- Added a board widget test selecting from dispatch and asserting one live-region announcement.
+- Added board widget coverage for dispatch, pacing and service-alert selection; each entry point asserts the same single board-owned live-region announcement.
+- Added a controller regression proving selecting the already-selected ticket does not notify listeners or emit a duplicate announcement.
 - Source-level review completed.
 - Flutter/Dart SDK is unavailable in the working environment; formatter, analyzer and widget tests were not run locally. GitHub Actions results remain the merge gate.
