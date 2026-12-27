@@ -55,6 +55,19 @@ void main() {
       );
     });
 
+    test('outbox payload is immutable after construction', () {
+      final payload = <String, Object?>{'periodKey': '2027-01'};
+      final message = AccountingMasterDataOutboxMessage(
+        id: 'outbox-1', aggregateType: 'financial-period',
+        aggregateId: '2027-01', eventType: 'accounting.period.closed',
+        occurredAt: DateTime.utc(2027, 2, 1), idempotencyKey: 'event-1',
+        payload: payload,
+      );
+      payload['periodKey'] = 'tampered';
+      expect(message.payload['periodKey'], '2027-01');
+      expect(() => message.payload['periodKey'] = 'tampered', throwsUnsupportedError);
+    });
+
     test('reopen audit accepts a reason and complete evidence', () {
       final event = FinancialPeriodAuditEvent(
         id: 'audit-4',
