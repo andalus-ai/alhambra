@@ -65,3 +65,19 @@ The placeholder `acc_core` and `acc_gl` packages are not substitutes: their READ
 ## Outcome
 
 M3-K1 establishes the missing shared-session API without pretending that the absent host storage implementation has been integrated. The next gate is to locate or restore the real host-owned Kaysir persistence adapter and wire its existing CoA and period write paths to this contract. Until that work and the adapter conformance suite pass, production exact posting remains fail-closed.
+
+
+## M3-K6 neutral contract consolidation
+
+The canonical Flutter-independent transaction is now exported by
+`alhambra_accounting` as `AccountingMasterDataTransaction` and
+`AccountingMasterDataUnitOfWork`. The transaction composes exact posting with
+scoped CoA/financial-period operations, optimistic revisions, immutable period
+audit and a transactional outbox. Its exact-only and combined unit-of-work
+entry points must share the same physical transaction engine.
+
+The M3-K1 types remain in `ky_accounting` temporarily because their public
+surface uses transitional workflow DTOs. They are compatibility integration
+ports, not permission to create another database, repository family or source
+of financial truth. New adapters should implement the neutral contract and
+map legacy workflow records at the application boundary.
