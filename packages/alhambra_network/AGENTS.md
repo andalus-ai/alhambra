@@ -29,3 +29,8 @@ These rules apply to `packages/alhambra_network/**`.
 - Stop/dispose must invalidate stale generations and cancel scheduled retry waits. Never let callbacks from an old session mutate the current lifecycle.
 - Reconnection performs a fresh protocol handshake only. Never replay business commands, infer delivery, refresh credentials implicitly, or restore domain subscriptions inside the network package.
 - Test retry budgets, permanent-error classification, fresh-session creation, cancellation and post-ready failure recovery. Fake-socket tests do not establish native/browser transport conformance.
+
+- `RealtimeSubscriptionCoordinator` coordinates local desired intent with a ready session using explicit server acknowledgements. Call `attach` only after a fresh session handshake; it restores desired subscriptions and requires matching request/subscription/operation acknowledgement fields.
+- Preserve desired intent on detach and on rejected/timeout subscribe. Remove desired intent after acknowledged unsubscribe, or immediately while detached. Only forward events for subscriptions acknowledged on the current session.
+- Treat selectors and subscription IDs as untrusted data, not authorization. Server-side authorization and tenant scoping are mandatory. Do not persist or infer durable cursors, replay missed events, or claim delivery/order guarantees across sessions.
+- Fence queued subscription operations by session generation; fail pending acknowledgements on session loss and ignore stale or mismatched acknowledgements.

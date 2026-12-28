@@ -70,6 +70,27 @@ write rejects later queued frames because ordering on that connection is no
 longer trustworthy. These controls provide memory/backpressure bounds, not
 acknowledgement, durable delivery or exactly-once semantics.
 
+`RealtimeSubscriptionCoordinator` layers acknowledged remote operations on
+that local registry. The host calls `attach(session)` only after a fresh
+`RealtimeSessionClient` reaches `ready`; the coordinator then restores each
+desired subscription and waits for a matching server acknowledgement before
+marking it active. `detach()` preserves desired intent; `unsubscribe()`
+removes intent only after server acceptance (or immediately while detached).
+Events are forwarded only for currently acknowledged subscriptions.
+
+The RT-07 wire contract uses application message kinds
+`realtime.subscription.subscribe`, `realtime.subscription.unsubscribe`,
+`realtime.subscription.ack` and `realtime.subscription.event`. Requests
+carry `request_id`, `subscription_id`, `selector` and `operation`.
+Acknowledgements must echo `request_id`, `subscription_id` and
+`operation`, and include boolean `accepted` (plus optional `error_code`).
+Events carry `subscription_id` in their payload. Servers must implement and
+authorize this contract before enabling the coordinator. A selector is
+untrusted input, never authorization proof. The coordinator does not persist
+cursors, backfill missed events, guarantee event ordering across sessions or
+provide durable delivery; domain consumers must reconcile against their
+authoritative source of truth.
+
 `RealtimeSendQueue` is also available as a standalone transport-neutral
 primitive. Its sender must represent one ordered write operation. Discarding
 pending frames does not cancel a platform write that has already started. The handshake message kinds and payload
