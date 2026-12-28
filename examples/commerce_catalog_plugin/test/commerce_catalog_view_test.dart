@@ -9,11 +9,15 @@ final class _FakeCatalogReader implements CommerceCatalogReader {
 
   final List<CommerceCatalogProduct> products;
   int calls = 0;
+  CommerceCatalogPageRequest? lastRequest;
 
   @override
-  Future<List<CommerceCatalogProduct>> readProducts({int limit = 50}) async {
+  Future<CommerceCatalogPage<CommerceCatalogProduct>> readPage(
+    CommerceCatalogPageRequest request,
+  ) async {
     calls++;
-    return products.take(limit).toList();
+    lastRequest = request;
+    return CommerceCatalogPage(items: products.take(request.limit).toList());
   }
 }
 
@@ -64,51 +68,101 @@ void main() {
     );
   });
 
-  test('reader adapter enforces bounded pages and immutable results', () async {
-    var receivedLimit = 0;
+  test('reader adapter forwards normalized filters and opaque cursor', () async {
+    late CommerceCatalogPageRequest received;
     final adapter = CommerceCatalogReaderAdapter(
-      query: ({required limit}) async {
-        receivedLimit = limit;
-        return [
-          const CommerceCatalogProduct(id: 'p-1', name: 'Coffee'),
-        ];
+      query: (request) async {
+        received = request;
+        return CommerceCatalogPage(
+          items: const [
+            CommerceCatalogProduct(id: 'p-1', name: 'Coffee'),
+          ],
+          nextCursor: 'opaque-next',
+        );
       },
     );
 
-    final products = await adapter.readProducts(limit: 12);
+    final page = await adapter.readPage(
+      const CommerceCatalogPageRequest(
+        limit: 12,
+        searchTerm: ' coffee ',
+        categoryId: ' drinks ',
+        cursor: 'opaque-prev',
+      ),
+    );
 
-    expect(receivedLimit, 12);
-    expect(products, hasLength(1));
+    expect(received.limit, 12);
+    expect(received.searchTerm, 'coffee');
+    expect(received.categoryId, 'drinks');
+    expect(received.cursor, 'opaque-prev');
+    expect(page.items, hasLength(1));
+    expect(page.nextCursor, 'opaque-next');
     expect(
-      () => products.add(const CommerceCatalogProduct(id: 'p-2', name: 'Tea')),
+      () => page.items.add(
+        const CommerceCatalogProduct(id: 'p-2', name: 'Tea'),
+      ),
       throwsUnsupportedError,
     );
-    await expectLater(adapter.readProducts(limit: 101), throwsArgumentError);
-    await expectLater(adapter.readProducts(limit: 0), throwsArgumentError);
   });
 
-  test('reader adapter rejects responses larger than the requested page',
-      () async {
+  test('reader adapter rejects invalid page sizes and blank filters', () async {
     final adapter = CommerceCatalogReaderAdapter(
-      query: ({required limit}) async => [
-        const CommerceCatalogProduct(id: 'p-1', name: 'Coffee'),
-        const CommerceCatalogProduct(id: 'p-2', name: 'Tea'),
-      ],
+      query: (_) async => CommerceCatalogPage(items: const []),
     );
 
-    await expectLater(adapter.readProducts(limit: 1), throwsStateError);
+    await expectLater(
+      adapter.readPage(const CommerceCatalogPageRequest(limit: 101)),
+      throwsArgumentError,
+    );
+    await expectLater(
+      adapter.readPage(const CommerceCatalogPageRequest(limit: 0)),
+      throwsArgumentError,
+    );
+    await expectLater(
+      adapter.readPage(const CommerceCatalogPageRequest(searchTerm: '  ')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      adapter.readPage(const CommerceCatalogPageRequest(cursor: '  ')),
+      throwsArgumentError,
+    );
   });
 
-  test('reader adapter rejects duplicate or empty product identifiers',
+  test('reader adapter rejects oversized pages, blank cursors and duplicate IDs',
       () async {
-    final adapter = CommerceCatalogReaderAdapter(
-      query: ({required limit}) async => [
-        const CommerceCatalogProduct(id: 'duplicate', name: 'Coffee'),
-        const CommerceCatalogProduct(id: 'duplicate', name: 'Tea'),
-      ],
+    final oversized = CommerceCatalogReaderAdapter(
+      query: (_) async => CommerceCatalogPage(
+        items: const [
+          CommerceCatalogProduct(id: 'p-1', name: 'Coffee'),
+          CommerceCatalogProduct(id: 'p-2', name: 'Tea'),
+        ],
+      ),
+    );
+    await expectLater(
+      oversized.readPage(const CommerceCatalogPageRequest(limit: 1)),
+      throwsStateError,
     );
 
-    await expectLater(adapter.readProducts(), throwsStateError);
+    final blankCursor = CommerceCatalogReaderAdapter(
+      query: (_) async => CommerceCatalogPage(
+        items: const [],
+        nextCursor: ' ',
+      ),
+    );
+    await expectLater(blankCursor.readPage(const CommerceCatalogPageRequest()), throwsStateError);
+
+    final duplicateIds = CommerceCatalogReaderAdapter(
+      query: (_) async => CommerceCatalogPage(
+        items: const [
+          CommerceCatalogProduct(id: 'same', name: 'Coffee'),
+          CommerceCatalogProduct(id: 'same', name: 'Tea'),
+        ],
+      ),
+    );
+    await expectLater(
+      duplicateIds.readPage(const CommerceCatalogPageRequest()),
+      throwsStateError,
+    );
   });
 
   testWidgets('catalog view renders injected product read models',
@@ -134,6 +188,7 @@ void main() {
     expect(find.text('SKU: COF-001'), findsOneWidget);
     expect(find.text('Rp 85.000'), findsOneWidget);
     expect(find.text('Available'), findsOneWidget);
+    expect(reader.lastRequest?.limit, 50);
   });
 
   testWidgets('catalog view does not refetch on parent rebuild', (tester) async {
