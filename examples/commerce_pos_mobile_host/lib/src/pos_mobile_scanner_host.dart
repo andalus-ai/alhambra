@@ -50,6 +50,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   int _lifecycleGeneration = 0;
   int _compositionGeneration = 0;
   Future<void>? _lifecycleStopFuture;
+  Future<void>? _cameraStopFuture;
+  MobilePOSBarcodeScanner? _cameraStopOwner;
   String? _status;
   MobilePOSBarcodeScanner get _scanner => widget.composition.scanner;
 
@@ -89,6 +91,11 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.composition != widget.composition) {
       _compositionGeneration++;
+      // Pending operations belong to the old scanner and must not coalesce
+      // with stop requests for the replacement composition.
+      _lifecycleStopFuture = null;
+      _cameraStopFuture = null;
+      _cameraStopOwner = null;
       unawaited(_scanSubscription?.cancel());
       unawaited(oldWidget.composition.dispose());
       _listenToScans();
@@ -130,7 +137,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     try {
       await scanner.start();
       if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
-        await scanner.stop();
+        await _stopCapturedScanner(scanner);
         return;
       }
       // Lifecycle handling owns the stop when a foreground session changes.
@@ -174,7 +181,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     final scanner = _scanner;
     final compositionGeneration = _compositionGeneration;
     try {
-      await scanner.stop();
+      await _stopCapturedScanner(scanner);
       if (!mounted || compositionGeneration != _compositionGeneration) {
         return;
       }
@@ -194,6 +201,29 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
       });
     }
+  }
+
+  /// Owns every host-requested camera stop for the captured scanner.
+  ///
+  /// User stops, lifecycle transitions, stream failures and stale-start
+  /// cleanup may arrive together. They must observe one native stop result,
+  /// rather than racing independent calls against the adapter queue.
+  Future<void> _stopCapturedScanner(MobilePOSBarcodeScanner scanner) {
+    final pending = _cameraStopFuture;
+    if (pending != null && identical(_cameraStopOwner, scanner)) {
+      return pending;
+    }
+
+    _cameraStopOwner = scanner;
+    late final Future<void> trackedStop;
+    trackedStop = Future<void>.sync(scanner.stop).whenComplete(() {
+      if (identical(_cameraStopFuture, trackedStop)) {
+        _cameraStopFuture = null;
+        _cameraStopOwner = null;
+      }
+    });
+    _cameraStopFuture = trackedStop;
+    return trackedStop;
   }
 
   Future<void> _stopForLifecycle() {
@@ -218,7 +248,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
 
     final stop = () async {
       try {
-        await scanner.stop();
+        await _stopCapturedScanner(scanner);
       } catch (_) {
         // Never expose native error text or claim that capture is safely idle.
         if (!mounted || compositionGeneration != _compositionGeneration) {
@@ -260,7 +290,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       widget.onFailure?.call(error);
     }
     try {
-      await scanner.stop();
+      await _stopCapturedScanner(scanner);
     } catch (_) {
       if (!mounted || compositionGeneration != _compositionGeneration) {
         return;

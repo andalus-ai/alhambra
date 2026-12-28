@@ -389,6 +389,80 @@ void main() {
     },
   );
 
+  testWidgets('coalesces user and lifecycle stop requests', (tester) async {
+    final driver = _FakeDriver()..stopGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop scanning'), findsOneWidget);
+
+    await tester.tap(find.text('Stop scanning'));
+    await tester.pump();
+    expect(driver.stopCalls, 1);
+
+    // A lifecycle stop arrives while the explicit user stop is still pending.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(driver.stopCalls, 1);
+
+    driver.stopGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Start scanning'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  testWidgets('coalesces stream-error cleanup with lifecycle shutdown', (
+    tester,
+  ) async {
+    final driver = _FakeDriver()..stopGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(driver.stopCalls, 1);
+
+    driver.controller.addError(
+      const MobilePOSBarcodeScannerException(
+        MobilePOSBarcodeScannerFailure.unknown,
+      ),
+    );
+    await tester.pump();
+    expect(driver.stopCalls, 1);
+
+    driver.stopGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Start scanning'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   test('injects only the selected optional barcode capability', () {
     final driver = _FakeDriver();
     final composition = POSMobileHardwareComposition(
