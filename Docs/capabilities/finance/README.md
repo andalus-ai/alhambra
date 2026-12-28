@@ -32,7 +32,8 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_accounting/` | Transitional Flutter application/source package; compatibility re-exports neutral core contracts. |
 | `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
 | `ky_billing_domain/` | Exact invoice totals and immutable invoice snapshots. |
-| `alhambra_finance_cash/` | Product-neutral exact-money cash accounts, immutable movements, physical counts and durable transaction ports; no POS or Accounting UI dependency. |
+| `alhambra_finance_cash/` | Product-neutral exact-money cash domain and persistence ports; no POS or database dependency. |
+| `alhambra_finance_cash_sqlite/` | Optional SQLite adapter over the neutral Alhambra Data database contract. |
 | `ky_billing_application/` | Flutter-independent read and transactional issue ports. |
 | `ky_billing_sqlite/` | Optional SQLite schema, migrations and transactional issue adapter over host-injected database. |
 | `ky_billing/`, `billing/` | Legacy Billing source pending consolidation. |
@@ -53,7 +54,8 @@ The generic POS capability remains Commerce-owned. Finance consumes versioned sh
 
 ## Cash foundation
 
-- [Finance Cash Foundation M2](CASH_FOUNDATION_M2.md) — exact-money account, movement, count and persistence-port contracts; adapter and application implementation remain pending.
+- [Finance Cash Foundation M2](CASH_FOUNDATION_M2.md) — domain ownership and exact-money contracts.
+- [Finance Cash M2B](CASH_FOUNDATION_M2B.md) — optional SQLite schema, durable transaction adapter and persistence tests.
 
 ## Cashier and POS consolidation
 

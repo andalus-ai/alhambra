@@ -3,13 +3,13 @@
   "repository": "andalus-ai/alhambra",
   "ref": "main",
   "snapshot_date": "2026-12-28",
-  "manifest_count": 118,
+  "manifest_count": 119,
   "counts": {
     "product/application": 1,
     "example/demo": 8,
     "domain-capability-candidate": 50,
     "legacy-or-shared-candidate": 7,
-    "integration-adapter": 3,
+    "integration-adapter": 4,
     "framework-infrastructure-review": 4,
     "shared-infrastructure": 19,
     "domain-capability": 10,
@@ -846,6 +846,13 @@
       "logical_owner": "finance",
       "disposition": "legacy migration-only starter package manifest; not a production cashier or Finance capability",
       "evidence": "modules/finance/ky_cashier/README.md classifies this package as legacy application source and prohibits publishing or wholesale migration"
+    },
+    {
+      "path": "modules/finance/alhambra_finance_cash_sqlite/pubspec.yaml",
+      "ownership_layer": "integration-adapter",
+      "logical_owner": "finance-cash",
+      "disposition": "optional SQLite persistence adapter over alhambra_data.Database; host owns database lifecycle, encryption, backup, recovery and platform qualification",
+      "evidence": "modules/finance/alhambra_finance_cash_sqlite/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2B.md; adapter presence does not prove host platform or deployment qualification"
     }
   ]
 }
