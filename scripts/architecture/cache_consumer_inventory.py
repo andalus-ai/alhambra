@@ -11,6 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from source_dependency_graph import mask_dart_comments
+
 EXCLUDED_DIRS = {".git", ".dart_tool", ".idea", "build", ".flutter-plugins"}
 GENERATED_SUFFIXES = (".g.dart", ".freezed.dart")
 SYMBOLS = ("Cache", "PartitionedCache", "CacheNamespace", "CacheKeyScope", "MemoryCache", "Sqlite3Cache", "NumouTenantCacheLifecycle")
@@ -40,8 +42,9 @@ def scan(root: Path) -> dict[str, Any]:
         except (OSError, UnicodeError) as exc:
             errors.append(f"{relative}: {exc}")
             continue
-        imports = IMPORT_RE.findall(source)
-        hits = {name: [source.count("\n", 0, m.start()) + 1 for m in pattern.finditer(source)] for name, pattern in SYMBOL_RE.items()}
+        code = mask_dart_comments(source)
+        imports = IMPORT_RE.findall(code)
+        hits = {name: [code.count("\n", 0, m.start()) + 1 for m in pattern.finditer(source)] for name, pattern in SYMBOL_RE.items()}
         hits = {name: lines for name, lines in hits.items() if lines}
         cache_imports = sorted(uri for uri in imports if uri == CACHE_PACKAGE_URI or uri.startswith("package:alhambra_data/src/cache/"))
         if not hits and not cache_imports:
