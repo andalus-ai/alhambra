@@ -31,31 +31,32 @@ void main() {
   test(
     'reads only the selected plugin namespace in stable key order',
     () async {
-    final store = _MemoryDemoDataStore()
-      ..values['plugin/example.catalog/z-last'] = {
-        'name': 'Last',
-        'synthetic': true,
-      }
-      ..values['plugin/other.plugin/a-hidden'] = {
-        'name': 'Hidden',
-        'synthetic': true,
-      }
-      ..values['plugin/example.catalog/a-first'] = {
-        'name': 'First',
-        'synthetic': true,
-      }
-      ..values['__plugin_manifest__/example.catalog'] = {
-        'schemaVersion': 1,
-      };
-    final reader = DemoDataNamespaceReader(store);
+      final store = _MemoryDemoDataStore()
+        ..values['plugin/example.catalog/z-last'] = {
+          'name': 'Last',
+          'synthetic': true,
+        }
+        ..values['plugin/other.plugin/a-hidden'] = {
+          'name': 'Hidden',
+          'synthetic': true,
+        }
+        ..values['plugin/example.catalog/a-first'] = {
+          'name': 'First',
+          'synthetic': true,
+        }
+        ..values['__plugin_manifest__/example.catalog'] = {
+          'schemaVersion': 1,
+        };
+      final reader = DemoDataNamespaceReader(store);
 
-    final records = await reader.readFixtures(
-      contributorId: 'example.catalog',
-    );
+      final records = await reader.readFixtures(
+        contributorId: 'example.catalog',
+      );
 
-    expect(records.map((record) => record['name']), ['First', 'Last']);
-    expect(() => records.first['name'] = 'mutated', throwsUnsupportedError);
-  });
+      expect(records.map((record) => record['name']), ['First', 'Last']);
+      expect(() => records.first['name'] = 'mutated', throwsUnsupportedError);
+    },
+  );;
 
   test('rejects non-synthetic records', () async {
     final store = _MemoryDemoDataStore()
@@ -75,15 +76,16 @@ void main() {
   test(
     'rejects invalid namespace IDs and unbounded page sizes',
     () async {
-    final reader = DemoDataNamespaceReader(_MemoryDemoDataStore());
+      final reader = DemoDataNamespaceReader(_MemoryDemoDataStore());
 
-    await expectLater(
-      reader.readFixtures(contributorId: '../other'),
-      throwsArgumentError,
-    );
-    await expectLater(
-      reader.readFixtures(contributorId: 'example.catalog', limit: 101),
-      throwsArgumentError,
-    );
-  });
+      await expectLater(
+        reader.readFixtures(contributorId: '../other'),
+        throwsArgumentError,
+      );
+      await expectLater(
+        reader.readFixtures(contributorId: 'example.catalog', limit: 101),
+        throwsArgumentError,
+      );
+    },
+  );;
 }
