@@ -55,6 +55,23 @@ jobs:
           python scripts/architecture/source_dependency_graph.py \
             --json-output build/architecture/source-dependency-graph.json \
             --markdown-output build/architecture/source-dependency-graph.md
+      - name: Test cache consumer inventory
+        run: python -m unittest discover -s scripts/architecture -p 'test_cache_consumer_inventory.py' -v
+      - name: Generate cache consumer inventory
+        if: always()
+        run: |
+          python scripts/architecture/cache_consumer_inventory.py \
+            --json-output build/architecture/cache-consumer-inventory.json \
+            --markdown-output build/architecture/cache-consumer-inventory.md
+      - name: Upload cache consumer inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alhambra-cache-consumer-inventory
+          path: |
+            build/architecture/cache-consumer-inventory.json
+            build/architecture/cache-consumer-inventory.md
+          if-no-files-found: error
       - name: Upload source dependency graph
         if: always()
         uses: actions/upload-artifact@v4
