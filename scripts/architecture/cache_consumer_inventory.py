@@ -55,7 +55,7 @@ def scan(root: Path) -> dict[str, Any]:
             "importsCachePackage": CACHE_PACKAGE_URI in imports,
             "cacheImports": cache_imports,
             "symbols": hits,
-            "possibleClearCalls": [source.count("\n", 0, m.start()) + 1 for m in re.finditer(r"\.clear\s*\(", source)],
+            "possibleClearCalls": [code.count("\n", 0, m.start()) + 1 for m in re.finditer(r"\.clear\s*\(", code)],
         })
     records.sort(key=lambda item: item["path"])
     owner_counts: dict[str, int] = {}
