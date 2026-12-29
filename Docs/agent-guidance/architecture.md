@@ -68,6 +68,7 @@ Device integrations are optional host/device adapters, never mandatory dependenc
 - Do not consolidate legacy hardware files until imports, owners, routes, providers, generated code, persisted settings and consumers have been traced.
 
 ## Canonical references
+- [Cache source inventory M23](../architecture/CACHE_SOURCE_INVENTORY_M23.md)
 - [Cache ownership consumer audit M22](../architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md)
 
 - [Neutral foundation and capability boundaries](../architecture/NEUTRAL_FOUNDATION_AND_CAPABILITY_BOUNDARIES_M1.md)
