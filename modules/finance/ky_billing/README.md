@@ -98,3 +98,27 @@ number reservation, replay/conflict handler, audit/outbox writer or
 authorization implementation is enabled. See
 [`ky_billing_sqlite`](../ky_billing_sqlite/README.md) and the
 [Billing persistence architecture](../../../Docs/capabilities/finance/BILLING_PERSISTENCE_ARCHITECTURE_M2E1.md).
+
+
+## M15 shared empty-state presentation
+
+The legacy `BillingEmptyState` and `BillingInvoiceEmptyState` widgets now
+compose the canonical `AHSectionSurface` and `AHIconBadge` primitives from
+`alhambra_ui`. Their Billing-owned messages, optional title/action, spacing,
+alignment and widget names remain in the existing compatibility locations.
+
+Default surface, icon and text colors now follow the active theme. The
+`BillingEmptyState` color constructor parameters are nullable theme overrides;
+existing callers that pass explicit `Color` values remain valid. Callers that
+read those public fields should account for their nullable types.
+
+The package manifest declares the direct `alhambra_ui` path dependency needed
+by these widget entry points. This does **not** make the broad legacy
+`billing.dart` barrel or the whole `ky_billing` package a production SDK:
+its unrelated Riverpod/route/application dependencies, root public API,
+legacy money conversion, durable host adapters and runtime consumers remain
+separate migration gates.
+
+Focused widget tests cover primitive composition, caller actions, custom color
+overrides, default/custom invoice copy, dark theme and increased text scaling.
+See [F&B design-system extraction M15](../../../Docs/capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M15.md).
