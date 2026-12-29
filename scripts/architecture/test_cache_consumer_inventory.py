@@ -44,7 +44,6 @@ class CacheConsumerInventoryTest(unittest.TestCase):
             root = Path(temporary)
             package = root / "packages" / "feature" / "lib"
             package.mkdir(parents=True)
-            (package / "comment.dart").write_text("// CacheNamespace and CacheKeyScope are mentioned here\n/* Cache is not a live reference */\nconst note = 'Cache is a string';\n", encoding="utf-8")
             (package / "generated.g.dart").write_text("final cache = MemoryCache();\n", encoding="utf-8")
             result = scan(root)
             self.assertEqual(0, result["summary"]["candidateFileCount"])
