@@ -44,7 +44,7 @@ def scan(root: Path) -> dict[str, Any]:
             continue
         code = mask_dart_comments(source)
         imports = IMPORT_RE.findall(code)
-        hits = {name: [code.count("\n", 0, m.start()) + 1 for m in pattern.finditer(source)] for name, pattern in SYMBOL_RE.items()}
+        hits = {name: [code.count("\n", 0, m.start()) + 1 for m in pattern.finditer(code)] for name, pattern in SYMBOL_RE.items()}
         hits = {name: lines for name, lines in hits.items() if lines}
         cache_imports = sorted(uri for uri in imports if uri == CACHE_PACKAGE_URI or uri.startswith("package:alhambra_data/src/cache/"))
         if not hits and not cache_imports:
