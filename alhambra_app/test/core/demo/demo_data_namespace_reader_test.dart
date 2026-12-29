@@ -28,7 +28,9 @@ final class _MemoryDemoDataStore implements DemoDataStore {
 }
 
 void main() {
-  test('reads only the selected plugin namespace in stable key order', () async {
+  test(
+    'reads only the selected plugin namespace in stable key order',
+    () async {
     final store = _MemoryDemoDataStore()
       ..values['plugin/example.catalog/z-last'] = {
         'name': 'Last',
@@ -52,10 +54,7 @@ void main() {
     );
 
     expect(records.map((record) => record['name']), ['First', 'Last']);
-    expect(
-      () => records.first['name'] = 'mutated',
-      throwsUnsupportedError,
-    );
+    expect(() => records.first['name'] = 'mutated', throwsUnsupportedError);
   });
 
   test('rejects non-synthetic records', () async {
@@ -73,7 +72,9 @@ void main() {
     );
   });
 
-  test('rejects invalid namespace IDs and unbounded page sizes', () async {
+  test(
+    'rejects invalid namespace IDs and unbounded page sizes',
+    () async {
     final reader = DemoDataNamespaceReader(_MemoryDemoDataStore());
 
     await expectLater(
