@@ -1,16 +1,22 @@
+import 'package:alhambra_ui/alhambra_ui.dart';
 import 'package:flutter/material.dart';
 
+/// Billing-owned empty-state composition using neutral Alhambra UI primitives.
+///
+/// The message, optional title and action remain owned by the Billing caller.
+/// Surface and icon presentation inherit the active theme unless a caller
+/// supplies explicit colors.
 class BillingEmptyState extends StatelessWidget {
   final String message;
   final String? title;
   final IconData? icon;
   final Widget? action;
   final EdgeInsetsGeometry padding;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color messageColor;
-  final Color iconColor;
-  final Color iconBackgroundColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final Color? messageColor;
+  final Color? iconColor;
+  final Color? iconBackgroundColor;
   final double borderRadius;
   final TextAlign textAlign;
   final CrossAxisAlignment crossAxisAlignment;
@@ -22,11 +28,11 @@ class BillingEmptyState extends StatelessWidget {
     this.icon,
     this.action,
     this.padding = const EdgeInsets.all(16),
-    this.backgroundColor = const Color(0xFFF8FAFC),
-    this.borderColor = const Color(0xFFE2E8F0),
-    this.messageColor = const Color(0xFF64748B),
-    this.iconColor = const Color(0xFF64748B),
-    this.iconBackgroundColor = const Color(0xFFF1F5F9),
+    this.backgroundColor,
+    this.borderColor,
+    this.messageColor,
+    this.iconColor,
+    this.iconBackgroundColor,
     this.borderRadius = 8,
     this.textAlign = TextAlign.start,
     this.crossAxisAlignment = CrossAxisAlignment.start,
@@ -34,57 +40,57 @@ class BillingEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final icon = this.icon;
     final title = this.title;
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: crossAxisAlignment,
-        children: [
-          if (icon != null) ...[
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: iconBackgroundColor,
-                borderRadius: BorderRadius.circular(8),
+      child: AHSectionSurface(
+        padding: padding,
+        backgroundColor: backgroundColor,
+        borderColor: borderColor,
+        borderRadius: borderRadius,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: crossAxisAlignment,
+          children: [
+            if (icon != null) ...[
+              AHIconBadge(
+                icon: icon,
+                size: 42,
+                iconSize: 22,
+                backgroundColor: iconBackgroundColor,
+                foregroundColor: iconColor,
+                borderRadius: 8,
               ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (title != null) ...[
+              const SizedBox(height: 10),
+            ],
+            if (title != null) ...[
+              Text(
+                title,
+                textAlign: textAlign,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: colors.onSurface,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             Text(
-              title,
+              message,
               textAlign: textAlign,
-              style: const TextStyle(
-                color: Color(0xFF0F172A),
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: messageColor ?? colors.onSurfaceVariant,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                height: 1.35,
               ),
             ),
-            const SizedBox(height: 4),
+            if (action != null) ...[const SizedBox(height: 12), action!],
           ],
-          Text(
-            message,
-            textAlign: textAlign,
-            style: TextStyle(
-              color: messageColor,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              height: 1.35,
-            ),
-          ),
-          if (action != null) ...[const SizedBox(height: 12), action!],
-        ],
+        ),
       ),
     );
   }
