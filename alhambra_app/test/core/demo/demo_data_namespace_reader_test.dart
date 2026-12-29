@@ -87,5 +87,5 @@ void main() {
         throwsArgumentError,
       );
     },
-  );;
+  );
 }
