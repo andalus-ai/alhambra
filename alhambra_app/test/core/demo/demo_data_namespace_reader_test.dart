@@ -56,7 +56,7 @@ void main() {
       expect(records.map((record) => record['name']), ['First', 'Last']);
       expect(() => records.first['name'] = 'mutated', throwsUnsupportedError);
     },
-  );;
+  );
 
   test('rejects non-synthetic records', () async {
     final store = _MemoryDemoDataStore()
