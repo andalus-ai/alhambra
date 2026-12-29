@@ -69,3 +69,10 @@ Focused widget tests cover primitive composition, caller actions, custom color o
 The legacy `ky_billing` tree is a mixed migration surface, not one bounded capability. The M16 audit records the current source evidence and separates invoice lifecycle from Commerce/POS catalogue and checkout, product/release management, diagnostics, cross-domain policy/relief, reporting and host navigation.
 
 No source files or public APIs were moved or deleted. The complete consumer graph is still a required gate before extraction. See [Billing M16 source and consumer ownership audit](../../../Docs/capabilities/finance/BILLING_SOURCE_AND_CONSUMER_AUDIT_M16.md).
+
+
+## M17 Commerce catalogue/cart/checkout ownership audit
+
+The legacy Billing product catalogue, tenant cart and checkout are demo-only flows, not canonical Commerce Product/Cart/Checkout implementations. Commerce already owns product catalogue routes, operational cart, sales-channel checkout, payment selection, fulfillment and order creation. Billing checkout instead converts local cart rows into invoice line items and returns an in-memory receipt; it must not be replaced by Commerce checkout or treated as an order.
+
+No source files or routes were moved. A complete checkout-backed consumer and persisted-data scan is still required before retiring the legacy Billing screens. See [Billing M17 Commerce source and consumer audit](../../../Docs/capabilities/finance/BILLING_COMMERCE_SOURCE_AND_CONSUMER_AUDIT_M17.md).
