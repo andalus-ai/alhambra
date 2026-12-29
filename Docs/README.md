@@ -1,5 +1,6 @@
 # Alhambra documentation
 
+- [Cache source inventory M23](architecture/CACHE_SOURCE_INVENTORY_M23.md) — records the complete repository tree census, directly inspected cache contracts/adapters and non-cache persistence boundaries; documents the remaining full-checkout call-site tracing gap.
 - [Cache ownership consumer audit M22](architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) — classifies inspected cache and persistence consumers, records why no generic-cache migration was safe yet, and defines adoption gates for tenant-aware consumers.
 
 This is the navigation entry point, not a second copy of the repository
