@@ -1,5 +1,7 @@
 # Alhambra documentation
 
+- [Source dependency graph review M2d](architecture/SOURCE_DEPENDENCY_GRAPH_REVIEW_M2D.md) — records the current source graph, unresolved-edge classes, boundary-checker drift and ordered ownership-safe remediation.
+
 - [Cache consumer inventory M24](architecture/CACHE_CONSUMER_INVENTORY_M24.md) — introduces a tested lexical scanner and CI artifact for generic cache imports/symbols, with explicit exclusions and manual-review boundaries.\n- [Cache source inventory M23](architecture/CACHE_SOURCE_INVENTORY_M23.md) — records the complete repository tree census, directly inspected cache contracts/adapters and non-cache persistence boundaries; documents the remaining full-checkout call-site tracing gap.
 - [Cache ownership consumer audit M22](architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) — classifies inspected cache and persistence consumers, records why no generic-cache migration was safe yet, and defines adoption gates for tenant-aware consumers.
 
