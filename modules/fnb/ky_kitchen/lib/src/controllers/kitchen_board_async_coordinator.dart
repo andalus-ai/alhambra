@@ -173,6 +173,13 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     if (_disposed || _actionTicketIdsInProgress.contains(ticketId)) {
       return null;
     }
+    if (_actionOperations[ticketId]?.lifecycle ==
+        KitchenTicketActionLifecycle.reconciliationRequired) {
+      _lastActionBlockReason =
+          'Refresh the ticket from the authoritative board before taking another action.';
+      notifyListeners();
+      return null;
+    }
     final ticket = _findTicket(ticketId);
     if (ticket == null) return null;
 
