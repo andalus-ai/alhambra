@@ -216,7 +216,7 @@ class KitchenTicketSyncSession {
         );
         currentCursor = recovery.nextCursor;
         if (recovery.status == KitchenTicketSyncRecoveryStatus.cursorExpired) {
-          final snapshot = await _loadAndApplySnapshot(stationId);
+          final snapshot = await _loadAndApplySnapshot();
           await _checkpointPort.replaceCheckpointAfterSnapshot(
             trustedScopeId: trustedScopeId,
             snapshotCursor: snapshot.cursor,
@@ -238,7 +238,7 @@ class KitchenTicketSyncSession {
           throw StateError('Kitchen journal head regressed or belongs to another scope.');
         }
         if (_bufferOverflowed) {
-          final snapshot = await _loadAndApplySnapshot(stationId);
+          final snapshot = await _loadAndApplySnapshot();
           await _checkpointPort.replaceCheckpointAfterSnapshot(
             trustedScopeId: trustedScopeId,
             snapshotCursor: snapshot.cursor,
