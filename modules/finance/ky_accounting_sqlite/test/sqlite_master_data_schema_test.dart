@@ -19,18 +19,29 @@ void main() {
       db.dispose();
     });
 
-    test('installs additive scoped tables without rewriting legacy records', () {
-      db.execute('CREATE TABLE accounting_postings (posting_id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
-      db.execute("INSERT INTO accounting_postings VALUES ('legacy-1', 'unchanged')");
-      // Re-create the legacy fixture before migration in a separate database
-      // would be needed to model upgrade-from-v1; this assertion protects
-      // against any accidental coupling to the legacy table family.
-      expect(db.select("SELECT payload FROM accounting_postings WHERE posting_id = 'legacy-1'")
-          .single['payload'], 'unchanged');
-      expect(db.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounting_master_accounts'"), isNotEmpty);
-      expect(db.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounting_master_periods'"), isNotEmpty);
-      expect(db.select("SELECT version FROM exact_accounting_schema WHERE singleton = 1")
-          .single['version'], SqliteExactAccountingPostingUnitOfWork.schemaVersion);
+    test('upgrades v1 additively without rewriting legacy records', () async {
+      final legacyDb = sqlite.sqlite3.openInMemory();
+      legacyDb.execute('CREATE TABLE accounting_postings (posting_id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+      legacyDb.execute("INSERT INTO accounting_postings VALUES ('legacy-1', 'unchanged')");
+      legacyDb.execute('''
+        CREATE TABLE exact_accounting_schema (
+          singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+          version INTEGER NOT NULL
+        )
+      ''');
+      legacyDb.execute('INSERT INTO exact_accounting_schema VALUES (1, 1)');
+      final upgraded = SqliteExactAccountingPostingUnitOfWork.fromDatabase(legacyDb);
+      try {
+        expect(legacyDb.select("SELECT payload FROM accounting_postings WHERE posting_id = 'legacy-1'")
+            .single['payload'], 'unchanged');
+        expect(legacyDb.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounting_master_accounts'"), isNotEmpty);
+        expect(legacyDb.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounting_master_periods'"), isNotEmpty);
+        expect(legacyDb.select("SELECT version FROM exact_accounting_schema WHERE singleton = 1")
+            .single['version'], SqliteExactAccountingPostingUnitOfWork.schemaVersion);
+      } finally {
+        await upgraded.close();
+        legacyDb.dispose();
+      }
     });
 
     test('account code uniqueness is scoped by tenant, legal entity and company', () {
