@@ -10,10 +10,17 @@ import '../models/kitchen_ticket_transition.dart';
 /// Lifecycle of a durable kitchen board read.
 enum KitchenBoardLoadStatus { idle, loading, refreshing, loaded, error }
 
-enum KitchenTicketActionLifecycle { submitting, reconciling, reconciliationRequired }
+enum KitchenTicketActionLifecycle {
+  submitting,
+  reconciling,
+  reconciliationRequired,
+}
 
 class _KitchenTicketActionOperation {
-  const _KitchenTicketActionOperation({required this.lifecycle, required this.stationId});
+  const _KitchenTicketActionOperation({
+    required this.lifecycle,
+    required this.stationId,
+  });
   final KitchenTicketActionLifecycle lifecycle;
   final String? stationId;
 }
@@ -88,7 +95,11 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
 
   Set<String> get ticketsRequiringReconciliation => Set.unmodifiable(
     _actionOperations.entries
-        .where((entry) => entry.value.lifecycle == KitchenTicketActionLifecycle.reconciliationRequired)
+        .where(
+          (entry) =>
+              entry.value.lifecycle ==
+              KitchenTicketActionLifecycle.reconciliationRequired,
+        )
         .map((entry) => entry.key),
   );
 
@@ -131,7 +142,8 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       );
       for (final entry in _actionOperations.entries.toList()) {
         if (entry.value.stationId == requestedStationId &&
-            entry.value.lifecycle == KitchenTicketActionLifecycle.reconciliationRequired) {
+            entry.value.lifecycle ==
+                KitchenTicketActionLifecycle.reconciliationRequired) {
           _actionOperations.remove(entry.key);
         }
       }
@@ -183,8 +195,12 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       );
     }
 
+    final actionStationId = controller.selectedStationId;
     _actionTicketIdsInProgress.add(ticketId);
-    _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.submitting, stationId: controller.selectedStationId);
+    _actionOperations[ticketId] = _KitchenTicketActionOperation(
+      lifecycle: KitchenTicketActionLifecycle.submitting,
+      stationId: actionStationId,
+    );
     _lastActionBlockReason = null;
     _lastTransitionResult = null;
     _lastTransitionFeedback = null;
@@ -197,12 +213,14 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       if (_disposed) return result;
       _lastTransitionResult = result;
       _lastTransitionFeedback = _feedbackFor(result.outcome);
-      _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciling, stationId: ticket.stationId);
+      _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciling,
+        stationId: actionStationId);
       // Reconcile stale state from the authoritative query. Never replay the
       // old command; a later operator attempt must be a new intent.
       final refreshed = await refresh();
       if (!refreshed) {
-        _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciliationRequired, stationId: ticket.stationId);
+        _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciliationRequired,
+          stationId: actionStationId);
       }
       if (!refreshed &&
           result.outcome == KitchenTicketTransitionOutcome.applied) {
@@ -227,7 +245,8 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     } finally {
       if (!_disposed) {
         _actionTicketIdsInProgress.remove(ticketId);
-        if (_actionOperations[ticketId]?.lifecycle == KitchenTicketActionLifecycle.reconciling) {
+        if (_actionOperations[ticketId]?.lifecycle ==
+            KitchenTicketActionLifecycle.reconciling) {
           _actionOperations.remove(ticketId);
         }
         notifyListeners();
