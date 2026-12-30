@@ -323,6 +323,40 @@ void main() {
     expect(commands, 1);
   });
 
+  test('accepted write remains distinct when reconciliation read fails', () async {
+    var reads = 0;
+    final query = _FakeQueryPort((_, __) async {
+      reads++;
+      if (reads == 1) return [_ticket()];
+      throw StateError('read unavailable');
+    });
+    final controller = _controller();
+    final coordinator = _coordinator(
+      controller,
+      query,
+      transitionPort: _FakeTransitionPort((_, command) async {
+        return KitchenTicketTransitionResult(
+          outcome: KitchenTicketTransitionOutcome.applied,
+          commandId: command.commandId,
+          ticketId: command.ticketId,
+        );
+      }),
+    );
+    addTearDown(coordinator.dispose);
+    addTearDown(controller.dispose);
+
+    await coordinator.refresh();
+    final result = await coordinator.applyAction(
+      ticketId: 'ticket-1',
+      action: KitchenTicketAction.startFiring,
+    );
+    expect(result?.outcome, KitchenTicketTransitionOutcome.applied);
+    expect(coordinator.lastTransitionFeedback?.kind,
+        KitchenTicketTransitionFeedbackKind.reconciliationFailed);
+    expect(coordinator.lastTransitionFeedback?.isUncertain, isFalse);
+    expect(coordinator.lastTransitionFeedback?.message, contains('accepted'));
+  });
+
   test('thrown transition error is reported as uncertain commit outcome', () async {
     final controller = _controller();
     final query = _FakeQueryPort((_, __) async => [_ticket()]);
