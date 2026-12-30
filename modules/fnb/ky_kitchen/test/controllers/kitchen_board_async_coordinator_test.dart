@@ -389,6 +389,12 @@ void main() {
     expect(coordinator.lastTransitionFeedback?.kind,
         KitchenTicketTransitionFeedbackKind.uncertain);
     expect(coordinator.lastTransitionFeedback?.message, contains('could not be confirmed'));
+    expect(coordinator.isActionInProgress('ticket-1'), isFalse);
+    expect(coordinator.actionLifecycleFor('ticket-1'),
+        KitchenTicketActionLifecycle.reconciliationRequired);
+    expect(coordinator.ticketsRequiringReconciliation, contains('ticket-1'));
+    expect(await coordinator.refresh(), isTrue);
+    expect(coordinator.actionLifecycleFor('ticket-1'), isNull);
   });
 
   test('durable action uses current ticket version and refreshes persisted data', () async {
