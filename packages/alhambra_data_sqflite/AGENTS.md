@@ -181,3 +181,17 @@ These rules supplement the repository root `AGENTS.md`.
   separate, narrower check.
 - Do not infer process-death, memory-pressure, physical-device, power-loss,
   cross-process or filesystem-fault guarantees from a task transition test.
+
+
+## Android interrupted transaction process kill M35
+
+- Commit a baseline row, begin a native sqflite transaction, execute a mutation,
+  and externally force-stop the Android app while the transaction callback is
+  still pending and before commit.
+- Relaunch the same installed app without clearing app data; verify the
+  baseline row survives, the uncommitted mutation is absent, and a subsequent
+  committed write succeeds.
+- Keep this deterministic Android emulator checkpoint separate from callback
+  exception rollback tests and from power-loss or arbitrary kill-timing claims.
+- Do not add production fault-injection switches or adapter lifecycle policy
+  to support the test.
