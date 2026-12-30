@@ -111,7 +111,7 @@ def scan(root: Path) -> dict[str, Any]:
     for item in records:
         owner_counts[item["owner"]] = owner_counts.get(item["owner"], 0) + 1
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "scanner": "scripts/architecture/cache_consumer_inventory.py",
         "scannerMode": "lexical-symbol-and-import-census; manual-review-required",
         "exclusions": {"directories": sorted(EXCLUDED_DIRS), "generatedSuffixes": list(GENERATED_SUFFIXES)},
