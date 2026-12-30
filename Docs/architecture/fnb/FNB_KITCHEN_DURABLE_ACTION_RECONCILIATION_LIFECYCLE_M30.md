@@ -10,7 +10,7 @@ Separate the lifetime of a durable command from the lifetime of its local read-r
 | --- | --- | --- |
 | submitting | Durable transition request is in flight | Suppressed |
 | reconciling | A typed durable response arrived; authoritative board refresh is in progress | Suppressed |
-| reconciliationRequired | The write outcome or follow-up read needs an explicit fresh authoritative read | Not blocked by the completed request; operator can inspect and refresh |
+| reconciliationRequired | The write outcome or follow-up read needs an explicit fresh authoritative read | Blocked until a successful authoritative refresh |
 
 The existing `isActionInProgress(ticketId)` and aggregate `actionInProgress` remain network-operation compatibility signals. The new `actionLifecycleFor(ticketId)` and `ticketsRequiringReconciliation` expose the distinct local recovery state.
 
