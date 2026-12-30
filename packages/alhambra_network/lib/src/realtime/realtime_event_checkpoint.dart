@@ -124,6 +124,12 @@ final class RealtimeEventCheckpointTracker {
       throw ArgumentError.value(message.kind, 'message.kind',
           'Expected a subscription event.');
     }
+    final eventSubscriptionId = message.payload?['subscription_id'];
+    if (eventSubscriptionId != subscriptionId) {
+      throw const FormatException(
+        'Subscription event does not match the supplied subscription id.',
+      );
+    }
     final sequence = message.sequence;
     if (sequence is! int || sequence < 0) {
       throw const FormatException(
@@ -138,8 +144,11 @@ final class RealtimeEventCheckpointTracker {
     }
 
     await _serialize(subscriptionId, () async {
-      if (_loaded.add(subscriptionId)) {
-        _checkpoints[subscriptionId] = await _store.load(subscriptionId);
+      if (!_loaded.contains(subscriptionId)) {
+        final loaded = await _store.load(subscriptionId);
+        _ensureActive();
+        _checkpoints[subscriptionId] = loaded;
+        _loaded.add(subscriptionId);
       }
     });
 
