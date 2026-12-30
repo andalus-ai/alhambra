@@ -33,6 +33,33 @@ enum KitchenTicketTransitionOutcome {
   unavailable,
 }
 
+/// Operator-facing interpretation of a durable transition response.
+/// This is presentation guidance only; the durable adapter remains the
+/// authority for whether a command committed.
+enum KitchenTicketTransitionFeedbackKind {
+  applied,
+  duplicate,
+  conflict,
+  missing,
+  stale,
+  unavailable,
+  uncertain,
+}
+
+class KitchenTicketTransitionFeedback {
+  const KitchenTicketTransitionFeedback({
+    required this.kind,
+    required this.message,
+  });
+
+  final KitchenTicketTransitionFeedbackKind kind;
+  final String message;
+
+  bool get isUncertain =>
+      kind == KitchenTicketTransitionFeedbackKind.unavailable ||
+      kind == KitchenTicketTransitionFeedbackKind.uncertain;
+}
+
 /// Result returned by the durable transition boundary.
 class KitchenTicketTransitionResult {
   const KitchenTicketTransitionResult({
