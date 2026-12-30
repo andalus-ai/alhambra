@@ -238,7 +238,9 @@ void main() {
     },
   );
 
-  test('durable action uses current ticket version and refreshes persisted data', () async {
+  test(
+    'durable action uses current ticket version and refreshes persisted data',
+    () async {
     final queued = _ticket();
     final firing = queued.copyWith(
       stage: KitchenTicketStage.firing,
@@ -281,9 +283,10 @@ void main() {
     expect(controller.queue.tickets.single.stateVersion, 1);
     expect(coordinator.lastTransitionResult?.applied, isTrue);
     expect(coordinator.actionInProgress, isFalse);
-    coordinator.dispose();
-    controller.dispose();
-  });
+      coordinator.dispose();
+      controller.dispose();
+    },
+  );
 }
 
 KitchenBoardController _controller() {
