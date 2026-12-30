@@ -131,7 +131,6 @@ void main() {
       expect(store.values.length, 8);
     });
 
-
     test('host schema upgrade preserves selected plugin data', () async {
       await store.write('__manifest__', {
         'schemaVersion': 1,
