@@ -376,3 +376,6 @@ navigation layer; do not add another long inventory to this file.
 - [Android SQLite interrupted transaction process kill M35](MOBILE_SQLITE_ANDROID_INTERRUPTED_TRANSACTION_KILL_M35.md) — force-stops the Android emulator app after a mutation executes inside an uncommitted native transaction, then verifies only prior committed data survives a fresh process launch.
 
 - [Android SQLite recovery integrity verification M36](MOBILE_SQLITE_ANDROID_RECOVERY_INTEGRITY_M36.md) — runs SQLite `PRAGMA integrity_check` before and after a post-recovery committed write in the fresh process following M35's interrupted-transaction kill scenario.
+
+
+- [Android SQLite repeated process-kill recovery M37](MOBILE_SQLITE_ANDROID_REPEATED_RECOVERY_M37.md) — repeats three Android emulator force-stop cycles during uncommitted native transactions, checking committed-row recovery and SQLite integrity after every relaunch.
