@@ -1,0 +1,12 @@
+name: alhambra_finance_cash_application
+description: Application orchestration and authorization ports for Alhambra Finance Cash.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+dependencies:
+  alhambra_finance_cash:
+    path: ../alhambra_finance_cash
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0
