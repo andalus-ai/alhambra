@@ -181,3 +181,17 @@ These rules supplement the repository root `AGENTS.md`.
   separate, narrower check.
 - Do not infer process-death, memory-pressure, physical-device, power-loss,
   cross-process or filesystem-fault guarantees from a task transition test.
+
+
+## Android background process restart M34
+
+- Commit a sentinel row through the native sqflite adapter, move the app to
+  the Android background, force-stop the process externally, and verify the
+  committed row from a fresh launch of the same installed app.
+- Do not clear app data or uninstall between write and verify phases.
+- Keep this Android-only evidence separate from M21's cross-platform
+  force-stop/relaunch check and M33's background/foreground retained-process
+  check.
+- A committed-row recovery test does not prove rollback for a transaction
+  interrupted at arbitrary kill timing, power-loss durability, memory-pressure
+  behavior or physical-device reliability.
