@@ -61,9 +61,7 @@ void main() {
 
     test('suppresses duplicate mapped states', () async {
       final monitor = ConnectivityPlusMonitor.withSource(
-        checkConnectivity: () async => <ConnectivityResult>[
-          ConnectivityResult.wifi,
-        ],
+        checkConnectivity: () async => <ConnectivityResult>[],
         connectivityChanges: changes.stream,
       );
       final events = <ConnectivityStatus>[];
