@@ -74,3 +74,8 @@ table. It scopes every lookup/insert by tenant and legal entity, writes inside
 the host database transaction, returns the persisted revision on an identical
 retry, and raises a typed conflict when a draft ID is reused with changed
 payload. It does not add a table or edit existing drafts.
+
+
+## M20 invoice draft revision control
+
+The SQLite draft store now supports scoped compare-and-swap revisions and stores complete immutable revision snapshots in schema v3. Existing schema-v2 drafts are backfilled as revision 1. Draft edits preserve the original billable-source snapshot and require trusted host authorization; stale expected revisions fail closed. This remains a draft-only operation and does not issue invoices or trigger accounting effects. See [Billing M20 invoice draft revision control](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_REVISION_CONTROL_M20.md).
