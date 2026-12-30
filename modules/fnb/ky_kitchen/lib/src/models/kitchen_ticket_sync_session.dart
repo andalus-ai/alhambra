@@ -7,6 +7,8 @@ import 'kitchen_ticket_sync_snapshot.dart';
 
 enum KitchenTicketSyncSessionStatus {
   stopped,
+  disconnected,
+  reconnecting,
   synchronizing,
   live,
   pageLimitReached,
@@ -89,6 +91,7 @@ class KitchenTicketSyncSession {
   StreamSubscription<KitchenTicketSyncEvent>? _subscription;
   StreamSubscription<KitchenTicketSyncWakeup>? _wakeupSubscription;
   Future<KitchenTicketSyncSessionResult>? _running;
+  Future<KitchenTicketSyncSessionResult>? _reconnecting;
   bool _started = false;
   bool _disposed = false;
   bool _bufferOverflowed = false;
@@ -151,13 +154,17 @@ class KitchenTicketSyncSession {
   }
 
   void _onTransportError(Object error, StackTrace stack) {
+    if (!_started || _disposed) return;
     _error = error;
-    _status = KitchenTicketSyncSessionStatus.failed;
+    // Transport health is separate from durable journal health. Do not claim
+    // the session is live after its notification channel has failed.
+    _status = KitchenTicketSyncSessionStatus.disconnected;
   }
 
   void _onTransportDone() {
     if (_started && !_disposed) {
-      _status = KitchenTicketSyncSessionStatus.synchronizing;
+      _error = StateError('Kitchen sync notification transport closed.');
+      _status = KitchenTicketSyncSessionStatus.disconnected;
     }
   }
 
@@ -286,16 +293,39 @@ class KitchenTicketSyncSession {
   );
 
   /// Re-establish the transport subscription before reconciling the journal.
-  Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) async {
-    if (_disposed) throw StateError('Kitchen sync session is disposed.');
+  ///
+  /// Concurrent reconnect requests share one operation. This prevents a burst
+  /// of transport error/done signals from creating overlapping subscriptions
+  /// or competing snapshot/checkpoint recovery generations. Retry scheduling
+  /// remains host-owned; this method never starts an unbounded retry loop.
+  Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) {
+    if (_disposed) {
+      return Future.error(StateError('Kitchen sync session is disposed.'));
+    }
+    final active = _reconnecting;
+    if (active != null) return active;
+    late final Future<KitchenTicketSyncSessionResult> run;
+    run = _reconnect(stationId: stationId).whenComplete(() {
+      if (identical(_reconnecting, run)) _reconnecting = null;
+    });
+    _reconnecting = run;
+    return run;
+  }
+
+  Future<KitchenTicketSyncSessionResult> _reconnect({String? stationId}) async {
+    _status = KitchenTicketSyncSessionStatus.reconnecting;
     // Drain the old recovery operation before establishing a new transport.
     // This prevents two lifecycle generations from racing snapshot apply or
     // checkpoint replacement for the same trusted scope.
-    await stop();
+    await _stop(finalStatus: KitchenTicketSyncSessionStatus.reconnecting);
+    if (_disposed) throw StateError('Kitchen sync session is disposed.');
+    _status = KitchenTicketSyncSessionStatus.reconnecting;
     return start(stationId: stationId);
   }
 
-  Future<void> stop() async {
+  Future<void> stop() => _stop(finalStatus: KitchenTicketSyncSessionStatus.stopped);
+
+  Future<void> _stop({required KitchenTicketSyncSessionStatus finalStatus}) async {
     _started = false;
     await _subscription?.cancel();
     await _wakeupSubscription?.cancel();
@@ -313,7 +343,7 @@ class KitchenTicketSyncSession {
     }
     _bufferedNotifications = 0;
     _bufferOverflowed = false;
-    _status = KitchenTicketSyncSessionStatus.stopped;
+    _status = finalStatus;
   }
 
   Future<void> dispose() async {
