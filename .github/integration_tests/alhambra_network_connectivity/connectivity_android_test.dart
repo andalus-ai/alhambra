@@ -10,8 +10,7 @@ void main() {
     'registers the native connectivity plugin and disposes cleanly',
     (_) async {
       final monitor = ConnectivityPlusMonitor();
-      final completed = <ConnectivityStatus>[];
-      final subscription = monitor.status.listen(completed.add);
+      final subscription = monitor.status.listen((_) {});
 
       // The initial platform query is asynchronous. A bounded wait avoids
       // turning an unavailable plugin into an unbounded CI hang.
@@ -25,7 +24,8 @@ void main() {
       expect(
         monitor.currentStatus,
         isNot(ConnectivityStatus.unknown),
-        reason: 'The real Android connectivity plugin should return an initial snapshot.',
+        reason:
+            'The real Android connectivity plugin should return an initial snapshot.',
       );
       expect(monitor, isA<ConnectivityMonitor>());
 
