@@ -238,6 +238,117 @@ void main() {
     },
   );
 
+  test('maps stale and duplicate outcomes without retrying the old command', () async {
+    final queued = _ticket();
+    final refreshed = queued.copyWith(
+      stage: KitchenTicketStage.firing,
+      stateVersion: 1,
+    );
+    var reads = 0;
+    var commands = 0;
+    final query = _FakeQueryPort((_, __) async {
+      reads++;
+      return [reads == 1 ? queued : refreshed];
+    });
+    final transition = _FakeTransitionPort((_, command) async {
+      commands++;
+      return KitchenTicketTransitionResult(
+        outcome: commands == 1
+            ? KitchenTicketTransitionOutcome.staleState
+            : KitchenTicketTransitionOutcome.duplicate,
+        commandId: command.commandId,
+        ticketId: command.ticketId,
+      );
+    });
+    final controller = _controller();
+    final coordinator = _coordinator(
+      controller,
+      query,
+      transitionPort: transition,
+    );
+    addTearDown(coordinator.dispose);
+    addTearDown(controller.dispose);
+
+    await coordinator.refresh();
+    final stale = await coordinator.applyAction(
+      ticketId: 'ticket-1',
+      action: KitchenTicketAction.startFiring,
+    );
+    expect(stale?.outcome, KitchenTicketTransitionOutcome.staleState);
+    expect(controller.queue.tickets.single.stage, KitchenTicketStage.firing);
+    expect(coordinator.lastTransitionFeedback?.kind,
+        KitchenTicketTransitionFeedbackKind.stale);
+    expect(coordinator.lastTransitionFeedback?.message, contains('changed'));
+    expect(commands, 1);
+
+    // A second operator intent is a new command; no automatic retry occurred.
+    final duplicate = await coordinator.applyAction(
+      ticketId: 'ticket-1',
+      action: KitchenTicketAction.startFiring,
+    );
+    expect(duplicate?.outcome, KitchenTicketTransitionOutcome.duplicate);
+    expect(coordinator.lastTransitionFeedback?.kind,
+        KitchenTicketTransitionFeedbackKind.duplicate);
+    expect(commands, 2);
+  });
+
+  test('surfaces uncertain unavailable outcome and never retries automatically', () async {
+    final controller = _controller();
+    final query = _FakeQueryPort((_, __) async => [_ticket()]);
+    var commands = 0;
+    final transition = _FakeTransitionPort((_, command) async {
+      commands++;
+      return KitchenTicketTransitionResult(
+        outcome: KitchenTicketTransitionOutcome.unavailable,
+        commandId: command.commandId,
+        ticketId: command.ticketId,
+      );
+    });
+    final coordinator = _coordinator(
+      controller,
+      query,
+      transitionPort: transition,
+    );
+    addTearDown(coordinator.dispose);
+    addTearDown(controller.dispose);
+
+    await coordinator.refresh();
+    final result = await coordinator.applyAction(
+      ticketId: 'ticket-1',
+      action: KitchenTicketAction.startFiring,
+    );
+    expect(result?.outcome, KitchenTicketTransitionOutcome.unavailable);
+    expect(coordinator.lastTransitionFeedback?.isUncertain, isTrue);
+    expect(coordinator.lastTransitionFeedback?.message, contains('Refresh'));
+    expect(commands, 1);
+  });
+
+  test('thrown transition error is reported as uncertain commit outcome', () async {
+    final controller = _controller();
+    final query = _FakeQueryPort((_, __) async => [_ticket()]);
+    final coordinator = _coordinator(
+      controller,
+      query,
+      transitionPort: _FakeTransitionPort((_, command) async {
+        throw StateError('connection dropped after request');
+      }),
+    );
+    addTearDown(coordinator.dispose);
+    addTearDown(controller.dispose);
+
+    await coordinator.refresh();
+    await expectLater(
+      coordinator.applyAction(
+        ticketId: 'ticket-1',
+        action: KitchenTicketAction.startFiring,
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(coordinator.lastTransitionFeedback?.kind,
+        KitchenTicketTransitionFeedbackKind.uncertain);
+    expect(coordinator.lastTransitionFeedback?.message, contains('could not be confirmed'));
+  });
+
   test('durable action uses current ticket version and refreshes persisted data', () async {
     final queued = _ticket();
     final firing = queued.copyWith(
