@@ -76,3 +76,15 @@ No source files or public APIs were moved or deleted. The complete consumer grap
 The legacy Billing product catalogue, tenant cart and checkout are demo-only flows, not canonical Commerce Product/Cart/Checkout implementations. Commerce already owns product catalogue routes, operational cart, sales-channel checkout, payment selection, fulfillment and order creation. Billing checkout instead converts local cart rows into invoice line items and returns an in-memory receipt; it must not be replaced by Commerce checkout or treated as an order.
 
 No source files or routes were moved. A complete checkout-backed consumer and persisted-data scan is still required before retiring the legacy Billing screens. See [Billing M17 Commerce source and consumer audit](../../../Docs/capabilities/finance/BILLING_COMMERCE_SOURCE_AND_CONSUMER_AUDIT_M17.md).
+
+
+## M18 versioned billable-source boundary
+
+The Flutter-independent `ky_billing_domain` package now defines
+`BillingBillableSourceSnapshot`, reusing shared exact Money, invoice line,
+party and tax evidence values. The application package defines an
+exact-revision `BillingBillableSourceReader` port that receives trusted
+tenant/legal-entity/actor scope from the host and must authorize and constrain
+every source read. This is a contract milestone only: no Commerce adapter,
+invoice-draft coordinator, fingerprint canonicalizer or legacy double
+conversion is enabled. See [Billing M18 billable-source contract](../../../Docs/capabilities/finance/BILLING_BILLABLE_SOURCE_CONTRACT_M18.md).
