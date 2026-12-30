@@ -359,6 +359,14 @@ void main() {
     expect(coordinator.actionLifecycleFor('ticket-1'),
         KitchenTicketActionLifecycle.reconciliationRequired);
     expect(coordinator.ticketsRequiringReconciliation, contains('ticket-1'));
+    expect(
+      await coordinator.applyAction(
+        ticketId: 'ticket-1',
+        action: KitchenTicketAction.startFiring,
+      ),
+      isNull,
+    );
+    expect(coordinator.lastActionBlockReason, contains('Refresh the ticket'));
 
     expect(await coordinator.refresh(), isTrue);
     expect(coordinator.actionLifecycleFor('ticket-1'), isNull);
