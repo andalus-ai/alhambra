@@ -128,6 +128,27 @@ void main() {
       tracker.dispose();
     });
 
+
+    test('rejects an event scoped to a different subscription', () async {
+      final tracker = RealtimeEventCheckpointTracker(
+        store: _MemoryCheckpointStore(),
+      );
+      await expectLater(
+        tracker.classify(
+          subscriptionId: 'orders',
+          message: RealtimeMessage(
+            messageId: 'wrong-subscription',
+            kind: RealtimeSubscriptionMessageKind.event,
+            sentAt: DateTime.utc(2026),
+            sequence: 1,
+            payload: const {'subscription_id': 'inventory'},
+          ),
+        ),
+        throwsA(isA<FormatException>()),
+      );
+      tracker.dispose();
+    });
+
     test('keeps checkpoint positions isolated by subscription', () async {
       final store = _MemoryCheckpointStore();
       final tracker = RealtimeEventCheckpointTracker(store: store);
