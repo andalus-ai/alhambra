@@ -1,11 +1,15 @@
 # Flutter Plugin Native Integration Test Strategy
 
 **Status:** Android native integration is verified for SharedPreferences.
-The `alhambra_data_file_local` Android vertical slice is awaiting its emulator
-CI result. A two-platform Android/iOS native harness for secure storage has
-been added and is awaiting CI evidence. The harness now fails closed if the
-iOS simulator cannot terminate the host process before the verify phase. Connectivity remains unverified by
-device-backed integration tests.
+The `alhambra_data_file_local` Android vertical slice has an emulator lane and
+still requires a current successful run to establish evidence. The
+`alhambra_network_connectivity` adapter now has deterministic source-driven
+contract tests and an Android emulator plugin-registration/initial-snapshot
+smoke lane; that lane does not simulate a network transition and remains
+unverified until a current successful run. A two-platform Android/iOS native
+harness for secure storage has been added and is awaiting CI evidence. The
+harness fails closed if the iOS simulator cannot terminate the host process
+before the verify phase.
 
 ## Purpose and scope
 
@@ -40,7 +44,7 @@ A passing layer does not imply that a higher layer passed.
 | `alhambra_data_file_local` | Temporary-directory filesystem tests; no path-provider channel exercised | Android emulator test added; CI pending |
 | `alhambra_data_prefs` | SharedPreferences mock implementation | Android emulator verified (API 35, Flutter stable) |
 | `alhambra_data_secure` | Injected fake storage implementation | Android Keystore and iOS Keychain process-restart harness added; CI pending |
-| `alhambra_network_connectivity` | Contract assertion and in-memory fallback behavior | Not established |
+| `alhambra_network_connectivity` | Injected-source mapping, duplicate suppression, event ordering and disposal; in-memory fallback behavior | Android plugin-registration/initial-snapshot smoke lane added; current CI result required; no controlled transition test |
 
 The SharedPreferences integration test is located at
 `.github/integration_tests/alhambra_data_prefs/shared_prefs_android_test.dart`.
@@ -151,12 +155,27 @@ channel.
 
 ### Connectivity adapter
 
-- Verify initial state and event mapping using a controlled device/network
-  transition or a supported platform-plugin test seam.
-- Verify subscription cancellation and disposal.
+The adapter exposes `ConnectivityPlusMonitor.withSource` so unit tests can
+inject a deterministic initial snapshot and event stream. The package tests
+cover empty/all-none offline mapping, active-interface online mapping,
+duplicate-state suppression, late-initial-snapshot ordering, and source
+subscription cancellation/disposal.
+
+The Android host smoke test is located at
+`.github/integration_tests/alhambra_network_connectivity/connectivity_android_test.dart`.
+The Flutter SDK compatibility workflow creates a temporary Android host and
+runs it on an API 35 emulator for Flutter 3.50.1 and stable. It verifies that
+the real Android plugin returns an initial connectivity snapshot and that the
+monitor can be disposed. It does not toggle Wi-Fi/mobile state, establish
+event delivery under network transitions, or prove internet reachability.
+The lane remains pending until its exact workflow job succeeds.
+
+- A future transition test must use a controlled device/network transition or
+  a supported platform-plugin test seam and assert the expected event mapping.
+- Verify subscription cancellation and disposal independently of network state.
 - Do not use reachability of a public internet endpoint as a proxy for network
-  connectivity; the test must distinguish transport availability from internet
-  access and must not be flaky due to external services.
+  connectivity; tests must distinguish transport availability from internet
+  access and must not depend on external services.
 
 ## CI design
 
