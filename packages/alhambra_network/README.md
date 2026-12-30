@@ -86,10 +86,7 @@ Acknowledgements must echo `request_id`, `subscription_id` and
 `operation`, and include boolean `accepted` (plus optional `error_code`).
 Events carry `subscription_id` in their payload. Servers must implement and
 authorize this contract before enabling the coordinator. A selector is
-untrusted input, never authorization proof. The coordinator does not persist
-cursors, backfill missed events, guarantee event ordering across sessions or
-provide durable delivery; domain consumers must reconcile against their
-authoritative source of truth.
+untrusted input, never authorization proof. The coordinator supports RT-08 per-subscription sequence validation and explicit consumer commits. The server must attach a positive, monotonically increasing integer sequence to each subscription event (in the envelope `sequence` field, or the event payload's `sequence`). Sequences are scoped to a subscription, not globally ordered. Events at or below the committed sequence are suppressed; a forward gap is emitted on `gaps` and is not forwarded as a normal event. Missing or malformed sequence metadata is emitted on `orderingIssues`. The consumer processes an event and then calls `commitEvent(event)`; receiving an event never advances the checkpoint. The checkpoint store is injectable and has no database dependency. Implementations should make each save atomic and durable before returning. The default store is in-memory only. Server resume is opt-in with `supportsServerResume: true`; only then does a subscribe request include the last committed sequence and optional opaque cursor. This request field does not itself guarantee replay: the server must implement retention, authorization, and gap/backfill semantics. The coordinator does not claim durable delivery, exactly-once processing, or global ordering.
 
 `RealtimeSendQueue` is also available as a standalone transport-neutral
 primitive. Its sender must represent one ordered write operation. Discarding
