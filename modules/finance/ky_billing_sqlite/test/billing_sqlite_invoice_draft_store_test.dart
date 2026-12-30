@@ -305,6 +305,14 @@ class _Authorizer implements BillingInvoiceDraftAuthorizer, BillingInvoiceDraftR
   }) async {
     if (deny) throw StateError('Draft permission denied.');
   }
+
+  @override
+  Future<void> authorizeRevise({
+    required BillingScope scope,
+    required BillingInvoiceDraftRevisionRequest request,
+  }) async {
+    if (deny) throw StateError('Draft revision permission denied.');
+  }
 }
 
 class _Reader implements BillingBillableSourceReader {
