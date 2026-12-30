@@ -251,10 +251,10 @@ class KitchenTicketSyncSession {
           continue;
         }
         _status = KitchenTicketSyncSessionStatus.live;
-        return _result(checkpoint, applied, rounds);
+        return _result(currentCursor, applied, rounds);
       }
       _status = KitchenTicketSyncSessionStatus.pageLimitReached;
-      return _result(checkpoint, applied, rounds);
+      return _result(currentCursor, applied, rounds);
     } catch (error) {
       _error = error;
       _status = KitchenTicketSyncSessionStatus.failed;
