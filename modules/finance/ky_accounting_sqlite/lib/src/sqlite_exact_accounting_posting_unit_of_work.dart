@@ -214,6 +214,20 @@ final class SqliteExactAccountingPostingUnitOfWork
         )
       ''');
       _database.execute('''
+        CREATE TRIGGER IF NOT EXISTS accounting_master_period_audit_no_update
+        BEFORE UPDATE ON accounting_master_period_audit
+        BEGIN
+          SELECT RAISE(ABORT, 'financial-period audit evidence is immutable');
+        END
+      ''');
+      _database.execute('''
+        CREATE TRIGGER IF NOT EXISTS accounting_master_period_audit_no_delete
+        BEFORE DELETE ON accounting_master_period_audit
+        BEGIN
+          SELECT RAISE(ABORT, 'financial-period audit evidence is immutable');
+        END
+      ''');
+      _database.execute('''
         CREATE TABLE IF NOT EXISTS accounting_master_outbox (
           tenant_id TEXT NOT NULL,
           legal_entity_id TEXT NOT NULL,
