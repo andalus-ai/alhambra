@@ -10,6 +10,7 @@ The family may contain independently owned capabilities, shared financial primit
 modules/finance/                     # family / discovery boundary only
   ky_money/                          # exact Money value contract
   alhambra_finance_cash/              # reusable Cash domain and persistence ports
+  alhambra_finance_cash_application/  # host authorization and application orchestration
   alhambra_finance_cash_sqlite/       # optional SQLite persistence adapter
   alhambra_accounting/                # neutral Flutter-independent Accounting contracts
   wallet/                            # exact-money wallet account/transaction contracts
