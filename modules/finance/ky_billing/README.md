@@ -104,3 +104,8 @@ This does not connect the legacy `double`-based Flutter draft composer, issue
 an invoice, reserve a legal invoice number, calculate tax/pricing, or create
 AR/GL/payment effects. Draft editing and issue conversion remain separate
 lifecycle work. See [Billing M19 invoice draft coordinator](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_COORDINATOR_M19.md).
+
+
+## M20 invoice draft revision control
+
+The SQLite draft store now supports scoped compare-and-swap revisions and stores complete immutable revision snapshots in schema v3. Existing schema-v2 drafts are backfilled as revision 1. Draft edits preserve the original billable-source snapshot and require trusted host authorization; stale expected revisions fail closed. This remains a draft-only operation and does not issue invoices or trigger accounting effects. See [Billing M20 invoice draft revision control](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_REVISION_CONTROL_M20.md).
