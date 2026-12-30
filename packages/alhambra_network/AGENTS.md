@@ -34,3 +34,10 @@ These rules apply to `packages/alhambra_network/**`.
 - Preserve desired intent on detach and on rejected/timeout subscribe. Remove desired intent after acknowledged unsubscribe, or immediately while detached. Only forward events for subscriptions acknowledged on the current session.
 - Treat selectors and subscription IDs as untrusted data, not authorization. Server-side authorization and tenant scoping are mandatory. Do not persist or infer durable cursors, replay missed events, or claim delivery/order guarantees across sessions.
 - Fence queued subscription operations by session generation; fail pending acknowledgements on session loss and ignore stale or mismatched acknowledgements.
+
+
+- `RealtimeEventCheckpointTracker` classifies server-issued integer sequences per subscription. Sequence scope, monotonicity, reset behavior and cursor retention are server protocol responsibilities; never infer a global order across subscriptions.
+- Receiving/classifying an event must not advance a checkpoint. Consumers commit only after successful processing; duplicate/stale events do not advance state.
+- Surface sequence gaps explicitly. Do not silently skip or commit across a gap; only allow explicit gap-recovery commit after the consumer has reconciled via backfill or an authoritative snapshot.
+- `RealtimeSubscriptionCheckpointStore` implementations must atomically replace a subscription checkpoint. Application side effects and checkpoint persistence are not automatically one transaction; consumers own idempotency or inbox/outbox/transaction strategy.
+- Do not send resume cursors or claim durable replay until a versioned server contract defines cursor resume, retention, sequence reset and backfill semantics.
