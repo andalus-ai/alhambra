@@ -355,6 +355,15 @@ void main() {
         KitchenTicketTransitionFeedbackKind.reconciliationFailed);
     expect(coordinator.lastTransitionFeedback?.isUncertain, isFalse);
     expect(coordinator.lastTransitionFeedback?.message, contains('accepted'));
+    expect(coordinator.isActionInProgress('ticket-1'), isFalse);
+    expect(coordinator.actionLifecycleFor('ticket-1'),
+        KitchenTicketActionLifecycle.reconciliationRequired);
+    expect(coordinator.ticketsRequiringReconciliation, contains('ticket-1'));
+
+    query.onList = (_, __) async => [_ticket()];
+    expect(await coordinator.refresh(), isTrue);
+    expect(coordinator.actionLifecycleFor('ticket-1'), isNull);
+    expect(coordinator.ticketsRequiringReconciliation, isEmpty);
   });
 
   test('thrown transition error is reported as uncertain commit outcome', () async {
