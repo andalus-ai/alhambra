@@ -1,6 +1,7 @@
 import 'package:ky_billing_domain/ky_billing_domain.dart';
 
 import 'billing_scope.dart';
+import 'billing_invoice_draft_coordinator.dart';
 
 /// A requested replacement of editable draft terms; source evidence is fixed.
 final class BillingInvoiceDraftRevisionRequest {
@@ -36,6 +37,13 @@ abstract interface class BillingInvoiceDraftRevisionAuthorizer {
   });
 }
 
+abstract interface class BillingInvoiceDraftReader {
+  Future<BillingInvoiceDraftStoreResult> readCurrent({
+    required BillingScope scope,
+    required String draftId,
+  });
+}
+
 abstract interface class BillingInvoiceDraftRevisionStore {
   Future<BillingInvoiceDraftStoreResult> revise({
     required BillingScope scope,
@@ -59,7 +67,7 @@ final class BillingInvoiceDraftRevisionCoordinator {
        _clock = clock;
 
   final BillingInvoiceDraftRevisionAuthorizer _authorizer;
-  final BillingInvoiceDraftStore _draftReader;
+  final BillingInvoiceDraftReader _draftReader;
   final BillingInvoiceDraftRevisionStore _revisionStore;
   final DateTime Function() _clock;
 
@@ -105,37 +113,6 @@ final class BillingInvoiceDraftRevisionCoordinator {
       replayed: stored.replayed,
     );
   }
-}
-
-/// Read port required by the revision coordinator.
-abstract interface class BillingInvoiceDraftStore {
-  Future<BillingInvoiceDraftStoreResult> readCurrent({
-    required BillingScope scope,
-    required String draftId,
-  });
-}
-
-/// Result shared with the existing create coordinator/store.
-final class BillingInvoiceDraftStoreResult {
-  const BillingInvoiceDraftStoreResult({
-    required this.snapshot,
-    required this.revision,
-    required this.replayed,
-  });
-  final BillingInvoiceDraftSnapshot snapshot;
-  final int revision;
-  final bool replayed;
-}
-
-final class BillingInvoiceDraftReceipt {
-  const BillingInvoiceDraftReceipt({
-    required this.snapshot,
-    required this.revision,
-    required this.replayed,
-  });
-  final BillingInvoiceDraftSnapshot snapshot;
-  final int revision;
-  final bool replayed;
 }
 
 final class BillingInvoiceDraftRevisionConflict implements Exception {
