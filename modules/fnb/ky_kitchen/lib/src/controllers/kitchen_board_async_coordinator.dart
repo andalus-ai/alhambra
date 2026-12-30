@@ -44,6 +44,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   KitchenBoardLoadStatus _status = KitchenBoardLoadStatus.idle;
   Object? _error;
   KitchenTicketTransitionResult? _lastTransitionResult;
+  KitchenTicketTransitionFeedback? _lastTransitionFeedback;
   final Set<String> _actionTicketIdsInProgress = {};
   bool _historyLoading = false;
   Object? _historyError;
@@ -57,6 +58,14 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   Object? get error => _error;
   KitchenTicketTransitionResult? get lastTransitionResult =>
       _lastTransitionResult;
+  KitchenTicketTransitionFeedback? get lastTransitionFeedback =>
+      _lastTransitionFeedback;
+
+  /// Clears only the operator-facing feedback; it does not change ticket state.
+  void clearLastTransitionFeedback() {
+    _lastTransitionFeedback = null;
+    if (!_disposed) notifyListeners();
+  }
 
   /// Whether at least one durable ticket action is currently in flight.
   bool get actionInProgress => _actionTicketIdsInProgress.isNotEmpty;
@@ -153,6 +162,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     _actionTicketIdsInProgress.add(ticketId);
     _lastActionBlockReason = null;
     _lastTransitionResult = null;
+    _lastTransitionFeedback = null;
     _setState(status: _status, error: null);
     try {
       final result = await _transitionPort.transitionTicket(
@@ -161,10 +171,26 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       );
       if (_disposed) return result;
       _lastTransitionResult = result;
-      await refresh();
+      _lastTransitionFeedback = _feedbackFor(result.outcome);
+      // Reconcile stale state from the authoritative query. Never replay the
+      // old command; a later operator attempt must be a new intent.
+      final refreshed = await refresh();
+      if (!refreshed &&
+          result.outcome == KitchenTicketTransitionOutcome.applied) {
+        _lastTransitionFeedback = const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.uncertain,
+          message:
+              'The action was accepted, but the latest ticket state could not be loaded. Refresh before taking another action.',
+        );
+      }
       return result;
     } catch (error) {
       if (!_disposed) {
+        _lastTransitionFeedback = const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.uncertain,
+          message:
+              'The action outcome could not be confirmed. Refresh the ticket before trying again; do not repeat the previous command.',
+        );
         _setState(status: KitchenBoardLoadStatus.error, error: error);
       }
       rethrow;
@@ -220,6 +246,46 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     _historyError = null;
     _actionAuditHistory = const [];
     if (!_disposed) notifyListeners();
+  }
+
+  KitchenTicketTransitionFeedback _feedbackFor(
+    KitchenTicketTransitionOutcome outcome,
+  ) {
+    return switch (outcome) {
+      KitchenTicketTransitionOutcome.applied =>
+        const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.applied,
+          message: 'Ticket action saved.',
+        ),
+      KitchenTicketTransitionOutcome.duplicate =>
+        const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.duplicate,
+          message: 'This action was already applied. The ticket has been refreshed.',
+        ),
+      KitchenTicketTransitionOutcome.idempotencyConflict =>
+        const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.conflict,
+          message:
+              'The command ID was already used for a different action. No retry was sent; review the refreshed ticket.',
+        ),
+      KitchenTicketTransitionOutcome.ticketNotFound =>
+        const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.missing,
+          message: 'This ticket no longer exists in the current scope.',
+        ),
+      KitchenTicketTransitionOutcome.staleState =>
+        const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.stale,
+          message:
+              'The ticket changed before this action was saved. The latest state has been requested; review it before acting again.',
+        ),
+      KitchenTicketTransitionOutcome.unavailable =>
+        const KitchenTicketTransitionFeedback(
+          kind: KitchenTicketTransitionFeedbackKind.unavailable,
+          message:
+              'The service could not confirm whether this action was saved. Refresh the ticket before trying again.',
+        ),
+    };
   }
 
   KitchenTicket? _findTicket(String ticketId) {
