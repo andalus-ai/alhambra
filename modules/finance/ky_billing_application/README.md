@@ -12,6 +12,13 @@ The package directly depends on `ky_billing_domain` and `ky_money`; it does not 
 
 - `BillingInvoiceIssuer`, stable source idempotency identity, snapshot factory, authorization port and committed issue receipt define the transactional issue boundary. They are contracts only; no production coordinator is included.
 
+## Draft lifecycle (M17–M21)
+
+- M17–M20 define the Commerce billable-source boundary, immutable source snapshot, draft creation and revision history.
+- M21 adds `BillingDraftApprovalCoordinator` with distinct submit/decision/withdraw authorization ports and a revision-bound approval state machine.
+- Approval persistence is supplied through `BillingDraftApprovalStore`; the adapter must atomically append immutable events and compare-and-set the current state. This package does not grant roles or infer trusted identity.
+- Approval is not issuance, numbering, tax/pricing calculation, AR/GL posting or payment execution.
+
 ## Deliberate limitations
 
 The package defines read and issue application ports, not repository implementations or a complete Billing API. The issue port does not implement status transitions, number allocation, tax determination, AR allocation, payment execution, persistence, pagination or transport. A receipt is valid only after a host implementation commits the full transaction. The status code remains opaque so legacy unknown statuses are not silently mapped.
