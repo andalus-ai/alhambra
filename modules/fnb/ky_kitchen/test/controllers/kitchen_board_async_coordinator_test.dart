@@ -148,7 +148,7 @@ void main() {
       final firstTransition = Completer<KitchenTicketTransitionResult>();
       final secondTransition = Completer<KitchenTicketTransitionResult>();
       var transitionCalls = 0;
-      final transition = _FakeTransitionPort((scope, command) {
+      final transition = _FakeTransitionPort((_, command) {
         transitionCalls++;
         return command.ticketId == 'ticket-1'
             ? firstTransition.future
