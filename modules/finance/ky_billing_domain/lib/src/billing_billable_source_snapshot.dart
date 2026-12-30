@@ -1,7 +1,7 @@
 import 'package:ky_money/ky_money.dart';
 
-import 'billing_invoice_snapshot.dart';
 import 'billing_invoice_money_totals.dart';
+import 'billing_invoice_snapshot.dart';
 
 /// Immutable commercial evidence supplied by an authorized billable source.
 ///

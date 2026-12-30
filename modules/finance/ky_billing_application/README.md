@@ -5,30 +5,35 @@ Flutter-independent application contracts for composing Billing into Alhambra ho
 ## Current surface
 
 - `BillingScope`: authenticated actor, tenant and legal-entity identity resolved by the host.
-- `BillingInvoiceSummary` and `BillingInvoiceReader`: scoped invoice read projection and port.
-- `BillingInvoiceIssuer`: transactional issue boundary, stable source idempotency identity, authorization port and committed issue receipt.
-- `BillingBillableSourceReference` and `BillingBillableSourceReader`: exact-revision source lookup and host-injected authorization/read port.
+- `BillingInvoiceSummary`: read-only invoice projection with exact `BillingInvoiceMoneyTotals`.
+- `BillingInvoiceReader`: host-injected invoice read port. Implementations must authorize the actor and constrain reads to both tenant and legal entity.
 
-The billable-source reader resolves an immutable `BillingBillableSourceSnapshot`
-from `ky_billing_domain`. Implementations must authorize the actor, constrain
-the read to both tenant and legal entity, and return the exact requested source
-revision. Missing, stale, inaccessible and cross-scope sources fail closed.
-The host, not a route or client payload, supplies trusted `BillingScope`.
+The package directly depends on `ky_billing_domain` and `ky_money`; it does not depend on Flutter, Riverpod, GoRouter, persistence SDKs, network clients or the Alhambra plugin runtime.
 
-The package directly depends on `ky_billing_domain` and `ky_money`; it does
-not depend on Flutter, Riverpod, GoRouter, persistence SDKs, network clients or
-the Alhambra plugin runtime.
+- `BillingInvoiceIssuer`, stable source idempotency identity, snapshot factory, authorization port and committed issue receipt define the transactional issue boundary. They are contracts only; no production coordinator is included.
 
 ## Deliberate limitations
 
-These are contracts only. No Commerce adapter, draft coordinator, persistence
-implementation, source fingerprint canonicalizer, pricing engine, tax engine,
-AR allocation, payment execution or transport is included. The next integration
-step must define canonical fingerprint bytes and connect an authorized reader
-to an invoice-draft workflow without making Billing depend on Commerce UI or
-Riverpod packages.
+The package defines read and issue application ports, not repository implementations or a complete Billing API. The issue port does not implement status transitions, number allocation, tax determination, AR allocation, payment execution, persistence, pagination or transport. A receipt is valid only after a host implementation commits the full transaction. The status code remains opaque so legacy unknown statuses are not silently mapped.
 
-Issue implementations must atomically reserve a scoped number, persist the
-immutable snapshot, idempotency receipt, audit and outbox in one host database
-transaction. Identical retries return the original receipt; changed-fingerprint
-retries conflict. See `Docs/capabilities/finance/BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md`.
+The legacy `ky_billing` models and issue payloads still use `double`. No automatic conversion or legacy DTO adapter is included. A host adapter must not expose legacy monetary values as authoritative exact totals.
+
+## Host implementation requirements
+
+1. Resolve `BillingScope` from trusted authenticated host context.
+2. Enforce invoice-read authorization in the reader implementation.
+3. Query by tenant and legal entity together.
+4. Return only exact-money summaries and verify each returned summary belongs to the requested scope.
+5. Fail closed on missing scope, denied access, unsupported records or persistence errors.
+
+No default in-memory/demo reader or issuer is provided. Issue implementations must atomically reserve a scoped number, persist the immutable snapshot, idempotency receipt, audit and outbox in one host database transaction. Identical retries return the original receipt; changed-fingerprint retries conflict. See `Docs/capabilities/finance/BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md`.
+
+
+## Billable source read port (M18)
+
+`BillingBillableSourceReference` requires an exact source revision;
+"latest" is intentionally unsupported. `BillingBillableSourceReader` is a
+host-injected port that must authorize the actor, constrain reads by both
+tenant and legal entity, and return only the requested revision. Missing,
+stale, inaccessible and cross-scope records must fail closed. The reader is a
+contract only; no Commerce adapter or invoice-draft coordinator is included.
