@@ -198,8 +198,12 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         return;
       }
       setState(() {
-        _sessionState = _ScannerSessionState.idle;
-        _status = 'Scanning stopped';
+        _sessionState = _foreground
+            ? _ScannerSessionState.idle
+            : _ScannerSessionState.paused;
+        _status = _foreground
+            ? 'Scanning stopped'
+            : 'Paused — tap Start to scan again';
       });
     } catch (_) {
       if (!mounted || compositionGeneration != _compositionGeneration) {
@@ -209,6 +213,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         _sessionState = _ScannerSessionState.reopenRequired;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
       });
+      return;
     }
   }
 
@@ -299,6 +304,12 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     // Invalidate a start that may still be awaiting native camera startup.
     // A stream failure ends this scan session; recovery requires a fresh tap.
     _lifecycleGeneration++;
+    if (_sessionState != _ScannerSessionState.stopping) {
+      setState(() {
+        _sessionState = _ScannerSessionState.stopping;
+        _status = 'Recovering scanner…';
+      });
+    }
     final message = error is MobilePOSBarcodeScannerException
         ? _messageFor(error.code)
         : 'Scanner unavailable';
