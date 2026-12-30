@@ -372,3 +372,5 @@ navigation layer; do not add another long inventory to this file.
 - [Source graph diagnostics M2c](architecture/SOURCE_GRAPH_DIAGNOSTICS_M2C.md) — ensures graph and inventory artifacts are attempted even when the required boundary checker fails; records observed baseline drift without suppressing it.
 
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
+
+- [Android SQLite background process termination M34](MOBILE_SQLITE_ANDROID_BACKGROUND_PROCESS_RESTART_M34.md) — commits native SQLite data, backgrounds and force-stops the Android emulator app, then verifies committed-row recovery from a fresh process without clearing app data.
