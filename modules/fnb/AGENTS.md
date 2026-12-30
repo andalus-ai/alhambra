@@ -1018,3 +1018,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Buffer overflow requires an authoritative snapshot recovery; do not silently drop notifications and claim the session is live.
 - Host adapters own transport, authentication, trusted-scope authorization, durable journal and checkpoint persistence. Kitchen owns orchestration only.
 - See [F&B Kitchen real-time synchronization cursor reporting M31](../../Docs/architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_CURSOR_REPORTING_M31.md).
+
+
+## Kitchen synchronization lifecycle hardening (M32)
+
+- Durable synchronization and its checkpoint are trusted-scope-wide. Do not pass a station filter to the transport or snapshot adapter when advancing a scope checkpoint; filtered snapshots can omit other stations' changes.
+- Station filtering belongs to the board/controller projection. Keep the session's stationId parameters only as compatibility inputs unless a future design introduces independently keyed station checkpoints and proves atomicity.
+- Reconnect must drain the old subscription and in-flight recovery before creating a replacement subscription. Never allow two lifecycle generations to race snapshot application or checkpoint replacement.
+- Disposal must fence new starts and transport callbacks before awaiting teardown; stop must finish in a deterministic stopped state.
+- See [F&B Kitchen synchronization lifecycle hardening M32](../../Docs/architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md).
