@@ -209,3 +209,19 @@ These rules supplement the repository root `AGENTS.md`.
 - A successful integrity check is structural evidence at the observation
   point only; it does not prove power-loss durability, physical-device
   reliability, arbitrary kill timing, corruption repair or cross-process safety.
+
+
+## Android repeated process-kill recovery M37
+
+- Repeat the M35 deterministic Android force-stop checkpoint across three
+  distinct app-process write/verify cycles using one app-private database.
+- After every relaunch, require `PRAGMA integrity_check` to return exactly
+  `ok`, verify the interrupted transaction mutation is absent, and verify
+  all earlier committed recovery markers remain.
+- Commit one recovery marker per cycle and repeat the integrity check after
+  that write; clean up the database only after the final verification.
+- Keep this Android emulator evidence separate from arbitrary kill timing,
+  power-loss durability, physical-device reliability, WAL-specific behavior,
+  iOS process termination, cross-process writers and corruption repair.
+- Do not add production fault-injection flags, journal-mode overrides or
+  automatic retry/lifecycle policy to support the scenario.
