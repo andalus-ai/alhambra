@@ -115,6 +115,8 @@ The generic POS capability remains Commerce-owned. Finance consumes versioned sh
 - [Billing immutable invoice snapshot M2-E3](BILLING_IMMUTABLE_SNAPSHOT_CONTRACT_M2E3.md)
 - [Billing transactional issue contract M2-E4](BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md)
 - [Billing SQLite issue coordinator M2-E5](BILLING_SQLITE_ISSUE_COORDINATOR_M2E5.md)
+- [Billing billable source contract M18](BILLING_BILLABLE_SOURCE_CONTRACT_M18.md)
+- [Billing invoice draft coordinator M19](BILLING_INVOICE_DRAFT_COORDINATOR_M19.md)
 
 - [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
 
