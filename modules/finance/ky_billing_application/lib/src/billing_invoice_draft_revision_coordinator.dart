@@ -58,7 +58,7 @@ abstract interface class BillingInvoiceDraftRevisionStore {
 final class BillingInvoiceDraftRevisionCoordinator {
   const BillingInvoiceDraftRevisionCoordinator({
     required BillingInvoiceDraftRevisionAuthorizer authorizer,
-    required BillingInvoiceDraftStore draftReader,
+    required BillingInvoiceDraftReader draftReader,
     required BillingInvoiceDraftRevisionStore revisionStore,
     required DateTime Function() clock,
   }) : _authorizer = authorizer,
