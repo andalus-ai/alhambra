@@ -29,11 +29,13 @@ final class ConnectivityPlusMonitor implements ConnectivityMonitor {
   bool _disposed = false;
 
   /// Creates a monitor backed by the platform's connectivity plugin.
-  ConnectivityPlusMonitor([Connectivity? connectivity])
-      : this._(
-          (connectivity ?? Connectivity()).checkConnectivity,
-          (connectivity ?? Connectivity()).onConnectivityChanged,
-        );
+  factory ConnectivityPlusMonitor([Connectivity? connectivity]) {
+    final source = connectivity ?? Connectivity();
+    return ConnectivityPlusMonitor._(
+      source.checkConnectivity,
+      source.onConnectivityChanged,
+    );
+  }
 
   /// Creates a monitor with an injected connectivity source.
   ///
