@@ -1007,3 +1007,14 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   recovery hint; query ports and durable adapters remain authoritative.
 - See
   [F&B Kitchen durable action reconciliation lifecycle M30](../../Docs/architecture/fnb/FNB_KITCHEN_DURABLE_ACTION_RECONCILIATION_LIFECYCLE_M30.md).
+
+
+## Kitchen real-time synchronization (M31)
+
+- Treat live transport messages as wake-up notifications; recover committed changes from the authorized durable journal rather than trusting unordered or incomplete transport payloads.
+- Synchronization results must report the latest recovered cursor, not the cursor captured before replay or before an expired-cursor snapshot replacement.
+- Snapshot rows and their journal cursor must represent one atomic committed view. Replace a checkpoint only after the snapshot has been applied successfully.
+- Replay is at-least-once and checkpoint advancement is compare-and-set. Apply handlers must be idempotent; scope mismatch, stale positions, cursor expiry and checkpoint conflicts must remain explicit outcomes.
+- Buffer overflow requires an authoritative snapshot recovery; do not silently drop notifications and claim the session is live.
+- Host adapters own transport, authentication, trusted-scope authorization, durable journal and checkpoint persistence. Kitchen owns orchestration only.
+- See [F&B Kitchen real-time synchronization cursor reporting M31](../../Docs/architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_CURSOR_REPORTING_M31.md).
