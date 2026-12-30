@@ -61,7 +61,6 @@ final class RealtimeEventDecision {
     required this.expectedSequence,
     required Future<void> Function(bool recoveredGap) commit,
   }) : _commit = commit;
-  });
 
   final RealtimeEventDisposition disposition;
   final String subscriptionId;
