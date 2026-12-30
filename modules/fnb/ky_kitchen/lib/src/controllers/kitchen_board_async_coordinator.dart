@@ -218,11 +218,13 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       // Reconcile stale state from the authoritative query. Never replay the
       // old command; a later operator attempt must be a new intent.
       final refreshed = await refresh();
-      if (!refreshed) {
+      final reconciled =
+          refreshed && controller.selectedStationId == actionStationId;
+      if (!reconciled) {
         _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciliationRequired,
           stationId: actionStationId);
       }
-      if (!refreshed &&
+      if (!reconciled &&
           result.outcome == KitchenTicketTransitionOutcome.applied) {
         _lastTransitionFeedback = const KitchenTicketTransitionFeedback(
           kind: KitchenTicketTransitionFeedbackKind.reconciliationFailed,
