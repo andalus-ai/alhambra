@@ -10,6 +10,14 @@ import '../models/kitchen_ticket_transition.dart';
 /// Lifecycle of a durable kitchen board read.
 enum KitchenBoardLoadStatus { idle, loading, refreshing, loaded, error }
 
+enum KitchenTicketActionLifecycle { submitting, reconciling, reconciliationRequired }
+
+class _KitchenTicketActionOperation {
+  const _KitchenTicketActionOperation({required this.lifecycle, required this.stationId});
+  final KitchenTicketActionLifecycle lifecycle;
+  final String stationId;
+}
+
 /// Coordinates durable ticket reads and transitions with the legacy board.
 ///
 /// This class deliberately does not own authentication, authorization,
@@ -46,6 +54,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   KitchenTicketTransitionResult? _lastTransitionResult;
   KitchenTicketTransitionFeedback? _lastTransitionFeedback;
   final Set<String> _actionTicketIdsInProgress = {};
+  final Map<String, _KitchenTicketActionOperation> _actionOperations = {};
   bool _historyLoading = false;
   Object? _historyError;
   List<KitchenTicketActionAuditRecord> _actionAuditHistory = const [];
@@ -73,6 +82,15 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   /// Whether [ticketId] already has a durable action in flight.
   bool isActionInProgress(String ticketId) =>
       _actionTicketIdsInProgress.contains(ticketId);
+
+  KitchenTicketActionLifecycle? actionLifecycleFor(String ticketId) =>
+      _actionOperations[ticketId]?.lifecycle;
+
+  Set<String> get ticketsRequiringReconciliation => Set.unmodifiable(
+    _actionOperations.entries
+        .where((entry) => entry.value.lifecycle == KitchenTicketActionLifecycle.reconciliationRequired)
+        .map((entry) => entry.key),
+  );
 
   bool get historyLoading => _historyLoading;
   Object? get historyError => _historyError;
@@ -111,6 +129,12 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
           now: controller.queue.now,
         ),
       );
+      for (final entry in _actionOperations.entries.toList()) {
+        if (entry.value.stationId == requestedStationId &&
+            entry.value.lifecycle == KitchenTicketActionLifecycle.reconciliationRequired) {
+          _actionOperations.remove(entry.key);
+        }
+      }
       _setState(status: KitchenBoardLoadStatus.loaded, error: null);
       return true;
     } catch (error) {
@@ -160,6 +184,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     }
 
     _actionTicketIdsInProgress.add(ticketId);
+    _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.submitting, stationId: ticket.stationId);
     _lastActionBlockReason = null;
     _lastTransitionResult = null;
     _lastTransitionFeedback = null;
@@ -172,9 +197,13 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       if (_disposed) return result;
       _lastTransitionResult = result;
       _lastTransitionFeedback = _feedbackFor(result.outcome);
+      _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciling, stationId: ticket.stationId);
       // Reconcile stale state from the authoritative query. Never replay the
       // old command; a later operator attempt must be a new intent.
       final refreshed = await refresh();
+      if (!refreshed) {
+        _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciliationRequired, stationId: ticket.stationId);
+      }
       if (!refreshed &&
           result.outcome == KitchenTicketTransitionOutcome.applied) {
         _lastTransitionFeedback = const KitchenTicketTransitionFeedback(
@@ -186,6 +215,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       return result;
     } catch (error) {
       if (!_disposed) {
+        _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciliationRequired, stationId: ticket.stationId);
         _lastTransitionFeedback = const KitchenTicketTransitionFeedback(
           kind: KitchenTicketTransitionFeedbackKind.uncertain,
           message:
@@ -197,6 +227,9 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     } finally {
       if (!_disposed) {
         _actionTicketIdsInProgress.remove(ticketId);
+        if (_actionOperations[ticketId]?.lifecycle == KitchenTicketActionLifecycle.reconciling) {
+          _actionOperations.remove(ticketId);
+        }
         notifyListeners();
       }
     }
