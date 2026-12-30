@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'protocol_message.dart';
 import 'realtime_session_client.dart';
+import 'realtime_subscription_checkpoint.dart';
 import 'realtime_subscription_registry.dart';
 
 abstract final class RealtimeSubscriptionMessageKind {
@@ -28,28 +29,36 @@ final class RealtimeSubscriptionAcknowledgement {
   final String? errorCode;
 }
 
-/// A server-published event associated with an active local subscription.
+/// An ordered server event. Call [RealtimeSubscriptionCoordinator.commitEvent]
+/// only after the application has successfully processed the event.
 final class RealtimeSubscriptionEvent {
   const RealtimeSubscriptionEvent({
     required this.subscription,
     required this.message,
+    required this.sequence,
+    this.cursor,
   });
 
   final RealtimeSubscription subscription;
   final RealtimeMessage message;
+  final int sequence;
+  final String? cursor;
 }
 
-/// Coordinates local subscription intent with one ready protocol session.
+/// Coordinates desired intent, acknowledgements and consumer-committed cursors.
 ///
-/// Call [attach] after each successful session handshake. It re-establishes
-/// every desired subscription and waits for explicit server acknowledgements.
-/// It does not persist cursors, replay missed events, or authorize selectors.
+/// Sequence numbers are scoped to a subscription. The coordinator never
+/// advances a checkpoint on receipt; consumers must explicitly commit.
 final class RealtimeSubscriptionCoordinator {
   RealtimeSubscriptionCoordinator({
     RealtimeSubscriptionRegistry? registry,
+    RealtimeSubscriptionCheckpointStore? checkpointStore,
+    this.supportsServerResume = false,
     this.acknowledgementTimeout = const Duration(seconds: 10),
     DateTime Function()? clock,
   })  : registry = registry ?? RealtimeSubscriptionRegistry(),
+        checkpointStore =
+            checkpointStore ?? InMemoryRealtimeSubscriptionCheckpointStore(),
         _clock = clock ?? DateTime.now {
     if (acknowledgementTimeout <= Duration.zero) {
       throw ArgumentError.value(
@@ -60,32 +69,46 @@ final class RealtimeSubscriptionCoordinator {
   }
 
   final RealtimeSubscriptionRegistry registry;
+  final RealtimeSubscriptionCheckpointStore checkpointStore;
+
+  /// Enable only when the server implements the documented resume contract.
+  final bool supportsServerResume;
   final Duration acknowledgementTimeout;
   final DateTime Function() _clock;
   final StreamController<RealtimeSubscriptionEvent> _events =
       StreamController<RealtimeSubscriptionEvent>.broadcast();
+  final StreamController<RealtimeSubscriptionGap> _gaps =
+      StreamController<RealtimeSubscriptionGap>.broadcast();
+  final StreamController<RealtimeSubscriptionOrderingIssue> _orderingIssues =
+      StreamController<RealtimeSubscriptionOrderingIssue>.broadcast();
 
   RealtimeSessionClient? _session;
   StreamSubscription<RealtimeSessionEvent>? _sessionEvents;
   final Map<String, _PendingSubscriptionOperation> _pending = {};
   final Set<String> _confirmedSubscriptionIds = {};
+  final Map<String, RealtimeSubscriptionCheckpoint> _checkpoints = {};
+  final Map<String, RealtimeSubscriptionEvent> _uncommittedEvents = {};
   Future<void> _operationTail = Future<void>.value();
   int _nextRequestId = 0;
   int _sessionGeneration = 0;
   bool _disposed = false;
 
   Stream<RealtimeSubscriptionEvent> get events => _events.stream;
+  Stream<RealtimeSubscriptionGap> get gaps => _gaps.stream;
+  Stream<RealtimeSubscriptionOrderingIssue> get orderingIssues =>
+      _orderingIssues.stream;
   bool get isAttached => _session?.state == RealtimeSessionState.ready;
 
-  /// Binds a ready session and restores all desired subscriptions.
-  ///
-  /// Acknowledgements are required for every restored subscription. If any
-  /// restore fails, the returned future fails and the host can inspect the
-  /// registry and retry attachment after resolving the server-side issue.
+  RealtimeSubscriptionCheckpoint? checkpointFor(String subscriptionId) =>
+      _checkpoints[subscriptionId];
+
+  /// Binds a ready session, loads checkpoints and restores desired subscriptions.
   Future<void> attach(RealtimeSessionClient session) async {
     _ensureActive();
     if (session.state != RealtimeSessionState.ready) {
-      throw StateError('Cannot attach subscriptions to a session that is not ready.');
+      throw StateError(
+        'Cannot attach subscriptions to a session that is not ready.',
+      );
     }
     await detach();
     _session = session;
@@ -96,7 +119,19 @@ final class RealtimeSubscriptionCoordinator {
     for (final subscription in registry.active.toList()) {
       await _serialize(() async {
         _ensureGeneration(generation);
-        await _sendOperation(operation: 'subscribe', subscription: subscription);
+        final checkpoint = await checkpointStore.load(subscription.id);
+        _ensureGeneration(generation);
+        if (checkpoint != null) {
+          _checkpoints[subscription.id] = checkpoint;
+        } else {
+          _checkpoints.remove(subscription.id);
+        }
+        await _sendOperation(
+          operation: 'subscribe',
+          subscription: subscription,
+          checkpoint: checkpoint,
+        );
+        _ensureGeneration(generation);
         _confirmedSubscriptionIds.add(subscription.id);
       });
     }
@@ -117,15 +152,20 @@ final class RealtimeSubscriptionCoordinator {
     await _serialize(() async {
       _ensureGeneration(generation);
       if (_confirmedSubscriptionIds.contains(subscription.id)) return;
-      await _sendOperation(operation: 'subscribe', subscription: subscription);
+      final checkpoint = await checkpointStore.load(subscription.id);
+      _ensureGeneration(generation);
+      if (checkpoint != null) _checkpoints[subscription.id] = checkpoint;
+      await _sendOperation(
+        operation: 'subscribe',
+        subscription: subscription,
+        checkpoint: checkpoint,
+      );
+      _ensureGeneration(generation);
       _confirmedSubscriptionIds.add(subscription.id);
     });
   }
 
   /// Removes intent only after the server acknowledges unsubscription.
-  ///
-  /// When detached, removing local intent is immediate; a later attach will
-  /// therefore not restore it.
   Future<bool> unsubscribe(String subscriptionId) async {
     _ensureActive();
     final subscription = registry[subscriptionId];
@@ -134,21 +174,52 @@ final class RealtimeSubscriptionCoordinator {
       final generation = _sessionGeneration;
       await _serialize(() async {
         _ensureGeneration(generation);
-        await _sendOperation(operation: 'unsubscribe', subscription: subscription);
+        await _sendOperation(
+          operation: 'unsubscribe',
+          subscription: subscription,
+        );
         _confirmedSubscriptionIds.remove(subscription.id);
       });
     }
     registry.remove(subscriptionId);
+    _uncommittedEvents.remove(subscriptionId);
     return true;
   }
 
-  /// Detaches the current session without deleting desired subscription intent.
+  /// Persistently commits exactly the next event after successful processing.
+  ///
+  /// The store write completes before the in-memory cursor advances. Events
+  /// must be committed in sequence; an event received after an uncommitted
+  /// predecessor is reported as a gap and is not forwarded.
+  Future<void> commitEvent(RealtimeSubscriptionEvent event) async {
+    _ensureActive();
+    final subscriptionId = event.subscription.id;
+    final pending = _uncommittedEvents[subscriptionId];
+    if (!identical(pending, event)) {
+      throw StateError('Event is stale, already committed, or not pending.');
+    }
+    final current = _checkpoints[subscriptionId];
+    final expected = (current?.sequence ?? 0) + 1;
+    if (event.sequence != expected) {
+      throw StateError('Expected sequence $expected, got ${event.sequence}.');
+    }
+    final next = RealtimeSubscriptionCheckpoint(
+      sequence: event.sequence,
+      cursor: event.cursor,
+    );
+    await checkpointStore.save(subscriptionId, next);
+    _checkpoints[subscriptionId] = next;
+    _uncommittedEvents.remove(subscriptionId);
+  }
+
+  /// Detaches without deleting desired intent or committed checkpoints.
   Future<void> detach() async {
     await _sessionEvents?.cancel();
     _sessionEvents = null;
     _session = null;
     _sessionGeneration++;
     _confirmedSubscriptionIds.clear();
+    _uncommittedEvents.clear();
     _failPending(StateError('Realtime subscription session detached.'));
   }
 
@@ -158,6 +229,8 @@ final class RealtimeSubscriptionCoordinator {
     _disposed = true;
     registry.dispose();
     await _events.close();
+    await _gaps.close();
+    await _orderingIssues.close();
   }
 
   Future<void> _serialize(Future<void> Function() operation) {
@@ -169,6 +242,7 @@ final class RealtimeSubscriptionCoordinator {
   Future<void> _sendOperation({
     required String operation,
     required RealtimeSubscription subscription,
+    RealtimeSubscriptionCheckpoint? checkpoint,
   }) async {
     final session = _session;
     if (session == null || session.state != RealtimeSessionState.ready) {
@@ -199,6 +273,14 @@ final class RealtimeSubscriptionCoordinator {
           'subscription_id': subscription.id,
           'selector': subscription.selector,
           'operation': operation,
+          if (operation == 'subscribe' &&
+              supportsServerResume &&
+              checkpoint != null)
+            'resume_after_sequence': checkpoint.sequence,
+          if (operation == 'subscribe' &&
+              supportsServerResume &&
+              checkpoint?.cursor != null)
+            'resume_cursor': checkpoint!.cursor,
         },
       ));
       final acknowledgement = await acknowledgementFuture;
@@ -229,7 +311,10 @@ final class RealtimeSubscriptionCoordinator {
       unawaited(_sessionEvents?.cancel());
       _sessionEvents = null;
       _confirmedSubscriptionIds.clear();
-      _failPending(StateError('Realtime session ended during subscription operation.'));
+      _uncommittedEvents.clear();
+      _failPending(
+        StateError('Realtime session ended during subscription operation.'),
+      );
     }
   }
 
@@ -263,17 +348,43 @@ final class RealtimeSubscriptionCoordinator {
   }
 
   void _handleSubscriptionEvent(RealtimeMessage message) {
-    final subscriptionId = message.payload?['subscription_id'];
-    if (subscriptionId is! String) return;
-    final subscription = registry[subscriptionId];
-    if (subscription == null ||
+    final payload = message.payload;
+    final subscriptionId = payload?['subscription_id'];
+    if (subscriptionId is! String ||
         !_confirmedSubscriptionIds.contains(subscriptionId)) return;
-    if (!_events.isClosed) {
-      _events.add(RealtimeSubscriptionEvent(
-        subscription: subscription,
-        message: message,
+    final subscription = registry[subscriptionId];
+    if (subscription == null) return;
+    final sequence = message.sequence ?? payload?['sequence'];
+    final cursor = payload?['cursor'];
+    if (sequence is! int ||
+        sequence < 1 ||
+        (cursor != null && cursor is! String)) {
+      _orderingIssues.add(RealtimeSubscriptionOrderingIssue(
+        subscriptionId: subscriptionId,
+        messageId: message.messageId,
+        reason: 'A positive integer sequence and optional string cursor are required.',
       ));
+      return;
     }
+    final committed = _checkpoints[subscriptionId]?.sequence ?? 0;
+    if (sequence <= committed) return; // Duplicate or stale delivery.
+    final expected = committed + 1;
+    if (sequence != expected || _uncommittedEvents.containsKey(subscriptionId)) {
+      _gaps.add(RealtimeSubscriptionGap(
+        subscriptionId: subscriptionId,
+        expectedSequence: expected,
+        receivedSequence: sequence,
+      ));
+      return;
+    }
+    final event = RealtimeSubscriptionEvent(
+      subscription: subscription,
+      message: message,
+      sequence: sequence,
+      cursor: cursor as String?,
+    );
+    _uncommittedEvents[subscriptionId] = event;
+    _events.add(event);
   }
 
   void _failPending(Object error) {
@@ -307,7 +418,6 @@ final class RealtimeSubscriptionException implements Exception {
   @override
   String toString() => 'RealtimeSubscriptionException($code): $message';
 }
-
 
 final class _PendingSubscriptionOperation {
   _PendingSubscriptionOperation({
