@@ -70,6 +70,26 @@ void main() {
       expect(db.select('SELECT COUNT(*) AS c FROM accounting_master_periods').single['c'], 3);
     });
 
+    test('period audit evidence cannot be updated or deleted', () {
+      _insertPeriod(db, tenant: 't1', entity: 'e1', company: 'c1', key: '2026',
+          start: '2026-01-01', end: '2026-12-31');
+      db.execute('''
+        INSERT INTO accounting_master_period_audit(
+          tenant_id, legal_entity_id, company_id, audit_id, period_key,
+          action, occurred_at_micros, actor_id, idempotency_key
+        ) VALUES ('t1', 'e1', 'c1', 'audit-1', '2026',
+          'closed', 1, 'actor-1', 'idem-1')
+      ''');
+      expect(
+        () => db.execute("UPDATE accounting_master_period_audit SET actor_id = 'tampered' WHERE audit_id = 'audit-1'"),
+        throwsA(isA<Exception>()),
+      );
+      expect(
+        () => db.execute("DELETE FROM accounting_master_period_audit WHERE audit_id = 'audit-1'"),
+        throwsA(isA<Exception>()),
+      );
+    });
+
     test('period update trigger excludes the row being updated', () {
       _insertPeriod(db, tenant: 't1', entity: 'e1', company: 'c1', key: '2026',
           start: '2026-01-01', end: '2026-12-31');
