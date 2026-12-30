@@ -93,6 +93,7 @@ class KitchenTicketSyncSession {
   Future<KitchenTicketSyncSessionResult>? _running;
   Future<KitchenTicketSyncSessionResult>? _reconnecting;
   bool _started = false;
+  bool _transportConnected = false;
   bool _disposed = false;
   bool _bufferOverflowed = false;
   int _bufferedNotifications = 0;
@@ -125,8 +126,10 @@ class KitchenTicketSyncSession {
           onDone: _onTransportDone,
         );
       }
+      _transportConnected = true;
       return await synchronize();
     } catch (error) {
+      _transportConnected = false;
       _error = error;
       _status = KitchenTicketSyncSessionStatus.failed;
       rethrow;
@@ -155,6 +158,7 @@ class KitchenTicketSyncSession {
 
   void _onTransportError(Object error, StackTrace stack) {
     if (!_started || _disposed) return;
+    _transportConnected = false;
     _error = error;
     // Transport health is separate from durable journal health. Do not claim
     // the session is live after its notification channel has failed.
@@ -163,6 +167,7 @@ class KitchenTicketSyncSession {
 
   void _onTransportDone() {
     if (_started && !_disposed) {
+      _transportConnected = false;
       _error = StateError('Kitchen sync notification transport closed.');
       _status = KitchenTicketSyncSessionStatus.disconnected;
     }
@@ -190,8 +195,10 @@ class KitchenTicketSyncSession {
   }
 
   Future<KitchenTicketSyncSessionResult> _synchronize() async {
-    _status = KitchenTicketSyncSessionStatus.synchronizing;
-    _error = null;
+    _status = _transportConnected
+        ? KitchenTicketSyncSessionStatus.synchronizing
+        : KitchenTicketSyncSessionStatus.disconnected;
+    if (_transportConnected) _error = null;
     var applied = 0;
     var rounds = 0;
     try {
@@ -257,6 +264,10 @@ class KitchenTicketSyncSession {
         if (head.position > currentCursor.position || _bufferedNotifications > 0) {
           _bufferedNotifications = 0;
           continue;
+        }
+        if (!_transportConnected) {
+          _status = KitchenTicketSyncSessionStatus.disconnected;
+          return _result(currentCursor, applied, rounds);
         }
         _status = KitchenTicketSyncSessionStatus.live;
         return _result(currentCursor, applied, rounds);
@@ -327,6 +338,7 @@ class KitchenTicketSyncSession {
 
   Future<void> _stop({required KitchenTicketSyncSessionStatus finalStatus}) async {
     _started = false;
+    _transportConnected = false;
     await _subscription?.cancel();
     await _wakeupSubscription?.cancel();
     _subscription = null;
