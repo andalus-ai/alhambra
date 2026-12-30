@@ -372,3 +372,5 @@ navigation layer; do not add another long inventory to this file.
 - [Source graph diagnostics M2c](architecture/SOURCE_GRAPH_DIAGNOSTICS_M2C.md) — ensures graph and inventory artifacts are attempted even when the required boundary checker fails; records observed baseline drift without suppressing it.
 
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
+
+- [Commerce POS storage presence contract M36](architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md) — introduces an additive absent/present/unknown snapshot inspection port; legacy adapters remain compatible but cannot assert absence through the new API.
