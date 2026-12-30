@@ -21,8 +21,15 @@ final ConnectivityMonitor connectivity = ConnectivityPlusMonitor();
 // Inject the monitor into the host's connectivity-aware capabilities.
 ```
 
-The host owns the monitor's lifecycle and must call
-`ConnectivityPlusMonitor.dispose()` when it is no longer needed.
+The host owns the monitor's lifecycle and must await
+`ConnectivityPlusMonitor.dispose()` when it is no longer needed. Disposal
+cancels the platform subscription before closing the broadcast status stream.
+
+For deterministic adapter tests or controlled integrations, use the
+`ConnectivityPlusMonitor.withSource` constructor with an initial-snapshot
+callback and a stream of connectivity result lists. Production hosts should
+normally use the default constructor so the adapter binds to the platform
+plugin.
 
 ## Semantics and limitations
 
