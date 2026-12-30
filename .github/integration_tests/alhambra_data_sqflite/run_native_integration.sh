@@ -85,6 +85,7 @@ cp "$TEST_DIR/sqflite_app_lifecycle_resume_test.dart" "$HOST_DIR/integration_tes
 cp "$TEST_DIR/sqflite_android_background_resume_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_process_restart_test.dart" "$HOST_DIR/integration_test/"
+cp "$TEST_DIR/sqflite_android_background_process_restart_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_interrupted_write_test.dart" "$HOST_DIR/integration_test/"
 cd "$HOST_DIR"
 flutter pub get
@@ -177,3 +178,41 @@ fi
 # Phase two starts a fresh app process and reads the same on-disk preference.
 flutter test integration_test/dashboard_preference_process_restart_test.dart \
   --dart-define=M21_PHASE=verify --reporter expanded -d "$DEVICE_ID"
+
+# M34 is Android-only: commit data, background the app, force-stop the
+# background process, then verify from a fresh process without clearing data.
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  adb -s "$DEVICE_ID" logcat -c -s ALHAMBRA_LIFECYCLE:I
+  flutter test integration_test/sqflite_android_background_process_restart_test.dart \
+    --dart-define=M34_PHASE=write --reporter expanded -d "$DEVICE_ID" \
+    >"$HOST_PARENT/android-background-process-write.log" 2>&1 &
+  M34_TEST_PID=$!
+  M34_READY=0
+  for attempt in $(seq 1 90); do
+    if adb -s "$DEVICE_ID" logcat -d -s ALHAMBRA_LIFECYCLE:I | grep -q "READY_FOR_BACKGROUND"; then
+      M34_READY=1
+      break
+    fi
+    if ! kill -0 "$M34_TEST_PID" 2>/dev/null; then
+      cat "$HOST_PARENT/android-background-process-write.log"
+      exit 1
+    fi
+    sleep 1
+  done
+  if [[ "$M34_READY" -ne 1 ]]; then
+    kill "$M34_TEST_PID" 2>/dev/null || true
+    cat "$HOST_PARENT/android-background-process-write.log"
+    echo "M34 app did not reach its background termination checkpoint." >&2
+    exit 1
+  fi
+  adb -s "$DEVICE_ID" shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb -s "$DEVICE_ID" shell am force-stop "$APP_ID"
+  if adb -s "$DEVICE_ID" shell pidof "$APP_ID" >/dev/null 2>&1; then
+    echo "M34 Android process remained alive after force-stop." >&2
+    exit 1
+  fi
+  wait "$M34_TEST_PID" 2>/dev/null || true
+  flutter test integration_test/sqflite_android_background_process_restart_test.dart \
+    --dart-define=M34_PHASE=verify --reporter expanded -d "$DEVICE_ID"
+fi
