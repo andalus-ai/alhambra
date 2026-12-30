@@ -8,9 +8,14 @@ import 'package:ky_billing_domain/ky_billing_domain.dart';
 ///
 /// Creation is atomic and scoped by tenant + legal entity + caller-allocated
 /// draft ID. Identical retries replay the stored draft; a reused ID with
-/// different source evidence or terms conflicts. This adapter does not open or
-/// close the host database and does not implement draft editing.
-final class BillingSqliteInvoiceDraftStore implements BillingInvoiceDraftStore, BillingInvoiceDraftReader, BillingInvoiceDraftRevisionStore {
+/// different source evidence or terms conflicts. Revision writes preserve an
+/// append-only history and use optimistic concurrency. The adapter does not
+/// open or close the host database.
+final class BillingSqliteInvoiceDraftStore
+    implements
+        BillingInvoiceDraftStore,
+        BillingInvoiceDraftReader,
+        BillingInvoiceDraftRevisionStore {
   const BillingSqliteInvoiceDraftStore({required Database database})
     : _database = database;
 
