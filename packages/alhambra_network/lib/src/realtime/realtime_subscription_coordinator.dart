@@ -369,7 +369,9 @@ final class RealtimeSubscriptionCoordinator {
     final committed = _checkpoints[subscriptionId]?.sequence ?? 0;
     if (sequence <= committed) return; // Duplicate or stale delivery.
     final expected = committed + 1;
-    if (sequence != expected || _uncommittedEvents.containsKey(subscriptionId)) {
+    final pendingEvent = _uncommittedEvents[subscriptionId];
+    if (pendingEvent?.sequence == sequence) return;
+    if (sequence != expected || pendingEvent != null) {
       _gaps.add(RealtimeSubscriptionGap(
         subscriptionId: subscriptionId,
         expectedSequence: expected,
