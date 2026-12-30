@@ -966,3 +966,23 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   for server-side authorization, idempotency or stale-state rejection.
 - See
   [F&B Kitchen per-ticket action concurrency M28](../../Docs/architecture/fnb/FNB_KITCHEN_PER_TICKET_ACTION_CONCURRENCY_M28.md).
+
+
+## Durable transition conflict recovery (M29)
+
+- Interpret typed KitchenTicketTransitionOutcome values as operator feedback;
+  do not collapse stale-state, idempotency conflict, missing-ticket and
+  unavailable outcomes into a generic success/failure message.
+- A stale-state result triggers a fresh authoritative board read. Never
+  automatically replay the stale command. A later operator attempt is a new
+  intent and must receive a fresh command ID and current stage/state version.
+- A duplicate result means the idempotent operation was already applied;
+  reconcile the board and present it as already applied, not as a new write.
+- unavailable and thrown transport errors are uncertain commit outcomes:
+  the request may have reached durable storage. Preserve local ticket state,
+  tell the operator to refresh/reconcile, and never claim the action definitely
+  failed or automatically retry it.
+- If an applied result is returned but the follow-up read fails, communicate
+  that the write was accepted while the latest state remains unconfirmed.
+- Reuse the existing operational-board feedback surface and keep host adapters
+  authoritative for scope, authorization, idempotency and optimistic locking.
