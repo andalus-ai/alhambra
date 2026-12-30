@@ -370,3 +370,5 @@ navigation layer; do not add another long inventory to this file.
 - [F&B unified design-system extraction M14 — Billing empty-state readiness](capabilities/fnb/FNB_DESIGN_SYSTEM_EXTRACTION_M14.md) — records the Billing package-boundary blocker and the evidence-backed path to reuse existing AHSectionSurface and AHIconBadge without creating a duplicate empty-state component.
 
 - [Source graph diagnostics M2c](architecture/SOURCE_GRAPH_DIAGNOSTICS_M2C.md) — ensures graph and inventory artifacts are attempted even when the required boundary checker fails; records observed baseline drift without suppressing it.
+
+- [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
