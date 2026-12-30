@@ -9,7 +9,7 @@ import 'package:alhambra_data/alhambra_data.dart';
 final class BillingSqliteMigrator {
   const BillingSqliteMigrator();
 
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   Future<void> migrate(Database database) async {
     await database.transaction((tx) async {
@@ -47,7 +47,7 @@ final class BillingSqliteMigrator {
         );
         version = 2;
       }
-      if (version != schemaVersion) {
+      if (version == 2) {\n        await _migrateVersionThree(tx);\n        await tx.execute(\n          'UPDATE billing_schema SET version = 3 WHERE singleton = 1',\n        );\n        version = 3;\n      }\n      if (version != schemaVersion) {
         throw StateError('No Billing migration path from schema $version.');
       }
     });
@@ -66,6 +66,49 @@ final class BillingSqliteMigrator {
       ALTER TABLE billing_issue_idempotency
       ADD COLUMN fingerprint_algorithm TEXT NOT NULL
       DEFAULT 'legacy-unspecified'
+    ''');
+  }
+
+
+  Future<void> _migrateVersionThree(DatabaseTransaction tx) async {
+    await tx.execute('''
+      CREATE TABLE billing_draft_revisions (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        draft_id TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+        payload_json TEXT NOT NULL,
+        actor_id TEXT NOT NULL CHECK (length(trim(actor_id)) > 0),
+        created_at_micros INTEGER NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, draft_id, revision),
+        FOREIGN KEY (tenant_id, legal_entity_id, draft_id)
+          REFERENCES billing_drafts(tenant_id, legal_entity_id, draft_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+    await tx.execute('''
+      INSERT INTO billing_draft_revisions(
+        tenant_id, legal_entity_id, draft_id, revision, schema_version,
+        payload_json, actor_id, created_at_micros
+      )
+      SELECT tenant_id, legal_entity_id, draft_id, revision, schema_version,
+        payload_json, 'system:migration-v3', created_at_micros
+      FROM billing_drafts
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_draft_revisions_no_update
+      BEFORE UPDATE ON billing_draft_revisions
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing draft revisions are immutable');
+      END
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_draft_revisions_no_delete
+      BEFORE DELETE ON billing_draft_revisions
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing draft revisions are immutable');
+      END
     ''');
   }
 
