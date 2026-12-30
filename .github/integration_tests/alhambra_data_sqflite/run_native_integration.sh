@@ -86,6 +86,7 @@ cp "$TEST_DIR/sqflite_android_background_resume_test.dart" "$HOST_DIR/integratio
 cp "$TEST_DIR/dashboard_preference_native_integration_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_process_restart_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_interrupted_write_test.dart" "$HOST_DIR/integration_test/"
+cp "$TEST_DIR/sqflite_android_interrupted_transaction_kill_test.dart" "$HOST_DIR/integration_test/"
 cd "$HOST_DIR"
 flutter pub get
 
@@ -177,3 +178,52 @@ fi
 # Phase two starts a fresh app process and reads the same on-disk preference.
 flutter test integration_test/dashboard_preference_process_restart_test.dart \
   --dart-define=M21_PHASE=verify --reporter expanded -d "$DEVICE_ID"
+
+# M35 is Android-only: kill the process while a native transaction is open.
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  GRADLE_FILE="$HOST_DIR/android/app/build.gradle"
+  if [[ ! -f "$GRADLE_FILE" ]]; then
+    GRADLE_FILE="$HOST_DIR/android/app/build.gradle.kts"
+  fi
+  APP_ID="$(grep -Eho 'applicationId[[:space:]]*=?[[:space:]]*"[^"]+"' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
+  if [[ -z "$APP_ID" ]]; then
+    echo "Could not determine generated Android application ID for M35." >&2
+    exit 1
+  fi
+
+  adb -s "$DEVICE_ID" logcat -c -s ALHAMBRA_LIFECYCLE:I
+  flutter test integration_test/sqflite_android_interrupted_transaction_kill_test.dart \
+    --dart-define=M35_PHASE=write --reporter expanded -d "$DEVICE_ID" \
+    >"$HOST_PARENT/android-interrupted-transaction-write.log" 2>&1 &
+  M35_TEST_PID=$!
+  M35_READY=0
+  for attempt in $(seq 1 90); do
+    if adb -s "$DEVICE_ID" logcat -d -s ALHAMBRA_LIFECYCLE:I | grep -q "READY_FOR_BACKGROUND"; then
+      M35_READY=1
+      break
+    fi
+    if ! kill -0 "$M35_TEST_PID" 2>/dev/null; then
+      cat "$HOST_PARENT/android-interrupted-transaction-write.log"
+      exit 1
+    fi
+    sleep 1
+  done
+  if [[ "$M35_READY" -ne 1 ]]; then
+    kill "$M35_TEST_PID" 2>/dev/null || true
+    cat "$HOST_PARENT/android-interrupted-transaction-write.log"
+    echo "M35 transaction did not reach the pre-commit checkpoint." >&2
+    exit 1
+  fi
+
+  adb -s "$DEVICE_ID" shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb -s "$DEVICE_ID" shell am force-stop "$APP_ID"
+  if adb -s "$DEVICE_ID" shell pidof "$APP_ID" >/dev/null 2>&1; then
+    echo "M35 Android process remained alive after force-stop." >&2
+    exit 1
+  fi
+  wait "$M35_TEST_PID" 2>/dev/null || true
+
+  flutter test integration_test/sqflite_android_interrupted_transaction_kill_test.dart \
+    --dart-define=M35_PHASE=verify --reporter expanded -d "$DEVICE_ID"
+fi
