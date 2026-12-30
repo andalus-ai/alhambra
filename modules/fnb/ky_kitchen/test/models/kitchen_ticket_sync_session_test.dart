@@ -80,7 +80,7 @@ void main() {
     final session = KitchenTicketSyncSession(
       trustedScopeId: 'scope-a', syncPort: sync,
       replayPort: _Replay([_page(const [], 3)]),
-      checkpointPort: _Checkpoint(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 3)),
+      checkpointPort: _Checkpoint(null),
       snapshotPort: snapshots,
       applySnapshot: (_) async {},
       applyEvent: (_) async {},
