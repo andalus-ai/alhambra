@@ -227,3 +227,48 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   flutter test integration_test/sqflite_android_interrupted_transaction_kill_test.dart \
     --dart-define=M35_PHASE=verify --reporter expanded -d "$DEVICE_ID"
 fi
+
+
+# M37 repeats the interrupted-transaction recovery cycle on Android only.
+# Each verification launch confirms the prior cycle's committed recovery row
+# and the absence of the mutation interrupted in the immediately prior cycle.
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  for cycle in 1 2 3; do
+    adb -s "$DEVICE_ID" logcat -c -s ALHAMBRA_LIFECYCLE:I
+    M37_LOG="$HOST_PARENT/android-repeated-recovery-cycle-${cycle}.log"
+    flutter test integration_test/sqflite_android_repeated_recovery_test.dart \
+      --dart-define=M37_PHASE=write-${cycle} --reporter expanded -d "$DEVICE_ID" \
+      >"$M37_LOG" 2>&1 &
+    M37_TEST_PID=$!
+    M37_READY=0
+    for attempt in $(seq 1 90); do
+      if adb -s "$DEVICE_ID" logcat -d -s ALHAMBRA_LIFECYCLE:I | grep -q "READY_FOR_BACKGROUND"; then
+        M37_READY=1
+        break
+      fi
+      if ! kill -0 "$M37_TEST_PID" 2>/dev/null; then
+        cat "$M37_LOG"
+        exit 1
+      fi
+      sleep 1
+    done
+    if [[ "$M37_READY" -ne 1 ]]; then
+      kill "$M37_TEST_PID" 2>/dev/null || true
+      cat "$M37_LOG"
+      echo "M37 cycle ${cycle} did not reach its pre-commit checkpoint." >&2
+      exit 1
+    fi
+
+    adb -s "$DEVICE_ID" shell input keyevent KEYCODE_HOME
+    sleep 2
+    adb -s "$DEVICE_ID" shell am force-stop "$APP_ID"
+    if adb -s "$DEVICE_ID" shell pidof "$APP_ID" >/dev/null 2>&1; then
+      echo "M37 Android process remained alive after force-stop in cycle ${cycle}." >&2
+      exit 1
+    fi
+    wait "$M37_TEST_PID" 2>/dev/null || true
+
+    flutter test integration_test/sqflite_android_repeated_recovery_test.dart \
+      --dart-define=M37_PHASE=verify-${cycle} --reporter expanded -d "$DEVICE_ID"
+  done
+fi
