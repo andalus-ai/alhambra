@@ -66,7 +66,7 @@ New findings group as follows:
 
 | Area | Count | Review |
 |---|---:|---|
-| `alhambra_app` → `alhambra_coding_core` | 14 | The host imports/exports this package, but its manifest does not declare it and no canonical package owner was found in this repository. Confirm the intended external/local package contract before adding a dependency. |
+| `alhambra_app` → `alhambra_coding_core` | 14 | The host source graph reports imports/exports for this package, but the current `alhambra_app/pubspec.yaml` does not declare it. The committed lockfile contains a historical `0.0.1` path entry pointing to `../../../AlhambraCoder/Community/UI/packages/alhambra_coding_core`; that path is outside this checkout and is not a reproducible dependency contract. Repository/org code search did not locate a canonical source. Confirm whether the sibling AlhambraCoder package still exists and establish its maintained repository/distribution contract before changing the manifest or lockfile. |
 | `alhambra_app` generated ObjectBox source → `flat_buffers` | 1 | Verify the generator/runtime dependency contract and generated-file policy. |
 | `modules/finance/ky_cashier` | 41 | Legacy POS/cashier source is located under Finance and its manifest omits imported runtime packages (`http`, `intl`, `kays_pos`, `sqflite`, `mailer`, `path_provider`). This is an ownership and package-integrity issue, not a reason to add a broad dependency bundle blindly. |
 | `modules/mobility/passenger_app` → `flutter_stripe` | 1 | The app imports Stripe but does not declare the runtime dependency. Confirm the supported Stripe package version and platform configuration before adding it. |
@@ -75,7 +75,7 @@ The 355 stale signatures are entries still present in the baseline but no longer
 
 ## Ordered remediation
 
-1. **Resolve the `alhambra_coding_core` owner and distribution contract.** Trace the 14 app-host references and the intended package source. The app must declare a real, reproducible dependency; do not create a placeholder package or invent a path/version.
+1. **Resolve the `alhambra_coding_core` owner and distribution contract.** Trace the 14 app-host references and the stale lockfile path to the former sibling `AlhambraCoder/Community/UI` workspace. Verify whether that source still exists and establish a reproducible repository or package release contract. Do not treat the lockfile-only path entry as a valid declaration, create a placeholder, or invent a path/version.
 2. **Reconcile `ky_cashier` ownership.** POS/cashier behavior belongs to the Commerce/POS capability, not Finance. Determine whether this legacy package is still supported, identify its consumers, and plan a bounded move/retirement with compatibility handling before changing its location.
 3. **Repair the passenger Stripe declaration** after confirming the chosen package version, supported Flutter platforms, and lockfile behavior.
 4. **Review generated ObjectBox dependencies** against generator output and runtime package requirements.
