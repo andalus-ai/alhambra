@@ -59,7 +59,8 @@ final class RealtimeEventDecision {
     required this.cursor,
     required this.message,
     required this.expectedSequence,
-    required this._commit,
+    required Future<void> Function(bool recoveredGap) commit,
+  }) : _commit = commit;
   });
 
   final RealtimeEventDisposition disposition;
