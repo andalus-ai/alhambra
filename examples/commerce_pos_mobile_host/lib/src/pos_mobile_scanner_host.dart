@@ -272,6 +272,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
           _sessionState = _ScannerSessionState.reopenRequired;
           _status = 'Unable to stop the camera. Close and reopen the scanner.';
         });
+        return;
       }
       if (!mounted || compositionGeneration != _compositionGeneration) {
         return;
