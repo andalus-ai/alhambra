@@ -372,3 +372,4 @@ navigation layer; do not add another long inventory to this file.
 - [Source graph diagnostics M2c](architecture/SOURCE_GRAPH_DIAGNOSTICS_M2C.md) — ensures graph and inventory artifacts are attempted even when the required boundary checker fails; records observed baseline drift without suppressing it.
 
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
+- [Commerce POS host persistence integration readiness M37](architecture/commerce/COMMERCE_POS_HOST_PERSISTENCE_READINESS_M37.md) — verifies the app/adapter dependency boundary, classifies current Sembast VM evidence and defines the host, mobile, encryption, recovery and bootstrap acceptance gates.
