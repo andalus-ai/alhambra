@@ -54,7 +54,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     with WidgetsBindingObserver {
   StreamSubscription<POSBarcodeScan>? _scanSubscription;
   _ScannerSessionState _sessionState = _ScannerSessionState.idle;
-  bool _foreground = true;
+  bool _foreground =
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   int _lifecycleGeneration = 0;
   int _compositionGeneration = 0;
   Future<void>? _lifecycleStopFuture;
@@ -130,6 +131,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   Future<void> _startFromUserAction() async {
+    if (!_foreground) {
+      return;
+    }
     if (_sessionState == _ScannerSessionState.starting ||
         _sessionState == _ScannerSessionState.scanning ||
         _sessionState == _ScannerSessionState.stopping ||
@@ -364,6 +368,9 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   VoidCallback? get _scanButtonAction {
+    if (!_foreground) {
+      return null;
+    }
     if (_sessionState == _ScannerSessionState.starting ||
         _sessionState == _ScannerSessionState.stopping ||
         _sessionState == _ScannerSessionState.reopenRequired) {
