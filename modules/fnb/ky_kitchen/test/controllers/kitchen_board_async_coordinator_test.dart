@@ -327,8 +327,8 @@ void main() {
     var reads = 0;
     final query = _FakeQueryPort((_, __) async {
       reads++;
-      if (reads == 1) return [_ticket()];
-      throw StateError('read unavailable');
+      if (reads == 2) throw StateError('read unavailable');
+      return [_ticket()];
     });
     final controller = _controller();
     final coordinator = _coordinator(
@@ -360,7 +360,6 @@ void main() {
         KitchenTicketActionLifecycle.reconciliationRequired);
     expect(coordinator.ticketsRequiringReconciliation, contains('ticket-1'));
 
-    query.onList = (_, __) async => [_ticket()];
     expect(await coordinator.refresh(), isTrue);
     expect(coordinator.actionLifecycleFor('ticket-1'), isNull);
     expect(coordinator.ticketsRequiringReconciliation, isEmpty);
