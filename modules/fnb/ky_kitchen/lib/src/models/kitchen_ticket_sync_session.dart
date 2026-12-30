@@ -266,7 +266,6 @@ class KitchenTicketSyncSession {
   Future<KitchenTicketSyncSnapshot> _loadAndApplySnapshot() async {
     final snapshot = await _snapshotPort.loadSnapshot(
       trustedScopeId: trustedScopeId,
-      stationId: stationId,
     );
     if (snapshot.cursor.trustedScopeId != trustedScopeId) {
       throw StateError('Kitchen snapshot cursor belongs to another scope.');
