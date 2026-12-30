@@ -202,7 +202,10 @@ void main() {
 
       final request = socket.sent.singleWhere((message) =>
           message.kind == RealtimeSubscriptionMessageKind.subscribe);
-      expect(request.payload, isNot(contains('resume_after_sequence')));
+      expect(
+        request.payload,
+        isNot(containsPair('resume_after_sequence', anything)),
+      );
 
       await coordinator.dispose();
       await session.dispose();
