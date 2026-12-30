@@ -213,16 +213,20 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       if (_disposed) return result;
       _lastTransitionResult = result;
       _lastTransitionFeedback = _feedbackFor(result.outcome);
-      _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciling,
-        stationId: actionStationId);
+      _actionOperations[ticketId] = _KitchenTicketActionOperation(
+        lifecycle: KitchenTicketActionLifecycle.reconciling,
+        stationId: actionStationId,
+      );
       // Reconcile stale state from the authoritative query. Never replay the
       // old command; a later operator attempt must be a new intent.
       final refreshed = await refresh();
       final reconciled =
           refreshed && controller.selectedStationId == actionStationId;
       if (!reconciled) {
-        _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciliationRequired,
-          stationId: actionStationId);
+        _actionOperations[ticketId] = _KitchenTicketActionOperation(
+          lifecycle: KitchenTicketActionLifecycle.reconciliationRequired,
+          stationId: actionStationId,
+        );
       }
       if (!reconciled &&
           result.outcome == KitchenTicketTransitionOutcome.applied) {
@@ -235,7 +239,10 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       return result;
     } catch (error) {
       if (!_disposed) {
-        _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.reconciliationRequired, stationId: ticket.stationId);
+        _actionOperations[ticketId] = _KitchenTicketActionOperation(
+          lifecycle: KitchenTicketActionLifecycle.reconciliationRequired,
+          stationId: actionStationId,
+        );
         _lastTransitionFeedback = const KitchenTicketTransitionFeedback(
           kind: KitchenTicketTransitionFeedbackKind.uncertain,
           message:
