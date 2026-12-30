@@ -73,7 +73,8 @@ final class ConnectivityPlusMonitor implements ConnectivityMonitor {
   }
 
   static ConnectivityStatus _map(List<ConnectivityResult> results) {
-    if (results.isEmpty || results.every((result) => result == ConnectivityResult.none)) {
+    if (results.isEmpty ||
+        results.every((result) => result == ConnectivityResult.none)) {
       return ConnectivityStatus.offline;
     }
     return ConnectivityStatus.online;
