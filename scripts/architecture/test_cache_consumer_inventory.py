@@ -51,7 +51,7 @@ class CacheConsumerInventoryTest(unittest.TestCase):
             root = Path(temporary)
             source = root / "alhambra_app" / "lib" / "feature.dart"
             source.parent.mkdir(parents=True)
-            source.write_text("import 'package:alhambra_data/alhambra_data.dart';\\nfinal value = 1;\\n", encoding="utf-8")
+            source.write_text("import 'package:alhambra_data/alhambra_data.dart';\nfinal value = 1;\n", encoding="utf-8")
             result = scan(root)
             candidate = result["candidates"][0]
             self.assertEqual("import-only", candidate["evidenceClass"])
