@@ -406,6 +406,7 @@ KitchenBoardAsyncCoordinator _coordinator(
   KitchenTicketQueryPort query, {
   KitchenTicketTransitionPort? transitionPort,
 }) {
+  var commandSequence = 0;
   return KitchenBoardAsyncCoordinator(
     controller: controller,
     queryPort: query,
@@ -418,7 +419,7 @@ KitchenBoardAsyncCoordinator _coordinator(
     }),
     trustedScopeId: 'tenant-a/workspace-1',
     commandFactory: (ticket, action) => KitchenTicketTransitionCommand(
-      commandId: 'command-1',
+      commandId: 'command-${++commandSequence}',
       ticketId: ticket.id,
       action: action,
       expectedStage: ticket.stage,
