@@ -10,6 +10,7 @@ The family may contain independently owned capabilities, shared financial primit
 modules/finance/                     # family / discovery boundary only
   ky_money/                          # exact Money value contract
   alhambra_finance_cash/              # reusable Cash domain and persistence ports
+  alhambra_finance_cash_application/  # host authorization and application orchestration
   alhambra_finance_cash_sqlite/       # optional SQLite persistence adapter
   alhambra_accounting/                # neutral Flutter-independent Accounting contracts
   wallet/                            # exact-money wallet account/transaction contracts
@@ -146,6 +147,8 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Cashier and POS consolidation M0](../../Docs/capabilities/finance/CASHIER_POS_CONSOLIDATION_M0.md)
 - [Cashier and POS source audit M1](../../Docs/capabilities/finance/CASHIER_POS_SOURCE_AUDIT_M1.md)
 - [Finance Cash Foundation M2](../../Docs/capabilities/finance/CASH_FOUNDATION_M2.md)
+- [Finance Cash M2B — SQLite persistence](../../Docs/capabilities/finance/CASH_FOUNDATION_M2B.md)
+- [Finance Cash M2C — application orchestration](../../Docs/capabilities/finance/CASH_FOUNDATION_M2C.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
 
