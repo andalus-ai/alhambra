@@ -1,7 +1,6 @@
 # Alhambra documentation
 
-- [Source dependency graph review M2d](architecture/SOURCE_DEPENDENCY_GRAPH_REVIEW_M2D.md) — records the current source graph, unresolved-edge classes, boundary-checker drift and ordered ownership-safe remediation.
-
+- [Cache consumer review M26](architecture/CACHE_CONSUMER_REVIEW_M26.md) — classifies generated scanner candidates against inspected source, records confirmed false positives and preserves the no-unsafe-migration decision.
 - [Cache consumer inventory M24](architecture/CACHE_CONSUMER_INVENTORY_M24.md) — introduces a tested lexical scanner and CI artifact for generic cache imports/symbols, with explicit exclusions and manual-review boundaries.\n- [Cache source inventory M23](architecture/CACHE_SOURCE_INVENTORY_M23.md) — records the complete repository tree census, directly inspected cache contracts/adapters and non-cache persistence boundaries; documents the remaining full-checkout call-site tracing gap.
 - [Cache ownership consumer audit M22](architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) — classifies inspected cache and persistence consumers, records why no generic-cache migration was safe yet, and defines adoption gates for tenant-aware consumers.
 
@@ -10,6 +9,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [Package & Capability Catalog](PACKAGE_CAPABILITY_CATALOG.md) — required central registry and reuse reference for all packages, source-only modules, adapters, UI contributions and vertical compositions.\n- [Commerce ownership and consolidation M1](architecture/COMMERCE_OWNERSHIP_CONSOLIDATION_M1.md) — establishes commercial capability ownership, cross-family reuse, legacy source dispositions and evidence-gated migration.\n- [Commerce source and dependency audit M2](architecture/commerce/COMMERCE_SOURCE_DEPENDENCY_AUDIT_M2.md) — records current source inventory, exact duplicate evidence, targeted Product/Inventory/POS/Hardware findings and safe migration gates.\n- [Commerce Catalog provider boundary M3](architecture/commerce/COMMERCE_CATALOG_PROVIDER_BOUNDARY_M3.md) — records the canonical provider plus deprecated forwarding import, Product model ownership gaps and the still-unimplemented tenant-scoped host query seam.
 - [Commerce Catalog query contract and legacy integration M4](architecture/commerce/COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md) — adds bounded typed page queries, filter normalization, opaque cursor handling and host authorization boundaries while keeping production service integration gated.
+- [Commerce Catalog host authorization and query integration audit M5](architecture/commerce/COMMERCE_CATALOG_HOST_AUTHORIZATION_M5.md) — audits current Identity, Product and Sales Channel contracts; records why a production host adapter remains blocked and defines the required security/query tests.
 
 - [Realtime core foundation RT-02](architecture/REALTIME_CORE_FOUNDATION_RT02.md) — extends the existing `alhambra_network` owner with a versioned envelope, JSON codec, typed protocol errors, in-process dispatcher and local subscription-intent registry; transport/runtime work remains separate.
 
