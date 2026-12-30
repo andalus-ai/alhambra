@@ -243,12 +243,14 @@ void main() {
     final refreshed = queued.copyWith(stateVersion: 1);
     var reads = 0;
     var commands = 0;
+    final commandIds = <String>[];
     final query = _FakeQueryPort((_, __) async {
       reads++;
       return [reads == 1 ? queued : refreshed];
     });
     final transition = _FakeTransitionPort((_, command) async {
       commands++;
+      commandIds.add(command.commandId);
       return KitchenTicketTransitionResult(
         outcome: commands == 1
             ? KitchenTicketTransitionOutcome.staleState
@@ -287,6 +289,7 @@ void main() {
     expect(coordinator.lastTransitionFeedback?.kind,
         KitchenTicketTransitionFeedbackKind.duplicate);
     expect(commands, 2);
+    expect(commandIds.toSet(), hasLength(2));
   });
 
   test('surfaces uncertain unavailable outcome and never retries automatically', () async {
