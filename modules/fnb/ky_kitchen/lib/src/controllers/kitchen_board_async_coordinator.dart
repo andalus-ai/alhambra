@@ -15,7 +15,7 @@ enum KitchenTicketActionLifecycle { submitting, reconciling, reconciliationRequi
 class _KitchenTicketActionOperation {
   const _KitchenTicketActionOperation({required this.lifecycle, required this.stationId});
   final KitchenTicketActionLifecycle lifecycle;
-  final String stationId;
+  final String? stationId;
 }
 
 /// Coordinates durable ticket reads and transitions with the legacy board.
@@ -184,7 +184,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     }
 
     _actionTicketIdsInProgress.add(ticketId);
-    _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.submitting, stationId: ticket.stationId);
+    _actionOperations[ticketId] = _KitchenTicketActionOperation(lifecycle: KitchenTicketActionLifecycle.submitting, stationId: controller.selectedStationId);
     _lastActionBlockReason = null;
     _lastTransitionResult = null;
     _lastTransitionFeedback = null;
