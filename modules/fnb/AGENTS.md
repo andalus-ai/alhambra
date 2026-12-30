@@ -1007,3 +1007,28 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   recovery hint; query ports and durable adapters remain authoritative.
 - See
   [F&B Kitchen durable action reconciliation lifecycle M30](../../Docs/architecture/fnb/FNB_KITCHEN_DURABLE_ACTION_RECONCILIATION_LIFECYCLE_M30.md).
+
+
+## Kitchen real-time synchronization and durable reconciliation (M31)
+
+- Prefer `KitchenTicketSyncSession` for production synchronization when the host
+  provides a durable replay journal, compare-and-set checkpoint store and
+  atomic snapshot-plus-cursor reader.
+- Subscribe before snapshot/replay reconciliation so changes during handoff
+  become wakeups rather than lost updates.
+- Transport events are hints only. Recover missed changes from the durable
+  journal in strict cursor order; apply each event idempotently before
+  advancing its checkpoint.
+- On cursor expiry or bounded-notification overflow, apply an authorized
+  snapshot first and replace the checkpoint only with that snapshot's matching
+  cursor. Never reset to the current head without a snapshot.
+- Keep cursors and events bound to the trusted host scope. Treat checkpoint
+  conflicts, replay contract violations and exhausted recovery budgets as
+  explicit non-live states, not silent success.
+- A realtime event or local projection must never clear M30's
+  reconciliation-required action marker. Only a successful authoritative
+  ticket read for the matching station scope may clear it.
+- `KitchenBoardSyncCoordinator` remains a lightweight compatibility path;
+  do not mistake direct stream delivery for durable gap-free replay.
+- See
+  [F&B Kitchen real-time synchronization and durable reconciliation M31](../../Docs/architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_M31.md).
