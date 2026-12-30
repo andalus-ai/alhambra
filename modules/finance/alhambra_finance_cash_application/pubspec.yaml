@@ -5,6 +5,8 @@ publish_to: none
 environment:
   sdk: ">=3.12.0 <4.0.0"
 dependencies:
+  ky_money:
+    path: ../ky_money
   alhambra_finance_cash:
     path: ../alhambra_finance_cash
 dev_dependencies:
