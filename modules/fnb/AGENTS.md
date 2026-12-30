@@ -997,6 +997,8 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - A successful authoritative refresh for the same station resolves completed
   operations waiting for reconciliation. It must not clear an action that is
   still submitting or reconciling.
+- Block another action on a ticket while reconciliation is required; provide a
+  refresh-required reason. Do not use the stale local snapshot for a new intent.
 - Preserve per-ticket independence: one ticket's pending reconciliation must
   not block actions on another ticket.
 - Keep the ticket's original station association with the pending operation so
