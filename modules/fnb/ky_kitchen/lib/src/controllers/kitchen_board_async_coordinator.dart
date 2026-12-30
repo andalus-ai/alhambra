@@ -44,7 +44,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   KitchenBoardLoadStatus _status = KitchenBoardLoadStatus.idle;
   Object? _error;
   KitchenTicketTransitionResult? _lastTransitionResult;
-  bool _actionInProgress = false;
+  final Set<String> _actionTicketIdsInProgress = {};
   bool _historyLoading = false;
   Object? _historyError;
   List<KitchenTicketActionAuditRecord> _actionAuditHistory = const [];
@@ -57,7 +57,12 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   Object? get error => _error;
   KitchenTicketTransitionResult? get lastTransitionResult =>
       _lastTransitionResult;
-  bool get actionInProgress => _actionInProgress;
+  /// Whether at least one durable ticket action is currently in flight.
+  bool get actionInProgress => _actionTicketIdsInProgress.isNotEmpty;
+
+  /// Whether [ticketId] already has a durable action in flight.
+  bool isActionInProgress(String ticketId) =>
+      _actionTicketIdsInProgress.contains(ticketId);
   bool get historyLoading => _historyLoading;
   Object? get historyError => _historyError;
   List<KitchenTicketActionAuditRecord> get actionAuditHistory =>
@@ -118,7 +123,9 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
     required String ticketId,
     required KitchenTicketAction action,
   }) async {
-    if (_disposed || _actionInProgress) return null;
+    if (_disposed || _actionTicketIdsInProgress.contains(ticketId)) {
+      return null;
+    }
     final ticket = _findTicket(ticketId);
     if (ticket == null) return null;
 
@@ -141,7 +148,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       );
     }
 
-    _actionInProgress = true;
+    _actionTicketIdsInProgress.add(ticketId);
     _lastActionBlockReason = null;
     _lastTransitionResult = null;
     _setState(status: _status, error: null);
@@ -161,7 +168,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       rethrow;
     } finally {
       if (!_disposed) {
-        _actionInProgress = false;
+        _actionTicketIdsInProgress.remove(ticketId);
         notifyListeners();
       }
     }
