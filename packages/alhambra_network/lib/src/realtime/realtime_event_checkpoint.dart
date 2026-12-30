@@ -202,8 +202,11 @@ final class RealtimeEventCheckpointTracker {
   ) async {
     _ensureActive();
     await _serialize(subscriptionId, () async {
-      if (_loaded.add(subscriptionId)) {
-        _checkpoints[subscriptionId] = await _store.load(subscriptionId);
+      if (!_loaded.contains(subscriptionId)) {
+        final loaded = await _store.load(subscriptionId);
+        _ensureActive();
+        _checkpoints[subscriptionId] = loaded;
+        _loaded.add(subscriptionId);
       }
     });
     return _checkpoints[subscriptionId];
