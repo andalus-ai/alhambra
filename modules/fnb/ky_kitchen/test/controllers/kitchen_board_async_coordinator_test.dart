@@ -240,10 +240,7 @@ void main() {
 
   test('maps stale and duplicate outcomes without retrying the old command', () async {
     final queued = _ticket();
-    final refreshed = queued.copyWith(
-      stage: KitchenTicketStage.firing,
-      stateVersion: 1,
-    );
+    final refreshed = queued.copyWith(stateVersion: 1);
     var reads = 0;
     var commands = 0;
     final query = _FakeQueryPort((_, __) async {
@@ -275,7 +272,7 @@ void main() {
       action: KitchenTicketAction.startFiring,
     );
     expect(stale?.outcome, KitchenTicketTransitionOutcome.staleState);
-    expect(controller.queue.tickets.single.stage, KitchenTicketStage.firing);
+    expect(controller.queue.tickets.single.stateVersion, 1);
     expect(coordinator.lastTransitionFeedback?.kind,
         KitchenTicketTransitionFeedbackKind.stale);
     expect(coordinator.lastTransitionFeedback?.message, contains('changed'));
