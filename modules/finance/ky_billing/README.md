@@ -88,3 +88,19 @@ tenant/legal-entity/actor scope from the host and must authorize and constrain
 every source read. This is a contract milestone only: no Commerce adapter,
 invoice-draft coordinator, fingerprint canonicalizer or legacy double
 conversion is enabled. See [Billing M18 billable-source contract](../../../Docs/capabilities/finance/BILLING_BILLABLE_SOURCE_CONTRACT_M18.md).
+
+
+## M19 invoice draft coordinator
+
+The Flutter-independent application layer now has an authorized
+`BillingInvoiceDraftCoordinator` that resolves the exact M18 billable source,
+checks source identity and tenant/legal-entity scope, requires a host-injected
+canonical fingerprint verifier, and creates a versioned Billing draft snapshot.
+The optional SQLite adapter reuses the existing schema-v2 `billing_drafts`
+table and provides atomic create-or-replay behavior under tenant and legal
+entity scope. Identical retries replay; changed content conflicts.
+
+This does not connect the legacy `double`-based Flutter draft composer, issue
+an invoice, reserve a legal invoice number, calculate tax/pricing, or create
+AR/GL/payment effects. Draft editing and issue conversion remain separate
+lifecycle work. See [Billing M19 invoice draft coordinator](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_COORDINATOR_M19.md).

@@ -37,3 +37,17 @@ host-injected port that must authorize the actor, constrain reads by both
 tenant and legal entity, and return only the requested revision. Missing,
 stale, inaccessible and cross-scope records must fail closed. The reader is a
 contract only; no Commerce adapter or invoice-draft coordinator is included.
+
+
+## Invoice draft coordinator (M19)
+
+`BillingInvoiceDraftCoordinator` authorizes draft creation, resolves the
+exact M18 source revision, verifies tenant/legal-entity scope and delegates
+canonical fingerprint verification before writing. It then calls the
+create-or-replay `BillingInvoiceDraftStore` port. The host supplies all
+authorization, source, verification, persistence and clock implementations.
+
+A stable caller-allocated draft ID makes retries idempotent: identical
+content replays the original draft; changed source evidence or terms conflict.
+This use case creates drafts only; it does not issue invoices, reserve legal
+numbers, calculate tax/pricing, mutate Commerce, allocate AR or post GL.

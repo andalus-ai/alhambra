@@ -71,3 +71,13 @@ evidence types. It requires an explicit source revision, enforces one currency,
 reconciles line amounts and tax evidence exactly, and rejects unknown JSON
 fields and unsupported versions. It does not calculate pricing/tax, verify
 canonical fingerprint bytes, create an invoice, or mutate the source.
+
+
+## Invoice draft snapshot contract (M19)
+
+`BillingInvoiceDraftSnapshot` freezes the exact M18 billable source snapshot
+and draft-owned document preferences (rounding policy code, locale, payment
+terms and due date) under a stable draft ID and tenant/legal-entity scope.
+It is versioned, strictly decoded and rejects source/scope mismatches. Draft
+content is separate from issued invoice snapshots and does not allocate an
+invoice number or perform calculations.
