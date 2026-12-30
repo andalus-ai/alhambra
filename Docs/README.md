@@ -1,5 +1,6 @@
 # Alhambra documentation
 
+- [Cache consumer review M26](architecture/CACHE_CONSUMER_REVIEW_M26.md) — classifies generated scanner candidates against inspected source, records confirmed false positives and preserves the no-unsafe-migration decision.
 - [Cache consumer inventory M24](architecture/CACHE_CONSUMER_INVENTORY_M24.md) — introduces a tested lexical scanner and CI artifact for generic cache imports/symbols, with explicit exclusions and manual-review boundaries.\n- [Cache source inventory M23](architecture/CACHE_SOURCE_INVENTORY_M23.md) — records the complete repository tree census, directly inspected cache contracts/adapters and non-cache persistence boundaries; documents the remaining full-checkout call-site tracing gap.
 - [Cache ownership consumer audit M22](architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) — classifies inspected cache and persistence consumers, records why no generic-cache migration was safe yet, and defines adoption gates for tenant-aware consumers.
 
