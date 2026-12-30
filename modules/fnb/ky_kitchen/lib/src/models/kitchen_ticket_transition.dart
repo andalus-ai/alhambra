@@ -44,6 +44,7 @@ enum KitchenTicketTransitionFeedbackKind {
   stale,
   unavailable,
   uncertain,
+  reconciliationFailed,
 }
 
 class KitchenTicketTransitionFeedback {
