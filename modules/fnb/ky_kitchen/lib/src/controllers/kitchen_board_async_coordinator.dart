@@ -57,12 +57,14 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
   Object? get error => _error;
   KitchenTicketTransitionResult? get lastTransitionResult =>
       _lastTransitionResult;
+
   /// Whether at least one durable ticket action is currently in flight.
   bool get actionInProgress => _actionTicketIdsInProgress.isNotEmpty;
 
   /// Whether [ticketId] already has a durable action in flight.
   bool isActionInProgress(String ticketId) =>
       _actionTicketIdsInProgress.contains(ticketId);
+
   bool get historyLoading => _historyLoading;
   Object? get historyError => _historyError;
   List<KitchenTicketActionAuditRecord> get actionAuditHistory =>
