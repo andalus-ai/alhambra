@@ -130,6 +130,65 @@ void main() {
       expect(await _count('billing_drafts'), 0);
     });
 
+
+    test('revises draft with optimistic concurrency and immutable source evidence', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final revisionCoordinator = BillingInvoiceDraftRevisionCoordinator(
+        authorizer: authorizer,
+        draftReader: BillingSqliteInvoiceDraftStore(database: database),
+        revisionStore: BillingSqliteInvoiceDraftStore(database: database),
+        clock: () => DateTime.utc(2026, 12, 31, 2),
+      );
+      final revised = await revisionCoordinator.revise(
+        scope: _scope(),
+        request: BillingInvoiceDraftRevisionRequest(
+          draftId: 'draft-1',
+          expectedRevision: 1,
+          roundingPolicyCode: 'rounding-v2',
+          localeCode: 'id-ID',
+          paymentTerms: 'NET-30',
+          dueAt: DateTime.utc(2027, 1, 30),
+        ),
+      );
+      expect(revised.revision, 2);
+      expect(revised.snapshot.source.sourceRevision, 'rev-7');
+      expect(revised.snapshot.roundingPolicyCode, 'rounding-v2');
+      expect(await _count('billing_draft_revisions'), 2);
+    });
+
+    test('stale draft revision fails without changing head or history', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final store = BillingSqliteInvoiceDraftStore(database: database);
+      final revisionCoordinator = BillingInvoiceDraftRevisionCoordinator(
+        authorizer: authorizer,
+        draftReader: store,
+        revisionStore: store,
+        clock: () => DateTime.utc(2026, 12, 31, 2),
+      );
+      await revisionCoordinator.revise(
+        scope: _scope(),
+        request: BillingInvoiceDraftRevisionRequest(
+          draftId: 'draft-1',
+          expectedRevision: 1,
+          roundingPolicyCode: 'rounding-v2',
+        ),
+      );
+      await expectLater(
+        revisionCoordinator.revise(
+          scope: _scope(),
+          request: BillingInvoiceDraftRevisionRequest(
+            draftId: 'draft-1',
+            expectedRevision: 1,
+            roundingPolicyCode: 'rounding-v3',
+          ),
+        ),
+        throwsA(isA<BillingInvoiceDraftRevisionConflict>()),
+      );
+      final head = await store.readCurrent(scope: _scope(), draftId: 'draft-1');
+      expect(head.revision, 2);
+      expect(await _count('billing_draft_revisions'), 2);
+    });
+
     BillingInvoiceDraftCoordinator _coordinator() =>
         BillingInvoiceDraftCoordinator(
           authorizer: authorizer,
@@ -236,7 +295,7 @@ BillingBillableSourceSnapshot _source({
   );
 }
 
-class _Authorizer implements BillingInvoiceDraftAuthorizer {
+class _Authorizer implements BillingInvoiceDraftAuthorizer, BillingInvoiceDraftRevisionAuthorizer {
   bool deny = false;
 
   @override
