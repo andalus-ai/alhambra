@@ -56,3 +56,18 @@ The canonical quantity is a positive decimal string, not a binary float.
 The unit price and already-calculated line amounts are stored independently;
 the contract intentionally does not recompute them because quantity precision
 and rounding stage belong to the upstream pricing/tax calculation contract.
+
+
+## Billable source snapshot contract (M18)
+
+`BillingBillableSourceSnapshot` is an immutable, version-1 commercial source
+envelope. It records stable source system/type/ID/revision, tenant and legal
+entity, pricing timestamp and policy version, content fingerprint
+algorithm/value, seller and bill-to, exact line amounts, invoice-compatible
+totals and tax evidence.
+
+It reuses the existing shared `Money`, invoice line, party, totals and tax
+evidence types. It requires an explicit source revision, enforces one currency,
+reconciles line amounts and tax evidence exactly, and rejects unknown JSON
+fields and unsupported versions. It does not calculate pricing/tax, verify
+canonical fingerprint bytes, create an invoice, or mutate the source.

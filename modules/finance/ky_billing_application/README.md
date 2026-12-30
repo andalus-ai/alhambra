@@ -27,3 +27,13 @@ The legacy `ky_billing` models and issue payloads still use `double`. No automat
 5. Fail closed on missing scope, denied access, unsupported records or persistence errors.
 
 No default in-memory/demo reader or issuer is provided. Issue implementations must atomically reserve a scoped number, persist the immutable snapshot, idempotency receipt, audit and outbox in one host database transaction. Identical retries return the original receipt; changed-fingerprint retries conflict. See `Docs/capabilities/finance/BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md`.
+
+
+## Billable source read port (M18)
+
+`BillingBillableSourceReference` requires an exact source revision;
+"latest" is intentionally unsupported. `BillingBillableSourceReader` is a
+host-injected port that must authorize the actor, constrain reads by both
+tenant and legal entity, and return only the requested revision. Missing,
+stale, inaccessible and cross-scope records must fail closed. The reader is a
+contract only; no Commerce adapter or invoice-draft coordinator is included.
