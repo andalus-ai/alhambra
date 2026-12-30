@@ -178,7 +178,7 @@ class KitchenBoardAsyncCoordinator extends ChangeNotifier {
       if (!refreshed &&
           result.outcome == KitchenTicketTransitionOutcome.applied) {
         _lastTransitionFeedback = const KitchenTicketTransitionFeedback(
-          kind: KitchenTicketTransitionFeedbackKind.uncertain,
+          kind: KitchenTicketTransitionFeedbackKind.reconciliationFailed,
           message:
               'The action was accepted, but the latest ticket state could not be loaded. Refresh before taking another action.',
         );
