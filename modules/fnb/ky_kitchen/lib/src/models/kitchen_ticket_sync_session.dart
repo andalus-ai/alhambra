@@ -7,6 +7,8 @@ import 'kitchen_ticket_sync_snapshot.dart';
 
 enum KitchenTicketSyncSessionStatus {
   stopped,
+  disconnected,
+  reconnecting,
   synchronizing,
   live,
   pageLimitReached,
@@ -45,6 +47,7 @@ class KitchenTicketSyncSession {
     required KitchenTicketSyncSnapshotPort snapshotPort,
     required Future<void> Function(KitchenTicketSyncSnapshot snapshot) applySnapshot,
     required Future<void> Function(KitchenTicketSyncEvent event) applyEvent,
+    this.scopeCoordinator,
     this.maxBufferedNotifications = 4096,
     this.pageSize = 100,
     this.maxPagesPerRound = 20,
@@ -80,6 +83,9 @@ class KitchenTicketSyncSession {
   final KitchenTicketSyncSnapshotPort _snapshotPort;
   final Future<void> Function(KitchenTicketSyncSnapshot) _applySnapshot;
   final Future<void> Function(KitchenTicketSyncEvent) _applyEvent;
+  /// Optional host-owned cross-instance recovery lock. When omitted, this
+  /// instance relies on transactional/idempotent adapter guarantees only.
+  final KitchenTicketSyncScopeCoordinator? scopeCoordinator;
   final KitchenTicketSyncRecoveryRunner _recoveryRunner;
   final int maxBufferedNotifications;
   final int pageSize;
@@ -89,22 +95,34 @@ class KitchenTicketSyncSession {
   StreamSubscription<KitchenTicketSyncEvent>? _subscription;
   StreamSubscription<KitchenTicketSyncWakeup>? _wakeupSubscription;
   Future<KitchenTicketSyncSessionResult>? _running;
+  Future<KitchenTicketSyncSessionResult>? _reconnecting;
+  Future<void> _lifecycleTail = Future<void>.value();
   bool _started = false;
+  bool _transportConnected = false;
   bool _disposed = false;
   bool _bufferOverflowed = false;
   int _bufferedNotifications = 0;
   KitchenTicketSyncSessionStatus _status = KitchenTicketSyncSessionStatus.stopped;
   Object? _error;
-  String? _stationId;
 
   KitchenTicketSyncSessionStatus get status => _status;
+
+  /// Whether the current notification subscription is considered connected.
+  /// This remains independently observable when a journal recovery outcome
+  /// (for example, a page limit) takes precedence in [status].
+  bool get isTransportConnected => _transportConnected;
+
   Object? get error => _error;
 
-  Future<KitchenTicketSyncSessionResult> start({String? stationId}) async {
+  /// Serialize subscription creation against stop, reconnect and disposal.
+  Future<KitchenTicketSyncSessionResult> start({String? stationId}) =>
+      _serializeLifecycle(() => _start(stationId: stationId));
+
+  Future<KitchenTicketSyncSessionResult> _start({String? stationId}) async {
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
-    if (_started) return synchronize(stationId: stationId ?? _stationId);
-    _stationId = stationId ?? _stationId;
+    if (_started) return synchronize();
     _started = true;
+    _transportConnected = true;
     _status = KitchenTicketSyncSessionStatus.synchronizing;
     try {
       if (_wakeupPort != null) {
@@ -124,25 +142,38 @@ class KitchenTicketSyncSession {
           onDone: _onTransportDone,
         );
       }
-      return await synchronize(stationId: stationId);
+      return await synchronize();
     } catch (error) {
+      _transportConnected = false;
       _error = error;
       _status = KitchenTicketSyncSessionStatus.failed;
       rethrow;
     }
   }
 
-  /// Reconcile from the durable checkpoint through the current journal head.
+  /// Reconcile the complete trusted scope from its durable checkpoint.
+  ///
+  /// [stationId] is retained for source compatibility only. A scope-wide
+  /// checkpoint must never be advanced from a station-filtered snapshot;
+  /// station filtering belongs to the board projection, not this session.
   Future<KitchenTicketSyncSessionResult> synchronize({String? stationId}) {
     if (_disposed) return Future.error(StateError('Kitchen sync session is disposed.'));
-    final effectiveStationId = stationId ?? _stationId;
+    if (!_started) {
+      return Future.error(StateError('Kitchen sync session is not started.'));
+    }
     final active = _running;
     if (active != null) return active;
     late final Future<KitchenTicketSyncSessionResult> run;
-    run = _synchronize(stationId: effectiveStationId).whenComplete(() {
+    final coordinated = scopeCoordinator == null
+        ? _synchronize()
+        : scopeCoordinator!.runExclusive<KitchenTicketSyncSessionResult>(
+            trustedScopeId: trustedScopeId,
+            action: _synchronize,
+          );
+    run = coordinated.whenComplete(() {
       _running = null;
       if (_started && !_disposed && _bufferedNotifications > 0) {
-        unawaited(synchronize(stationId: effectiveStationId));
+        unawaited(synchronize());
       }
     });
     _running = run;
@@ -150,13 +181,19 @@ class KitchenTicketSyncSession {
   }
 
   void _onTransportError(Object error, StackTrace stack) {
+    if (!_started || _disposed) return;
+    _transportConnected = false;
     _error = error;
-    _status = KitchenTicketSyncSessionStatus.failed;
+    // Transport health is separate from durable journal health. Do not claim
+    // the session is live after its notification channel has failed.
+    _status = KitchenTicketSyncSessionStatus.disconnected;
   }
 
   void _onTransportDone() {
     if (_started && !_disposed) {
-      _status = KitchenTicketSyncSessionStatus.synchronizing;
+      _transportConnected = false;
+      _error = StateError('Kitchen sync notification transport closed.');
+      _status = KitchenTicketSyncSessionStatus.disconnected;
     }
   }
 
@@ -178,12 +215,14 @@ class KitchenTicketSyncSession {
     } else {
       _bufferOverflowed = true;
     }
-    if (_running == null) unawaited(synchronize(stationId: _stationId));
+    if (_running == null) unawaited(synchronize());
   }
 
-  Future<KitchenTicketSyncSessionResult> _synchronize({String? stationId}) async {
-    _status = KitchenTicketSyncSessionStatus.synchronizing;
-    _error = null;
+  Future<KitchenTicketSyncSessionResult> _synchronize() async {
+    _status = _transportConnected
+        ? KitchenTicketSyncSessionStatus.synchronizing
+        : KitchenTicketSyncSessionStatus.disconnected;
+    if (_transportConnected) _error = null;
     var applied = 0;
     var rounds = 0;
     try {
@@ -191,7 +230,7 @@ class KitchenTicketSyncSession {
         trustedScopeId: trustedScopeId,
       );
       if (checkpoint == null || _bufferOverflowed) {
-        final snapshot = await _loadAndApplySnapshot(stationId);
+        final snapshot = await _loadAndApplySnapshot();
         checkpoint = snapshot.cursor;
         await _checkpointPort.replaceCheckpointAfterSnapshot(
           trustedScopeId: trustedScopeId,
@@ -215,7 +254,7 @@ class KitchenTicketSyncSession {
         );
         currentCursor = recovery.nextCursor;
         if (recovery.status == KitchenTicketSyncRecoveryStatus.cursorExpired) {
-          final snapshot = await _loadAndApplySnapshot(stationId);
+          final snapshot = await _loadAndApplySnapshot();
           await _checkpointPort.replaceCheckpointAfterSnapshot(
             trustedScopeId: trustedScopeId,
             snapshotCursor: snapshot.cursor,
@@ -237,7 +276,7 @@ class KitchenTicketSyncSession {
           throw StateError('Kitchen journal head regressed or belongs to another scope.');
         }
         if (_bufferOverflowed) {
-          final snapshot = await _loadAndApplySnapshot(stationId);
+          final snapshot = await _loadAndApplySnapshot();
           await _checkpointPort.replaceCheckpointAfterSnapshot(
             trustedScopeId: trustedScopeId,
             snapshotCursor: snapshot.cursor,
@@ -250,11 +289,15 @@ class KitchenTicketSyncSession {
           _bufferedNotifications = 0;
           continue;
         }
+        if (!_transportConnected) {
+          _status = KitchenTicketSyncSessionStatus.disconnected;
+          return _result(currentCursor, applied, rounds);
+        }
         _status = KitchenTicketSyncSessionStatus.live;
-        return _result(checkpoint, applied, rounds);
+        return _result(currentCursor, applied, rounds);
       }
       _status = KitchenTicketSyncSessionStatus.pageLimitReached;
-      return _result(checkpoint, applied, rounds);
+      return _result(currentCursor, applied, rounds);
     } catch (error) {
       _error = error;
       _status = KitchenTicketSyncSessionStatus.failed;
@@ -262,10 +305,9 @@ class KitchenTicketSyncSession {
     }
   }
 
-  Future<KitchenTicketSyncSnapshot> _loadAndApplySnapshot(String? stationId) async {
+  Future<KitchenTicketSyncSnapshot> _loadAndApplySnapshot() async {
     final snapshot = await _snapshotPort.loadSnapshot(
       trustedScopeId: trustedScopeId,
-      stationId: stationId,
     );
     if (snapshot.cursor.trustedScopeId != trustedScopeId) {
       throw StateError('Kitchen snapshot cursor belongs to another scope.');
@@ -286,18 +328,42 @@ class KitchenTicketSyncSession {
   );
 
   /// Re-establish the transport subscription before reconciling the journal.
-  Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) async {
-    if (_disposed) throw StateError('Kitchen sync session is disposed.');
-    await _subscription?.cancel();
-    await _wakeupSubscription?.cancel();
-    _subscription = null;
-    _wakeupSubscription = null;
-    _started = false;
-    return start(stationId: stationId ?? _stationId);
+  ///
+  /// Concurrent reconnect requests share one operation. This prevents a burst
+  /// of transport error/done signals from creating overlapping subscriptions
+  /// or competing snapshot/checkpoint recovery generations. Retry scheduling
+  /// remains host-owned; this method never starts an unbounded retry loop.
+  Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) {
+    if (_disposed) {
+      return Future.error(StateError('Kitchen sync session is disposed.'));
+    }
+    final active = _reconnecting;
+    if (active != null) return active;
+    late final Future<KitchenTicketSyncSessionResult> run;
+    run = _serializeLifecycle(() => _reconnect(stationId: stationId)).whenComplete(() {
+      if (identical(_reconnecting, run)) _reconnecting = null;
+    });
+    _reconnecting = run;
+    return run;
   }
 
-  Future<void> stop() async {
+  Future<KitchenTicketSyncSessionResult> _reconnect({String? stationId}) async {
+    _status = KitchenTicketSyncSessionStatus.reconnecting;
+    // Drain the old recovery operation before establishing a new transport.
+    // This prevents two lifecycle generations from racing snapshot apply or
+    // checkpoint replacement for the same trusted scope.
+    await _stop(finalStatus: KitchenTicketSyncSessionStatus.reconnecting);
+    if (_disposed) throw StateError('Kitchen sync session is disposed.');
+    _status = KitchenTicketSyncSessionStatus.reconnecting;
+    return _start(stationId: stationId);
+  }
+
+  Future<void> stop() =>
+      _serializeLifecycle(() => _stop(finalStatus: KitchenTicketSyncSessionStatus.stopped));
+
+  Future<void> _stop({required KitchenTicketSyncSessionStatus finalStatus}) async {
     _started = false;
+    _transportConnected = false;
     await _subscription?.cancel();
     await _wakeupSubscription?.cancel();
     _subscription = null;
@@ -314,12 +380,22 @@ class KitchenTicketSyncSession {
     }
     _bufferedNotifications = 0;
     _bufferOverflowed = false;
-    _status = KitchenTicketSyncSessionStatus.stopped;
+    _status = finalStatus;
   }
 
-  Future<void> dispose() async {
-    if (_disposed) return;
-    await stop();
+  Future<void> dispose() {
+    if (_disposed) return _lifecycleTail;
+    // Fence callbacks and reject newly submitted operations immediately, then
+    // queue teardown behind any lifecycle transition already in progress.
     _disposed = true;
+    return _serializeLifecycle(() => _stop(finalStatus: KitchenTicketSyncSessionStatus.stopped));
+  }
+
+  /// A small FIFO lifecycle gate. The tail itself never completes with an
+  /// error, so one failed transition cannot poison later cleanup operations.
+  Future<T> _serializeLifecycle<T>(Future<T> Function() operation) {
+    final result = _lifecycleTail.then((_) => operation());
+    _lifecycleTail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
   }
 }

@@ -966,3 +966,98 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   for server-side authorization, idempotency or stale-state rejection.
 - See
   [F&B Kitchen per-ticket action concurrency M28](../../Docs/architecture/fnb/FNB_KITCHEN_PER_TICKET_ACTION_CONCURRENCY_M28.md).
+
+
+## Durable transition conflict recovery (M29)
+
+- Interpret typed KitchenTicketTransitionOutcome values as operator feedback;
+  do not collapse stale-state, idempotency conflict, missing-ticket and
+  unavailable outcomes into a generic success/failure message.
+- A stale-state result triggers a fresh authoritative board read. Never
+  automatically replay the stale command. A later operator attempt is a new
+  intent and must receive a fresh command ID and current stage/state version.
+- A duplicate result means the idempotent operation was already applied;
+  reconcile the board and present it as already applied, not as a new write.
+- unavailable and thrown transport errors are uncertain commit outcomes:
+  the request may have reached durable storage. Preserve local ticket state,
+  tell the operator to refresh/reconcile, and never claim the action definitely
+  failed or automatically retry it.
+- If an applied result is returned but the follow-up read fails, communicate
+  that the write was accepted while the latest state remains unconfirmed.
+- Reuse the existing operational-board feedback surface and keep host adapters
+  authoritative for scope, authorization, idempotency and optimistic locking.
+
+
+## Kitchen durable action reconciliation lifecycle (M30)
+
+- Track each ticket action through submitting, reconciling and
+  reconciliation-required states. The in-flight lock ends when the network
+  operation and its immediate reconciliation attempt finish; unresolved
+  reconciliation remains visible as separate state.
+- A successful authoritative refresh for the same station resolves completed
+  operations waiting for reconciliation. It must not clear an action that is
+  still submitting or reconciling.
+- Block another action on a ticket while reconciliation is required; provide a
+  refresh-required reason. Do not use the stale local snapshot for a new intent.
+- Preserve per-ticket independence: one ticket's pending reconciliation must
+  not block actions on another ticket.
+- Keep the ticket's original station association with the pending operation so
+  a refresh of a different selected station cannot incorrectly clear it.
+- Do not treat a client lifecycle marker as durable truth. It is a local
+  recovery hint; query ports and durable adapters remain authoritative.
+- See
+  [F&B Kitchen durable action reconciliation lifecycle M30](../../Docs/architecture/fnb/FNB_KITCHEN_DURABLE_ACTION_RECONCILIATION_LIFECYCLE_M30.md).
+
+
+## Kitchen real-time synchronization (M31)
+
+- Treat live transport messages as wake-up notifications; recover committed changes from the authorized durable journal rather than trusting unordered or incomplete transport payloads.
+- Synchronization results must report the latest recovered cursor, not the cursor captured before replay or before an expired-cursor snapshot replacement.
+- Snapshot rows and their journal cursor must represent one atomic committed view. Replace a checkpoint only after the snapshot has been applied successfully.
+- Replay is at-least-once and checkpoint advancement is compare-and-set. Apply handlers must be idempotent; scope mismatch, stale positions, cursor expiry and checkpoint conflicts must remain explicit outcomes.
+- Buffer overflow requires an authoritative snapshot recovery; do not silently drop notifications and claim the session is live.
+- Host adapters own transport, authentication, trusted-scope authorization, durable journal and checkpoint persistence. Kitchen owns orchestration only.
+- See [F&B Kitchen real-time synchronization cursor reporting M31](../../Docs/architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_CURSOR_REPORTING_M31.md).
+
+
+## Kitchen serialized sync session lifecycle (M34)
+
+- Serialize `start`, `stop`, `reconnect` and `dispose` transitions per session instance; do not allow overlapping subscription generations.
+- Keep internal lifecycle transition methods separate from public queued methods so reconnect/dispose never await a nested operation behind their own lifecycle gate.
+- Disposal must fence callbacks and reject new starts/reconnects synchronously before queued teardown; drain already-registered recovery before completing disposal.
+- Reject new synchronization after stop has begun. Existing in-flight durable recovery may finish, but stop must drain it before returning.
+- Keep cross-instance trusted-scope checkpoint serialization in host/durable adapters; the session gate is instance-local only.
+- See [F&B Kitchen serialized sync session lifecycle M34](../../Docs/architecture/fnb/FNB_KITCHEN_SERIALIZED_SESSION_LIFECYCLE_M34.md).
+
+## Kitchen transport recovery and health (M33)
+
+- Transport `onError` and `onDone` must move an active session to `disconnected`; never report `live` while its notification transport is known to be down.
+- Reconnect is single-flight and must subscribe before reconciling the scope-wide durable journal. A replacement session becomes `live` only after authoritative replay/snapshot reconciliation succeeds.
+- Do not add automatic retry loops or timers to `ky_kitchen`; host composition owns connectivity policy, retry cadence and backoff.
+- Keep transport health distinct from durable journal failure. A replay failure remains `failed`, and transport recovery alone is not proof of synchronization.
+- See [F&B Kitchen transport recovery and health visibility M33](../../Docs/architecture/fnb/FNB_KITCHEN_TRANSPORT_RECOVERY_HEALTH_M33.md).
+
+## Kitchen synchronization lifecycle hardening (M32)
+
+- Durable synchronization and its checkpoint are trusted-scope-wide. Do not pass a station filter to the transport or snapshot adapter when advancing a scope checkpoint; filtered snapshots can omit other stations' changes.
+- Station filtering belongs to the board/controller projection. Keep the session's stationId parameters only as compatibility inputs unless a future design introduces independently keyed station checkpoints and proves atomicity.
+- Reconnect must drain the old subscription and in-flight recovery before creating a replacement subscription. Never allow two lifecycle generations to race snapshot application or checkpoint replacement.
+- Disposal must fence new starts and transport callbacks before awaiting teardown; stop must finish in a deterministic stopped state.
+- See [F&B Kitchen synchronization lifecycle hardening M32](../../Docs/architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md).
+
+
+## Kitchen cross-instance synchronization coordination (M35)
+
+- A session lifecycle queue protects only one session object. It does not
+  serialize another session, isolate, process or worker using the same scope.
+- When multiple sessions can recover the same trusted scope, inject one shared
+  `KitchenTicketSyncScopeCoordinator` into all of them. It must serialize the
+  complete snapshot/replay/apply/checkpoint recovery transaction by scope.
+- For multi-process or multi-worker deployments, the coordinator must be
+  backed by a distributed/database primitive with lease expiry, crash recovery
+  and bounded acquisition. Never substitute a static or isolate-local mutex.
+- If no coordinator is injected, adapters must independently provide
+  equivalent transactional atomicity and idempotent apply semantics; the
+  session does not claim cross-instance exclusion.
+- See
+  [F&B Kitchen cross-instance synchronization coordination M35](../../Docs/architecture/fnb/FNB_KITCHEN_CROSS_INSTANCE_COORDINATION_M35.md).
