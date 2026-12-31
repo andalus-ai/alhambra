@@ -113,14 +113,18 @@ void main() {
       );
     });
 
-    test('maps absent snapshot to shared outbox-records absence evidence', () async {
+    test(
+      'maps absent snapshot to shared outbox-records absence evidence',
+      () async {
       final observation = await store.inspectOutboxRecordsEvidence();
 
       expect(observation.kind, POSOutboxBootstrapEvidenceKind.outboxRecords);
       expect(observation.status, POSOutboxBootstrapEvidenceStatus.absent);
     });
 
-    test('maps an empty snapshot to positive outbox-records evidence', () async {
+    test(
+      'maps an empty snapshot to positive outbox-records evidence',
+      () async {
       await store.write(const <String, Object?>{});
 
       final observation = await store.inspectOutboxRecordsEvidence();
@@ -129,7 +133,9 @@ void main() {
       expect(observation.status, POSOutboxBootstrapEvidenceStatus.present);
     });
 
-    test('maps an unreadable snapshot to unknown bootstrap evidence', () async {
+    test(
+      'maps an unreadable snapshot to unknown bootstrap evidence',
+      () async {
       final rawStore = StoreRef<String, Object?>(
         SembastPOSOrderSaveOutboxSnapshotStore.defaultStoreName,
       );
