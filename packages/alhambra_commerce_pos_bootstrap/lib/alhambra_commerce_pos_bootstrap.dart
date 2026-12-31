@@ -7,3 +7,4 @@ library alhambra_commerce_pos_bootstrap;
 
 export 'src/pos_outbox_bootstrap.dart';
 export 'src/pos_outbox_bootstrap_evidence.dart';
+export 'src/pos_outbox_bootstrap_evidence_source.dart';
