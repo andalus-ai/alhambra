@@ -364,5 +364,28 @@ Future<RealtimeSubscriptionConformanceReport>
     }
   });
 
+  await runCase('authenticated principal mismatch is denied without data', () async {
+    await adapter.reset();
+    await adapter.createStream(scope);
+    await adapter.append(scope: scope, payload: 'private');
+    final session = await adapter.subscribe(
+      request(afterSequence: 0, principalId: 'principal-b'),
+    );
+    try {
+      final frame = await firstFrame(session);
+      if (frame.type != RealtimeSubscriptionConformanceFrameType.rejected) {
+        throw StateError('Cross-principal subscription was not rejected.');
+      }
+      if (frame.errorCode == null ||
+          frame.sequence != null ||
+          frame.recoveryStatus != null ||
+          frame.replayedThroughSequence != null) {
+        throw StateError('Unauthorized response disclosed protected metadata.');
+      }
+    } finally {
+      await session.cancel();
+    }
+  });
+
   return RealtimeSubscriptionConformanceReport(List.unmodifiable(results));
 }
