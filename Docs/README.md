@@ -375,4 +375,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
 
+- [Commerce POS storage presence contract M36](architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md) — introduces an additive absent/present/unknown snapshot inspection port; legacy adapters remain compatible but cannot assert absence through the new API.
 - [Android SQLite background process termination M34](MOBILE_SQLITE_ANDROID_BACKGROUND_PROCESS_RESTART_M34.md) — commits native SQLite data, backgrounds and force-stops the Android emulator app, then verifies committed-row recovery from a fresh process without clearing app data.
