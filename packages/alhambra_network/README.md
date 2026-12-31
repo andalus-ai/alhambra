@@ -92,9 +92,9 @@ proof.
 ## RT-08 event ordering and checkpoints
 
 `RealtimeEventCheckpointTracker` classifies subscription events using the
-server-issued integer `RealtimeMessage.sequence`, scoped monotonically to
+server-issued positive integer `RealtimeMessage.sequence`, scoped monotonically to
 one subscription. An optional opaque string `payload.cursor` is retained as
-the resume token. Events without a non-negative integer sequence are rejected.
+the resume token. Events without a positive integer sequence are rejected.
 The first observed event establishes the local baseline; subsequent events
 are classified as contiguous, duplicate/stale, or a gap.
 
@@ -114,13 +114,13 @@ their own transaction/outbox/inbox strategy or make handlers idempotent.
 The tracker serializes operations per subscription and rejects stale commit
 decisions when the checkpoint has changed.
 
-The current RT-07 subscribe wire contract does not negotiate cursor resume.
-RT-08 therefore provides client-side ordering/checkpoint primitives only; it
-does not automatically attach a cursor to subscribe requests, request server
-backfill, or claim durable replay. A future server contract must define cursor
-retention, resume semantics, sequence scope/reset behavior and gap recovery
-before those features are enabled. Domain consumers must still reconcile
-against their authoritative source of truth.
+RT-09 now defines the versioned server contract for optional cursor resume,
+retention outcomes and replay-to-live ordering. Resume remains disabled by
+default and may be enabled only when the selected backend passes the RT-09
+conformance requirements. Domain consumers must still reconcile against
+their authoritative source of truth.
+
+
 
 `RealtimeSendQueue` is also available as a standalone transport-neutral
 primitive. Its sender must represent one ordered write operation. Discarding
@@ -148,3 +148,35 @@ Focused realtime tests include `test/realtime_event_checkpoint_test.dart`
 and `test/realtime_subscription_coordinator_test.dart`. Pure-Dart tests do
 not verify a live backend, cursor retention/backfill, TLS, DNS, native
 platform behavior or a concrete transport.
+
+
+## RT-09 server subscription and recovery contract
+
+The versioned wire value types are available through
+`RealtimeSubscriptionProtocol`, `RealtimeSubscriptionResumePosition`,
+`RealtimeSubscriptionRecoveryMetadata`,
+`RealtimeSubscriptionReplayComplete` and
+`RealtimeSubscriptionRecoveryRequired`. Subscription operation envelopes use
+schema `alhambra.realtime.subscription` version 1. The complete backend
+contract is specified in
+`Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md`.
+
+RT-09 defines durable, contiguous per-subscription sequence assignment,
+optional resume positions, explicit cursor-expired/unsupported outcomes and a
+replay-complete barrier. A server must capture a replay high-water mark,
+buffer concurrent live events, emit replay through the barrier, then flush
+buffered live events in order. Authorization and tenant isolation are always
+server-owned. Resume remains opt-in and must not be enabled until the backend
+implements the full contract; a cursor is never authorization proof.
+
+
+## RT-10 backend conformance
+
+Backend integration tests can import
+`package:alhambra_network/alhambra_network_testing.dart` and implement
+`RealtimeSubscriptionConformanceAdapter`. The shared suite verifies
+transactional sequence continuity, replay/live barrier ordering, explicit
+retention and cursor failures, and tenant authorization without exposing
+retention metadata.
+
+See [the RT-10 backend conformance harness](../../Docs/architecture/REALTIME_BACKEND_CONFORMANCE_RT10.md).

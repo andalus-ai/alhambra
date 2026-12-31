@@ -131,9 +131,9 @@ final class RealtimeEventCheckpointTracker {
       );
     }
     final sequence = message.sequence;
-    if (sequence is! int || sequence < 0) {
+    if (sequence is! int || sequence < 1) {
       throw const FormatException(
-        'Subscription events require a non-negative integer sequence.',
+        'Subscription events require a positive integer sequence.',
       );
     }
     final rawCursor = message.payload?['cursor'];

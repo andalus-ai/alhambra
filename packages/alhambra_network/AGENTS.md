@@ -32,7 +32,8 @@ These rules apply to `packages/alhambra_network/**`.
 
 - `RealtimeSubscriptionCoordinator` coordinates local desired intent with a ready session using explicit server acknowledgements. Call `attach` only after a fresh session handshake; it restores desired subscriptions and requires matching request/subscription/operation acknowledgement fields.
 - Preserve desired intent on detach and on rejected/timeout subscribe. Remove desired intent after acknowledged unsubscribe, or immediately while detached. Only forward events for subscriptions acknowledged on the current session.
-- Treat selectors and subscription IDs as untrusted data, not authorization. Server-side authorization and tenant scoping are mandatory. Do not persist or infer durable cursors, replay missed events, or claim delivery/order guarantees across sessions.
+- The coordinator delegates event classification and checkpoint commits to the canonical injected `RealtimeEventCheckpointTracker`; do not add a second checkpoint store or duplicate ordering state. Consumers call `RealtimeSubscriptionEvent.commit()` only after processing, or `RealtimeSubscriptionGap.commitAfterGapRecovery()` after reconciliation.
+- Treat selectors and subscription IDs as untrusted data, not authorization. Server-side authorization and tenant scoping are mandatory. Resume is opt-in and only allowed against an RT-09-conformant backend.
 - Fence queued subscription operations by session generation; fail pending acknowledgements on session loss and ignore stale or mismatched acknowledgements.
 
 
@@ -40,9 +41,31 @@ These rules apply to `packages/alhambra_network/**`.
 - Receiving/classifying an event must not advance a checkpoint. Consumers commit only after successful processing; duplicate/stale events do not advance state.
 - Surface sequence gaps explicitly. Do not silently skip or commit across a gap; only allow explicit gap-recovery commit after the consumer has reconciled via backfill or an authoritative snapshot.
 - `RealtimeSubscriptionCheckpointStore` implementations must atomically replace a subscription checkpoint. Application side effects and checkpoint persistence are not automatically one transaction; consumers own idempotency or inbox/outbox/transaction strategy.
-- Do not send resume cursors or claim durable replay until a versioned server contract defines cursor resume, retention, sequence reset and backfill semantics.
+- Do not enable resume or claim durable replay unless the selected backend implements and passes the versioned RT-09 server contract, including retention, sequence continuity, authorization and replay-to-live handoff.
 - Realtime subscription event sequence numbers are positive integers scoped to one subscription; never infer a global order across subscriptions.
 - Suppress events at or below the consumer-committed checkpoint. Report forward gaps separately and do not forward them as normal events until missing positions are recovered by an explicit server contract.
 - Receiving or delivering an event must never advance a checkpoint. Advance only through explicit consumer commit after successful processing; persist before updating in-memory state.
 - Checkpoint stores are injected, database-neutral contracts. Durable implementations must provide atomic monotonic saves and define crash consistency. The default in-memory store is not durable.
-- Send resume sequence/cursor fields only when the host explicitly enables server-resume support. The server must authorize, retain and replay events; client resume metadata alone is not a durability guarantee.
+- Send the versioned nested resume position only when the host explicitly enables server-resume support. The server must authorize, retain and replay events under RT-09; client resume metadata alone is not a durability guarantee.
+
+- The RT-09 server subscription contract is specified in `Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md`; keep the package's wire DTOs and documentation aligned with that canonical contract.
+- Server sequence assignment is durable, contiguous and scoped to one logical subscription stream. Sequence allocation and event append must be atomic; do not order by timestamps or reset a stream on reconnect.
+- Resume requests carry only the last consumer-committed sequence and an opaque cursor. Cursors are not credentials; backend authorization always derives principal and tenant from the authenticated connection.
+- Replay must use a fixed high-water mark and an explicit replay-complete barrier before buffered live events are flushed. Never interleave live events ahead of replay or silently skip expired retention.
+- Servers must return explicit cursor-expired, cursor-invalid, unsupported or retention-gap outcomes. Do not silently downgrade a requested replay to live-only delivery.
+- Do not enable resume in a host until its backend passes the RT-09 replay, retention, tenant-isolation and replay-to-live handoff conformance scenarios.
+
+
+- Keep the RT-10 conformance API in the separate
+  `alhambra_network_testing.dart` entrypoint; never export test-support APIs
+  from the production barrel.
+- Backend conformance adapters must exercise real durable append, rollback,
+  authenticated tenant authorization, retention and replay components. A
+  deterministic fake validates the harness only and is not production
+  conformance evidence.
+- Preserve the RT-09 replay pause contract: replayStarted completes only after
+  authorization, live buffering registration and high-water capture; release
+  replay only after a concurrent live append is committed.
+- Run shared RT-10 scenarios plus backend-specific concurrency, revocation,
+  cursor-scope, retention-leakage, cancellation and resource-quota tests before
+  enabling resume. Do not add Numou dependencies to this package.

@@ -81,6 +81,14 @@ This index organizes Alhambra documentation by capability and ownership. The evi
 - [Component/module consolidation](../COMPONENT_MODULE_CONSOLIDATION.md)
 - [Legacy component migration](../COMPONENT_PLUGIN_MIGRATION_M1.md)
 
+## Networking and realtime infrastructure
+
+- [Realtime protocol foundation RT-01](../architecture/REALTIME_PROTOCOL_CONTRACT_RT01.md)
+- [Realtime server subscription recovery contract RT-09](../architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md)
+- [Realtime backend conformance harness RT-10](../architecture/REALTIME_BACKEND_CONFORMANCE_RT10.md) — shared test-support entrypoint for backend sequence, replay, retention and tenant-isolation verification.
+
+The canonical implementation owner is `packages/alhambra_network`; platform transports and downstream backend adapters remain independently selectable.
+
 ## Plugin API, runtime and lifecycle
 
 - [Plugin developer guide](../PLUGIN_DEVELOPER_GUIDE.md)

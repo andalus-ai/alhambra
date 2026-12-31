@@ -99,6 +99,7 @@ A new implementation must not bypass registration by being described as an inter
 - Home, Admin and Workspace are reusable shells. Dashboard is an optional contribution, not the shell itself.
 - Reuse the existing Alhambra plugin API/runtime/host/SDK and contribution registries. Do not introduce a parallel plugin manager or manifest format.
 - Numou may be the default downstream service integration in consuming product hosts, but Alhambra remains neutral and accepts alternative host implementations through injectable contracts.
+- The existing `packages/alhambra_network` package owns transport-neutral realtime protocol contracts and the separate `alhambra_network_testing.dart` test-support entrypoint. Backend conformance adapters belong in the owning backend's integration-test source set; do not create a second Alhambra package or add a downstream Numou dependency for this test support.
 - A directory, manifest, README, demo or successful unit test does not by itself prove plugin readiness, independent releaseability, platform support or production durability.
 
 ## Registration change checklist

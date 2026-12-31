@@ -3,10 +3,25 @@ import 'dart:async';
 import 'package:alhambra_network/alhambra_network.dart';
 import 'package:test/test.dart';
 
+final class _SubscriptionCheckpointStore
+    implements RealtimeSubscriptionCheckpointStore {
+  final Map<String, RealtimeSubscriptionCheckpoint> values = {};
+
+  @override
+  Future<RealtimeSubscriptionCheckpoint?> load(String subscriptionId) async =>
+      values[subscriptionId];
+
+  @override
+  Future<void> save(RealtimeSubscriptionCheckpoint checkpoint) async {
+    values[checkpoint.subscriptionId] = checkpoint;
+  }
+}
+
 final class _SubscriptionSocket implements WebSocketClient {
-  _SubscriptionSocket({this.accept = true});
+  _SubscriptionSocket({this.accept = true, this.recovery});
 
   final bool accept;
+  final Map<String, Object?>? recovery;
   final StreamController<WebSocketEvent> controller =
       StreamController<WebSocketEvent>.broadcast(sync: true);
   final List<RealtimeMessage> sent = [];
@@ -36,6 +51,7 @@ final class _SubscriptionSocket implements WebSocketClient {
               'operation': payload['operation'],
               'accepted': accept,
               if (!accept) 'error_code': 'subscription.denied',
+              if (recovery != null) 'recovery': recovery,
             },
           )));
     }
@@ -87,8 +103,11 @@ void main() {
         selector: 'tenant.orders',
       ));
 
-      expect(socket.sent.map((message) => message.kind),
-          contains(RealtimeSubscriptionMessageKind.subscribe));
+      final subscribeRequest = socket.sent.singleWhere((message) =>
+          message.kind == RealtimeSubscriptionMessageKind.subscribe);
+      expect(subscribeRequest.schemaId, RealtimeSubscriptionProtocol.schemaId);
+      expect(subscribeRequest.schemaVersion,
+          RealtimeSubscriptionProtocol.schemaVersion);
       socket.receive(RealtimeMessage(
         messageId: 'event-1',
         kind: RealtimeSubscriptionMessageKind.event,
@@ -100,7 +119,147 @@ void main() {
 
       expect(received, hasLength(1));
       expect(received.single.subscription.id, 'orders');
+      await received.single.commit();
+      expect(
+        (await coordinator.checkpointFor('orders'))?.sequence,
+        1,
+      );
       await eventSubscription.cancel();
+      await coordinator.dispose();
+      await session.dispose();
+    });
+
+
+
+    test('publishes typed recovery metadata from subscribe acknowledgement',
+        () async {
+      final socket = _SubscriptionSocket(recovery: const {
+        'status': 'replaying',
+        'requested_after_sequence': 4,
+        'replay_through_sequence': 9,
+        'stream_head_sequence': 9,
+      });
+      final session = await _readySession(socket);
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      final acknowledgements = <RealtimeSubscriptionAcknowledgement>[];
+      final acknowledgementSubscription =
+          coordinator.acknowledgements.listen(acknowledgements.add);
+      await coordinator.attach(session);
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'orders',
+        selector: 'tenant.orders',
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(acknowledgements, hasLength(1));
+      expect(
+        acknowledgements.single.recovery?.status,
+        RealtimeSubscriptionRecoveryStatus.replaying,
+      );
+      expect(
+        acknowledgements.single.recovery?.replayThroughSequence,
+        9,
+      );
+
+      await acknowledgementSubscription.cancel();
+      await coordinator.dispose();
+      await session.dispose();
+    });
+
+
+    test('surfaces replay-complete and recovery-required protocol messages',
+        () async {
+      final socket = _SubscriptionSocket();
+      final session = await _readySession(socket);
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      final barriers = <RealtimeSubscriptionReplayComplete>[];
+      final recovery = <RealtimeSubscriptionRecoveryRequired>[];
+      final barrierSubscription =
+          coordinator.replayCompletions.listen(barriers.add);
+      final recoverySubscription =
+          coordinator.recoveryRequirements.listen(recovery.add);
+      await coordinator.attach(session);
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'orders',
+        selector: 'tenant.orders',
+      ));
+
+      socket.receive(RealtimeMessage(
+        messageId: 'replay-complete',
+        kind: RealtimeSubscriptionProtocol.replayComplete,
+        sentAt: DateTime.utc(2026),
+        payload: const {
+          'subscription_id': 'orders',
+          'replayed_through_sequence': 8,
+          'stream_head_sequence': 8,
+        },
+      ));
+      socket.receive(RealtimeMessage(
+        messageId: 'recovery-required',
+        kind: RealtimeSubscriptionProtocol.recoveryRequired,
+        sentAt: DateTime.utc(2026),
+        payload: const {
+          'subscription_id': 'orders',
+          'recovery': {
+            'status': 'cursor_expired',
+            'requested_after_sequence': 3,
+            'earliest_available_sequence': 10,
+            'stream_head_sequence': 18,
+            'error_code': 'subscription.cursor_expired',
+          },
+        },
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(barriers, hasLength(1));
+      expect(barriers.single.replayedThroughSequence, 8);
+      expect(recovery, hasLength(1));
+      expect(
+        recovery.single.recovery.status,
+        RealtimeSubscriptionRecoveryStatus.cursorExpired,
+      );
+
+      await barrierSubscription.cancel();
+      await recoverySubscription.cancel();
+      await coordinator.dispose();
+      await session.dispose();
+    });
+
+    test('sends the last committed position in the versioned resume object',
+        () async {
+      final socket = _SubscriptionSocket();
+      final session = await _readySession(socket);
+      final store = _SubscriptionCheckpointStore()
+        ..values['orders'] = RealtimeSubscriptionCheckpoint(
+          subscriptionId: 'orders',
+          sequence: 42,
+          cursor: 'opaque-cursor',
+        );
+      final coordinator = RealtimeSubscriptionCoordinator(
+        checkpointTracker: RealtimeEventCheckpointTracker(store: store),
+        supportsServerResume: true,
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'orders',
+        selector: 'tenant.orders',
+      ));
+      await coordinator.attach(session);
+
+      final request = socket.sent.singleWhere((message) =>
+          message.kind == RealtimeSubscriptionMessageKind.subscribe);
+      final resume = request.payload?['resume'];
+      expect(resume, isA<Map<String, Object?>>());
+      final position = RealtimeSubscriptionResumePosition.fromJson(
+        Map<String, Object?>.from(resume! as Map),
+      );
+      expect(position.afterSequence, 42);
+      expect(position.cursor, 'opaque-cursor');
+
       await coordinator.dispose();
       await session.dispose();
     });
