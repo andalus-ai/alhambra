@@ -8,7 +8,7 @@ import 'package:alhambra_data/alhambra_data.dart';
 final class CashSqliteMigrator {
   const CashSqliteMigrator();
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   Future<void> migrate(Database database) async {
     await database.transaction((tx) async {
@@ -30,7 +30,8 @@ final class CashSqliteMigrator {
           'Finance Cash schema $current is newer than supported $schemaVersion.',
         );
       }
-      if (current == 0) {
+      var version = current;
+      if (version == 0) {
         await _createV1(tx);
         if (rows.isEmpty) {
           await tx.execute(
@@ -41,11 +42,55 @@ final class CashSqliteMigrator {
             'UPDATE finance_cash_schema SET version = 1 WHERE singleton = 1 AND version = 0',
           );
         }
+        version = 1;
       }
-      if (current != 0 && current != schemaVersion) {
-        throw StateError('No Finance Cash migration path from $current.');
+      if (version == 1) {
+        await _migrateV2(tx);
+        await tx.execute(
+          'UPDATE finance_cash_schema SET version = 2 WHERE singleton = 1 AND version = 1',
+        );
+        version = 2;
+      }
+      if (version != schemaVersion) {
+        throw StateError('No Finance Cash migration path from $version.');
       }
     });
+  }
+
+
+  Future<void> _migrateV2(DatabaseTransaction tx) async {
+    await tx.execute('''
+      CREATE TABLE finance_cash_count_reviews (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        count_id TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        status_code TEXT NOT NULL CHECK (status_code IN (
+          'pending', 'approvedForAdjustment', 'rejected'
+        )),
+        actor_id TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        occurred_at_micros INTEGER NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, count_id, revision),
+        FOREIGN KEY (tenant_id, legal_entity_id, count_id)
+          REFERENCES finance_cash_counts(tenant_id, legal_entity_id, count_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER finance_cash_count_reviews_no_update
+      BEFORE UPDATE ON finance_cash_count_reviews
+      BEGIN
+        SELECT RAISE(ABORT, 'finance_cash_count_reviews is append-only');
+      END
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER finance_cash_count_reviews_no_delete
+      BEFORE DELETE ON finance_cash_count_reviews
+      BEGIN
+        SELECT RAISE(ABORT, 'finance_cash_count_reviews is append-only');
+      END
+    ''');
   }
 
   int _readVersion(Object? value) {
