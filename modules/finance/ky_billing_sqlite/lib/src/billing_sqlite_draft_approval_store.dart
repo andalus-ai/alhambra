@@ -39,7 +39,7 @@ final class BillingSqliteDraftApprovalStore
     );
     if (existingEvent.isNotEmpty) {
       final eventRow = existingEvent.single;
-      if (!_matchesEvent(eventRow, request, actorId, occurredAt)) {
+      if (!_matchesEvent(eventRow, request, actorId)) {
         throw const BillingDraftApprovalConflict('event_id_reused');
       }
       final current = await _readState(tx, scope, request.draftId);
@@ -204,10 +204,7 @@ final class BillingSqliteDraftApprovalStore
     Map<String, Object?> row,
     BillingDraftApprovalRequest request,
     String actorId,
-    DateTime occurredAt,
   ) =>
-      // The persisted timestamp is store-generated on the first attempt;
-      // a retry may arrive with a later clock reading but the same intent.
       row['draft_id'] == request.draftId &&
       row['draft_revision'] == request.draftRevision &&
       row['from_status'] == _statusCode(request.expectedStatus) &&
