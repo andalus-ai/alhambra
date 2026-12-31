@@ -350,3 +350,11 @@ repository-level `AGENTS.md`.
 - Do not set `inspectionWasAtomic` unless one host-owned lock or serializable
   transaction has been independently verified to cover every required source.
 - See [POS bootstrap evidence bridge M39](../../../Docs/architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_BRIDGE_M39.md).
+
+## POS host evidence-source contract (M40)
+
+- Implement one `POSOutboxBootstrapEvidenceSource` per existing M34 evidence kind; always scope reads with the trusted tenant/store scope.
+- Return `unknown` for unavailable, malformed, unreadable or inconclusive sources. Never infer absence from I/O or permission failures.
+- The M40 collector is sequential and always marks its inventory non-atomic. It is useful for conservative inspection and existing-store detection only; it cannot authorize new-store bootstrap.
+- Do not set `inspectionWasAtomic` by copying or modifying an M40 collector result. A production backend must independently enforce and verify one atomic inspect-and-reserve boundary.
+- See [POS host evidence-source contract M40](../../../Docs/architecture/commerce/COMMERCE_POS_HOST_EVIDENCE_SOURCE_CONTRACT_M40.md).
