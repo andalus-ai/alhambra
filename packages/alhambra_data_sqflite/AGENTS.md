@@ -195,3 +195,17 @@ These rules supplement the repository root `AGENTS.md`.
   exception rollback tests and from power-loss or arbitrary kill-timing claims.
 - Do not add production fault-injection switches or adapter lifecycle policy
   to support the test.
+
+
+## Android SQLite recovery integrity verification M36
+
+- After M35's fresh-process recovery from an interrupted native transaction,
+  run `PRAGMA integrity_check` and require the result to be exactly `ok`
+  before trusting recovered rows.
+- Repeat the integrity check after a new committed write, then verify the
+  expected committed-row set and continued database usability.
+- Keep the check in the Android native integration test; do not add a
+  production integrity-check policy or change the host-selected journal mode.
+- A successful integrity check is structural evidence at the observation
+  point only; it does not prove power-loss durability, physical-device
+  reliability, arbitrary kill timing, corruption repair or cross-process safety.

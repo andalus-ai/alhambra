@@ -60,6 +60,11 @@ void main() {
 
     try {
       await database.open();
+      final integrityBefore = await database.query('PRAGMA integrity_check');
+      expect(integrityBefore, [
+        {'integrity_check': 'ok'},
+      ]);
+
       final rows = await database.query(
         'SELECT value FROM transaction_records ORDER BY id',
       );
@@ -71,6 +76,11 @@ void main() {
         'INSERT INTO transaction_records (value) VALUES (:value)',
         parameters: {'value': 'committed-after-relaunch'},
       );
+      final integrityAfter = await database.query('PRAGMA integrity_check');
+      expect(integrityAfter, [
+        {'integrity_check': 'ok'},
+      ]);
+
       final recoveredRows = await database.query(
         'SELECT value FROM transaction_records ORDER BY id',
       );
