@@ -10,19 +10,17 @@ import '../widgets/sidebar/admin_sidebar.dart';
 /// Administration host entry point.
 ///
 /// New hosts should provide [config] and use the canonical shared AdminShell.
-/// The legacy [body]-only form remains available temporarily for migration;
-/// it continues to use the old app-coupled header/sidebar/footer composition.
+/// The legacy [body]-only form remains available temporarily and accepts
+/// explicit host navigation contributions while consumers migrate.
 class AdminScreen extends ConsumerWidget {
-  /// Host-owned AdminShell composition, including branding and trusted nav.
   final AdminShellConfig? config;
-
-  /// Optional externally-owned selection controller.
   final ShellController? shellController;
-
-  /// Optional host router/navigation adapter.
   final NavigationService? navigationService;
 
-  /// Legacy content-only API. Prefer [config] for all new integrations.
+  /// Navigation supplied by the host for the deprecated body-only layout.
+  @Deprecated('Provide AdminShellConfig through config instead.')
+  final List<NavigationSection> legacyNavigationSections;
+
   @Deprecated('Provide AdminShellConfig through config instead.')
   final Widget? body;
 
@@ -31,8 +29,8 @@ class AdminScreen extends ConsumerWidget {
     this.config,
     this.shellController,
     this.navigationService,
-    @Deprecated('Provide AdminShellConfig through config instead.')
-    this.body,
+    this.legacyNavigationSections = const [],
+    @Deprecated('Provide AdminShellConfig through config instead.') this.body,
   }) : assert(
          config == null || body == null,
          'Use AdminShellConfig slots instead of combining config and body.',
@@ -48,11 +46,9 @@ class AdminScreen extends ConsumerWidget {
         navigationService: navigationService,
       );
     }
-
     return _buildLegacyLayout(context, ref);
   }
 
-  /// Kept as a migration bridge until all old AdminScreen callers are moved.
   Widget _buildLegacyLayout(BuildContext context, WidgetRef ref) {
     final sidebarMode = ref.watch(sidebarModeProvider);
     final isNarrow = MediaQuery.sizeOf(context).width < 600;
@@ -62,7 +58,10 @@ class AdminScreen extends ConsumerWidget {
         child: Row(
           children: [
             if (!isNarrow && sidebarMode != SidebarMode.hidden)
-              const AdminSidebar(),
+              AdminSidebar(
+                sections: legacyNavigationSections,
+                navigationService: navigationService,
+              ),
             Expanded(
               child: Column(
                 children: [
@@ -76,7 +75,13 @@ class AdminScreen extends ConsumerWidget {
         ),
       ),
       drawer: isNarrow
-          ? const Drawer(child: AdminSidebar(isDrawer: true))
+          ? Drawer(
+              child: AdminSidebar(
+                isDrawer: true,
+                sections: legacyNavigationSections,
+                navigationService: navigationService,
+              ),
+            )
           : null,
     );
   }
