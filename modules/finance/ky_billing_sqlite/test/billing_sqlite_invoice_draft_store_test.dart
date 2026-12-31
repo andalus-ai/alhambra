@@ -211,7 +211,7 @@ void main() {
         scope: _scope(),
         request: request,
         actorId: 'submitter-1',
-        occurredAt: at,
+        occurredAt: at.add(const Duration(minutes: 5)),
       );
       expect(first.status, BillingDraftApprovalStatus.submitted);
       expect(first.replayed, isFalse);
