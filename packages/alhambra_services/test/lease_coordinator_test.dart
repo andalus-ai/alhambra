@@ -118,6 +118,35 @@ void main() {
       );
     });
 
+
+    test('acquisition timeout does not invoke the protected action', () async {
+      final store = _MemoryLeaseStore();
+      final held = await store.tryAcquire(
+        scopeKey: 'scope-a',
+        ownerId: 'worker-held',
+        leaseDuration: const Duration(seconds: 1),
+      );
+      var invoked = false;
+      final coordinator = LeaseCoordinator(
+        store: store,
+        ownerId: 'worker-waiting',
+        leaseDuration: const Duration(seconds: 1),
+        renewalInterval: const Duration(milliseconds: 100),
+        acquireTimeout: const Duration(milliseconds: 15),
+        acquireRetryInterval: const Duration(milliseconds: 5),
+      );
+
+      await expectLater(
+        coordinator.runExclusive<void>(
+          scopeKey: 'scope-a',
+          action: (_) async => invoked = true,
+        ),
+        throwsA(isA<LeaseUnavailableException>()),
+      );
+      expect(invoked, isFalse);
+      expect(await store.release(fence: held!.fence), isTrue);
+    });
+
     test('rejects invalid scopes and lease timing', () async {
       final store = _MemoryLeaseStore();
       expect(
