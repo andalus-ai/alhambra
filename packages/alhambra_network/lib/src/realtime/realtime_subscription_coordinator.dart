@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'protocol_message.dart';
 import 'realtime_session_client.dart';
-import 'realtime_subscription_checkpoint.dart';
+import 'realtime_event_checkpoint.dart';
+import 'realtime_subscription_events.dart';
 import 'realtime_subscription_contract.dart';
 import 'realtime_subscription_registry.dart';
 
@@ -212,10 +213,11 @@ final class RealtimeSubscriptionCoordinator {
       throw StateError('Expected sequence $expected, got ${event.sequence}.');
     }
     final next = RealtimeSubscriptionCheckpoint(
+      subscriptionId: subscriptionId,
       sequence: event.sequence,
       cursor: event.cursor,
     );
-    await checkpointStore.save(subscriptionId, next);
+    await checkpointStore.save(next);
     _checkpoints[subscriptionId] = next;
     _uncommittedEvents.remove(subscriptionId);
   }
