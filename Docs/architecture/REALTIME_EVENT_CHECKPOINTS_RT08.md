@@ -15,7 +15,7 @@ Client-side contract implementation. This milestone does not change the RT-07 wi
 
 ## Event metadata
 
-Subscription events use the existing `RealtimeMessage.sequence` envelope field. RT-08 requires it to be a non-negative integer, monotonically increasing within one subscription. It is not globally ordered across subscriptions. An optional non-empty string `payload.cursor` carries an opaque server resume token.
+Subscription events use the existing `RealtimeMessage.sequence` envelope field. RT-08 requires it to be a positive integer, monotonically increasing within one subscription. It is not globally ordered across subscriptions. An optional non-empty string `payload.cursor` carries an opaque server resume token.
 
 The server must define sequence scope, initial baseline, reset behavior and cursor validity. The first event observed by a fresh local tracker establishes its baseline when no checkpoint exists. This is not proof that earlier events were not missed.
 
