@@ -113,6 +113,57 @@ void main() {
     await stream.close();
   });
 
+  test('transport errors expose disconnected health and concurrent reconnects share one recovery', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final sync = _Sync(stream.stream);
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: sync,
+      replayPort: _Replay([_page(const [], 0), _page(const [], 0)]),
+      checkpointPort: _Checkpoint(),
+      snapshotPort: _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)),
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {},
+    );
+    await session.start();
+    stream.addError(StateError('transport lost'));
+    await Future<void>.delayed(Duration.zero);
+    expect(session.status, KitchenTicketSyncSessionStatus.disconnected);
+    expect(session.isTransportConnected, isFalse);
+
+    final results = await Future.wait([
+      session.reconnect(),
+      session.reconnect(),
+    ]);
+    expect(results, hasLength(2));
+    expect(sync.subscriptions, 2);
+    expect(session.status, KitchenTicketSyncSessionStatus.live);
+    expect(session.isTransportConnected, isTrue);
+    await session.dispose();
+    await stream.close();
+  });
+
+  test('reconnect does not report live when durable journal reconciliation fails', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final replay = _Replay([_page(const [], 0), _page(const [], 0)]);
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(stream.stream),
+      replayPort: replay,
+      checkpointPort: _Checkpoint(),
+      snapshotPort: _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)),
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {},
+    );
+    await session.start();
+    replay.failure = StateError('journal unavailable');
+    stream.addError(StateError('transport lost'));
+    await Future<void>.delayed(Duration.zero);
+
+    await expectLater(session.reconnect(), throwsStateError);
+    expect(session.status, KitchenTicketSyncSessionStatus.failed);
+    await session.dispose();
+    await stream.close();
+  });
+
   test('dispose fences future starts and finishes in stopped state', () async {
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
     final session = KitchenTicketSyncSession(
@@ -180,8 +231,10 @@ class _Replay implements KitchenTicketSyncReplayPort {
   final List<KitchenTicketSyncReplayPage> pages;
   int reads = 0;
   int head = 0;
+  Object? failure;
   @override
   Future<KitchenTicketSyncReplayPage> replayAfter({required String trustedScopeId, required KitchenTicketSyncCursor cursor, required int limit}) async {
+    if (failure != null) throw failure!;
     final page = pages[reads++];
     if (!page.cursorExpired && page.nextCursor.position > head) head = page.nextCursor.position;
     return page;

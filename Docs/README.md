@@ -377,6 +377,7 @@ navigation layer; do not add another long inventory to this file.
 - [F&B Kitchen real-time synchronization cursor reporting M31](architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_CURSOR_REPORTING_M31.md) — fixes stale cursor reporting after durable event replay and expired-cursor snapshot recovery.
 
 - [F&B Kitchen synchronization lifecycle hardening M32](architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md) — keeps durable sync scope-wide and serializes reconnect/disposal lifecycle transitions.
+- [F&B Kitchen transport recovery and health visibility M33](architecture/fnb/FNB_KITCHEN_TRANSPORT_RECOVERY_HEALTH_M33.md) — distinguishes disconnected/reconnecting from synchronization/live, deduplicates concurrent reconnect requests, and keeps retry scheduling host-owned.
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
 - [Commerce POS host persistence integration readiness M37](architecture/commerce/COMMERCE_POS_HOST_PERSISTENCE_READINESS_M37.md) — verifies the app/adapter dependency boundary, classifies current Sembast VM evidence and defines the host, mobile, encryption, recovery and bootstrap acceptance gates.
 

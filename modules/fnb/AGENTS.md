@@ -1020,6 +1020,14 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See [F&B Kitchen real-time synchronization cursor reporting M31](../../Docs/architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_CURSOR_REPORTING_M31.md).
 
 
+## Kitchen transport recovery and health (M33)
+
+- Transport `onError` and `onDone` must move an active session to `disconnected`; never report `live` while its notification transport is known to be down.
+- Reconnect is single-flight and must subscribe before reconciling the scope-wide durable journal. A replacement session becomes `live` only after authoritative replay/snapshot reconciliation succeeds.
+- Do not add automatic retry loops or timers to `ky_kitchen`; host composition owns connectivity policy, retry cadence and backoff.
+- Keep transport health distinct from durable journal failure. A replay failure remains `failed`, and transport recovery alone is not proof of synchronization.
+- See [F&B Kitchen transport recovery and health visibility M33](../../Docs/architecture/fnb/FNB_KITCHEN_TRANSPORT_RECOVERY_HEALTH_M33.md).
+
 ## Kitchen synchronization lifecycle hardening (M32)
 
 - Durable synchronization and its checkpoint are trusted-scope-wide. Do not pass a station filter to the transport or snapshot adapter when advancing a scope checkpoint; filtered snapshots can omit other stations' changes.
