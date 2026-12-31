@@ -47,6 +47,7 @@ class KitchenTicketSyncSession {
     required KitchenTicketSyncSnapshotPort snapshotPort,
     required Future<void> Function(KitchenTicketSyncSnapshot snapshot) applySnapshot,
     required Future<void> Function(KitchenTicketSyncEvent event) applyEvent,
+    this.scopeCoordinator,
     this.maxBufferedNotifications = 4096,
     this.pageSize = 100,
     this.maxPagesPerRound = 20,
@@ -82,6 +83,9 @@ class KitchenTicketSyncSession {
   final KitchenTicketSyncSnapshotPort _snapshotPort;
   final Future<void> Function(KitchenTicketSyncSnapshot) _applySnapshot;
   final Future<void> Function(KitchenTicketSyncEvent) _applyEvent;
+  /// Optional host-owned cross-instance recovery lock. When omitted, this
+  /// instance relies on transactional/idempotent adapter guarantees only.
+  final KitchenTicketSyncScopeCoordinator? scopeCoordinator;
   final KitchenTicketSyncRecoveryRunner _recoveryRunner;
   final int maxBufferedNotifications;
   final int pageSize;
@@ -160,7 +164,13 @@ class KitchenTicketSyncSession {
     final active = _running;
     if (active != null) return active;
     late final Future<KitchenTicketSyncSessionResult> run;
-    run = _synchronize().whenComplete(() {
+    final coordinated = scopeCoordinator == null
+        ? _synchronize()
+        : scopeCoordinator!.runExclusive<KitchenTicketSyncSessionResult>(
+            trustedScopeId: trustedScopeId,
+            action: _synchronize,
+          );
+    run = coordinated.whenComplete(() {
       _running = null;
       if (_started && !_disposed && _bufferedNotifications > 0) {
         unawaited(synchronize());
