@@ -92,6 +92,7 @@ void main() {
       socket.receive(RealtimeMessage(
         messageId: 'event-1',
         kind: RealtimeSubscriptionMessageKind.event,
+        sequence: 1,
         sentAt: DateTime.utc(2026),
         payload: const {'subscription_id': 'orders', 'order_id': 'o-1'},
       ));
