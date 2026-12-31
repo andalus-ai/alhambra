@@ -38,6 +38,7 @@ export 'src/realtime/realtime_subscription_registry.dart';
 export 'src/realtime/realtime_subscription_checkpoint.dart';
 export 'src/realtime/realtime_subscription_coordinator.dart';
 export 'src/realtime/realtime_event_checkpoint.dart';
+export 'src/realtime/realtime_subscription_contract.dart';
 export 'src/realtime/realtime_session_client.dart';
 export 'src/realtime/realtime_send_queue.dart';
 export 'src/realtime/realtime_reconnect_manager.dart';
