@@ -119,3 +119,28 @@ AdminScreen(
 ```
 
 The deprecated `AdminScreen(body: ...)` path defaults to no navigation unless the host explicitly supplies `legacyNavigationSections`. The host integration and composer contract tests live under `alhambra_app/test/modules/admin/` because `modules/admin` is source-only and has no independent Flutter package test target. This avoids silently coupling the reusable module to a product-wide registry. Migrate legacy callers to host contributions before removing the compatibility path.
+
+
+## Admin presentation profiles (M5)
+
+`AdminShellConfig.style` selects one of three named presentation profiles. All profiles use the same `AdminShell`, host-owned navigation, capability slots and shared `AppShell`; they are not separate Admin implementations.
+
+| Profile | Intended use | Content arrangement |
+| --- | --- | --- |
+| `AdminVisualStyle.defaultStyle` | Recommended general-purpose experience | Balanced adaptive layout; uses two columns when there is enough width and supporting content. |
+| `AdminVisualStyle.standard` | Conventional business administration | Readable single-column flow with a more generous content gutter and a 1200 px maximum canvas. |
+| `AdminVisualStyle.advanced` | Dense operational or enterprise workspace | Wider canvas, tighter spacing and a two-column composition on sufficiently wide screens. |
+
+Example:
+
+```dart
+AdminShellConfig(
+  shell: ShellConfig(title: 'Administration'),
+  style: AdminVisualStyle.advanced,
+  overview: overviewWidget,
+  moduleAdministration: modulesWidget,
+  operations: operationsWidget,
+)
+```
+
+`AdminLayoutMode` remains an explicit content-arrangement override for hosts that need to force a single or two-column flow regardless of the selected profile. Profiles only affect presentation; they do not change authorization, navigation ownership, feature availability, data density inside contributed widgets or responsive breakpoints owned by the shared UI shell. The default profile preserves the previous behavior for existing consumers.
