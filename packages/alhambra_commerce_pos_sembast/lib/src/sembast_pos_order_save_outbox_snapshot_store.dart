@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:alhambra_commerce_pos_bootstrap/alhambra_commerce_pos_bootstrap.dart';
 import 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
 import 'package:sembast/sembast.dart';
 
@@ -57,6 +58,26 @@ final class SembastPOSOrderSaveOutboxSnapshotStore
       // evidence of absence. Keep this conservative even for adapter errors.
       return const POSOrderSaveOutboxSnapshotUnknown();
     }
+  }
+
+  /// Maps this one snapshot observation into the shared bootstrap evidence
+  /// vocabulary. This is only the outboxRecords observation; it does not
+  /// inspect any other evidence source or establish an atomic boundary.
+  Future<POSOutboxBootstrapEvidenceObservation>
+  inspectOutboxRecordsEvidence() async {
+    final result = await inspectSnapshot();
+    final status = switch (result) {
+      POSOrderSaveOutboxSnapshotAbsent() =>
+        POSOutboxBootstrapEvidenceStatus.absent,
+      POSOrderSaveOutboxSnapshotPresent() =>
+        POSOutboxBootstrapEvidenceStatus.present,
+      POSOrderSaveOutboxSnapshotUnknown() =>
+        POSOutboxBootstrapEvidenceStatus.unknown,
+    };
+    return POSOutboxBootstrapEvidenceObservation(
+      kind: POSOutboxBootstrapEvidenceKind.outboxRecords,
+      status: status,
+    );
   }
 
   @override
