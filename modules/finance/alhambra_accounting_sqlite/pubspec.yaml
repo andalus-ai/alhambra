@@ -12,5 +12,7 @@ dependencies:
   sqlite3: ^2.4.0
 
 dev_dependencies:
+  ky_money:
+    path: ../ky_money
   test: ^1.25.0
   lints: ^6.0.0
