@@ -40,12 +40,12 @@ These rules apply to `packages/alhambra_network/**`.
 - Receiving/classifying an event must not advance a checkpoint. Consumers commit only after successful processing; duplicate/stale events do not advance state.
 - Surface sequence gaps explicitly. Do not silently skip or commit across a gap; only allow explicit gap-recovery commit after the consumer has reconciled via backfill or an authoritative snapshot.
 - `RealtimeSubscriptionCheckpointStore` implementations must atomically replace a subscription checkpoint. Application side effects and checkpoint persistence are not automatically one transaction; consumers own idempotency or inbox/outbox/transaction strategy.
-- Do not send resume cursors or claim durable replay until a versioned server contract defines cursor resume, retention, sequence reset and backfill semantics.
+- Do not enable resume or claim durable replay unless the selected backend implements and passes the versioned RT-09 server contract, including retention, sequence continuity, authorization and replay-to-live handoff.
 - Realtime subscription event sequence numbers are positive integers scoped to one subscription; never infer a global order across subscriptions.
 - Suppress events at or below the consumer-committed checkpoint. Report forward gaps separately and do not forward them as normal events until missing positions are recovered by an explicit server contract.
 - Receiving or delivering an event must never advance a checkpoint. Advance only through explicit consumer commit after successful processing; persist before updating in-memory state.
 - Checkpoint stores are injected, database-neutral contracts. Durable implementations must provide atomic monotonic saves and define crash consistency. The default in-memory store is not durable.
-- Send resume sequence/cursor fields only when the host explicitly enables server-resume support. The server must authorize, retain and replay events; client resume metadata alone is not a durability guarantee.
+- Send the versioned nested resume position only when the host explicitly enables server-resume support. The server must authorize, retain and replay events under RT-09; client resume metadata alone is not a durability guarantee.
 
 - The RT-09 server subscription contract is specified in `Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md`; keep the package's wire DTOs and documentation aligned with that canonical contract.
 - Server sequence assignment is durable, contiguous and scoped to one logical subscription stream. Sequence allocation and event append must be atomic; do not order by timestamps or reset a stream on reconnect.
