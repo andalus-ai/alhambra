@@ -13,6 +13,7 @@ modules/finance/                     # family / discovery boundary only
   alhambra_finance_cash_application/  # host authorization and application orchestration
   alhambra_finance_cash_sqlite/       # optional SQLite persistence adapter
   alhambra_accounting/                # neutral Flutter-independent Accounting contracts
+  alhambra_accounting_sqlite/         # optional neutral SQLite adapter for Accounting
   wallet/                            # exact-money wallet account/transaction contracts
   ky_currency/                       # legacy currency/FX source; migration candidate
   accounting/                         # legacy Accounting UI/source
@@ -78,10 +79,11 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | Source path | Classification | Direction |
 |---|---|---|
 | `ky_money/` | Shared primitive package | Keep small; preserve exact arithmetic and serialization contract |
-| `alhambra_accounting/` | Neutral Accounting core contracts | SDK-only package; scope and non-ledger snapshot contracts extracted; ledger/domain extraction remains staged |
+| `alhambra_accounting/` | Neutral Accounting core contracts | SDK-only package; exact-money posting and master-data contracts are database-independent |
 | `wallet/` | New Flutter-independent wallet account snapshot and exact transaction contracts | Additive Finance capability over `ky_money`; Passenger migration remains pending |
 | `ky_accounting/`, `accounting/` | Accounting capability + legacy UI/source | Canonical Alhambra Accounting ownership; neutral package migration is additive and consumer-driven |
-| `ky_accounting_sqlite/` | Optional persistence adapter | Keep outside Accounting domain; embedded/single-host scope only; neutral package identity is a staged migration |
+| `alhambra_accounting_sqlite/` | Neutral optional SQLite adapter | Depends only on `alhambra_accounting` and `sqlite3`; exact posting and master-data persistence; embedded/single-host scope |
+| `ky_accounting_sqlite/` | Legacy SQLite compatibility package | Retains the double-based `ky_accounting` adapter and forwards exact/master-data APIs for existing imports; new consumers use `alhambra_accounting_sqlite` |
 | `ky_billing_domain/` | New Flutter-independent exact invoice totals contract over `ky_money` | Additive contract; no legacy DTO or persistence migration yet |
 | `ky_billing/`, `billing/` | Billing candidate + substantial legacy source | Harvest selectively; package shell and host dependencies still need repair |
 | `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
