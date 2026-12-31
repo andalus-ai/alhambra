@@ -50,8 +50,8 @@ class AdminScreen extends ConsumerWidget {
   }
 
   Widget _buildLegacyLayout(BuildContext context, WidgetRef ref) {
-    final sidebarMode = ref.watch(sidebarModeProvider);
-    final isNarrow = MediaQuery.sizeOf(context).width < 600;
+    final mode = ref.watch(sidebarModeProvider);
+    final narrow = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
       body: SafeArea(
