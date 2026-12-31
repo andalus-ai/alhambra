@@ -81,7 +81,7 @@ independently so CI can display the precise failed contract.
 - Keep a separate deterministic fake adapter test for validating the harness
   itself. It is not evidence that a production backend conforms.
 - Run database-specific concurrency tests for simultaneous appends and
-  transaction rollback; adapter isolation and the five shared scenarios do
+  transaction rollback; adapter isolation and the six shared scenarios do
   not replace stress testing.
 - Run security tests for revoked permissions, cross-tenant cursor reuse,
   selector authorization, retention metadata leakage and resource quotas.
