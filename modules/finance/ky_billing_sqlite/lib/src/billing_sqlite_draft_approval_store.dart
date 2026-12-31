@@ -135,7 +135,8 @@ final class BillingSqliteDraftApprovalStore
       replayed: false,
       events: await _readEvents(tx, scope, request.draftId),
     );
-  });
+    });
+  }
 
   Future<_ApprovalState> _readState(
     DatabaseTransaction tx,
