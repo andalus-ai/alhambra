@@ -7,11 +7,12 @@ import 'realtime_subscription_events.dart';
 import 'realtime_subscription_contract.dart';
 import 'realtime_subscription_registry.dart';
 
+/// Backwards-compatible aliases for the canonical protocol identifiers.
 abstract final class RealtimeSubscriptionMessageKind {
-  static const subscribe = 'realtime.subscription.subscribe';
-  static const unsubscribe = 'realtime.subscription.unsubscribe';
-  static const acknowledgement = 'realtime.subscription.ack';
-  static const event = 'realtime.subscription.event';
+  static const subscribe = RealtimeSubscriptionProtocol.subscribe;
+  static const unsubscribe = RealtimeSubscriptionProtocol.unsubscribe;
+  static const acknowledgement = RealtimeSubscriptionProtocol.acknowledgement;
+  static const event = RealtimeSubscriptionProtocol.event;
 }
 
 /// Server acknowledgement for a subscription operation.
