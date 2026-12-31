@@ -378,6 +378,7 @@ navigation layer; do not add another long inventory to this file.
 
 - [F&B Kitchen synchronization lifecycle hardening M32](architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md) — keeps durable sync scope-wide and serializes reconnect/disposal lifecycle transitions.
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
+- [Commerce POS host persistence integration readiness M37](architecture/commerce/COMMERCE_POS_HOST_PERSISTENCE_READINESS_M37.md) — verifies the app/adapter dependency boundary, classifies current Sembast VM evidence and defines the host, mobile, encryption, recovery and bootstrap acceptance gates.
 
 - [Android SQLite interrupted transaction process kill M35](MOBILE_SQLITE_ANDROID_INTERRUPTED_TRANSACTION_KILL_M35.md) — force-stops the Android emulator app after a mutation executes inside an uncommitted native transaction, then verifies only prior committed data survives a fresh process launch.
 
