@@ -13,7 +13,7 @@ import 'package:sembast/sembast.dart';
 /// This adapter does not encrypt data. Do not use it for production sales or
 /// customer data until the host has supplied and verified an encryption layer.
 final class SembastPOSOrderSaveOutboxSnapshotStore
-    implements POSOrderSaveOutboxSnapshotStore {
+    implements POSOrderSaveOutboxSnapshotPresenceStore {
   SembastPOSOrderSaveOutboxSnapshotStore(
     this._database, {
     String storeName = defaultStoreName,
@@ -40,6 +40,23 @@ final class SembastPOSOrderSaveOutboxSnapshotStore
     final value = await _store.record(_recordKey).get(_database);
     if (value == null) return null;
     return Map<String, Object?>.from(value);
+  }
+
+  @override
+  Future<POSOrderSaveOutboxSnapshotReadResult> inspectSnapshot() async {
+    try {
+      final value = await _store.record(_recordKey).get(_database);
+      if (value == null) {
+        return const POSOrderSaveOutboxSnapshotAbsent();
+      }
+      return POSOrderSaveOutboxSnapshotPresent(
+        Map<String, Object?>.from(value),
+      );
+    } on Object {
+      // A failed read, type mismatch or otherwise unreadable record is not
+      // evidence of absence. Keep this conservative even for adapter errors.
+      return const POSOrderSaveOutboxSnapshotUnknown();
+    }
   }
 
   @override

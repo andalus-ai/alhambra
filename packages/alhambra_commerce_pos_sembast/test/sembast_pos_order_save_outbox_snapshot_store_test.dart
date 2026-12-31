@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'package:alhambra_commerce_pos_sembast/alhambra_commerce_pos_sembast.dart';
-import 'package:sembast/sembast.dart' show Database;
+import 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
+import 'package:sembast/sembast.dart' show Database, StoreRef;
 import 'package:sembast/sembast_io.dart' show databaseFactoryIo;
 import 'package:test/test.dart';
 
@@ -58,6 +59,57 @@ void main() {
       store = SembastPOSOrderSaveOutboxSnapshotStore(database);
 
       expect(await store.read(), snapshot);
+    });
+
+    test('reports absent only after a successful missing-record lookup', () async {
+      expect(
+        await store.inspectSnapshot(),
+        isA<POSOrderSaveOutboxSnapshotAbsent>(),
+      );
+    });
+
+    test('reports present for an existing empty snapshot', () async {
+      await store.write(const <String, Object?>{});
+
+      final result = await store.inspectSnapshot();
+
+      expect(result, isA<POSOrderSaveOutboxSnapshotPresent>());
+      expect(
+        (result as POSOrderSaveOutboxSnapshotPresent).snapshot,
+        isEmpty,
+      );
+    });
+
+    test('reports present with the stored snapshot', () async {
+      const snapshot = <String, Object?>{
+        'revision': 4,
+        'entries': <Object?>[],
+      };
+      await store.write(snapshot);
+
+      final result = await store.inspectSnapshot();
+
+      expect(result, isA<POSOrderSaveOutboxSnapshotPresent>());
+      expect(
+        (result as POSOrderSaveOutboxSnapshotPresent).snapshot,
+        snapshot,
+      );
+    });
+
+    test('reports unknown when the stored record is unreadable', () async {
+      // Simulate a record written outside this adapter with an incompatible
+      // value type. A typed Map read must not turn this into "absent".
+      final rawStore = StoreRef<String, Object?>(
+        SembastPOSOrderSaveOutboxSnapshotStore.defaultStoreName,
+      );
+      await rawStore
+          .record(SembastPOSOrderSaveOutboxSnapshotStore.defaultRecordKey)
+          .put(database, 'not-a-snapshot-map');
+
+      expect(
+        await store.inspectSnapshot(),
+        isA<POSOrderSaveOutboxSnapshotUnknown>(),
+      );
     });
 
     test('failed JSON encoding preserves the last committed snapshot', () async {
