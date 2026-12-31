@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:alhambra_commerce_pos_bootstrap/alhambra_commerce_pos_bootstrap.dart';
 import 'package:alhambra_commerce_pos_domain/alhambra_commerce_pos_domain.dart';
 import 'package:alhambra_commerce_pos_sembast/alhambra_commerce_pos_sembast.dart';
 import 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
@@ -110,6 +111,36 @@ void main() {
         await store.inspectSnapshot(),
         isA<POSOrderSaveOutboxSnapshotUnknown>(),
       );
+    });
+
+    test('maps absent snapshot to shared outbox-records absence evidence', () async {
+      final observation = await store.inspectOutboxRecordsEvidence();
+
+      expect(observation.kind, POSOutboxBootstrapEvidenceKind.outboxRecords);
+      expect(observation.status, POSOutboxBootstrapEvidenceStatus.absent);
+    });
+
+    test('maps an empty snapshot to positive outbox-records evidence', () async {
+      await store.write(const <String, Object?>{});
+
+      final observation = await store.inspectOutboxRecordsEvidence();
+
+      expect(observation.kind, POSOutboxBootstrapEvidenceKind.outboxRecords);
+      expect(observation.status, POSOutboxBootstrapEvidenceStatus.present);
+    });
+
+    test('maps an unreadable snapshot to unknown bootstrap evidence', () async {
+      final rawStore = StoreRef<String, Object?>(
+        SembastPOSOrderSaveOutboxSnapshotStore.defaultStoreName,
+      );
+      await rawStore
+          .record(SembastPOSOrderSaveOutboxSnapshotStore.defaultRecordKey)
+          .put(database, 'not-a-snapshot-map');
+
+      final observation = await store.inspectOutboxRecordsEvidence();
+
+      expect(observation.kind, POSOutboxBootstrapEvidenceKind.outboxRecords);
+      expect(observation.status, POSOutboxBootstrapEvidenceStatus.unknown);
     });
 
     test('failed JSON encoding preserves the last committed snapshot', () async {
