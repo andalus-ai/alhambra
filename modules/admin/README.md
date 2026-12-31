@@ -21,6 +21,29 @@ A host constructs `AdminShellConfig` with a `ShellConfig` (branding, trusted nav
 
 The Admin module must not own authentication/session retrieval, tenant selection, permissions, route policy, persistence, notification delivery, analytics fetching, module activation or operational commands. Those are host or capability responsibilities injected as presentation inputs and callbacks.
 
+## Canonical host integration (M2)
+
+New hosts should construct `AdminShellConfig` and pass it to `AdminScreen(config: ...)`. The screen delegates directly to the shared `AdminShell` in `alhambra_ui`; it does not create a second scaffold, sidebar, header or navigation state.
+
+```dart
+AdminScreen(
+  config: AdminShellConfig(
+    shell: ShellConfig(
+      title: 'Administration',
+      navigationSections: trustedAdminNavigation,
+    ),
+    overview: organizationOverview,
+    identityAccess: identityAccessScreen,
+    moduleAdministration: moduleManagementScreen,
+  ),
+  navigationService: hostNavigationService,
+)
+```
+
+The host owns `trustedAdminNavigation`, the authorization decision behind it, the route adapter and each supplied feature widget. `NavigationItem.requiredPermission` is descriptive metadata, not a substitute for server-side authorization. Supply a `ShellController` only when selection state must be coordinated with another host surface; otherwise the shared shell owns its controller lifecycle.
+
+The legacy `AdminScreen(body: ...)` form remains as a deprecated migration bridge. Do not add new consumers to it. It retains the old app-coupled header/sidebar/footer until consumer tracing and migration are complete. Supplying both `config` and `body` is rejected by an assertion.
+
 ## Transitional source and known risks
 
 The existing `screens/admin_layout.dart` and adjacent widgets are legacy app-coupled code. They currently reference app-local auth/user and notification implementations, a hard-coded demo identity, a separate sidebar/theme state model, and a dashboard import from another legacy module. Treat these as migration candidates, not canonical contracts. Keep compatibility while tracing imports, exports, routes, providers, persisted preferences and consumers; do not bulk-delete or move them based on folder names.
@@ -34,7 +57,7 @@ The first compatibility correction ensures a missing body does not crash and avo
 - Public package API: none established by this folder.
 - Plugin readiness and standalone releaseability: not established.
 - Host composition: required; host owns identity, authorization, routing, data, localization, persistence and lifecycle.
-- Verification: run focused module/app tests and the repository catalog checks after each implementation increment. This source-only tree currently has no independent package test target.
+- Verification: run the host integration test at `alhambra_app/test/modules/admin/admin_screen_test.dart`, the relevant Flutter analyzer/tests, and repository catalog checks. The source-only module has no independent package test target.
 
 ## Migration sequence
 
