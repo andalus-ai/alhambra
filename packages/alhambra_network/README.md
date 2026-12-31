@@ -114,13 +114,7 @@ their own transaction/outbox/inbox strategy or make handlers idempotent.
 The tracker serializes operations per subscription and rejects stale commit
 decisions when the checkpoint has changed.
 
-The current RT-07 subscribe wire contract does not negotiate cursor resume.
-RT-08 therefore provides client-side ordering/checkpoint primitives only; it
-does not automatically attach a cursor to subscribe requests, request server
-backfill, or claim durable replay. A future server contract must define cursor
-retention, resume semantics, sequence scope/reset behavior and gap recovery
-before those features are enabled. Domain consumers must still reconcile
-against their authoritative source of truth.
+RT-09 now defines the versioned server contract for optional cursor resume,\nretention outcomes and replay-to-live ordering. Resume remains disabled by\ndefault and may be enabled only when the selected backend passes the RT-09\nconformance requirements. Domain consumers must still reconcile against\ntheir authoritative source of truth.\n\n
 
 `RealtimeSendQueue` is also available as a standalone transport-neutral
 primitive. Its sender must represent one ordered write operation. Discarding
@@ -169,18 +163,6 @@ buffered live events in order. Authorization and tenant isolation are always
 server-owned. Resume remains opt-in and must not be enabled until the backend
 implements the full contract; a cursor is never authorization proof.
 
-
-## RT-09 server recovery contract
-
-The versioned `alhambra.realtime.subscription` schema defines optional
-`resume: { after_sequence, cursor }` metadata, explicit recovery outcomes and
-a replay-complete high-water barrier. The cursor is opaque metadata, never
-authorization. The backend derives tenant/principal from the authenticated
-connection, persists events before publishing, and must not silently downgrade
-an expired or unsupported resume request to live-only delivery.
-
-See [the RT-09 server subscription contract](../../Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md)
-for the canonical wire and security contract.
 
 ## RT-10 backend conformance
 
