@@ -61,13 +61,17 @@ The current suite verifies:
 2. Historical events are emitted in order, the replay-complete barrier
    identifies the captured high-water mark, and concurrent live events follow
    the barrier without overtaking replay.
-3. Expired retained history produces an explicit `cursor_expired` or
+3. Resume starts strictly after the last committed sequence and accepts the
+   matching opaque cursor position.
+4. An unsupported resume request produces an explicit `unsupported` recovery
+   outcome rather than silently falling back to live-only delivery.
+5. Expired retained history produces an explicit `cursor_expired` or
    `retention_gap` recovery-required result.
-4. An invalid cursor produces an explicit `cursor_invalid` result rather than
-   silently falling back to live-only delivery.
-5. A caller authenticated for another tenant is denied without receiving
+6. A cursor that does not match the supplied sequence is reported as
+   `cursor_invalid`.
+7. A caller authenticated for another tenant is denied without receiving
    event sequence or retention metadata.
-6. A different principal within the same tenant is also denied without
+8. A different principal within the same tenant is also denied without
    receiving protected stream or retention metadata.
 
 Each scenario resets the adapter fixture. The report records each case
@@ -81,7 +85,7 @@ independently so CI can display the precise failed contract.
 - Keep a separate deterministic fake adapter test for validating the harness
   itself. It is not evidence that a production backend conforms.
 - Run database-specific concurrency tests for simultaneous appends and
-  transaction rollback; adapter isolation and the six shared scenarios do
+  transaction rollback; adapter isolation and the eight shared scenarios do
   not replace stress testing.
 - Run security tests for revoked permissions, cross-tenant cursor reuse,
   selector authorization, retention metadata leakage and resource quotas.
