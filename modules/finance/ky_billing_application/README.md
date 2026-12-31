@@ -58,3 +58,20 @@ A stable caller-allocated draft ID makes retries idempotent: identical
 content replays the original draft; changed source evidence or terms conflict.
 This use case creates drafts only; it does not issue invoices, reserve legal
 numbers, calculate tax/pricing, mutate Commerce, allocate AR or post GL.
+
+ 
+## Approval authorization integration (M24)
+
+`BillingPolicyDraftApprovalAuthorizer` bridges the M21 command authorization
+port to host policy evaluation and append-only authorization evidence. It
+loads original submitter context from persisted history for the exact draft
+revision, validates action/transition pairing, evaluates host policy, and
+records both grants and denials before any state transition. Evidence is
+correlated by the transition event ID. Audit persistence failures fail closed.
+
+The host evaluator owns role/permission, membership, delegation and
+separation-of-duties decisions; Billing does not assume a particular identity
+provider or organizational rule. The audit adapter must be idempotent for
+identical evidence IDs and reject changed-content reuse. Cross-database
+atomicity requires a host-provided outbox or coordinated transaction adapter.
+See `Docs/capabilities/finance/BILLING_APPROVAL_AUTHORIZATION_INTEGRATION_M24.md`.
