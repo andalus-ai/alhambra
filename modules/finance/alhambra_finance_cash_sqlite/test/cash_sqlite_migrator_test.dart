@@ -33,6 +33,7 @@ void main() {
         'finance_cash_movements',
         'finance_cash_entries',
         'finance_cash_counts',
+        'finance_cash_count_reviews',
         'finance_cash_idempotency',
         'finance_cash_audit',
         'finance_cash_outbox',
