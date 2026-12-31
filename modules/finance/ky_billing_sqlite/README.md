@@ -102,3 +102,15 @@ The host still owns role evaluation, separation-of-duties policy, authorization,
 database lifecycle and transaction configuration. SQLite is a local adapter;
 a multi-host deployment needs a server database adapter with equivalent
 atomicity and uniqueness guarantees. See [M21 approval lifecycle](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_APPROVAL_M21.md).
+
+ 
+## M23 approval reads and pending workflows
+
+`BillingSqliteDraftApprovalReader` implements the read-only application port
+for current approval state, chronological immutable history and a pending
+submission inbox. Queries are scoped by tenant and legal entity. The inbox
+uses deterministic keyset pagination and returns only draft ID, revision and
+submission time; it does not return invoice/customer payloads. The host must
+perform separate read authorization through
+`BillingDraftApprovalQueryService`. No schema migration is required (schema
+v4). See [M23 approval read workflows](../../../Docs/capabilities/finance/BILLING_APPROVAL_READ_WORKFLOWS_M23.md).

@@ -434,6 +434,55 @@ void main() {
       final rows = await database.query('SELECT COUNT(*) AS total FROM $table');
       return rows.single['total'] as int;
     }
+
+    test('approval reader returns scoped current state, history and pending inbox', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final writer = BillingSqliteDraftApprovalStore(database: database);
+      final at = DateTime.utc(2026, 12, 31, 3);
+      await writer.transition(
+        scope: _scope(),
+        request: BillingDraftApprovalRequest(
+          draftId: 'draft-1',
+          draftRevision: 1,
+          expectedStatus: BillingDraftApprovalStatus.draft,
+          targetStatus: BillingDraftApprovalStatus.submitted,
+          eventId: 'approval-read-event',
+          reason: 'Ready',
+        ),
+        actorId: 'actor-a',
+        occurredAt: at,
+      );
+
+      final reader = BillingSqliteDraftApprovalReader(database: database);
+      final view = await reader.readApproval(
+        scope: _scope(),
+        draftId: 'draft-1',
+      );
+      expect(view.status, BillingDraftApprovalStatus.submitted);
+      expect(view.draftRevision, 1);
+      expect(view.events, hasLength(1));
+      expect(view.events.single.eventId, 'approval-read-event');
+      expect(view.events.single.reason, 'Ready');
+
+      final page = await reader.listPending(
+        scope: _scope(),
+        query: BillingPendingApprovalQuery(limit: 10),
+      );
+      expect(page.items, hasLength(1));
+      expect(page.items.single.draftId, 'draft-1');
+      expect(page.items.single.draftRevision, 1);
+      expect(page.items.single.submittedAt, at);
+
+      final otherTenant = await reader.listPending(
+        scope: BillingScope(
+          tenantId: 'tenant-other',
+          legalEntityId: 'entity-a',
+          actorId: 'actor-a',
+        ),
+        query: BillingPendingApprovalQuery(limit: 10),
+      );
+      expect(otherTenant.items, isEmpty);
+    });
   });
 }
 
