@@ -111,6 +111,21 @@
         "modules/finance/alhambra_finance_cash_sqlite/README.md",
         "Docs/capabilities/finance/CASH_FOUNDATION_M2B.md"
       ]
+    },
+    {
+      "id": "package:alhambra-finance-cash-application",
+      "kind": "package",
+      "catalog_ref": "Docs/architecture/PACKAGE_CAPABILITY_OWNERSHIP_M2.json#modules/finance/alhambra_finance_cash_application/pubspec.yaml",
+      "name": "Alhambra Finance Cash Application",
+      "status": "present",
+      "owner": "finance-cash",
+      "paths": [
+        "modules/finance/alhambra_finance_cash_application"
+      ],
+      "evidence": [
+        "modules/finance/alhambra_finance_cash_application/README.md",
+        "Docs/capabilities/finance/CASH_FOUNDATION_M2C.md"
+      ]
     }
   ],
   "relationships": [
@@ -189,6 +204,20 @@
         {
           "path": "modules/finance/alhambra_finance_cash_sqlite/README.md",
           "claim": "The optional SQLite adapter implements the persistence ports of the database-independent Finance Cash domain."
+        }
+      ]
+    },
+    {
+      "id": "cash-application-depends-on-cash-domain",
+      "from": "package:alhambra-finance-cash-application",
+      "type": "depends_on",
+      "to": "package:alhambra-finance-cash",
+      "confidence": "documented",
+      "status": "documented",
+      "evidence": [
+        {
+          "path": "modules/finance/alhambra_finance_cash_application/README.md",
+          "claim": "The application package composes trusted execution context, host authorization and Cash persistence ports while depending only on the database-independent Cash domain."
         }
       ]
     }

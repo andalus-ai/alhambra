@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:alhambra_localization/alhambra_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -178,10 +179,12 @@ Future<void> runAlhambraApp({
   container.read(pluginManagerProvider);
   container.read(proPluginHostProvider);
 
-  runApp(UncontrolledProviderScope(
-    container: container,
-    child: const AlhambraApp(),
-  ));
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const AlhambraApp(),
+    ),
+  );
 }
 
 List<DemoDataContributor> _demoDataContributorsFor(

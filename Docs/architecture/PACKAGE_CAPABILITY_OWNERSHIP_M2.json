@@ -3,7 +3,7 @@
   "repository": "andalus-ai/alhambra",
   "ref": "main",
   "snapshot_date": "2026-12-28",
-  "manifest_count": 119,
+  "manifest_count": 120,
   "counts": {
     "product/application": 1,
     "example/demo": 8,
@@ -12,7 +12,7 @@
     "integration-adapter": 4,
     "framework-infrastructure-review": 4,
     "shared-infrastructure": 19,
-    "domain-capability": 10,
+    "domain-capability": 11,
     "neutral-foundation": 2,
     "capability-or-integration-review": 1,
     "shared-infrastructure-adapter": 7,
@@ -853,6 +853,13 @@
       "logical_owner": "finance-cash",
       "disposition": "optional SQLite persistence adapter over alhambra_data.Database; host owns database lifecycle, encryption, backup, recovery and platform qualification",
       "evidence": "modules/finance/alhambra_finance_cash_sqlite/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2B.md; adapter presence does not prove host platform or deployment qualification"
+    },
+    {
+      "path": "modules/finance/alhambra_finance_cash_application/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "finance-cash",
+      "disposition": "application orchestration over trusted host identity, authorization policy and Cash persistence ports; no database or product UI dependency",
+      "evidence": "modules/finance/alhambra_finance_cash_application/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2C.md; application package presence does not prove production host authorization integration"
     }
   ]
 }

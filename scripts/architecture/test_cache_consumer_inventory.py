@@ -16,15 +16,21 @@ class CacheConsumerInventoryTest(unittest.TestCase):
                 "import 'package:alhambra_data/alhambra_data.dart';\n"
                 "late CacheNamespace namespace;\n"
                 "final CacheKeyScope scoped = CacheKeyScope(cache: namespace, scope: 'feature');\n"
-                "Future<void> reset() => namespace.clear();\n", encoding="utf-8")
+                "Future<void> reset() => namespace.clear();\n"
+                "const header = 'Cache-Control';\n"
+                "const note = 'CacheNamespace MemoryCache clear()';\n", encoding="utf-8")
             result = scan(root)
             self.assertEqual(1, result["summary"]["candidateFileCount"])
             candidate = result["candidates"][0]
             self.assertEqual("package:feature", candidate["owner"])
+            self.assertEqual("symbol-reference", candidate["evidenceClass"])
+            self.assertEqual("package-source", candidate["sourceKind"])
             self.assertTrue(candidate["importsCachePackage"])
             self.assertIn(2, candidate["symbols"]["CacheNamespace"])
             self.assertIn(3, candidate["symbols"]["CacheKeyScope"])
             self.assertEqual([4], candidate["possibleClearCalls"])
+            self.assertNotIn("Cache", candidate["symbols"])
+            self.assertNotIn("MemoryCache", candidate["symbols"])
             self.assertIn("manual-review-required", result["scannerMode"])
             self.assertIn("packages/feature/lib/store.dart", markdown_report(result))
 
@@ -38,6 +44,21 @@ class CacheConsumerInventoryTest(unittest.TestCase):
             self.assertEqual(1, result["summary"]["candidateFileCount"])
             self.assertFalse(result["candidates"][0]["importsCachePackage"])
             self.assertEqual(["package:alhambra_data/src/cache/memory_cache.dart"], result["candidates"][0]["cacheImports"])
+            self.assertEqual("symbol-reference", result["candidates"][0]["evidenceClass"])
+
+    def test_import_only_is_not_reported_as_symbol_reference(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "alhambra_app" / "lib" / "feature.dart"
+            source.parent.mkdir(parents=True)
+            source.write_text("import 'package:alhambra_data/alhambra_data.dart';\nfinal value = 1;\n", encoding="utf-8")
+            result = scan(root)
+            candidate = result["candidates"][0]
+            self.assertEqual("import-only", candidate["evidenceClass"])
+            self.assertEqual("host-or-module", candidate["sourceKind"])
+            self.assertEqual(1, result["summary"]["importOnlyFileCount"])
+            self.assertEqual(0, result["summary"]["hostOrModuleSymbolReferenceCount"])
+            self.assertIn("Import-only candidate files (not evidence of Cache use)", markdown_report(result))
 
     def test_ignores_comments_and_generated_files(self):
         with tempfile.TemporaryDirectory() as temporary:

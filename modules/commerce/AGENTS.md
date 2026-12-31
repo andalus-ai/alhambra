@@ -15,6 +15,7 @@ Before changing a capability, read:
 - [Commerce source and dependency audit M2](../../Docs/architecture/commerce/COMMERCE_SOURCE_DEPENDENCY_AUDIT_M2.md)
 - [Commerce Catalog provider boundary M3](../../Docs/architecture/commerce/COMMERCE_CATALOG_PROVIDER_BOUNDARY_M3.md)
 - [Commerce Catalog legacy integration M4](../../Docs/architecture/commerce/COMMERCE_CATALOG_LEGACY_INTEGRATION_M4.md)
+- [Commerce Catalog host authorization audit M5](../../Docs/architecture/commerce/COMMERCE_CATALOG_HOST_AUTHORIZATION_M5.md)
 - [Commerce module inventory](README.md)
 - [Commerce plugin boundaries](../../Docs/COMMERCE_PLUGIN_BOUNDARIES.md)
 - [Plugin developer guide](../../Docs/PLUGIN_DEVELOPER_GUIDE.md)

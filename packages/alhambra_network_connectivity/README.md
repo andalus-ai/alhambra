@@ -21,8 +21,15 @@ final ConnectivityMonitor connectivity = ConnectivityPlusMonitor();
 // Inject the monitor into the host's connectivity-aware capabilities.
 ```
 
-The host owns the monitor's lifecycle and must call
-`ConnectivityPlusMonitor.dispose()` when it is no longer needed.
+The host owns the monitor's lifecycle and must await
+`ConnectivityPlusMonitor.dispose()` when it is no longer needed. Disposal
+cancels the platform subscription before closing the broadcast status stream.
+
+For deterministic adapter tests or controlled integrations, use the
+`ConnectivityPlusMonitor.withSource` constructor with an initial-snapshot
+callback and a stream of connectivity result lists. Production hosts should
+normally use the default constructor so the adapter binds to the platform
+plugin.
 
 ## Semantics and limitations
 
@@ -44,5 +51,8 @@ The host owns the monitor's lifecycle and must call
 Run `flutter analyze` and `flutter test` from this package directory.
 Focused package test: `test/connectivity_plus_monitor_test.dart`. That test
 checks contract availability and the in-memory monitor behavior; it explicitly
-does not exercise real platform plugin events. Require a device-backed
-integration run before claiming native connectivity behavior is verified.
+does not exercise real platform plugin events. The Android emulator integration lane also drives airplane-mode offline and
+online transitions and asserts that the native plugin emits both mapped
+states. A successful current emulator run is required before claiming native
+transition behavior is verified. This remains a link-state check, not an
+internet/backend reachability test.

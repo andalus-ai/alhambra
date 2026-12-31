@@ -34,6 +34,10 @@ Chain read models. See
 and
 [`Docs/architecture/commerce/COMMERCE_CATALOG_PROVIDER_BOUNDARY_M3.md`](../../../Docs/architecture/commerce/COMMERCE_CATALOG_PROVIDER_BOUNDARY_M3.md).
 
+The M5 source audit confirms that the current Identity package provides reusable principals and authorization decisions, but the inspected public contracts do not yet establish a typed tenant/workspace context or channel-publication policy. The legacy Product provider and POS-bound channel presets are not production query/authorization services. Read
+[`Docs/architecture/commerce/COMMERCE_CATALOG_HOST_AUTHORIZATION_M5.md`](../../../Docs/architecture/commerce/COMMERCE_CATALOG_HOST_AUTHORIZATION_M5.md)
+before adding a host adapter. Do not connect the Catalog plugin to legacy providers.
+
 Do not delete the deprecated forwarding export or legacy routes until import,
 export, deep-link, provider and route-consumer audits plus regression tests
 prove compatibility.

@@ -31,3 +31,27 @@ The adapter enables SQLite foreign keys, WAL and a bounded busy timeout. It uses
 Exact posting and companion records must be written through one `runExactInTransaction` callback. A unit-of-work instance permits only one active transaction at a time: nested/overlapping calls fail before touching SQLite, and transaction handles become unusable after commit or rollback. Do not retain a transaction object or use it outside its callback. Read exact outbox rows with explicit tenant and company scope. The exact adapter deliberately rejects legacy transaction methods; do not mix exact and double-based records in one workflow. See [M3-E exact SQLite ledger persistence](../../../Docs/capabilities/finance/M3E_SQLITE_EXACT_LEDGER.md) for schema, replay and migration boundaries.
 
 Run tests with `dart test` from this package directory.
+
+## Master-data schema migration
+
+The exact SQLite schema marker is now version 2. The v1-to-v2 migration is
+additive: it retains exact-ledger tables and legacy posting tables/payloads,
+and adds scoped tables for:
+
+- Chart-of-accounts records, revisions, parent references and canonical code
+  uniqueness within tenant + legal entity + company.
+- Financial periods and optimistic revisions.
+- Immutable financial-period audit evidence with scoped idempotency.
+- Transactional master-data outbox messages.
+
+Financial-period date columns use canonical `YYYY-MM-DD` calendar-date strings.
+SQLite triggers reject inclusive date-range overlaps on insert and range update.
+The adapter's `BEGIN IMMEDIATE` writer transaction serializes competing writes,
+so the overlap check and mutation must execute in the same transaction.
+
+**Boundary:** this migration establishes the durable schema and database
+constraints; it does not yet expose the complete
+`AccountingMasterDataUnitOfWork` CRUD implementation. Do not write these
+tables directly from application code. The next adapter slice must implement
+the neutral transaction contract on this same connection and transaction
+engine, with adapter conformance and restart/rollback tests.

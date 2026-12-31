@@ -8,6 +8,42 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('does not offer camera startup when mounted in background', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+
+    final startButton = tester.widget<FilledButton>(
+      find.byType(FilledButton),
+    );
+    expect(startButton.onPressed, isNull);
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   testWidgets('mounts preview before explicit user start and stops on pause', (
     tester,
   ) async {
@@ -254,9 +290,11 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
 
-    // The host updates immediately instead of waiting for native shutdown.
-    expect(find.text('Start scanning'), findsOneWidget);
-    expect(find.text('Paused — tap Start to scan again'), findsOneWidget);
+    // The host exposes an explicit stopping state and prevents a new start
+    // until native shutdown has completed.
+    expect(find.text('Stopping…'), findsOneWidget);
+    expect(find.text('Start scanning'), findsNothing);
+    expect(find.text('Pausing camera…'), findsOneWidget);
     expect(driver.stopCalls, 1);
 
     // Further background notifications must not enqueue duplicate stops.
@@ -389,6 +427,122 @@ void main() {
     },
   );
 
+  testWidgets(
+    'serializes rapid composition replacements before camera startup',
+    (tester) async {
+      final oldDriver = _FakeDriver()..stopGate = Completer<void>();
+      final oldComposition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: oldDriver),
+      );
+      final middleDriver = _FakeDriver();
+      final middleComposition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: middleDriver),
+      );
+      final currentDriver = _FakeDriver();
+      final currentComposition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: currentDriver),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: oldComposition),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start scanning'));
+      await tester.pumpAndSettle();
+      expect(oldDriver.startCalls, 1);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: middleComposition),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(oldDriver.stopCalls, 1);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: currentComposition),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Start scanning'));
+      await tester.pump();
+
+      expect(currentDriver.startCalls, 0);
+      expect(middleDriver.disposeCalls, 0);
+      expect(find.text('Starting…'), findsOneWidget);
+
+      oldDriver.stopGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(oldDriver.disposeCalls, 1);
+      expect(middleDriver.disposeCalls, 1);
+      expect(currentDriver.startCalls, 1);
+      expect(find.text('Stop scanning'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(currentDriver.disposeCalls, 1);
+    },
+  );
+
+  testWidgets('fails closed when a replaced composition cannot be disposed', (
+    tester,
+  ) async {
+    final oldDriver = _FakeDriver();
+    final oldComposition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: oldDriver),
+    );
+    final replacementDriver = _FakeDriver();
+    final replacementComposition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: replacementDriver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: oldComposition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(oldDriver.startCalls, 1);
+
+    oldDriver.stopError = StateError('native stop failed');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: replacementComposition),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+
+    expect(oldDriver.stopCalls, 1);
+    expect(replacementDriver.startCalls, 0);
+    expect(
+      find.text(
+        'Unable to release the previous camera. Close and reopen the scanner.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Close and reopen scanner'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(replacementDriver.disposeCalls, 1);
+  });
+
   testWidgets('coalesces user and lifecycle stop requests', (tester) async {
     final driver = _FakeDriver()..stopGate = Completer<void>();
     final composition = POSMobileHardwareComposition(
@@ -460,6 +614,70 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  testWidgets('does not allow a new start while user stop is pending', (
+    tester,
+  ) async {
+    final driver = _FakeDriver()..stopGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop scanning'));
+    await tester.pump();
+
+    expect(find.text('Stopping…'), findsOneWidget);
+    expect(find.text('Start scanning'), findsNothing);
+    expect(driver.startCalls, 1);
+
+    driver.stopGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Start scanning'), findsOneWidget);
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
+  testWidgets('disposes a composition safely during pending startup', (
+    tester,
+  ) async {
+    final driver = _FakeDriver()..startGate = Completer<void>();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    driver.startGate!.complete();
+    await tester.pumpAndSettle();
+
+    // The adapter's disposal queue owns native shutdown even though the host
+    // has already been removed and its pending start continuation is stale.
+    expect(driver.stopCalls, 1);
     expect(driver.disposeCalls, 1);
   });
 
