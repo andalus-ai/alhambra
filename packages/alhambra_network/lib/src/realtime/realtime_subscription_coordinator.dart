@@ -21,6 +21,7 @@ final class RealtimeSubscriptionAcknowledgement {
     required this.operation,
     required this.accepted,
     this.errorCode,
+    this.recovery,
   });
 
   final String requestId;
@@ -28,6 +29,7 @@ final class RealtimeSubscriptionAcknowledgement {
   final String operation;
   final bool accepted;
   final String? errorCode;
+  final RealtimeSubscriptionRecoveryMetadata? recovery;
 }
 
 /// An ordered server event. Call [RealtimeSubscriptionCoordinator.commitEvent]
@@ -328,11 +330,13 @@ final class RealtimeSubscriptionCoordinator {
     final operation = payload['operation'];
     final accepted = payload['accepted'];
     final errorCode = payload['error_code'];
+    final rawRecovery = payload['recovery'];
     if (requestId is! String ||
         subscriptionId is! String ||
         operation is! String ||
         accepted is! bool ||
-        (errorCode != null && errorCode is! String)) {
+        (errorCode != null && errorCode is! String) ||
+        (rawRecovery != null && rawRecovery is! Map)) {
       return;
     }
     final pending = _pending[requestId];
@@ -340,12 +344,27 @@ final class RealtimeSubscriptionCoordinator {
         pending.completer.isCompleted ||
         pending.subscriptionId != subscriptionId ||
         pending.operation != operation) return;
+    RealtimeSubscriptionRecoveryMetadata? recovery;
+    if (rawRecovery is Map) {
+      try {
+        recovery = RealtimeSubscriptionRecoveryMetadata.fromJson(
+          Map<String, Object?>.from(rawRecovery),
+        );
+      } on FormatException catch (error) {
+        pending.completer.completeError(error);
+        return;
+      } on ArgumentError catch (error) {
+        pending.completer.completeError(error);
+        return;
+      }
+    }
     pending.completer.complete(RealtimeSubscriptionAcknowledgement(
       requestId: requestId,
       subscriptionId: subscriptionId,
       operation: operation,
       accepted: accepted,
       errorCode: errorCode as String?,
+      recovery: recovery,
     ));
   }
 
