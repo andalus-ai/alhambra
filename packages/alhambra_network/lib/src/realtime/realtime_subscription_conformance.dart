@@ -22,11 +22,11 @@ final class RealtimeSubscriptionConformanceScope {
 final class RealtimeSubscriptionConformanceEvent {
   const RealtimeSubscriptionConformanceEvent({
     required this.sequence,
-    required this.cursor,
+    this.cursor,
   });
 
   final int sequence;
-  final String cursor;
+  final String? cursor;
 }
 
 final class RealtimeSubscriptionConformanceRequest {
@@ -325,7 +325,7 @@ Future<RealtimeSubscriptionConformanceReport>
     final session = await adapter.subscribe(
       request(
         afterSequence: committed.sequence,
-        cursor: 'mismatched-${committed.cursor}',
+        cursor: 'mismatched-${committed.sequence}',
       ),
     );
     try {
