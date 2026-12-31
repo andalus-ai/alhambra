@@ -114,13 +114,13 @@ their own transaction/outbox/inbox strategy or make handlers idempotent.
 The tracker serializes operations per subscription and rejects stale commit
 decisions when the checkpoint has changed.
 
-The current RT-07 subscribe wire contract does not negotiate cursor resume.
-RT-08 therefore provides client-side ordering/checkpoint primitives only; it
-does not automatically attach a cursor to subscribe requests, request server
-backfill, or claim durable replay. A future server contract must define cursor
-retention, resume semantics, sequence scope/reset behavior and gap recovery
-before those features are enabled. Domain consumers must still reconcile
-against their authoritative source of truth.
+RT-09 now defines the versioned server contract for optional cursor resume,
+retention outcomes and replay-to-live ordering. Resume remains disabled by
+default and may be enabled only when the selected backend passes the RT-09
+conformance requirements. Domain consumers must still reconcile against
+their authoritative source of truth.
+
+
 
 `RealtimeSendQueue` is also available as a standalone transport-neutral
 primitive. Its sender must represent one ordered write operation. Discarding
@@ -168,3 +168,15 @@ buffer concurrent live events, emit replay through the barrier, then flush
 buffered live events in order. Authorization and tenant isolation are always
 server-owned. Resume remains opt-in and must not be enabled until the backend
 implements the full contract; a cursor is never authorization proof.
+
+
+## RT-10 backend conformance
+
+Backend integration tests can import
+`package:alhambra_network/alhambra_network_testing.dart` and implement
+`RealtimeSubscriptionConformanceAdapter`. The shared suite verifies
+transactional sequence continuity, replay/live barrier ordering, explicit
+retention and cursor failures, and tenant authorization without exposing
+retention metadata.
+
+See [the RT-10 backend conformance harness](../../Docs/architecture/REALTIME_BACKEND_CONFORMANCE_RT10.md).
