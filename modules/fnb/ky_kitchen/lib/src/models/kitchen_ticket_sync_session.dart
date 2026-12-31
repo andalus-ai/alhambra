@@ -342,7 +342,7 @@ class KitchenTicketSyncSession {
     await _stop(finalStatus: KitchenTicketSyncSessionStatus.reconnecting);
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
     _status = KitchenTicketSyncSessionStatus.reconnecting;
-    return start(stationId: stationId);
+    return _start(stationId: stationId);
   }
 
   Future<void> stop() =>
