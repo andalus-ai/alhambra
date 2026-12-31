@@ -105,10 +105,23 @@ class AdminShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navigationStyle = switch (config.style) {
+      AdminVisualStyle.defaultStyle => AdaptiveNavigationStyle.adaptive,
+      AdminVisualStyle.standard => AdaptiveNavigationStyle.persistent,
+      AdminVisualStyle.advanced => AdaptiveNavigationStyle.dense,
+    };
+    final sidebarWidth = switch (config.style) {
+      AdminVisualStyle.defaultStyle => null,
+      AdminVisualStyle.standard => 288.0,
+      AdminVisualStyle.advanced => 248.0,
+    };
+
     return AppShell(
       config: config.shell,
       controller: controller,
       navigationService: navigationService,
+      navigationStyle: navigationStyle,
+      sidebarWidth: sidebarWidth,
       child: AdminContentLayout(config: config),
     );
   }
