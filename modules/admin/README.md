@@ -78,3 +78,10 @@ python scripts/architecture/check_capability_relationships.py
 ```
 
 For Flutter source changes, run the relevant host/module analyzer and widget tests using the repository's supported Flutter SDK. Do not infer platform support from source presence or widget tests alone.
+
+
+## Legacy compatibility boundary (M3)
+
+The legacy header no longer imports the application's user model or auth provider and no longer fetches a profile itself. Consumers may pass a host-owned `accountMenu`, extra `actions` and a title to `AdminHeader`; new integrations should put actions in `ShellConfig.actions` instead. The legacy sidebar accepts an explicit title and logo and uses neutral Administration branding by default. It still reads the old feature registry and is not a supported navigation source for new hosts.
+
+The legacy sidebar/theme providers remain only for the deprecated body-only composition. They are not shared shell state and must not be used by new module integrations. Notification delivery, profile retrieval and account actions remain host responsibilities.
