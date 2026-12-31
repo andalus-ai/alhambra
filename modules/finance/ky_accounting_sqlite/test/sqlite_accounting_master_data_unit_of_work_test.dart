@@ -62,6 +62,26 @@ void main() {
       });
     });
 
+    test('closed periods are not posting targets; reopened periods are eligible', () async {
+      await uow.runInTransaction((tx) async {
+        final closed = FinancialPeriod(
+          key: 'FY29', label: 'FY29', startsOn: DateTime(2029, 1, 1),
+          endsOn: DateTime(2029, 12, 31), status: FinancialPeriodStatus.closed,
+        );
+        await tx.createFinancialPeriod(closed);
+        expect(await tx.findFinancialPeriod('FY29'), isNotNull);
+        expect(await tx.findPostingPeriod(DateTime(2029, 6, 1)), isNull);
+
+        final reopened = FinancialPeriod(
+          key: 'FY30', label: 'FY30', startsOn: DateTime(2030, 1, 1),
+          endsOn: DateTime(2030, 12, 31), status: FinancialPeriodStatus.reopened,
+        );
+        await tx.createFinancialPeriod(reopened);
+        expect((await tx.findPostingPeriod(DateTime(2030, 6, 1)))?.value.status,
+            FinancialPeriodStatus.reopened);
+      });
+    });
+
     test('period, immutable audit and outbox commit or roll back together', () async {
       final period=_period('FY27',DateTime(2027,1,1),DateTime(2027,12,31));
       await expectLater(uow.runInTransaction((tx) async {

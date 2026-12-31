@@ -56,7 +56,7 @@ trusted `AccountingPersistenceScope` supplied by the host; never derive scope
 from request or account payloads. Account-code lookup canonicalizes with
 `trim().toUpperCase()` and uniqueness is enforced within tenant + legal entity
 + company. Account and period replacements require the expected revision.
-Period ranges are inclusive and overlap is rejected by database triggers.
+Period ranges are inclusive and overlap is rejected by database triggers. Posting-period lookup excludes periods in the `closed` state; periods in the `open` or `reopened` state remain eligible. A closed period remains queryable through `findFinancialPeriod` for reporting and audit, but is not a valid posting target.
 Period audit rows are immutable, and audit/outbox writes participate in the
 same transaction as the period mutation when called within one callback.
 

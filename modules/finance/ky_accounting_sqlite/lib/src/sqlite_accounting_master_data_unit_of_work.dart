@@ -145,7 +145,12 @@ final class _MasterTx implements AccountingMasterDataTransaction {
       WHERE tenant_id=? AND legal_entity_id=? AND company_id=?
       AND starts_on<=? AND ends_on>=? ORDER BY period_key''', [...args, day, day]);
     if (rows.length > 1) throw StateError('Ambiguous financial-period coverage.');
-    return rows.isEmpty ? null : _period(rows.single);
+    if (rows.isEmpty) return null;
+    final period = _period(rows.single);
+    // A closed period is retained for reporting/history but must not be
+    // returned as a posting target. Reopened periods are eligible again.
+    if (period.value.status == FinancialPeriodStatus.closed) return null;
+    return period;
   }
 
   @override
