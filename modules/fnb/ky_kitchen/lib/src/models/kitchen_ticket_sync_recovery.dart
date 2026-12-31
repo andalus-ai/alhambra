@@ -118,3 +118,19 @@ class KitchenTicketSyncRecoveryRunner {
     );
   }
 }
+
+
+/// Host-owned mutual exclusion for durable recovery of one trusted scope.
+///
+/// Every session instance that can touch the same scope must receive the same
+/// coordinator. Implementations used by multiple processes/workers must use a
+/// distributed or database-backed lock with bounded acquisition and crash
+/// recovery; an isolate-local mutex is not sufficient across processes.
+/// The action must run to completion or fail without silently releasing the
+/// lock while durable work is still in flight.
+abstract interface class KitchenTicketSyncScopeCoordinator {
+  Future<T> runExclusive<T>({
+    required String trustedScopeId,
+    required Future<T> Function() action,
+  });
+}

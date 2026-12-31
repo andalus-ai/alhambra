@@ -19,7 +19,9 @@ List<AlhambraPlugin> selectDomainPluginsForProfile({
   final selected = configuredPlugins.toList(growable: true);
   if (!demoProfile) return List.unmodifiable(selected);
   if (demoFixtureReader == null) {
-    throw StateError('Demo plugin composition requires the demo fixture reader.');
+    throw StateError(
+      'Demo plugin composition requires the demo fixture reader.',
+    );
   }
   selected.addAll(demoPluginFactory?.call(demoFixtureReader) ?? const []);
   return List.unmodifiable(selected);

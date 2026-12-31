@@ -44,6 +44,14 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `financial_closing/` | Legacy close/report source. |
 | `inventory/` | Ownership migration source; Inventory/Supply Chain owns stock. |
 
+## Billing lifecycle contracts
+
+- [M21 invoice draft approval lifecycle](BILLING_INVOICE_DRAFT_APPROVAL_M21.md) — revision-bound submit/approve/reject/withdraw state machine, separate authorization ports and append-only decision evidence. Approval does not issue an invoice.
+
+## Billing approval persistence
+
+- [M22 SQLite draft approval persistence](BILLING_SQLITE_DRAFT_APPROVAL_M22.md) — schema v4, immutable transition history, idempotent event replay, transactional state changes and revision-reset semantics.\n- [M23 approval reads and pending workflows](BILLING_APPROVAL_READ_WORKFLOWS_M23.md) — separately authorized approval status/history reads and tenant/legal-entity-scoped, keyset-paginated pending inbox.
+
 ## Accounting master-data contracts
 
 - [M3-K5 master-data contracts](../../../modules/finance/alhambra_accounting/Docs/MASTER_DATA_CONTRACTS.md) — neutral CoA and financial-period domain ownership.
@@ -115,6 +123,9 @@ The generic POS capability remains Commerce-owned. Finance consumes versioned sh
 - [Billing immutable invoice snapshot M2-E3](BILLING_IMMUTABLE_SNAPSHOT_CONTRACT_M2E3.md)
 - [Billing transactional issue contract M2-E4](BILLING_TRANSACTIONAL_ISSUE_CONTRACT_M2E4.md)
 - [Billing SQLite issue coordinator M2-E5](BILLING_SQLITE_ISSUE_COORDINATOR_M2E5.md)
+- [Billing billable source contract M18](BILLING_BILLABLE_SOURCE_CONTRACT_M18.md)
+- [Billing invoice draft coordinator M19](BILLING_INVOICE_DRAFT_COORDINATOR_M19.md)
+- [Billing invoice draft revision control M20](BILLING_INVOICE_DRAFT_REVISION_CONTROL_M20.md)
 
 - [M1-U host-injected snapshot storage](M1U_HOST_INJECTED_SNAPSHOT_STORAGE.md)
 

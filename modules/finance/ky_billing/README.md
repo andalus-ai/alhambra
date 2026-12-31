@@ -69,3 +69,43 @@ Focused widget tests cover primitive composition, caller actions, custom color o
 The legacy `ky_billing` tree is a mixed migration surface, not one bounded capability. The M16 audit records the current source evidence and separates invoice lifecycle from Commerce/POS catalogue and checkout, product/release management, diagnostics, cross-domain policy/relief, reporting and host navigation.
 
 No source files or public APIs were moved or deleted. The complete consumer graph is still a required gate before extraction. See [Billing M16 source and consumer ownership audit](../../../Docs/capabilities/finance/BILLING_SOURCE_AND_CONSUMER_AUDIT_M16.md).
+
+
+## M17 Commerce catalogue/cart/checkout ownership audit
+
+The legacy Billing product catalogue, tenant cart and checkout are demo-only flows, not canonical Commerce Product/Cart/Checkout implementations. Commerce already owns product catalogue routes, operational cart, sales-channel checkout, payment selection, fulfillment and order creation. Billing checkout instead converts local cart rows into invoice line items and returns an in-memory receipt; it must not be replaced by Commerce checkout or treated as an order.
+
+No source files or routes were moved. A complete checkout-backed consumer and persisted-data scan is still required before retiring the legacy Billing screens. See [Billing M17 Commerce source and consumer audit](../../../Docs/capabilities/finance/BILLING_COMMERCE_SOURCE_AND_CONSUMER_AUDIT_M17.md).
+
+
+## M18 versioned billable-source boundary
+
+The Flutter-independent `ky_billing_domain` package now defines
+`BillingBillableSourceSnapshot`, reusing shared exact Money, invoice line,
+party and tax evidence values. The application package defines an
+exact-revision `BillingBillableSourceReader` port that receives trusted
+tenant/legal-entity/actor scope from the host and must authorize and constrain
+every source read. This is a contract milestone only: no Commerce adapter,
+invoice-draft coordinator, fingerprint canonicalizer or legacy double
+conversion is enabled. See [Billing M18 billable-source contract](../../../Docs/capabilities/finance/BILLING_BILLABLE_SOURCE_CONTRACT_M18.md).
+
+
+## M19 invoice draft coordinator
+
+The Flutter-independent application layer now has an authorized
+`BillingInvoiceDraftCoordinator` that resolves the exact M18 billable source,
+checks source identity and tenant/legal-entity scope, requires a host-injected
+canonical fingerprint verifier, and creates a versioned Billing draft snapshot.
+The optional SQLite adapter reuses the existing schema-v2 `billing_drafts`
+table and provides atomic create-or-replay behavior under tenant and legal
+entity scope. Identical retries replay; changed content conflicts.
+
+This does not connect the legacy `double`-based Flutter draft composer, issue
+an invoice, reserve a legal invoice number, calculate tax/pricing, or create
+AR/GL/payment effects. Draft editing and issue conversion remain separate
+lifecycle work. See [Billing M19 invoice draft coordinator](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_COORDINATOR_M19.md).
+
+
+## M20 invoice draft revision control
+
+The SQLite draft store now supports scoped compare-and-swap revisions and stores complete immutable revision snapshots in schema v3. Existing schema-v2 drafts are backfilled as revision 1. Draft edits preserve the original billable-source snapshot and require trusted host authorization; stale expected revisions fail closed. This remains a draft-only operation and does not issue invoices or trigger accounting effects. See [Billing M20 invoice draft revision control](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_REVISION_CONTROL_M20.md).
