@@ -164,6 +164,21 @@ final class BillingPolicyDraftApprovalAuthorizer
     BillingScope scope,
     BillingDraftApprovalRequest request,
   ) async {
+    final validAction = switch (action) {
+      BillingDraftApprovalAction.submit =>
+        request.expectedStatus == BillingDraftApprovalStatus.draft &&
+            request.targetStatus == BillingDraftApprovalStatus.submitted,
+      BillingDraftApprovalAction.decide =>
+        request.expectedStatus == BillingDraftApprovalStatus.submitted &&
+            (request.targetStatus == BillingDraftApprovalStatus.approved ||
+                request.targetStatus == BillingDraftApprovalStatus.rejected),
+      BillingDraftApprovalAction.withdraw =>
+        request.expectedStatus == BillingDraftApprovalStatus.submitted &&
+            request.targetStatus == BillingDraftApprovalStatus.withdrawn,
+    };
+    if (!validAction) {
+      throw ArgumentError('Approval request does not match authorization action.');
+    }
     final originalSubmitterId = await _contextReader.readOriginalSubmitterId(
       scope: scope,
       draftId: request.draftId,
