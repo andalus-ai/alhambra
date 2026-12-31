@@ -20,7 +20,7 @@ README. Documentation is grouped by capability and ownership.
 
 - [Realtime session handshake and liveness RT-04](architecture/REALTIME_SESSION_HANDSHAKE_RT04.md) — negotiates a supported protocol version before application traffic and defines ping/pong liveness deadlines above the WebSocket transport.
 
-- [Realtime protocol contract RT-01](architecture/REALTIME_PROTOCOL_CONTRACT_RT01.md) — transport-neutral message envelope, versioning, subscriptions, delivery/recovery, security, backpressure and conformance requirements; specification only, implementation pending audit.
+- [Realtime server subscription recovery contract RT-09](architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md) — defines versioned resume metadata, durable sequence semantics, explicit retention failures and race-free replay-to-live handoff.\n\n- [Realtime backend conformance harness RT-10](architecture/REALTIME_BACKEND_CONFORMANCE_RT10.md) — provides reusable test-support APIs and black-box backend scenarios for sequence durability, replay ordering, cursor failures and tenant isolation.\n\n- [Realtime protocol contract RT-01](architecture/REALTIME_PROTOCOL_CONTRACT_RT01.md) — transport-neutral message envelope, versioning, subscriptions, delivery/recovery, security, backpressure and conformance requirements; specification only, implementation pending audit.
 
 - [POS mobile host composition replacement race M2g](capabilities/hardware/POS_MOBILE_HOST_COMPOSITION_SWAP_M2G.md)
 
