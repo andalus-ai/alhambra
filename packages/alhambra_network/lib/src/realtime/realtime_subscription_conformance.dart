@@ -275,7 +275,7 @@ Future<RealtimeSubscriptionConformanceReport>
         RealtimeSubscriptionConformanceFrameType.replayComplete,
         RealtimeSubscriptionConformanceFrameType.event,
       ];
-      if (types.length < expected.length ||
+      if (types.length != expected.length ||
           !List.generate(expected.length, (i) => types[i] == expected[i])
               .every((matches) => matches)) {
         throw StateError('Replay/live order was not event, event, barrier, live.');
@@ -350,6 +350,9 @@ Future<RealtimeSubscriptionConformanceReport>
       final frame = await firstFrame(session);
       if (frame.type != RealtimeSubscriptionConformanceFrameType.rejected) {
         throw StateError('Cross-tenant subscription was not rejected.');
+      }
+      if (frame.errorCode == null) {
+        throw StateError('Unauthorized subscription did not return an explicit rejection.');
       }
       if (frame.sequence != null ||
           frame.recoveryStatus != null ||
