@@ -216,3 +216,61 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+testWidgets('Admin profiles select distinct shared navigation presentations', (
+  tester,
+) async {
+  tester.view.physicalSize = const Size(1440, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  Widget buildProfile(AdminVisualStyle style) => MaterialApp(
+    home: AdminShell(
+      config: AdminShellConfig(
+        shell: ShellConfig(
+          title: 'Administration',
+          navigationSections: const [
+            NavigationSection(
+              id: 'workspace',
+              label: 'Workspace',
+              items: [
+                NavigationItem(
+                  id: 'workspace.tasks',
+                  label: 'Tasks',
+                  icon: Icons.task_outlined,
+                  badge: '12',
+                ),
+              ],
+            ),
+          ],
+        ),
+        style: style,
+        overview: const Text('Overview content'),
+      ),
+    ),
+  );
+
+  await tester.pumpWidget(buildProfile(AdminVisualStyle.defaultStyle));
+  final defaultSidebarWidth = tester.getSize(
+    find.byKey(const Key('adaptive-navigation-sidebar')),
+  ).width;
+
+  await tester.pumpWidget(buildProfile(AdminVisualStyle.standard));
+  expect(
+    tester.getSize(find.byKey(const Key('adaptive-navigation-sidebar'))).width,
+    288,
+  );
+  expect(find.text('Administration'), findsWidgets);
+
+  await tester.pumpWidget(buildProfile(AdminVisualStyle.advanced));
+  expect(
+    tester.getSize(find.byKey(const Key('adaptive-navigation-sidebar'))).width,
+    248,
+  );
+  final destination = tester.widget<ListTile>(find.byType(ListTile).first);
+  expect(destination.dense, isTrue);
+  expect(find.text('12'), findsOneWidget);
+  expect(defaultSidebarWidth, isNot(248));
+  expect(tester.takeException(), isNull);
+});
