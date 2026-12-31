@@ -29,6 +29,10 @@ modules/finance/                     # family / discovery boundary only
 
 This is a logical map, not a mandate to preserve every legacy folder or create a package for every capability. Reorganize incrementally when ownership, dependency direction and migration evidence are clear.
 
+## Billing lifecycle
+
+Billing is Finance-owned. Commerce remains the source owner for Product, Cart, Checkout and Order; Billing consumes versioned, immutable billable-source evidence. Draft creation, revision and approval are separate from invoice issuance and accounting posting. See [Billing capability contracts](../../Docs/capabilities/finance/README.md).
+
 ## Capability classification
 
 | Layer | Responsibility | Examples |

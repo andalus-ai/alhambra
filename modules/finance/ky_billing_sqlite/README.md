@@ -23,7 +23,7 @@ try {
 The host owns database lifecycle. Production hosts should open the database
 once, inject it into capabilities, and close it only at host shutdown.
 
-## Schema v2
+## Schema v4
 
 - billing_schema: Billing-owned migration marker; never uses SQLite
   user_version or mutates Accounting's schema marker.
@@ -74,3 +74,43 @@ table. It scopes every lookup/insert by tenant and legal entity, writes inside
 the host database transaction, returns the persisted revision on an identical
 retry, and raises a typed conflict when a draft ID is reused with changed
 payload. It does not add a table or edit existing drafts.
+
+
+## M20 invoice draft revision control
+
+The SQLite draft store now supports scoped compare-and-swap revisions and stores complete immutable revision snapshots in schema v3. Existing schema-v2 drafts are backfilled as revision 1. Draft edits preserve the original billable-source snapshot and require trusted host authorization; stale expected revisions fail closed. This remains a draft-only operation and does not issue invoices or trigger accounting effects. See [Billing M20 invoice draft revision control](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_REVISION_CONTROL_M20.md).
+
+
+## M22 SQLite draft approval lifecycle
+
+Schema v4 adds `billing_draft_approval_state` and
+`billing_draft_approval_events`. Existing v3 drafts are backfilled as
+revision-bound `draft` state. Approval events have a scoped unique event ID,
+actor, exact draft revision, from/to states, timestamp and optional reason.
+SQLite triggers reject event updates and deletes.
+
+`BillingSqliteDraftApprovalStore` implements the application transition port.
+It checks trusted actor/scope consistency, exact current draft revision and
+expected approval status, then appends the event and updates the state in one
+host transaction. Identical event retries replay; event-ID reuse with changed
+content, stale transitions and stale draft revisions fail closed. Draft
+revision writes advance the approval head back to `draft` while retaining
+prior revision events, so a prior approval never silently approves edited
+content.
+
+The host still owns role evaluation, separation-of-duties policy, authorization,
+database lifecycle and transaction configuration. SQLite is a local adapter;
+a multi-host deployment needs a server database adapter with equivalent
+atomicity and uniqueness guarantees. See [M21 approval lifecycle](../../../Docs/capabilities/finance/BILLING_INVOICE_DRAFT_APPROVAL_M21.md).
+
+ 
+## M23 approval reads and pending workflows
+
+`BillingSqliteDraftApprovalReader` implements the read-only application port
+for current approval state, chronological immutable history and a pending
+submission inbox. Queries are scoped by tenant and legal entity. The inbox
+uses deterministic keyset pagination and returns only draft ID, revision and
+submission time; it does not return invoice/customer payloads. The host must
+perform separate read authorization through
+`BillingDraftApprovalQueryService`. No schema migration is required (schema
+v4). See [M23 approval read workflows](../../../Docs/capabilities/finance/BILLING_APPROVAL_READ_WORKFLOWS_M23.md).
