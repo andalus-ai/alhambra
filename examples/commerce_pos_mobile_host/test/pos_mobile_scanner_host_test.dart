@@ -681,6 +681,98 @@ void main() {
     expect(driver.disposeCalls, 1);
   });
 
+  testWidgets(
+    'stream error wins over lifecycle pause after shared stop succeeds',
+    (tester) async {
+      final driver = _FakeDriver()..stopGate = Completer<void>();
+      final composition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: driver),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: composition),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start scanning'));
+      await tester.pumpAndSettle();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      driver.controller.addError(
+        const MobilePOSBarcodeScannerException(
+          MobilePOSBarcodeScannerFailure.unknown,
+        ),
+      );
+      await tester.pump();
+      expect(driver.stopCalls, 1);
+
+      driver.stopGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(driver.stopCalls, 1);
+      expect(
+        find.text('Unable to start the camera. Check camera access and try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Paused — tap Start to scan again'), findsNothing);
+      expect(find.text('Start scanning'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(driver.disposeCalls, 1);
+    },
+  );
+
+  testWidgets(
+    'retains reopen-required when lifecycle and stream error share a failed stop',
+    (tester) async {
+      final driver = _FakeDriver()
+        ..stopGate = Completer<void>()
+        ..stopError = StateError('native stop failed');
+      final composition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: driver),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: composition),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start scanning'));
+      await tester.pumpAndSettle();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      driver.controller.addError(
+        const MobilePOSBarcodeScannerException(
+          MobilePOSBarcodeScannerFailure.unknown,
+        ),
+      );
+      await tester.pump();
+      expect(driver.stopCalls, 1);
+
+      driver.stopGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(driver.stopCalls, 1);
+      expect(
+        find.text('Unable to stop the camera. Close and reopen the scanner.'),
+        findsOneWidget,
+      );
+      expect(find.text('Close and reopen scanner'), findsOneWidget);
+      expect(find.text('Start scanning'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(driver.disposeCalls, 1);
+    },
+  );
+
   test('injects only the selected optional barcode capability', () {
     final driver = _FakeDriver();
     final composition = POSMobileHardwareComposition(
