@@ -1061,3 +1061,12 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   session does not claim cross-instance exclusion.
 - See
   [F&B Kitchen cross-instance synchronization coordination M35](../../Docs/architecture/fnb/FNB_KITCHEN_CROSS_INSTANCE_COORDINATION_M35.md).
+
+
+## Durable lease fencing adoption (M36)
+
+- Reusable scope lease primitives live in `packages/alhambra_services`, not in F&B-specific packages.
+- A coordinator lock alone is insufficient: every protected write must receive and atomically enforce the current monotonic fencing token.
+- The current M35 Kitchen session contract does not yet propagate a fence through apply/checkpoint adapters. Do not claim stale-worker safety until that integration is complete and tested.
+- No Numou lease REST endpoint is assumed. Use Numou as the default backend only after a reviewed, versioned service contract exists; alternative backend adapters remain injectable.
+- See [Durable scope lease coordination M36](../../Docs/architecture/DURABLE_SCOPE_LEASE_COORDINATION_M36.md).

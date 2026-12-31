@@ -63,3 +63,14 @@ the coordinator observes at most one active recovery action.
 
 Flutter/Dart SDK is not available in this execution environment, so tests,
 formatting and analysis were not run locally. CI remains the execution gate.
+
+
+## M36 fencing follow-up
+
+M36 adds the reusable `LeaseCoordinator` and immutable `LeaseFence` in
+`alhambra_services`. The current Kitchen M35 callback and checkpoint contracts
+do not yet propagate that fence to protected writes. Do not claim stale-worker
+safety for Kitchen until the fence is passed into snapshot application, event
+projection and checkpoint mutation, and the durable adapters reject stale
+fencing tokens atomically. See
+[Durable scope lease coordination M36](../DURABLE_SCOPE_LEASE_COORDINATION_M36.md).

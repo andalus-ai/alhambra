@@ -7,6 +7,10 @@
 /// Pure Dart. No Flutter. No domain-specific types.
 library alhambra_services;
 
+// Coordination
+export 'src/coordination/lease_fence.dart';
+export 'src/coordination/lease_coordinator.dart';
+
 // Context
 export 'src/context/request_context.dart';
 
