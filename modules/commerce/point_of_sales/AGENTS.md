@@ -331,15 +331,15 @@ repository-level `AGENTS.md`.
 
 ## POS bootstrap evidence bridge (M39)
 
-- Use the Sembast adapter's \`inspectOutboxRecordsEvidence()\` to map its
-  snapshot-presence result into the shared M34 \`outboxRecords\` evidence
+- Use the Sembast adapter's `inspectOutboxRecordsEvidence()` to map its
+  snapshot-presence result into the shared M34 `outboxRecords` evidence
   category; do not create a parallel evidence vocabulary.
 - This observation covers only the POS outbox snapshot. It is not whole-store
   new-store proof and does not establish atomicity across database, manifest,
   journal, legacy, schema, restore or key metadata.
-- Preserve \`unknown\` on unreadable/inconclusive inspection. A present empty
+- Preserve `unknown` on unreadable/inconclusive inspection. A present empty
   snapshot is positive evidence; absence of this one record is not enough to
   classify a store as new.
-- Do not set \`inspectionWasAtomic\` unless one host-owned lock or serializable
+- Do not set `inspectionWasAtomic` unless one host-owned lock or serializable
   transaction has been independently verified to cover every required source.
 - See [POS bootstrap evidence bridge M39](../../../Docs/architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_BRIDGE_M39.md).
