@@ -19,9 +19,13 @@ transaction. Its presence inspection reports:
 - `Unknown` for read errors and records that cannot be read as a map.
 
 An `Unknown` result must never be converted into absence or used to authorize
-new-store bootstrap. This inspection covers only the outbox snapshot record;
-it does not establish whole-store absence or atomicity across bootstrap
-evidence sources.
+new-store bootstrap. `inspectOutboxRecordsEvidence()` maps this exact result
+into the shared M34 `outboxRecords` evidence category without creating a
+parallel evidence vocabulary. This covers only the outbox snapshot record; it
+does not establish whole-store absence or atomicity across bootstrap evidence
+sources. The host must still inspect every other required category and may set
+`inspectionWasAtomic` only after independently verifying one shared lock or
+serializable transaction boundary.
 
 The adapter does not encrypt data. Do not use it for production sales or
 customer data until a separately reviewed encryption implementation and
