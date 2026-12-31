@@ -1,5 +1,7 @@
 # Alhambra documentation
 
+- [Persistence and Bootstrap Capability Ownership M41](architecture/PERSISTENCE_BOOTSTRAP_CAPABILITY_OWNERSHIP_M41.md) — records canonical owners for existing storage, lifecycle, backup, recovery and POS bootstrap capabilities; prevents duplicate generic packages and defines extraction gates.
+
 - [Cache consumer full source trace M26](architecture/CACHE_CONSUMER_SOURCE_TRACE_M26.md) — reviews all 64 M24 candidates and distinguishes actual generic-cache contracts/adapters from unrelated persistence APIs and lexical false positives.
 - [Cache consumer source trace M25](architecture/CACHE_CONSUMER_SOURCE_TRACE_M25.md) — traces ObjectBox session/transcript/attachment ownership and records why a generic cache wrapper cannot provide tenant isolation.
 - [Cache consumer inventory M24](architecture/CACHE_CONSUMER_INVENTORY_M24.md) — introduces a tested lexical scanner and CI artifact for generic cache imports/symbols, with explicit exclusions and manual-review boundaries.\n- [Cache source inventory M23](architecture/CACHE_SOURCE_INVENTORY_M23.md) — records the complete repository tree census, directly inspected cache contracts/adapters and non-cache persistence boundaries; documents the remaining full-checkout call-site tracing gap.
@@ -398,3 +400,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Commerce POS bootstrap evidence bridge M39](architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_BRIDGE_M39.md) — maps Sembast snapshot presence into the existing M34 outbox-records evidence category while preserving unknown states and explicitly withholding any whole-store atomicity claim.
 - [Android SQLite background process termination M34](MOBILE_SQLITE_ANDROID_BACKGROUND_PROCESS_RESTART_M34.md) — commits native SQLite data, backgrounds and force-stops the Android emulator app, then verifies committed-row recovery from a fresh process without clearing app data.
+
+- [Commerce POS host evidence-source contract M40](architecture/commerce/COMMERCE_POS_HOST_EVIDENCE_SOURCE_CONTRACT_M40.md) — defines scoped per-category host readers and a sequential fail-closed collector that preserves unknown states and can never attest atomicity or authorize a new store.

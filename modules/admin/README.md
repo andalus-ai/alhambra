@@ -91,6 +91,13 @@ The legacy sidebar/theme providers remain only for the deprecated body-only comp
 
 The shared contracts in `packages/alhambra_ui` are the only navigation data model: `NavigationSection` and `NavigationItem`. Admin does not define a second destination model or discover modules from a global registry.
 
+For a new integration, the host assembles trusted sections and passes them through `AdminShellConfig.shell.navigationSections`. Capability modules own the destinations they contribute; the host decides which contributions are installed, visible and authorized. Stable IDs must be globally unique across the composed navigation.
+
+For transitional body-only consumers, `AdminScreen.legacyNavigationSections` accepts the same shared contracts and `navigationService` handles selection. The legacy sidebar no longer imports `FeaturesRegistry` or reads global feature routes. Its GoRouter route fallback exists only for old hosts that do not yet inject a `NavigationService`; new integrations should always inject the service.
+
+`AdminNavigationComposer.compose` merges sections by stable section ID, preserves host/contribution order, appends module items to matching sections, removes empty sections and rejects conflicting section labels or duplicate/blank item IDs. It is a deterministic composition helper, not a runtime registry, permission evaluator or route owner.
+
+Example:
 A host assembles trusted sections and passes them through `AdminShellConfig.shell.navigationSections`. Capability modules own the destinations they contribute; the host decides which contributions are installed, visible and authorized. Stable item IDs must be globally unique across the composed navigation.
 
 For transitional body-only consumers, `AdminScreen.legacyNavigationSections` accepts the same shared contracts and `navigationService` handles selection. The legacy sidebar no longer imports `FeaturesRegistry` or reads global feature routes. Its GoRouter fallback exists only for old hosts that do not yet inject a `NavigationService`; new integrations should inject the service.
@@ -144,3 +151,17 @@ AdminShellConfig(
 ```
 
 `AdminLayoutMode` remains an explicit content-arrangement override for hosts that need to force a single or two-column flow regardless of the selected profile. Profiles only affect presentation; they do not change authorization, navigation ownership, feature availability, data density inside contributed widgets or responsive breakpoints owned by the shared UI shell. The default profile preserves the previous behavior for existing consumers.
+
+## Profile-aware navigation and workspace framing (M6)
+
+The three Admin profiles now select a navigation presentation from the shared `AdaptiveScaffold`; they do not introduce a second navigation renderer.
+
+| Admin profile | Navigation presentation | Wide-screen sidebar |
+| --- | --- | --- |
+| `defaultStyle` | Existing adaptive bottom navigation / rail / sidebar behavior | Shared default width |
+| `standard` | Persistent, fully labeled navigation on medium and wide screens | 288 px |
+| `advanced` | Dense persistent navigation with compact destinations and optional item badges | 248 px |
+
+Compact screens continue to use the shared bottom navigation so the experience remains usable on phones. Standard and Advanced retain visible navigation on medium screens instead of collapsing to a narrow rail. Hosts can still use `AppShell` directly and select its `AdaptiveNavigationStyle` without depending on Admin.
+
+The shared shell owns rendering and selection; Admin only maps its named profile to a shared navigation style. Stable destination IDs, host navigation callbacks and authorization boundaries are unchanged. Navigation badges are presentation hints only and must not communicate access grants or replace authoritative state.

@@ -3,7 +3,7 @@
   "repository": "andalus-ai/alhambra",
   "ref": "main",
   "snapshot_date": "2026-12-28",
-  "manifest_count": 121,
+  "manifest_count": 122,
   "counts": {
     "product/application": 1,
     "example/demo": 8,
@@ -12,7 +12,7 @@
     "integration-adapter": 4,
     "framework-infrastructure-review": 4,
     "shared-infrastructure": 19,
-    "domain-capability": 12,
+    "domain-capability": 13,
     "neutral-foundation": 2,
     "capability-or-integration-review": 1,
     "shared-infrastructure-adapter": 7,
@@ -867,6 +867,13 @@
       "logical_owner": "Commerce / Cart",
       "disposition": "capability-owned; optional; independently composable without Checkout, Payment, Order, POS or F&B",
       "evidence": "packages/alhambra_commerce_cart_domain/README.md and public pure-Dart contracts; package presence does not prove a concrete application, persistence adapter or production host integration"
+    },
+    {
+      "path": "packages/alhambra_commerce_cart_application/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Commerce / Cart",
+      "disposition": "capability-owned optional application orchestration; requires the Cart domain contract package and host-supplied authorization/transaction adapters",
+      "evidence": "packages/alhambra_commerce_cart_application/README.md and CartApplicationService; package presence does not prove a concrete persistence adapter or production host integration"
     }
   ]
 }
