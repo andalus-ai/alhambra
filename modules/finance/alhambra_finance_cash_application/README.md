@@ -35,7 +35,7 @@ specific database.
   transaction. Only physical drawers and petty-cash funds are countable here.
 - Change account lifecycle with an explicit expected revision.
 
-## Deliberate limits
+## Variance review\n\n- Review decisions require an independent actor; the counter cannot review their own count.\n- Approval requires an injected host variance-limit/escalation policy and fails closed if absent.\n- Review state is revisioned and append-only in the persistence adapter.\n- Approval authorizes a separate adjustment command only; it never changes balances.\n\n## Deliberate limits
 
 This tranche does not implement cash-count review/approval, variance posting,
 outbox dispatch/retry, POS shift-close mapping, payment settlement mapping,
