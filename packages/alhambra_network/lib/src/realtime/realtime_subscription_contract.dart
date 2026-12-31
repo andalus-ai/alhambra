@@ -20,7 +20,7 @@ abstract final class RealtimeSubscriptionProtocol {
 /// The sequence is scoped to one subscription. The cursor is opaque and is
 /// never an authorization credential.
 final class RealtimeSubscriptionResumePosition {
-  const RealtimeSubscriptionResumePosition({
+  RealtimeSubscriptionResumePosition({
     required this.afterSequence,
     this.cursor,
   }) {
@@ -85,7 +85,7 @@ enum RealtimeSubscriptionRecoveryStatus {
 /// Events after that mark are buffered by the server and delivered after the
 /// replay-complete barrier, in sequence order.
 final class RealtimeSubscriptionRecoveryMetadata {
-  const RealtimeSubscriptionRecoveryMetadata({
+  RealtimeSubscriptionRecoveryMetadata({
     required this.status,
     this.requestedAfterSequence,
     this.earliestAvailableSequence,
@@ -169,7 +169,7 @@ final class RealtimeSubscriptionRecoveryMetadata {
 /// Server barrier indicating that all replay events through a fixed high-water
 /// mark have been emitted and buffered live events may now be flushed.
 final class RealtimeSubscriptionReplayComplete {
-  const RealtimeSubscriptionReplayComplete({
+  RealtimeSubscriptionReplayComplete({
     required this.subscriptionId,
     required this.replayedThroughSequence,
     required this.streamHeadSequence,
