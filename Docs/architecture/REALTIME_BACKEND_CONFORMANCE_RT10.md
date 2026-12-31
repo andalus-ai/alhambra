@@ -36,7 +36,7 @@ test('backend satisfies the Alhambra RT-09 contract', () async {
     reason: report.cases
         .where((result) => !result.passed)
         .map((result) => '${result.name}: ${result.failure}')
-        .join('\\n'),
+        .join('\n'),
   );
 });
 ```
