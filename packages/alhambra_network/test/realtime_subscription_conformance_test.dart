@@ -162,7 +162,7 @@ void main() {
       () async {
     final report = await runRealtimeSubscriptionConformance(_FakeAdapter());
 
-    expect(report.cases, hasLength(5));
+    expect(report.cases, hasLength(6));
     expect(report.failedCount, 0, reason: report.cases
         .where((result) => !result.passed)
         .map((result) => '${result.name}: ${result.failure}')
