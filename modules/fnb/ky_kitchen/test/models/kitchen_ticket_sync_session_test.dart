@@ -128,6 +128,7 @@ void main() {
     stream.addError(StateError('transport lost'));
     await Future<void>.delayed(Duration.zero);
     expect(session.status, KitchenTicketSyncSessionStatus.disconnected);
+    expect(session.isTransportConnected, isFalse);
 
     final results = await Future.wait([
       session.reconnect(),
@@ -136,6 +137,7 @@ void main() {
     expect(results, hasLength(2));
     expect(sync.subscriptions, 2);
     expect(session.status, KitchenTicketSyncSessionStatus.live);
+    expect(session.isTransportConnected, isTrue);
     await session.dispose();
     await stream.close();
   });
