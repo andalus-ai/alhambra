@@ -51,5 +51,8 @@ plugin.
 Run `flutter analyze` and `flutter test` from this package directory.
 Focused package test: `test/connectivity_plus_monitor_test.dart`. That test
 checks contract availability and the in-memory monitor behavior; it explicitly
-does not exercise real platform plugin events. Require a device-backed
-integration run before claiming native connectivity behavior is verified.
+does not exercise real platform plugin events. The Android emulator integration lane also drives airplane-mode offline and
+online transitions and asserts that the native plugin emits both mapped
+states. A successful current emulator run is required before claiming native
+transition behavior is verified. This remains a link-state check, not an
+internet/backend reachability test.

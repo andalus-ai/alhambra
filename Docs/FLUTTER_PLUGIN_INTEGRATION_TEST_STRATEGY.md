@@ -3,10 +3,11 @@
 **Status:** Android native integration is verified for SharedPreferences.
 The `alhambra_data_file_local` Android vertical slice has an emulator lane and
 still requires a current successful run to establish evidence. The
-`alhambra_network_connectivity` adapter now has deterministic source-driven
-contract tests and an Android emulator plugin-registration/initial-snapshot
-smoke lane; that lane does not simulate a network transition and remains
-unverified until a current successful run. A two-platform Android/iOS native
+`alhambra_network_connectivity` adapter has deterministic source-driven
+contract tests and an Android emulator lane that drives airplane-mode
+offline/online transitions through the native connectivity plugin. The
+transition lane requires a current successful run before native behavior is
+considered verified. A two-platform Android/iOS native
 harness for secure storage has been added and is awaiting CI evidence. The
 harness fails closed if the iOS simulator cannot terminate the host process
 before the verify phase.
@@ -227,3 +228,16 @@ workflow run `48914701838` passed the Android SharedPreferences integration
 job. Do not treat the local-file integration as verified until its own emulator
 job passes. Secure storage and connectivity remain outside native integration
 coverage.
+
+
+## Controlled connectivity transitions
+
+The Android connectivity lane waits until the device-backed integration test
+has received an initial online snapshot. The runner then toggles Android
+airplane mode off/on through the emulator's settings and broadcast interface.
+The test requires the plugin stream to emit offline and then online, with
+bounded waits and cleanup that restores airplane mode to off. This validates
+OS/plugin event delivery and adapter mapping only; it does not test public
+internet reachability, DNS, backend availability, or captive-portal behavior.
+A successful current emulator workflow run is required before claiming this
+transition behavior is verified.
