@@ -48,6 +48,10 @@ Finance is an optional capability family. It owns financial truth and accounting
 
 - [M21 invoice draft approval lifecycle](BILLING_INVOICE_DRAFT_APPROVAL_M21.md) — revision-bound submit/approve/reject/withdraw state machine, separate authorization ports and append-only decision evidence. Approval does not issue an invoice.
 
+## Billing approval persistence
+
+- [M22 SQLite draft approval persistence](BILLING_SQLITE_DRAFT_APPROVAL_M22.md) — schema v4, immutable transition history, idempotent event replay, transactional state changes and revision-reset semantics.
+
 ## Accounting master-data contracts
 
 - [M3-K5 master-data contracts](../../../modules/finance/alhambra_accounting/Docs/MASTER_DATA_CONTRACTS.md) — neutral CoA and financial-period domain ownership.
