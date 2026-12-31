@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'websocket_client.dart';
+
 /// Minimal socket handle supplied by a platform-specific connector.
 ///
 /// Native hosts may wrap `dart:io`; web hosts may wrap

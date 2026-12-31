@@ -26,7 +26,7 @@ class AHFilterChip extends StatelessWidget {
   final Color? selectedColor;
   final Color? backgroundColor;
   final TextStyle? labelStyle;
-  final ShapeBorder shape;
+  final OutlinedBorder shape;
   final bool showCheckmark;
   final MaterialTapTargetSize materialTapTargetSize;
 

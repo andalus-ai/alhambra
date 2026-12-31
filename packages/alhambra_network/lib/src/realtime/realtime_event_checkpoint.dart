@@ -8,7 +8,7 @@ import 'protocol_message.dart';
 /// one subscription. [cursor] is an optional opaque resume token. Neither is
 /// an authorization credential.
 final class RealtimeSubscriptionCheckpoint {
-  const RealtimeSubscriptionCheckpoint({
+  RealtimeSubscriptionCheckpoint({
     required this.subscriptionId,
     required this.sequence,
     this.cursor,
@@ -59,8 +59,8 @@ final class RealtimeEventDecision {
     required this.cursor,
     required this.message,
     required this.expectedSequence,
-    required this._commit,
-  });
+    required Future<void> Function(bool recoveredGap) commit,
+  }) : _commit = commit;
 
   final RealtimeEventDisposition disposition;
   final String subscriptionId;
