@@ -30,7 +30,8 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_money/` | Canonical exact-money primitive. |
 | `alhambra_accounting/` | Canonical neutral SDK-only Accounting contracts: scope, exact posting, CoA domain/validation and financial-period definition/lifecycle. |
 | `ky_accounting/` | Transitional Flutter application/source package; compatibility re-exports neutral core contracts. |
-| `alhambra_accounting_sqlite/` | Neutral optional SQLite adapter for exact posting and master-data contracts. |\n| `ky_accounting_sqlite/` | Legacy double-based SQLite adapter and compatibility facade for neutral adapter APIs. |
+| `alhambra_accounting_sqlite/` | Neutral optional SQLite adapter for exact posting and master-data contracts. |
+| `ky_accounting_sqlite/` | Legacy double-based SQLite adapter and compatibility facade for neutral adapter APIs. |
 | `ky_billing_domain/` | Exact invoice totals and immutable invoice snapshots. |
 | `alhambra_finance_cash/` | Product-neutral exact-money cash domain and persistence ports; no POS or database dependency. |
 | `alhambra_finance_cash_sqlite/` | Optional SQLite adapter over the neutral Alhambra Data database contract. |
