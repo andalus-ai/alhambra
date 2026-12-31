@@ -72,8 +72,8 @@ final class SqliteAccountingMasterDataUnitOfWork implements AccountingMasterData
 
   Future<void> close() async {
     if (_closed) return;
-    _closed = true;
     await _exact.close();
+    _closed = true;
     if (_ownsDb) _db.dispose();
   }
 }
