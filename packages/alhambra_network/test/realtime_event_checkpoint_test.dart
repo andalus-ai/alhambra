@@ -112,7 +112,7 @@ void main() {
       final tracker = RealtimeEventCheckpointTracker(
         store: _MemoryCheckpointStore(),
       );
-      for (final sequence in <Object?>[null, -1, '12']) {
+      for (final sequence in <Object?>[null, -1, 0, '12']) {
         final message = RealtimeMessage(
           messageId: 'invalid-$sequence',
           kind: RealtimeSubscriptionMessageKind.event,
