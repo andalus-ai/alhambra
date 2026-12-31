@@ -7,6 +7,8 @@ environment:
   sdk: ">=3.12.0 <4.0.0"
 
 dependencies:
+  alhambra_accounting_sqlite:
+    path: ../alhambra_accounting_sqlite
   alhambra_accounting:
     path: ../alhambra_accounting
   ky_accounting:
