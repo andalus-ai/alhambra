@@ -206,13 +206,13 @@ final class BillingSqliteDraftApprovalStore
     String actorId,
     DateTime occurredAt,
   ) =>
+      // The persisted timestamp is store-generated on the first attempt;
+      // a retry may arrive with a later clock reading but the same intent.
       row['draft_id'] == request.draftId &&
       row['draft_revision'] == request.draftRevision &&
       row['from_status'] == _statusCode(request.expectedStatus) &&
       row['to_status'] == _statusCode(request.targetStatus) &&
       row['actor_id'] == actorId &&
-      row['occurred_at_micros'] ==
-          occurredAt.toUtc().microsecondsSinceEpoch &&
       row['reason'] == request.reason;
 
   bool _allowed(BillingDraftApprovalStatus from, BillingDraftApprovalStatus to) =>
