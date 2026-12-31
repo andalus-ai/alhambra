@@ -302,3 +302,20 @@ repository-level `AGENTS.md`.
   consumer, key provisioning, crypto provider or production activation is
   approved by M35.
 - See [POS bootstrap reservation evidence gate M35](../../../Docs/architecture/commerce/COMMERCE_POS_BOOTSTRAP_RESERVATION_EVIDENCE_GATE_M35.md).
+
+
+## POS storage presence contract (M36)
+
+- Use `POSOrderSaveOutboxSnapshotPresenceStore` when a host can authoritatively
+  distinguish an absent snapshot from an existing (including empty) snapshot.
+- Treat `POSOrderSaveOutboxSnapshotUnknown` as inconclusive, never as absent.
+  Legacy adapters that implement only the original read/write port remain
+  compatible and report unknown through `inspectSnapshotPresence()`.
+- Do not use the ordinary repository `load()` null-to-empty hydration behavior
+  as bootstrap evidence. It is a domain convenience, not a storage inventory.
+- Storage presence alone is not proof of a new store. M34/M35 require complete
+  atomic evidence across database, manifest, journal, legacy persistence,
+  schema, restore provenance and prior key/store metadata.
+- Never report absent on permission denial, I/O failure, unavailable storage,
+  malformed metadata or an inconclusive read.
+- See [POS storage presence contract M36](../../../Docs/architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md).
