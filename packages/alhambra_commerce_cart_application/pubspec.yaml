@@ -1,0 +1,13 @@
+name: alhambra_commerce_cart_application
+description: Host-composed application services for Commerce Cart.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dependencies:
+  alhambra_commerce_cart_domain:
+    path: ../alhambra_commerce_cart_domain
+  crypto: ^3.0.6
+dev_dependencies:
+  test: ^1.24.0
+  lints: ^3.0.0
