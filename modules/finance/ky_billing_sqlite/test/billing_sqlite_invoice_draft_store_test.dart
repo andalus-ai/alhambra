@@ -222,6 +222,44 @@ void main() {
       expect(await _count('billing_draft_approval_events'), 1);
     });
 
+    test('retry replays original outcome after a later approval decision', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final store = BillingSqliteDraftApprovalStore(database: database);
+      final submitted = BillingDraftApprovalRequest(
+        draftId: 'draft-1',
+        draftRevision: 1,
+        expectedStatus: BillingDraftApprovalStatus.draft,
+        targetStatus: BillingDraftApprovalStatus.submitted,
+        eventId: 'approval-submit',
+      );
+      final at = DateTime.utc(2026, 12, 31, 3);
+      await store.transition(
+        scope: _scope(), request: submitted, actorId: 'actor-a', occurredAt: at,
+      );
+      await store.transition(
+        scope: _scope(),
+        request: BillingDraftApprovalRequest(
+          draftId: 'draft-1',
+          draftRevision: 1,
+          expectedStatus: BillingDraftApprovalStatus.submitted,
+          targetStatus: BillingDraftApprovalStatus.approved,
+          eventId: 'approval-decision',
+        ),
+        actorId: 'approver-a',
+        occurredAt: at.add(const Duration(minutes: 1)),
+      );
+      final replay = await store.transition(
+        scope: _scope(),
+        request: submitted,
+        actorId: 'actor-a',
+        occurredAt: at.add(const Duration(minutes: 5)),
+      );
+      expect(replay.status, BillingDraftApprovalStatus.submitted);
+      expect(replay.replayed, isTrue);
+      expect(replay.events, hasLength(2));
+      expect(await _count('billing_draft_approval_events'), 2);
+    });
+
     test('event ID reuse with changed content conflicts', () async {
       await coordinator.createFromSource(scope: _scope(), request: _request());
       final store = BillingSqliteDraftApprovalStore(database: database);
