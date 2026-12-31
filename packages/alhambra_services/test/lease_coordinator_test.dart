@@ -139,7 +139,7 @@ void main() {
       await expectLater(
         coordinator.runExclusive<void>(
           scopeKey: 'scope-a',
-          action: (_) async => invoked = true,
+          action: (_) async { invoked = true; },
         ),
         throwsA(isA<LeaseUnavailableException>()),
       );
