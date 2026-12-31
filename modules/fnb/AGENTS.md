@@ -986,3 +986,24 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   that the write was accepted while the latest state remains unconfirmed.
 - Reuse the existing operational-board feedback surface and keep host adapters
   authoritative for scope, authorization, idempotency and optimistic locking.
+
+
+## Kitchen durable action reconciliation lifecycle (M30)
+
+- Track each ticket action through submitting, reconciling and
+  reconciliation-required states. The in-flight lock ends when the network
+  operation and its immediate reconciliation attempt finish; unresolved
+  reconciliation remains visible as separate state.
+- A successful authoritative refresh for the same station resolves completed
+  operations waiting for reconciliation. It must not clear an action that is
+  still submitting or reconciling.
+- Block another action on a ticket while reconciliation is required; provide a
+  refresh-required reason. Do not use the stale local snapshot for a new intent.
+- Preserve per-ticket independence: one ticket's pending reconciliation must
+  not block actions on another ticket.
+- Keep the ticket's original station association with the pending operation so
+  a refresh of a different selected station cannot incorrectly clear it.
+- Do not treat a client lifecycle marker as durable truth. It is a local
+  recovery hint; query ports and durable adapters remain authoritative.
+- See
+  [F&B Kitchen durable action reconciliation lifecycle M30](../../Docs/architecture/fnb/FNB_KITCHEN_DURABLE_ACTION_RECONCILIATION_LIFECYCLE_M30.md).
