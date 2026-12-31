@@ -948,3 +948,21 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   Kitchen begins with an accepted-order-derived ticket.
 - See
   [F&B Kitchen ticket lifecycle integration M27](../../Docs/architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md).
+
+
+## Kitchen durable action concurrency (M28)
+
+- Coordinate durable operator actions per immutable ticket ID. Do not use one
+  global action lock that prevents independent tickets from progressing.
+- Suppress a repeated in-flight action for the same ticket; the durable adapter
+  remains authoritative for idempotency and optimistic concurrency.
+- Preserve the aggregate `actionInProgress` compatibility signal and use
+  `isActionInProgress(ticketId)` when a view needs ticket-scoped state.
+- Every completed transition outcome must reconcile against durable ticket
+  data. Keep request-generation fencing so older reads cannot overwrite newer
+  snapshots.
+- Commands must continue carrying the ticket's expected stage and
+  `stateVersion`; do not treat client-side in-flight tracking as a replacement
+  for server-side authorization, idempotency or stale-state rejection.
+- See
+  [F&B Kitchen per-ticket action concurrency M28](../../Docs/architecture/fnb/FNB_KITCHEN_PER_TICKET_ACTION_CONCURRENCY_M28.md).

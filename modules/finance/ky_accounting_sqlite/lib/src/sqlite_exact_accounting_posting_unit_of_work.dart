@@ -8,7 +8,7 @@ import 'package:alhambra_accounting/alhambra_accounting.dart';
 /// and migration marker; legacy schema and payloads are never rewritten.
 final class SqliteExactAccountingPostingUnitOfWork
     implements ExactAccountingPostingUnitOfWork {
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
   final sqlite.Database _database;
   final bool _ownsDatabase;
   bool _closed = false;
@@ -107,6 +107,147 @@ final class SqliteExactAccountingPostingUnitOfWork
       _database.execute('''
         CREATE INDEX IF NOT EXISTS idx_exact_accounting_outbox_order
         ON exact_accounting_posting_outbox(tenant_id, company_id, occurred_at_micros, event_id)
+      ''');
+      // Additive master-data schema. Existing exact-ledger tables and rows
+      // are intentionally left untouched by this migration.
+      _database.execute('''
+        CREATE TABLE IF NOT EXISTS accounting_master_accounts (
+          tenant_id TEXT NOT NULL,
+          legal_entity_id TEXT NOT NULL,
+          company_id TEXT NOT NULL,
+          account_id TEXT NOT NULL,
+          account_code TEXT NOT NULL,
+          canonical_account_code TEXT NOT NULL,
+          name TEXT NOT NULL,
+          account_type TEXT NOT NULL,
+          parent_id TEXT,
+          is_active INTEGER NOT NULL CHECK(is_active IN (0, 1)),
+          allow_posting INTEGER NOT NULL CHECK(allow_posting IN (0, 1)),
+          report_section TEXT,
+          cash_flow_category TEXT NOT NULL,
+          tax_tag TEXT,
+          currency_code TEXT NOT NULL,
+          entity_id TEXT,
+          branch_id TEXT,
+          revision INTEGER NOT NULL CHECK(revision > 0),
+          PRIMARY KEY(tenant_id, legal_entity_id, company_id, account_id),
+          UNIQUE(tenant_id, legal_entity_id, company_id, canonical_account_code),
+          FOREIGN KEY(tenant_id, legal_entity_id, company_id, parent_id)
+            REFERENCES accounting_master_accounts(
+              tenant_id, legal_entity_id, company_id, account_id
+            )
+        )
+      ''');
+      _database.execute('''
+        CREATE INDEX IF NOT EXISTS idx_accounting_master_accounts_parent
+        ON accounting_master_accounts(
+          tenant_id, legal_entity_id, company_id, parent_id
+        )
+      ''');
+      _database.execute('''
+        CREATE TABLE IF NOT EXISTS accounting_master_periods (
+          tenant_id TEXT NOT NULL,
+          legal_entity_id TEXT NOT NULL,
+          company_id TEXT NOT NULL,
+          period_key TEXT NOT NULL,
+          label TEXT NOT NULL,
+          starts_on TEXT NOT NULL,
+          ends_on TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('open', 'closed', 'reopened')),
+          revision INTEGER NOT NULL CHECK(revision > 0),
+          PRIMARY KEY(tenant_id, legal_entity_id, company_id, period_key),
+          CHECK(starts_on <= ends_on)
+        )
+      ''');
+      // SQLite serializes writers. These triggers enforce inclusive date-range
+      // exclusion inside the same BEGIN IMMEDIATE transaction as each write.
+      _database.execute('''
+        CREATE TRIGGER IF NOT EXISTS accounting_master_period_no_overlap_insert
+        BEFORE INSERT ON accounting_master_periods
+        BEGIN
+          SELECT CASE WHEN EXISTS (
+            SELECT 1 FROM accounting_master_periods p
+            WHERE p.tenant_id = NEW.tenant_id
+              AND p.legal_entity_id = NEW.legal_entity_id
+              AND p.company_id = NEW.company_id
+              AND NOT (p.ends_on < NEW.starts_on OR p.starts_on > NEW.ends_on)
+          ) THEN RAISE(ABORT, 'financial period overlaps an existing period') END;
+        END
+      ''');
+      _database.execute('''
+        CREATE TRIGGER IF NOT EXISTS accounting_master_period_no_overlap_update
+        BEFORE UPDATE OF starts_on, ends_on ON accounting_master_periods
+        BEGIN
+          SELECT CASE WHEN EXISTS (
+            SELECT 1 FROM accounting_master_periods p
+            WHERE p.tenant_id = NEW.tenant_id
+              AND p.legal_entity_id = NEW.legal_entity_id
+              AND p.company_id = NEW.company_id
+              AND p.period_key <> OLD.period_key
+              AND NOT (p.ends_on < NEW.starts_on OR p.starts_on > NEW.ends_on)
+          ) THEN RAISE(ABORT, 'financial period overlaps an existing period') END;
+        END
+      ''');
+      _database.execute('''
+        CREATE TABLE IF NOT EXISTS accounting_master_period_audit (
+          tenant_id TEXT NOT NULL,
+          legal_entity_id TEXT NOT NULL,
+          company_id TEXT NOT NULL,
+          audit_id TEXT NOT NULL,
+          period_key TEXT NOT NULL,
+          action TEXT NOT NULL CHECK(action IN ('closed', 'reopened')),
+          occurred_at_micros INTEGER NOT NULL,
+          actor_id TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL,
+          reason TEXT,
+          report_package_hash TEXT,
+          report_package_hash_algorithm TEXT,
+          closing_entry_posting_id TEXT,
+          closing_entry_reference TEXT,
+          closing_entry_posted_at_micros INTEGER,
+          PRIMARY KEY(tenant_id, legal_entity_id, company_id, audit_id),
+          UNIQUE(tenant_id, legal_entity_id, company_id, idempotency_key),
+          FOREIGN KEY(tenant_id, legal_entity_id, company_id, period_key)
+            REFERENCES accounting_master_periods(
+              tenant_id, legal_entity_id, company_id, period_key
+            )
+        )
+      ''');
+      _database.execute('''
+        CREATE TRIGGER IF NOT EXISTS accounting_master_period_audit_no_update
+        BEFORE UPDATE ON accounting_master_period_audit
+        BEGIN
+          SELECT RAISE(ABORT, 'financial-period audit evidence is immutable');
+        END
+      ''');
+      _database.execute('''
+        CREATE TRIGGER IF NOT EXISTS accounting_master_period_audit_no_delete
+        BEFORE DELETE ON accounting_master_period_audit
+        BEGIN
+          SELECT RAISE(ABORT, 'financial-period audit evidence is immutable');
+        END
+      ''');
+      _database.execute('''
+        CREATE TABLE IF NOT EXISTS accounting_master_outbox (
+          tenant_id TEXT NOT NULL,
+          legal_entity_id TEXT NOT NULL,
+          company_id TEXT NOT NULL,
+          message_id TEXT NOT NULL,
+          aggregate_type TEXT NOT NULL,
+          aggregate_id TEXT NOT NULL,
+          event_type TEXT NOT NULL,
+          occurred_at_micros INTEGER NOT NULL,
+          idempotency_key TEXT NOT NULL,
+          payload_json TEXT NOT NULL,
+          PRIMARY KEY(tenant_id, legal_entity_id, company_id, message_id),
+          UNIQUE(tenant_id, legal_entity_id, company_id, idempotency_key)
+        )
+      ''');
+      _database.execute('''
+        CREATE INDEX IF NOT EXISTS idx_accounting_master_outbox_order
+        ON accounting_master_outbox(
+          tenant_id, legal_entity_id, company_id, occurred_at_micros, message_id
+        )
       ''');
       _database.execute('''
         INSERT INTO exact_accounting_schema(singleton, version) VALUES (1, $schemaVersion)

@@ -19,3 +19,5 @@
 - Permission changes made in system settings are revalidated on the next explicit Start; returning to foreground must never auto-start capture.
 - Route user stop, lifecycle shutdown, stream-error cleanup and stale-start cleanup through one host-owned stop operation per scanner instance. Concurrent intents for the same scanner must share the in-flight native stop result; a replacement composition must never share stop ownership with its predecessor.
 - If a native camera stop fails (user stop, lifecycle stop, or stream-error cleanup), latch the host into a reopen-required state: disable further Start attempts, show close/reopen guidance, and clear the latch only when a new composition is installed. Never let the adapter's cached running flag turn a failed stop into a false successful restart.
+
+- Represent host session ownership with an explicit state (`idle`, `starting`, `scanning`, `stopping`, `paused`, `failed`, `reopen-required`) rather than independent booleans. Do not allow a new start while a native stop is pending; publish the stopping state immediately and publish paused/idle/failed only after the owning operation resolves.

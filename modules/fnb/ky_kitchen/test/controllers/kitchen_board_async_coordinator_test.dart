@@ -130,6 +130,114 @@ void main() {
     controller.dispose();
   });
 
+  test(
+    'durable actions run concurrently for different tickets but not the same ticket',
+    () async {
+      final queuedOne = _ticket(id: 'ticket-1');
+      final queuedTwo = _ticket(id: 'ticket-2');
+      final firingOne = queuedOne.copyWith(
+        stage: KitchenTicketStage.firing,
+        stateVersion: 1,
+      );
+      final firingTwo = queuedTwo.copyWith(
+        stage: KitchenTicketStage.firing,
+        stateVersion: 1,
+      );
+      var persisted = <KitchenTicket>[queuedOne, queuedTwo];
+      final query = _FakeQueryPort((_, __) async => persisted);
+      final firstTransition = Completer<KitchenTicketTransitionResult>();
+      final secondTransition = Completer<KitchenTicketTransitionResult>();
+      var transitionCalls = 0;
+      final transition = _FakeTransitionPort((_, command) {
+        transitionCalls++;
+        return command.ticketId == 'ticket-1'
+            ? firstTransition.future
+            : secondTransition.future;
+      });
+      var commandSequence = 0;
+      final controller = KitchenBoardController(
+        stations: const <FnbKitchenStation>[],
+        queue: KitchenTicketQueue(
+          tickets: [queuedOne, queuedTwo],
+          now: DateTime.utc(2026, 12, 15),
+        ),
+      );
+      final coordinator = KitchenBoardAsyncCoordinator(
+        controller: controller,
+        queryPort: query,
+        transitionPort: transition,
+        trustedScopeId: 'tenant-a/workspace-1',
+        commandFactory: (ticket, action) => KitchenTicketTransitionCommand(
+          commandId: 'command-${++commandSequence}',
+          ticketId: ticket.id,
+          action: action,
+          expectedStage: ticket.stage,
+          expectedStateVersion: ticket.stateVersion,
+          operator: const KitchenOperatorContext(
+            id: 'staff-1',
+            displayName: 'Operator',
+          ),
+          occurredAt: DateTime.utc(2026, 12, 15),
+        ),
+      );
+      addTearDown(coordinator.dispose);
+      addTearDown(controller.dispose);
+
+      final firstAction = coordinator.applyAction(
+        ticketId: 'ticket-1',
+        action: KitchenTicketAction.startFiring,
+      );
+      expect(coordinator.isActionInProgress('ticket-1'), isTrue);
+      expect(coordinator.actionInProgress, isTrue);
+
+      // A repeated intent for the same ticket is suppressed while its durable
+      // command is pending, but another ticket remains independently usable.
+      expect(
+        await coordinator.applyAction(
+          ticketId: 'ticket-1',
+          action: KitchenTicketAction.startFiring,
+        ),
+        isNull,
+      );
+      final secondAction = coordinator.applyAction(
+        ticketId: 'ticket-2',
+        action: KitchenTicketAction.startFiring,
+      );
+      expect(coordinator.isActionInProgress('ticket-2'), isTrue);
+      expect(transitionCalls, 2);
+
+      persisted = [queuedOne, firingTwo];
+      secondTransition.complete(
+        const KitchenTicketTransitionResult(
+          outcome: KitchenTicketTransitionOutcome.applied,
+          commandId: 'command-2',
+          ticketId: 'ticket-2',
+          ticket: null,
+        ),
+      );
+      expect((await secondAction)?.applied, isTrue);
+      expect(coordinator.isActionInProgress('ticket-2'), isFalse);
+      expect(coordinator.isActionInProgress('ticket-1'), isTrue);
+      expect(coordinator.actionInProgress, isTrue);
+
+      persisted = [firingOne, firingTwo];
+      firstTransition.complete(
+        const KitchenTicketTransitionResult(
+          outcome: KitchenTicketTransitionOutcome.applied,
+          commandId: 'command-1',
+          ticketId: 'ticket-1',
+          ticket: null,
+        ),
+      );
+      expect((await firstAction)?.applied, isTrue);
+      expect(coordinator.actionInProgress, isFalse);
+      expect(controller.queue.tickets.map((ticket) => ticket.stage), [
+        KitchenTicketStage.firing,
+        KitchenTicketStage.firing,
+      ]);
+    },
+  );
+
   test('durable action uses current ticket version and refreshes persisted data', () async {
     final queued = _ticket();
     final firing = queued.copyWith(
