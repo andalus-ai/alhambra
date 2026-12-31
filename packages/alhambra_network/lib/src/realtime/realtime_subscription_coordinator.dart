@@ -40,6 +40,7 @@ final class RealtimeSubscriptionEvent {
     required this.subscription,
     required this.message,
     required this.sequence,
+    required this.decision,
     this.cursor,
   });
 
@@ -47,6 +48,9 @@ final class RealtimeSubscriptionEvent {
   final RealtimeMessage message;
   final int sequence;
   final String? cursor;
+  final RealtimeEventDecision decision;
+
+  Future<void> commit() => decision.commit();
 }
 
 /// Coordinates desired intent, acknowledgements and consumer-committed cursors.
@@ -56,13 +60,15 @@ final class RealtimeSubscriptionEvent {
 final class RealtimeSubscriptionCoordinator {
   RealtimeSubscriptionCoordinator({
     RealtimeSubscriptionRegistry? registry,
-    RealtimeSubscriptionCheckpointStore? checkpointStore,
+    RealtimeEventCheckpointTracker? checkpointTracker,
     this.supportsServerResume = false,
     this.acknowledgementTimeout = const Duration(seconds: 10),
     DateTime Function()? clock,
   })  : registry = registry ?? RealtimeSubscriptionRegistry(),
-        checkpointStore =
-            checkpointStore ?? InMemoryRealtimeSubscriptionCheckpointStore(),
+        checkpointTracker = checkpointTracker ??
+            RealtimeEventCheckpointTracker(
+              store: InMemoryRealtimeSubscriptionCheckpointStore(),
+            ),
         _clock = clock ?? DateTime.now {
     if (acknowledgementTimeout <= Duration.zero) {
       throw ArgumentError.value(
@@ -73,7 +79,8 @@ final class RealtimeSubscriptionCoordinator {
   }
 
   final RealtimeSubscriptionRegistry registry;
-  final RealtimeSubscriptionCheckpointStore checkpointStore;
+  /// Canonical RT-08 ordering and checkpoint owner for this coordinator.
+  final RealtimeEventCheckpointTracker checkpointTracker;
 
   /// Enable only when the server implements the documented resume contract.
   final bool supportsServerResume;
@@ -93,8 +100,6 @@ final class RealtimeSubscriptionCoordinator {
   StreamSubscription<RealtimeSessionEvent>? _sessionEvents;
   final Map<String, _PendingSubscriptionOperation> _pending = {};
   final Set<String> _confirmedSubscriptionIds = {};
-  final Map<String, RealtimeSubscriptionCheckpoint> _checkpoints = {};
-  final Map<String, RealtimeSubscriptionEvent> _uncommittedEvents = {};
   Future<void> _operationTail = Future<void>.value();
   int _nextRequestId = 0;
   int _sessionGeneration = 0;
@@ -108,8 +113,10 @@ final class RealtimeSubscriptionCoordinator {
       _orderingIssues.stream;
   bool get isAttached => _session?.state == RealtimeSessionState.ready;
 
-  RealtimeSubscriptionCheckpoint? checkpointFor(String subscriptionId) =>
-      _checkpoints[subscriptionId];
+  Future<RealtimeSubscriptionCheckpoint?> checkpointFor(
+    String subscriptionId,
+  ) =>
+      checkpointTracker.checkpointFor(subscriptionId);
 
   /// Binds a ready session, loads checkpoints and restores desired subscriptions.
   Future<void> attach(RealtimeSessionClient session) async {
@@ -128,17 +135,9 @@ final class RealtimeSubscriptionCoordinator {
     for (final subscription in registry.active.toList()) {
       await _serialize(() async {
         _ensureGeneration(generation);
-        final checkpoint = await checkpointStore.load(subscription.id);
-        _ensureGeneration(generation);
-        if (checkpoint != null) {
-          _checkpoints[subscription.id] = checkpoint;
-        } else {
-          _checkpoints.remove(subscription.id);
-        }
         await _sendOperation(
           operation: 'subscribe',
           subscription: subscription,
-          checkpoint: checkpoint,
         );
         _ensureGeneration(generation);
         _confirmedSubscriptionIds.add(subscription.id);
@@ -161,13 +160,9 @@ final class RealtimeSubscriptionCoordinator {
     await _serialize(() async {
       _ensureGeneration(generation);
       if (_confirmedSubscriptionIds.contains(subscription.id)) return;
-      final checkpoint = await checkpointStore.load(subscription.id);
-      _ensureGeneration(generation);
-      if (checkpoint != null) _checkpoints[subscription.id] = checkpoint;
       await _sendOperation(
         operation: 'subscribe',
         subscription: subscription,
-        checkpoint: checkpoint,
       );
       _ensureGeneration(generation);
       _confirmedSubscriptionIds.add(subscription.id);
@@ -195,33 +190,6 @@ final class RealtimeSubscriptionCoordinator {
     return true;
   }
 
-  /// Persistently commits exactly the next event after successful processing.
-  ///
-  /// The store write completes before the in-memory cursor advances. Events
-  /// must be committed in sequence; an event received after an uncommitted
-  /// predecessor is reported as a gap and is not forwarded.
-  Future<void> commitEvent(RealtimeSubscriptionEvent event) async {
-    _ensureActive();
-    final subscriptionId = event.subscription.id;
-    final pending = _uncommittedEvents[subscriptionId];
-    if (!identical(pending, event)) {
-      throw StateError('Event is stale, already committed, or not pending.');
-    }
-    final current = _checkpoints[subscriptionId];
-    final expected = (current?.sequence ?? 0) + 1;
-    if (event.sequence != expected) {
-      throw StateError('Expected sequence $expected, got ${event.sequence}.');
-    }
-    final next = RealtimeSubscriptionCheckpoint(
-      subscriptionId: subscriptionId,
-      sequence: event.sequence,
-      cursor: event.cursor,
-    );
-    await checkpointStore.save(next);
-    _checkpoints[subscriptionId] = next;
-    _uncommittedEvents.remove(subscriptionId);
-  }
-
   /// Detaches without deleting desired intent or committed checkpoints.
   Future<void> detach() async {
     await _sessionEvents?.cancel();
@@ -229,7 +197,6 @@ final class RealtimeSubscriptionCoordinator {
     _session = null;
     _sessionGeneration++;
     _confirmedSubscriptionIds.clear();
-    _uncommittedEvents.clear();
     _failPending(StateError('Realtime subscription session detached.'));
   }
 
@@ -253,9 +220,11 @@ final class RealtimeSubscriptionCoordinator {
   Future<void> _sendOperation({
     required String operation,
     required RealtimeSubscription subscription,
-    RealtimeSubscriptionCheckpoint? checkpoint,
   }) async {
     final session = _session;
+    final checkpoint = operation == 'subscribe' && supportsServerResume
+        ? await checkpointTracker.checkpointFor(subscription.id)
+        : null;
     if (session == null || session.state != RealtimeSessionState.ready) {
       throw StateError('No ready realtime session is attached.');
     }
@@ -314,7 +283,7 @@ final class RealtimeSubscriptionCoordinator {
       if (message.kind == RealtimeSubscriptionMessageKind.acknowledgement) {
         _handleAcknowledgement(message);
       } else if (message.kind == RealtimeSubscriptionMessageKind.event) {
-        _handleSubscriptionEvent(message);
+        unawaited(_handleSubscriptionEvent(message));
       }
     } else if (event is RealtimeSessionFailure ||
         event is RealtimeSessionClosed) {
@@ -323,7 +292,6 @@ final class RealtimeSubscriptionCoordinator {
       unawaited(_sessionEvents?.cancel());
       _sessionEvents = null;
       _confirmedSubscriptionIds.clear();
-      _uncommittedEvents.clear();
       _failPending(
         StateError('Realtime session ended during subscription operation.'),
       );
@@ -378,46 +346,42 @@ final class RealtimeSubscriptionCoordinator {
     pending.completer.complete(acknowledgement);
   }
 
-  void _handleSubscriptionEvent(RealtimeMessage message) {
+  Future<void> _handleSubscriptionEvent(RealtimeMessage message) async {
     final payload = message.payload;
     final subscriptionId = payload?['subscription_id'];
     if (subscriptionId is! String ||
         !_confirmedSubscriptionIds.contains(subscriptionId)) return;
     final subscription = registry[subscriptionId];
     if (subscription == null) return;
-    final sequence = message.sequence ?? payload?['sequence'];
-    final cursor = payload?['cursor'];
-    if (sequence is! int ||
-        sequence < 1 ||
-        (cursor != null && cursor is! String)) {
+    try {
+      final decision = await checkpointTracker.classify(
+        subscriptionId: subscriptionId,
+        message: message,
+      );
+      if (decision.disposition == RealtimeEventDisposition.duplicate) return;
+      if (decision.disposition == RealtimeEventDisposition.gap) {
+        _gaps.add(RealtimeSubscriptionGap(
+          subscriptionId: subscriptionId,
+          expectedSequence: decision.expectedSequence ?? decision.sequence,
+          receivedSequence: decision.sequence,
+          decision: decision,
+        ));
+        return;
+      }
+      _events.add(RealtimeSubscriptionEvent(
+        subscription: subscription,
+        message: message,
+        sequence: decision.sequence,
+        cursor: decision.cursor,
+        decision: decision,
+      ));
+    } on Object catch (error) {
       _orderingIssues.add(RealtimeSubscriptionOrderingIssue(
         subscriptionId: subscriptionId,
         messageId: message.messageId,
-        reason: 'A positive integer sequence and optional string cursor are required.',
+        reason: error.toString(),
       ));
-      return;
     }
-    final committed = _checkpoints[subscriptionId]?.sequence ?? 0;
-    if (sequence <= committed) return; // Duplicate or stale delivery.
-    final expected = committed + 1;
-    final pendingEvent = _uncommittedEvents[subscriptionId];
-    if (pendingEvent?.sequence == sequence) return;
-    if (sequence != expected || pendingEvent != null) {
-      _gaps.add(RealtimeSubscriptionGap(
-        subscriptionId: subscriptionId,
-        expectedSequence: expected,
-        receivedSequence: sequence,
-      ));
-      return;
-    }
-    final event = RealtimeSubscriptionEvent(
-      subscription: subscription,
-      message: message,
-      sequence: sequence,
-      cursor: cursor as String?,
-    );
-    _uncommittedEvents[subscriptionId] = event;
-    _events.add(event);
   }
 
   void _failPending(Object error) {
