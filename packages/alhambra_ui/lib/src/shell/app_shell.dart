@@ -104,20 +104,27 @@ class _AppShellState extends State<AppShell> {
       onDestinationSelected: _onDestinationSelected,
       navigationStyle: widget.navigationStyle,
       sidebarWidth: widget.sidebarWidth,
-      sidebarHeader: AppBar(
-        title: Row(
-          children: [
-            if (widget.config.logo != null) ...[
-              widget.config.logo!,
-              const SizedBox(width: 8),
+      sidebarHeader: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              if (widget.config.logo != null) ...[
+                widget.config.logo!,
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  widget.config.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
             ],
-            Flexible(child: Text(widget.config.title, overflow: TextOverflow.ellipsis)),
-          ],
+          ),
         ),
-        actions: [
-          ...widget.config.actions,
-          if (widget.config.statusWidget != null) widget.config.statusWidget!,
-        ],
       ),
       appBar: AppBar(
         title: Row(
