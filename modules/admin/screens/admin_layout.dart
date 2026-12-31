@@ -7,14 +7,17 @@ import '../widgets/admin_footer.dart';
 import '../widgets/admin_header.dart';
 import '../widgets/sidebar/admin_sidebar.dart';
 
-/// Administration host entry point. New hosts should provide [config].
-/// The deprecated body-only form accepts explicit host navigation while
-/// existing consumers migrate to the canonical shared AdminShell.
+/// Administration host entry point.
+///
+/// New hosts should provide [config] and use the canonical shared AdminShell.
+/// The legacy [body]-only form remains available temporarily and accepts
+/// explicit host navigation contributions while consumers migrate.
 class AdminScreen extends ConsumerWidget {
   final AdminShellConfig? config;
   final ShellController? shellController;
   final NavigationService? navigationService;
 
+  /// Navigation supplied by the host for the deprecated body-only layout.
   @Deprecated('Provide AdminShellConfig through config instead.')
   final List<NavigationSection> legacyNavigationSections;
 
@@ -54,7 +57,7 @@ class AdminScreen extends ConsumerWidget {
       body: SafeArea(
         child: Row(
           children: [
-            if (!narrow && mode != SidebarMode.hidden)
+            if (!isNarrow && sidebarMode != SidebarMode.hidden)
               AdminSidebar(
                 sections: legacyNavigationSections,
                 navigationService: navigationService,
@@ -71,7 +74,7 @@ class AdminScreen extends ConsumerWidget {
           ],
         ),
       ),
-      drawer: narrow
+      drawer: isNarrow
           ? Drawer(
               child: AdminSidebar(
                 isDrawer: true,

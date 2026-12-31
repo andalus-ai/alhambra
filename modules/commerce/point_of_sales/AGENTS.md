@@ -363,5 +363,5 @@ repository-level `AGENTS.md`.
 
 - Follow [Persistence and Bootstrap Capability Ownership M41](../../../Docs/architecture/PERSISTENCE_BOOTSTRAP_CAPABILITY_OWNERSHIP_M41.md) before adding storage, bootstrap, backup, recovery, encryption or conformance abstractions.
 - Reuse `alhambra_data` and its existing adapters for genuinely generic storage primitives. Keep POS outbox, evidence categories, bootstrap policy and POS adapters in their existing `alhambra_commerce_pos_*` owners.
-- Do not create a second generic persistence/bootstrap/recovery package or rename POS contracts to imply generality. Extract a neutral contract only after a second real domain consumer demonstrates equivalent semantics.
+- Do not create a duplicate generic persistence/bootstrap/recovery package or rename POS contracts to imply generality. Extract a neutral contract only after a second real domain consumer demonstrates equivalent semantics.
 - The sequential POS evidence collector is non-atomic and must never authorize new-store initialization. Production authorization belongs to a host-owned atomic inspect-and-reserve implementation with independently verified concurrency guarantees.

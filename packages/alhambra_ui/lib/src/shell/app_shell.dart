@@ -12,6 +12,8 @@ class AppShell extends StatefulWidget {
   final ShellController? controller;
   final NavigationService? navigationService;
   final Widget child;
+  final AdaptiveNavigationStyle navigationStyle;
+  final double? sidebarWidth;
 
   const AppShell({
     super.key,
@@ -19,6 +21,8 @@ class AppShell extends StatefulWidget {
     required this.child,
     this.controller,
     this.navigationService,
+    this.navigationStyle = AdaptiveNavigationStyle.adaptive,
+    this.sidebarWidth,
   });
 
   @override
@@ -53,9 +57,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _controller.removeListener(_onControllerUpdate);
-    if (_ownsController) {
-      _controller.dispose();
-    }
+    if (_ownsController) _controller.dispose();
     super.dispose();
   }
 
@@ -64,7 +66,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   List<NavigationItem> get _flattenedItems =>
-      widget.config.navigationSections.expand((s) => s.items).toList();
+      widget.config.navigationSections.expand((section) => section.items).toList();
 
   bool _sameIds(List<String> left, List<String> right) {
     if (left.length != right.length) return false;
@@ -100,6 +102,30 @@ class _AppShellState extends State<AppShell> {
       sections: widget.config.navigationSections,
       selectedIndex: selectedIndex,
       onDestinationSelected: _onDestinationSelected,
+      navigationStyle: widget.navigationStyle,
+      sidebarWidth: widget.sidebarWidth,
+      sidebarHeader: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              if (widget.config.logo != null) ...[
+                widget.config.logo!,
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  widget.config.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       appBar: AppBar(
         title: Row(
           children: [
