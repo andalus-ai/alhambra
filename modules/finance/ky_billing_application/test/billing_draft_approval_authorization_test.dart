@@ -77,6 +77,20 @@ void main() {
     expect(audit.attempts, 1);
   });
 
+  test('action and requested transition must agree', () async {
+    final audit = _AuditStore();
+    final authorizer = _authorizer(
+      _Evaluator(),
+      _ContextReader('submitter-a'),
+      audit,
+    );
+    await expectLater(
+      authorizer.authorizeSubmit(scope: scope, request: _request()),
+      throwsArgumentError,
+    );
+    expect(audit.attempts, 0);
+  });
+
   test('policy decision requires stable policy and evidence identifiers', () {
     expect(
       () => BillingDraftApprovalPolicyDecision(
