@@ -148,3 +148,22 @@ Focused realtime tests include `test/realtime_event_checkpoint_test.dart`
 and `test/realtime_subscription_coordinator_test.dart`. Pure-Dart tests do
 not verify a live backend, cursor retention/backfill, TLS, DNS, native
 platform behavior or a concrete transport.
+
+
+## RT-09 server subscription and recovery contract
+
+The versioned wire value types are available through
+`RealtimeSubscriptionProtocol`, `RealtimeSubscriptionResumePosition`,
+`RealtimeSubscriptionRecoveryMetadata` and
+`RealtimeSubscriptionReplayComplete`. Subscription operation envelopes use
+schema `alhambra.realtime.subscription` version 1. The complete backend
+contract is specified in
+`Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md`.
+
+RT-09 defines durable, contiguous per-subscription sequence assignment,
+optional resume positions, explicit cursor-expired/unsupported outcomes and a
+replay-complete barrier. A server must capture a replay high-water mark,
+buffer concurrent live events, emit replay through the barrier, then flush
+buffered live events in order. Authorization and tenant isolation are always
+server-owned. Resume remains opt-in and must not be enabled until the backend
+implements the full contract; a cursor is never authorization proof.
