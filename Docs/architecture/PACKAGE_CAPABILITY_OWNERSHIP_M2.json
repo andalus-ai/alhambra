@@ -3,7 +3,7 @@
   "repository": "andalus-ai/alhambra",
   "ref": "main",
   "snapshot_date": "2026-12-28",
-  "manifest_count": 120,
+  "manifest_count": 121,
   "counts": {
     "product/application": 1,
     "example/demo": 8,
@@ -12,7 +12,7 @@
     "integration-adapter": 4,
     "framework-infrastructure-review": 4,
     "shared-infrastructure": 19,
-    "domain-capability": 11,
+    "domain-capability": 12,
     "neutral-foundation": 2,
     "capability-or-integration-review": 1,
     "shared-infrastructure-adapter": 7,
@@ -860,6 +860,13 @@
       "logical_owner": "finance-cash",
       "disposition": "application orchestration over trusted host identity, authorization policy and Cash persistence ports; no database or product UI dependency",
       "evidence": "modules/finance/alhambra_finance_cash_application/README.md and Docs/capabilities/finance/CASH_FOUNDATION_M2C.md; application package presence does not prove production host authorization integration"
+    },
+    {
+      "path": "packages/alhambra_commerce_cart_domain/pubspec.yaml",
+      "ownership_layer": "domain-capability",
+      "logical_owner": "Commerce / Cart",
+      "disposition": "capability-owned; optional; independently composable without Checkout, Payment, Order, POS or F&B",
+      "evidence": "packages/alhambra_commerce_cart_domain/README.md and public pure-Dart contracts; package presence does not prove a concrete application, persistence adapter or production host integration"
     }
   ]
 }
