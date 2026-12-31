@@ -14,7 +14,7 @@ Alhambra is a neutral, reusable Flutter UI and extension foundation. It owns pre
 
 Do not add product-specific routes, screens, domain aggregates, services or default plugin bundles to neutral packages.
 
-Cache ownership review: do not treat lexical cache-symbol matches as runtime consumers. Trace concrete implementations, composition roots, entity ownership and every query/clear path before migration. See [M25 cache consumer source trace](../architecture/CACHE_CONSUMER_SOURCE_TRACE_M25.md); generic cache namespaces do not partition unrelated persistence engines such as ObjectBox.
+Cache ownership review: complete the M24 candidate review before proposing consumer migrations or broad lint rules. M26 records all 64 candidate dispositions; distinguish generic Cache from Database, KeyValueStore, SecureStore, FileStore, OfflineQueue and LocalRecordStore contracts. See [M26 full source trace](../architecture/CACHE_CONSUMER_SOURCE_TRACE_M26.md) and [M25 ObjectBox trace](../architecture/CACHE_CONSUMER_SOURCE_TRACE_M25.md). Do not infer runtime consumers from lexical imports or `.clear()` matches.
 
 ## Ownership layers
 
