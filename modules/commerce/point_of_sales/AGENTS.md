@@ -319,3 +319,11 @@ repository-level `AGENTS.md`.
 - Never report absent on permission denial, I/O failure, unavailable storage,
   malformed metadata or an inconclusive read.
 - See [POS storage presence contract M36](../../../Docs/architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md).
+
+## Sembast snapshot presence inspection (M38)
+
+- The optional Sembast snapshot adapter implements the additive M36 presence port: successful missing-record lookup is Absent, every readable map including an empty map is Present, and read/type/conversion errors are Unknown.
+- Unknown or unreadable records must never be treated as absent, replaced with an empty outbox, or used to authorize new-store bootstrap.
+- Presence inspection covers only the outbox snapshot record. It does not replace M34's complete evidence inventory or M35's atomic reservation boundary.
+- The Sembast adapter remains plaintext and optional; do not enable it for production sales/customer data or infer mobile durability, encryption, backup/restore or cross-process guarantees from VM tests.
+- See [Sembast presence-aware adapter M38](../../../Docs/architecture/commerce/COMMERCE_POS_SEMBAST_PRESENCE_ADAPTER_M38.md).
