@@ -340,8 +340,43 @@ void main() {
       ),
     ));
     expect(await _count('finance_cash_counts'), 1);
-    expect(await _count('finance_cash_audit'), 3);
-    expect(await _count('finance_cash_outbox'), 3);
+    expect(await _count('finance_cash_audit'), 4); // count + pending review
+    expect(await _count('finance_cash_outbox'), 4);
+    final review = await unitOfWork.runInTransaction(
+      (tx) => tx.getCountReview(scope, 'count-1'),
+    );
+    expect(review!.status, CashCountReviewStatus.pending);
+    expect(review.revision, 1);
+    await unitOfWork.runInTransaction((tx) => tx.appendCountReviewDecision(
+      CashCountReviewDecision(
+        scope: scope,
+        countId: 'count-1',
+        expectedReviewRevision: 1,
+        status: CashCountReviewStatus.approvedForAdjustment,
+        actorId: 'supervisor-1',
+        reason: 'Verified cash count and supporting evidence.',
+        occurredAt: DateTime.utc(2026, 1, 4, 1),
+      ),
+    ));
+    final approved = await unitOfWork.runInTransaction(
+      (tx) => tx.getCountReview(scope, 'count-1'),
+    );
+    expect(approved!.status, CashCountReviewStatus.approvedForAdjustment);
+    expect(approved.revision, 2);
+    await expectLater(
+      unitOfWork.runInTransaction((tx) => tx.appendCountReviewDecision(
+        CashCountReviewDecision(
+          scope: scope,
+          countId: 'count-1',
+          expectedReviewRevision: 1,
+          status: CashCountReviewStatus.rejected,
+          actorId: 'supervisor-2',
+          reason: 'Conflicting late decision.',
+          occurredAt: DateTime.utc(2026, 1, 4, 2),
+        ),
+      )),
+      throwsA(isA<CashPersistenceConflict>()),
+    );
   });
 
   test('physical cash drawer cannot be overdrawn', () async {

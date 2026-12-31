@@ -13,7 +13,9 @@ final class CashApplicationService {
     required CashExecutionContextProvider contextProvider,
     required CashAccessPolicy accessPolicy,
     required CashClock clock,
-  }) : _unitOfWork = unitOfWork,
+    CashVarianceApprovalPolicy? varianceApprovalPolicy,
+  }) : _varianceApprovalPolicy = varianceApprovalPolicy,
+       _unitOfWork = unitOfWork,
        _contextProvider = contextProvider,
        _accessPolicy = accessPolicy,
        _clock = clock;
@@ -22,6 +24,7 @@ final class CashApplicationService {
   final CashExecutionContextProvider _contextProvider;
   final CashAccessPolicy _accessPolicy;
   final CashClock _clock;
+  final CashVarianceApprovalPolicy? _varianceApprovalPolicy;
 
   Future<void> createAccount({
     required CashAccount account,
@@ -162,6 +165,61 @@ final class CashApplicationService {
         closedAt: closedAt,
       ),
     );
+  }
+
+
+  /// Records an independent terminal disposition for a non-zero count variance.
+  /// Approval is only permission to initiate a separate adjustment command.
+  Future<void> reviewCountVariance({
+    required String countId,
+    required CashCountReviewStatus disposition,
+    required String reason,
+  }) async {
+    if (disposition == CashCountReviewStatus.pending) {
+      throw const CashApplicationException('A review disposition must be approved or rejected.');
+    }
+    final context = await _contextProvider.resolve();
+    final permission = disposition == CashCountReviewStatus.approvedForAdjustment
+        ? CashPermission.countReviewApprove
+        : CashPermission.countReviewReject;
+    await _accessPolicy.authorize(
+      context: context,
+      permission: permission,
+      resourceId: countId,
+    );
+    await _unitOfWork.runInTransaction((transaction) async {
+      final review = await transaction.getCountReview(context.scope, countId);
+      if (review == null) {
+        throw const CashApplicationException('Count variance review not found.');
+      }
+      if (review.status != CashCountReviewStatus.pending) {
+        throw const CashApplicationException('Count variance review is already terminal.');
+      }
+      if (review.count.variance.coefficient == BigInt.zero) {
+        throw const CashApplicationException('A zero-variance count requires no review.');
+      }
+      if (review.count.countedBy == context.actorId) {
+        throw const CashApplicationException('The counter cannot review their own count.');
+      }
+      if (disposition == CashCountReviewStatus.approvedForAdjustment) {
+        final policy = _varianceApprovalPolicy;
+        if (policy == null) {
+          throw const CashApplicationException('No variance approval-limit policy is configured.');
+        }
+        await policy.authorizeVariance(context: context, count: review.count);
+      }
+      await transaction.appendCountReviewDecision(
+        CashCountReviewDecision(
+          scope: context.scope,
+          countId: countId,
+          expectedReviewRevision: review.revision,
+          status: disposition,
+          actorId: context.actorId,
+          reason: _required(reason, 'reason'),
+          occurredAt: _clock.now(),
+        ),
+      );
+    });
   }
 
   void _requireScope(CashExecutionContext context, CashScope requested) {

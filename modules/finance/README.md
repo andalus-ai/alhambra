@@ -153,6 +153,7 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Finance Cash Foundation M2](../../Docs/capabilities/finance/CASH_FOUNDATION_M2.md)
 - [Finance Cash M2B — SQLite persistence](../../Docs/capabilities/finance/CASH_FOUNDATION_M2B.md)
 - [Finance Cash M2C — application orchestration](../../Docs/capabilities/finance/CASH_FOUNDATION_M2C.md)
+- [Finance Cash M2D — variance review](../../Docs/capabilities/finance/CASH_FOUNDATION_M2D.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
 

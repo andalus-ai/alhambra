@@ -429,6 +429,125 @@ final class _CashSqliteTransaction implements CashTransaction {
     );
   }
 
+
+  @override
+  Future<CashCountReviewSnapshot?> getCountReview(
+    CashScope scope,
+    String countId,
+  ) async {
+    final counts = await _tx.query(
+      '''SELECT * FROM finance_cash_counts
+         WHERE tenant_id = :tenant AND legal_entity_id = :entity
+           AND count_id = :countId''',
+      parameters: _scopeParams(scope)..['countId'] = countId,
+    );
+    if (counts.isEmpty) return null;
+    final row = counts.single;
+    final payload = jsonDecode(_readString(row['payload_json'], 'payload_json'));
+    if (payload is! Map<String, dynamic>) {
+      throw const FormatException('Invalid Cash count payload.');
+    }
+    final expected = Money.fromJson(Map<String, Object?>.from(payload['expectedBalance'] as Map));
+    final counted = Money.fromJson(Map<String, Object?>.from(payload['countedBalance'] as Map));
+    final count = CashCount(
+      countId: countId,
+      scope: scope,
+      accountId: _readString(row['account_id'], 'account_id'),
+      expectedBalance: expected,
+      countedBalance: counted,
+      accountRevision: _readInt(row['account_revision'], 'account_revision'),
+      countedBy: _readString(row['counted_by'], 'counted_by'),
+      countedAt: DateTime.fromMicrosecondsSinceEpoch(
+        _readInt(row['counted_at_micros'], 'counted_at_micros'),
+        isUtc: true,
+      ),
+      reason: _readString(row['reason'], 'reason'),
+    );
+    if (count.variance.coefficient == BigInt.zero) return null;
+    final reviews = await _tx.query(
+      '''SELECT * FROM finance_cash_count_reviews
+         WHERE tenant_id = :tenant AND legal_entity_id = :entity
+           AND count_id = :countId
+         ORDER BY revision DESC LIMIT 1''',
+      parameters: _scopeParams(scope)..['countId'] = countId,
+    );
+    if (reviews.isEmpty) {
+      throw StateError('Non-zero Cash count is missing its initial review event.');
+    }
+    final latest = reviews.single;
+    return CashCountReviewSnapshot(
+      count: count,
+      status: CashCountReviewStatus.values.byName(
+        _readString(latest['status_code'], 'status_code'),
+      ),
+      revision: _readInt(latest['revision'], 'revision'),
+      lastReviewedBy: _readString(latest['actor_id'], 'actor_id'),
+      lastReviewedAt: DateTime.fromMicrosecondsSinceEpoch(
+        _readInt(latest['occurred_at_micros'], 'occurred_at_micros'),
+        isUtc: true,
+      ),
+      dispositionReason: _readString(latest['reason'], 'reason'),
+    );
+  }
+
+  @override
+  Future<void> appendCountReviewDecision(
+    CashCountReviewDecision decision,
+  ) async {
+    final current = await getCountReview(decision.scope, decision.countId);
+    if (current == null) throw CashPersistenceConflict('cash_count_review_not_found');
+    if (current.revision != decision.expectedReviewRevision ||
+        current.status != CashCountReviewStatus.pending) {
+      throw CashPersistenceConflict('cash_count_review_revision_conflict');
+    }
+    if (current.count.countedBy == decision.actorId) {
+      throw CashPersistenceConflict('cash_count_reviewer_separation_of_duties');
+    }
+    final nextRevision = current.revision + 1;
+    await _tx.execute(
+      '''INSERT INTO finance_cash_count_reviews(
+        tenant_id, legal_entity_id, count_id, revision, status_code,
+        actor_id, reason, occurred_at_micros
+      ) VALUES (:tenant, :entity, :countId, :revision, :status, :actor, :reason, :at)''',
+      parameters: {
+        ..._scopeParams(decision.scope),
+        'countId': decision.countId,
+        'revision': nextRevision,
+        'status': decision.status.name,
+        'actor': decision.actorId,
+        'reason': decision.reason,
+        'at': decision.occurredAt.microsecondsSinceEpoch,
+      },
+    );
+    final action = decision.status == CashCountReviewStatus.approvedForAdjustment
+        ? 'finance.cash.count.variance.approved_for_adjustment'
+        : 'finance.cash.count.variance.rejected';
+    final payload = {
+      'countId': decision.countId,
+      'status': decision.status.name,
+      'revision': nextRevision,
+      'actorId': decision.actorId,
+      'reason': decision.reason,
+    };
+    await _appendAudit(
+      scope: decision.scope,
+      auditId: 'cash-count-review:${decision.countId}:$nextRevision',
+      aggregateId: decision.countId,
+      action: action,
+      actorId: decision.actorId,
+      occurredAt: decision.occurredAt,
+      details: payload,
+    );
+    await _appendOutbox(
+      scope: decision.scope,
+      eventId: 'cash-count-review:${decision.countId}:$nextRevision',
+      aggregateId: decision.countId,
+      eventType: action,
+      occurredAt: decision.occurredAt,
+      payload: {'eventSchemaVersion': 1, ...payload},
+    );
+  }
+
   @override
   Future<void> appendCount(CashCount count) async {
     final account = await getAccount(count.scope, count.accountId);
@@ -489,6 +608,38 @@ final class _CashSqliteTransaction implements CashTransaction {
         'payload': jsonEncode(payload),
       },
     );
+    if (count.variance.coefficient != BigInt.zero) {
+      await _tx.execute(
+        '''INSERT INTO finance_cash_count_reviews(
+          tenant_id, legal_entity_id, count_id, revision, status_code,
+          actor_id, reason, occurred_at_micros
+        ) VALUES (:tenant, :entity, :countId, 1, 'pending', :actor, :reason, :at)''',
+        parameters: {
+          ..._scopeParams(count.scope),
+          'countId': count.countId,
+          'actor': count.countedBy,
+          'reason': 'Awaiting independent variance review.',
+          'at': count.countedAt.microsecondsSinceEpoch,
+        },
+      );
+      await _appendAudit(
+        scope: count.scope,
+        auditId: 'cash-count-review:${count.countId}:1',
+        aggregateId: count.countId,
+        action: 'finance.cash.count.variance.review_requested',
+        actorId: count.countedBy,
+        occurredAt: count.countedAt,
+        details: {'countId': count.countId, 'variance': count.variance.toJson()},
+      );
+      await _appendOutbox(
+        scope: count.scope,
+        eventId: 'cash-count-review:${count.countId}:1',
+        aggregateId: count.countId,
+        eventType: 'finance.cash.count.variance.review_requested',
+        occurredAt: count.countedAt,
+        payload: {'eventSchemaVersion': 1, 'countId': count.countId},
+      );
+    }
     await _appendAudit(
       scope: count.scope,
       auditId: 'cash-count:${count.countId}',
