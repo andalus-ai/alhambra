@@ -966,3 +966,44 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
   for server-side authorization, idempotency or stale-state rejection.
 - See
   [F&B Kitchen per-ticket action concurrency M28](../../Docs/architecture/fnb/FNB_KITCHEN_PER_TICKET_ACTION_CONCURRENCY_M28.md).
+
+
+## Durable transition conflict recovery (M29)
+
+- Interpret typed KitchenTicketTransitionOutcome values as operator feedback;
+  do not collapse stale-state, idempotency conflict, missing-ticket and
+  unavailable outcomes into a generic success/failure message.
+- A stale-state result triggers a fresh authoritative board read. Never
+  automatically replay the stale command. A later operator attempt is a new
+  intent and must receive a fresh command ID and current stage/state version.
+- A duplicate result means the idempotent operation was already applied;
+  reconcile the board and present it as already applied, not as a new write.
+- unavailable and thrown transport errors are uncertain commit outcomes:
+  the request may have reached durable storage. Preserve local ticket state,
+  tell the operator to refresh/reconcile, and never claim the action definitely
+  failed or automatically retry it.
+- If an applied result is returned but the follow-up read fails, communicate
+  that the write was accepted while the latest state remains unconfirmed.
+- Reuse the existing operational-board feedback surface and keep host adapters
+  authoritative for scope, authorization, idempotency and optimistic locking.
+
+
+## Kitchen durable action reconciliation lifecycle (M30)
+
+- Track each ticket action through submitting, reconciling and
+  reconciliation-required states. The in-flight lock ends when the network
+  operation and its immediate reconciliation attempt finish; unresolved
+  reconciliation remains visible as separate state.
+- A successful authoritative refresh for the same station resolves completed
+  operations waiting for reconciliation. It must not clear an action that is
+  still submitting or reconciling.
+- Block another action on a ticket while reconciliation is required; provide a
+  refresh-required reason. Do not use the stale local snapshot for a new intent.
+- Preserve per-ticket independence: one ticket's pending reconciliation must
+  not block actions on another ticket.
+- Keep the ticket's original station association with the pending operation so
+  a refresh of a different selected station cannot incorrectly clear it.
+- Do not treat a client lifecycle marker as durable truth. It is a local
+  recovery hint; query ports and durable adapters remain authoritative.
+- See
+  [F&B Kitchen durable action reconciliation lifecycle M30](../../Docs/architecture/fnb/FNB_KITCHEN_DURABLE_ACTION_RECONCILIATION_LIFECYCLE_M30.md).
