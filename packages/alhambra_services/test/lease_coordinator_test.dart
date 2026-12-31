@@ -127,8 +127,10 @@ void main() {
         throwsArgumentError,
       );
       final coordinator = LeaseCoordinator(store: store, ownerId: 'worker-a');
-      expect(() => coordinator.runExclusive<void>(scopeKey: ' scope ', action: (_) async {}),
-          throwsArgumentError);
+      await expectLater(
+        coordinator.runExclusive<void>(scopeKey: ' scope ', action: (_) async {}),
+        throwsArgumentError,
+      );
     });
   });
 }
