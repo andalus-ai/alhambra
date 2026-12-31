@@ -54,3 +54,18 @@ These rules apply to `packages/alhambra_network/**`.
 - Replay must use a fixed high-water mark and an explicit replay-complete barrier before buffered live events are flushed. Never interleave live events ahead of replay or silently skip expired retention.
 - Servers must return explicit cursor-expired, cursor-invalid, unsupported or retention-gap outcomes. Do not silently downgrade a requested replay to live-only delivery.
 - Do not enable resume in a host until its backend passes the RT-09 replay, retention, tenant-isolation and replay-to-live handoff conformance scenarios.
+
+
+- Keep the RT-10 conformance API in the separate
+  `alhambra_network_testing.dart` entrypoint; never export test-support APIs
+  from the production barrel.
+- Backend conformance adapters must exercise real durable append, rollback,
+  authenticated tenant authorization, retention and replay components. A
+  deterministic fake validates the harness only and is not production
+  conformance evidence.
+- Preserve the RT-09 replay pause contract: replayStarted completes only after
+  authorization, live buffering registration and high-water capture; release
+  replay only after a concurrent live append is committed.
+- Run shared RT-10 scenarios plus backend-specific concurrency, revocation,
+  cursor-scope, retention-leakage, cancellation and resource-quota tests before
+  enabling resume. Do not add Numou dependencies to this package.
