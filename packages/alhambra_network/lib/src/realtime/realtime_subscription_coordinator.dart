@@ -78,6 +78,9 @@ final class RealtimeSubscriptionCoordinator {
   final bool supportsServerResume;
   final Duration acknowledgementTimeout;
   final DateTime Function() _clock;
+  final StreamController<RealtimeSubscriptionAcknowledgement>
+      _acknowledgements =
+      StreamController<RealtimeSubscriptionAcknowledgement>.broadcast();
   final StreamController<RealtimeSubscriptionEvent> _events =
       StreamController<RealtimeSubscriptionEvent>.broadcast();
   final StreamController<RealtimeSubscriptionGap> _gaps =
@@ -96,6 +99,8 @@ final class RealtimeSubscriptionCoordinator {
   int _sessionGeneration = 0;
   bool _disposed = false;
 
+  Stream<RealtimeSubscriptionAcknowledgement> get acknowledgements =>
+      _acknowledgements.stream;
   Stream<RealtimeSubscriptionEvent> get events => _events.stream;
   Stream<RealtimeSubscriptionGap> get gaps => _gaps.stream;
   Stream<RealtimeSubscriptionOrderingIssue> get orderingIssues =>
@@ -231,6 +236,7 @@ final class RealtimeSubscriptionCoordinator {
     await detach();
     _disposed = true;
     registry.dispose();
+    await _acknowledgements.close();
     await _events.close();
     await _gaps.close();
     await _orderingIssues.close();
@@ -358,14 +364,16 @@ final class RealtimeSubscriptionCoordinator {
         return;
       }
     }
-    pending.completer.complete(RealtimeSubscriptionAcknowledgement(
+    final acknowledgement = RealtimeSubscriptionAcknowledgement(
       requestId: requestId,
       subscriptionId: subscriptionId,
       operation: operation,
       accepted: accepted,
       errorCode: errorCode as String?,
       recovery: recovery,
-    ));
+    );
+    _acknowledgements.add(acknowledgement);
+    pending.completer.complete(acknowledgement);
   }
 
   void _handleSubscriptionEvent(RealtimeMessage message) {
