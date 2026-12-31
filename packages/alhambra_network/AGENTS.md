@@ -32,7 +32,8 @@ These rules apply to `packages/alhambra_network/**`.
 
 - `RealtimeSubscriptionCoordinator` coordinates local desired intent with a ready session using explicit server acknowledgements. Call `attach` only after a fresh session handshake; it restores desired subscriptions and requires matching request/subscription/operation acknowledgement fields.
 - Preserve desired intent on detach and on rejected/timeout subscribe. Remove desired intent after acknowledged unsubscribe, or immediately while detached. Only forward events for subscriptions acknowledged on the current session.
-- Treat selectors and subscription IDs as untrusted data, not authorization. Server-side authorization and tenant scoping are mandatory. Do not persist or infer durable cursors, replay missed events, or claim delivery/order guarantees across sessions.
+- The coordinator delegates event classification and checkpoint commits to the canonical injected `RealtimeEventCheckpointTracker`; do not add a second checkpoint store or duplicate ordering state. Consumers call `RealtimeSubscriptionEvent.commit()` only after processing, or `RealtimeSubscriptionGap.commitAfterGapRecovery()` after reconciliation.
+- Treat selectors and subscription IDs as untrusted data, not authorization. Server-side authorization and tenant scoping are mandatory. Resume is opt-in and only allowed against an RT-09-conformant backend.
 - Fence queued subscription operations by session generation; fail pending acknowledgements on session loss and ignore stale or mismatched acknowledgements.
 
 
