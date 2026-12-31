@@ -179,10 +179,12 @@ Future<void> runAlhambraApp({
   container.read(pluginManagerProvider);
   container.read(proPluginHostProvider);
 
-  runApp(UncontrolledProviderScope(
-    container: container,
-    child: const AlhambraApp(),
-  ));
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const AlhambraApp(),
+    ),
+  );
 }
 
 List<DemoDataContributor> _demoDataContributorsFor(
