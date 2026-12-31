@@ -224,11 +224,15 @@ final class RealtimeSubscriptionCoordinator {
     required RealtimeSubscription subscription,
   }) async {
     final session = _session;
+    if (session == null || session.state != RealtimeSessionState.ready) {
+      throw StateError('No ready realtime session is attached.');
+    }
     final checkpoint = operation == 'subscribe' && supportsServerResume
         ? await checkpointTracker.checkpointFor(subscription.id)
         : null;
-    if (session == null || session.state != RealtimeSessionState.ready) {
-      throw StateError('No ready realtime session is attached.');
+    if (!identical(_session, session) ||
+        session.state != RealtimeSessionState.ready) {
+      throw StateError('Realtime session changed before subscription send.');
     }
     final requestId =
         'sub-${_clock().microsecondsSinceEpoch}-${++_nextRequestId}';
@@ -285,7 +289,7 @@ final class RealtimeSubscriptionCoordinator {
       if (message.kind == RealtimeSubscriptionMessageKind.acknowledgement) {
         _handleAcknowledgement(message);
       } else if (message.kind == RealtimeSubscriptionMessageKind.event) {
-        unawaited(_handleSubscriptionEvent(message));
+        unawaited(_handleSubscriptionEvent(message, generation));
       }
     } else if (event is RealtimeSessionFailure ||
         event is RealtimeSessionClosed) {
@@ -348,7 +352,10 @@ final class RealtimeSubscriptionCoordinator {
     pending.completer.complete(acknowledgement);
   }
 
-  Future<void> _handleSubscriptionEvent(RealtimeMessage message) async {
+  Future<void> _handleSubscriptionEvent(
+    RealtimeMessage message,
+    int generation,
+  ) async {
     final payload = message.payload;
     final subscriptionId = payload?['subscription_id'];
     if (subscriptionId is! String ||
@@ -360,6 +367,8 @@ final class RealtimeSubscriptionCoordinator {
         subscriptionId: subscriptionId,
         message: message,
       );
+      if (generation != _sessionGeneration ||
+          !_confirmedSubscriptionIds.contains(subscriptionId)) return;
       if (decision.disposition == RealtimeEventDisposition.duplicate) return;
       if (decision.disposition == RealtimeEventDisposition.gap) {
         _gaps.add(RealtimeSubscriptionGap(
@@ -378,6 +387,7 @@ final class RealtimeSubscriptionCoordinator {
         decision: decision,
       ));
     } on Object catch (error) {
+      if (generation != _sessionGeneration) return;
       _orderingIssues.add(RealtimeSubscriptionOrderingIssue(
         subscriptionId: subscriptionId,
         messageId: message.messageId,
