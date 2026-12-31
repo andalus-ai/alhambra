@@ -82,7 +82,7 @@ For Flutter source changes, run the relevant host/module analyzer and widget tes
 
 ## Legacy compatibility boundary (M3)
 
-The legacy header no longer imports the application's user model or auth provider and no longer fetches a profile itself. Consumers may pass a host-owned `accountMenu`, extra `actions` and a title to `AdminHeader`; new integrations should put actions in `ShellConfig.actions` instead. The legacy sidebar accepts an explicit title and logo and uses neutral Administration branding by default. It still reads the old feature registry and is not a supported navigation source for new hosts.
+The legacy header no longer imports the application's user model or auth provider and no longer fetches a profile itself. Consumers may pass a host-owned `accountMenu`, extra `actions` and a title to `AdminHeader`; new integrations should put actions in `ShellConfig.actions` instead. The legacy sidebar accepts an explicit title and logo and uses neutral Administration branding by default. Its remaining route fallback is transitional; new hosts provide navigation through the shared shell.
 
 The legacy sidebar/theme providers remain only for the deprecated body-only composition. They are not shared shell state and must not be used by new module integrations. Notification delivery, profile retrieval and account actions remain host responsibilities.
 
@@ -118,4 +118,4 @@ AdminScreen(
 )
 ```
 
-The deprecated `AdminScreen(body: ...)` path defaults to no navigation unless the host explicitly supplies `legacyNavigationSections`. This avoids silently coupling the reusable module to a product-wide registry. Migrate legacy callers to host contributions before removing the compatibility path.
+The deprecated `AdminScreen(body: ...)` path defaults to no navigation unless the host explicitly supplies `legacyNavigationSections`. The host integration and composer contract tests live under `alhambra_app/test/modules/admin/` because `modules/admin` is source-only and has no independent Flutter package test target. This avoids silently coupling the reusable module to a product-wide registry. Migrate legacy callers to host contributions before removing the compatibility path.
