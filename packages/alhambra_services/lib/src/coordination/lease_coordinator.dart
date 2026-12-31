@@ -123,7 +123,12 @@ final class LeaseCoordinator {
 
   Future<LeaseGrant> _acquire(String scopeKey) async {
     final stopwatch = Stopwatch()..start();
+    var firstAttempt = true;
     while (true) {
+      if (!firstAttempt && stopwatch.elapsed >= acquireTimeout) {
+        throw LeaseUnavailableException(scopeKey);
+      }
+      firstAttempt = false;
       final grant = await _store.tryAcquire(
         scopeKey: scopeKey,
         ownerId: ownerId,
