@@ -169,12 +169,13 @@ final class _MasterTx implements AccountingMasterDataTransaction {
   }) async {
     check(); _validateAccount(account);
     if (expectedRevision < 1) throw ArgumentError.value(expectedRevision,'expectedRevision');
-    final changed = db.execute('''UPDATE accounting_master_accounts SET
+    db.execute('''UPDATE accounting_master_accounts SET
       account_code=?,canonical_account_code=?,name=?,account_type=?,parent_id=?,
       is_active=?,allow_posting=?,report_section=?,cash_flow_category=?,tax_tag=?,
       currency_code=?,entity_id=?,branch_id=?,revision=revision+1
       WHERE tenant_id=? AND legal_entity_id=? AND company_id=? AND account_id=? AND revision=?''',
       [..._accountValues(account).skip(1), ...args, account.id, expectedRevision]);
+    final changed = db.select('SELECT changes() AS changed').single['changed'] as int;
     if (changed == 0) throw StateError('Account revision conflict or account not found.');
     return AccountingMasterDataVersion(value:account, revision:expectedRevision+1);
   }
@@ -229,11 +230,12 @@ final class _MasterTx implements AccountingMasterDataTransaction {
   }) async {
     check();
     if (expectedRevision < 1) throw ArgumentError.value(expectedRevision,'expectedRevision');
-    final changed = db.execute('''UPDATE accounting_master_periods SET
+    db.execute('''UPDATE accounting_master_periods SET
       label=?,starts_on=?,ends_on=?,status=?,revision=revision+1
       WHERE tenant_id=? AND legal_entity_id=? AND company_id=? AND period_key=? AND revision=?''',
       [period.label,_date(period.startsOn),_date(period.endsOn),period.status.name,
        ...args,period.key,expectedRevision]);
+    final changed = db.select('SELECT changes() AS changed').single['changed'] as int;
     if (changed == 0) throw StateError('Financial-period revision conflict or period not found.');
     return AccountingMasterDataVersion(value:period, revision:expectedRevision+1);
   }
