@@ -49,9 +49,18 @@ SQLite triggers reject inclusive date-range overlaps on insert and range update.
 The adapter's `BEGIN IMMEDIATE` writer transaction serializes competing writes,
 so the overlap check and mutation must execute in the same transaction.
 
-**Boundary:** this migration establishes the durable schema and database
-constraints; it does not yet expose the complete
-`AccountingMasterDataUnitOfWork` CRUD implementation. Do not write these
-tables directly from application code. The next adapter slice must implement
-the neutral transaction contract on this same connection and transaction
-engine, with adapter conformance and restart/rollback tests.
+**Boundary:** `SqliteAccountingMasterDataUnitOfWork` now implements the neutral
+`AccountingMasterDataUnitOfWork` contract on the same SQLite connection and
+`BEGIN IMMEDIATE` transaction engine as exact posting. Construct it with a
+trusted `AccountingPersistenceScope` supplied by the host; never derive scope
+from request or account payloads. Account-code lookup canonicalizes with
+`trim().toUpperCase()` and uniqueness is enforced within tenant + legal entity
++ company. Account and period replacements require the expected revision.
+Period ranges are inclusive and overlap is rejected by database triggers.
+Period audit rows are immutable, and audit/outbox writes participate in the
+same transaction as the period mutation when called within one callback.
+
+The adapter exposes no delete operation for accounts, periods or audit. It
+also does not infer host authorization, account policy, period-close approval,
+outbox delivery, or deployment suitability. Those remain application/host
+responsibilities. Run the package tests with `dart test` from this package.
