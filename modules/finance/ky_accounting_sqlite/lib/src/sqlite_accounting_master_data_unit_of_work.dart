@@ -45,7 +45,14 @@ final class SqliteAccountingMasterDataUnitOfWork implements AccountingMasterData
     Future<T> Function(ExactAccountingPostingTransaction transaction) action,
   ) {
     _ensureOpen();
-    return _exact.runExactInTransaction(action);
+    return _exact.runExactInTransaction((exact) async {
+      final tx = _MasterTx(_db, scope, exact);
+      try {
+        return await action(tx);
+      } finally {
+        tx.invalidate();
+      }
+    });
   }
 
   @override
@@ -85,29 +92,43 @@ final class _MasterTx implements AccountingMasterDataTransaction {
 
   List<Object?> get args => [scope.tenantId, scope.legalEntityId, scope.companyId];
 
+  void checkSource(PostingSourceIdentity source) {
+    check();
+    if (source.tenantId != scope.tenantId || source.companyId != scope.companyId) {
+      throw StateError('Posting source is outside the trusted Accounting persistence scope.');
+    }
+  }
+
   @override
   Future<ExactLedgerPosting?> findExactPostingBySource(PostingSourceIdentity source) {
-    check(); return exact.findExactPostingBySource(source);
+    checkSource(source); return exact.findExactPostingBySource(source);
   }
   @override
   Future<PostingIdempotencyRecord?> findExactIdempotencyRecord(PostingSourceIdentity source) {
-    check(); return exact.findExactIdempotencyRecord(source);
+    checkSource(source); return exact.findExactIdempotencyRecord(source);
   }
   @override
   Future<void> insertExactPosting(PostingSourceIdentity source, ExactLedgerPosting posting) {
-    check(); return exact.insertExactPosting(source, posting);
+    checkSource(source); return exact.insertExactPosting(source, posting);
   }
   @override
   Future<void> insertExactIdempotencyRecord(PostingIdempotencyRecord record) {
-    check(); return exact.insertExactIdempotencyRecord(record);
+    checkSource(record.source); return exact.insertExactIdempotencyRecord(record);
   }
   @override
   Future<void> appendExactAuditRecord(AccountingPostingAuditRecord record) {
-    check(); return exact.appendExactAuditRecord(record);
+    checkSource(record.source); return exact.appendExactAuditRecord(record);
   }
   @override
   Future<void> appendExactOutboxMessage(AccountingPostingOutboxMessage message) {
-    check(); return exact.appendExactOutboxMessage(message);
+    check();
+    final rows = db.select('''SELECT tenant_id, company_id FROM exact_accounting_postings
+      WHERE posting_id=?''', [message.aggregateId]);
+    if (rows.isEmpty || rows.single['tenant_id'] != scope.tenantId ||
+        rows.single['company_id'] != scope.companyId) {
+      throw StateError('Exact outbox aggregate is outside the trusted Accounting persistence scope.');
+    }
+    return exact.appendExactOutboxMessage(message);
   }
 
   @override
