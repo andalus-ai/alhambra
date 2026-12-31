@@ -133,8 +133,8 @@ class AdminContentLayout extends StatelessWidget {
 
   double get _contentMaxWidth => switch (config.style) {
     AdminVisualStyle.defaultStyle => config.maxContentWidth,
-    AdminVisualStyle.standard => config.maxContentWidth.clamp(0, 1200),
-    AdminVisualStyle.advanced => config.maxContentWidth.clamp(0, 1800),
+    AdminVisualStyle.standard => config.maxContentWidth.clamp(0, 1200).toDouble(),
+    AdminVisualStyle.advanced => config.maxContentWidth.clamp(0, 1800).toDouble(),
   };
 
   EdgeInsets get _contentPadding => switch (config.style) {
