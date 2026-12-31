@@ -15,7 +15,7 @@ A transport `onError` or `onDone` moves an active session to `disconnected`. The
 
 ## Compatibility
 
-The new enum values are additive. Existing `start`, `synchronize`, `reconnect`, and transport-port signatures remain unchanged. The durable checkpoint remains trusted-scope-wide; station filtering stays in the board projection.
+The new enum values are additive. `isTransportConnected` exposes notification-channel health independently when a journal outcome such as a page limit takes precedence in `status`. Existing `start`, `synchronize`, `reconnect`, and transport-port signatures remain unchanged. The durable checkpoint remains trusted-scope-wide; station filtering stays in the board projection.
 
 ## Verification
 
