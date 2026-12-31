@@ -118,6 +118,35 @@ final class RealtimeSubscriptionRecoveryMetadata {
     if (errorCode != null && errorCode!.isEmpty) {
       throw ArgumentError.value(errorCode, 'errorCode');
     }
+    if ((status == RealtimeSubscriptionRecoveryStatus.replaying ||
+            status == RealtimeSubscriptionRecoveryStatus.caughtUp) &&
+        (replayThroughSequence == null || streamHeadSequence == null)) {
+      throw ArgumentError(
+        'Replay states require both replay and stream high-water marks.',
+      );
+    }
+    if (status == RealtimeSubscriptionRecoveryStatus.replaying &&
+        requestedAfterSequence != null &&
+        replayThroughSequence! < requestedAfterSequence!) {
+      throw ArgumentError(
+        'Replay high-water mark cannot precede the requested position.',
+      );
+    }
+    if (status == RealtimeSubscriptionRecoveryStatus.caughtUp &&
+        replayThroughSequence != streamHeadSequence) {
+      throw ArgumentError(
+        'Caught-up recovery must have matching replay and stream heads.',
+      );
+    }
+    if ((status == RealtimeSubscriptionRecoveryStatus.cursorExpired ||
+            status == RealtimeSubscriptionRecoveryStatus.cursorInvalid ||
+            status == RealtimeSubscriptionRecoveryStatus.unsupported ||
+            status == RealtimeSubscriptionRecoveryStatus.retentionGap) &&
+        (errorCode == null || errorCode!.isEmpty)) {
+      throw ArgumentError(
+        'Unrecoverable recovery outcomes require an error code.',
+      );
+    }
   }
 
   final RealtimeSubscriptionRecoveryStatus status;
@@ -180,9 +209,9 @@ final class RealtimeSubscriptionReplayComplete {
     if (replayedThroughSequence < 0 || streamHeadSequence < 0) {
       throw ArgumentError('Replay sequence values must be non-negative.');
     }
-    if (replayedThroughSequence > streamHeadSequence) {
+    if (replayedThroughSequence != streamHeadSequence) {
       throw ArgumentError(
-        'Replay completion cannot exceed the captured stream head.',
+        'Replay completion must identify the exact captured stream head.',
       );
     }
   }
