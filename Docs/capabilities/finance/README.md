@@ -44,6 +44,10 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `financial_closing/` | Legacy close/report source. |
 | `inventory/` | Ownership migration source; Inventory/Supply Chain owns stock. |
 
+## Billing lifecycle contracts
+
+- [M21 invoice draft approval lifecycle](BILLING_INVOICE_DRAFT_APPROVAL_M21.md) — revision-bound submit/approve/reject/withdraw state machine, separate authorization ports and append-only decision evidence. Approval does not issue an invoice.
+
 ## Accounting master-data contracts
 
 - [M3-K5 master-data contracts](../../../modules/finance/alhambra_accounting/Docs/MASTER_DATA_CONTRACTS.md) — neutral CoA and financial-period domain ownership.
