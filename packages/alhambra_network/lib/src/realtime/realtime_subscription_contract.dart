@@ -213,3 +213,53 @@ final class RealtimeSubscriptionReplayComplete {
     );
   }
 }
+
+
+/// Explicit server response when the requested recovery position cannot be
+/// replayed. The host must reconcile before establishing a new baseline.
+final class RealtimeSubscriptionRecoveryRequired {
+  RealtimeSubscriptionRecoveryRequired({
+    required this.subscriptionId,
+    required this.recovery,
+  }) {
+    if (subscriptionId.trim().isEmpty) {
+      throw ArgumentError.value(subscriptionId, 'subscriptionId');
+    }
+    if (recovery.status != RealtimeSubscriptionRecoveryStatus.cursorExpired &&
+        recovery.status != RealtimeSubscriptionRecoveryStatus.cursorInvalid &&
+        recovery.status != RealtimeSubscriptionRecoveryStatus.unsupported &&
+        recovery.status != RealtimeSubscriptionRecoveryStatus.retentionGap) {
+      throw ArgumentError.value(
+        recovery.status,
+        'recovery.status',
+        'A recovery-required message must describe an unrecoverable resume outcome.',
+      );
+    }
+  }
+
+  final String subscriptionId;
+  final RealtimeSubscriptionRecoveryMetadata recovery;
+
+  Map<String, Object?> toJson() => {
+        'subscription_id': subscriptionId,
+        'recovery': recovery.toJson(),
+      };
+
+  static RealtimeSubscriptionRecoveryRequired fromJson(
+    Map<String, Object?> json,
+  ) {
+    final id = json['subscription_id'];
+    final rawRecovery = json['recovery'];
+    if (id is! String || rawRecovery is! Map) {
+      throw const FormatException(
+        'Invalid subscription recovery-required message.',
+      );
+    }
+    return RealtimeSubscriptionRecoveryRequired(
+      subscriptionId: id,
+      recovery: RealtimeSubscriptionRecoveryMetadata.fromJson(
+        Map<String, Object?>.from(rawRecovery),
+      ),
+    );
+  }
+}
