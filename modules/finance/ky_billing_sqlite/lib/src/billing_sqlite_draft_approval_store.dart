@@ -47,8 +47,9 @@ final class BillingSqliteDraftApprovalStore
         throw const BillingDraftApprovalConflict('draft_revision_changed');
       }
       return BillingDraftApprovalReceipt(
-        status: current.status,
-        draftRevision: current.draftRevision,
+        // Replay reports the outcome of this event, not a later head status.
+        status: request.targetStatus,
+        draftRevision: request.draftRevision,
         replayed: true,
         events: await _readEvents(tx, scope, request.draftId),
       );
