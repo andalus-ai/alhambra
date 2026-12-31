@@ -77,6 +77,19 @@
       "documentation": "Docs/capabilities/README.md"
     },
     {
+      "id": "admin",
+      "name": "Admin",
+      "paths": [
+        "modules/admin"
+      ],
+      "status": "present",
+      "classification": "presentation-contribution",
+      "owner": "alhambra_ui",
+      "purpose": "Transitional, domain-neutral administration presentation contribution. Composes the canonical AdminShell from packages/alhambra_ui; host owns identity, authorization, routing, data, persistence and lifecycle.",
+      "documentation": "modules/admin/README.md",
+      "review_note": "Legacy source files remain app-coupled and require consumer tracing before migration or removal. Source presence does not establish standalone package or plugin readiness."
+    },
+    {
       "id": "layout-builder-tools",
       "name": "Layout builder tools",
       "paths": [
