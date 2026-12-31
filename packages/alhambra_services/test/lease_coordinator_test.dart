@@ -118,7 +118,7 @@ void main() {
       );
     });
 
-    test('rejects invalid scopes and lease timing', () {
+    test('rejects invalid scopes and lease timing', () async {
       final store = _MemoryLeaseStore();
       expect(
         () => LeaseCoordinator(store: store, ownerId: 'worker-a',
