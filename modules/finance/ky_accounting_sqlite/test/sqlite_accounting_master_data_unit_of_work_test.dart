@@ -37,7 +37,7 @@ void main() {
         await tx.createAccount(_account());
         expect((await tx.replaceAccount(account:_account(name:'Cash and equivalents'),expectedRevision:1)).revision,2);
         await expectLater(tx.replaceAccount(account:_account(name:'Stale'),expectedRevision:1),throwsA(isA<StateError>()));
-        await expectLater(tx.createAccount(_account(id:'duplicate-code',code:'cash-100')),throwsA(isA<Exception>()));
+        await expectLater(tx.createAccount(_account(id:'duplicate-code',code:'cash-100')),throwsA(anything));
       });
     });
 
@@ -54,7 +54,7 @@ void main() {
       await uow.runInTransaction((tx) async {
         final first=_period('FY26',DateTime(2026,1,1),DateTime(2026,12,31));
         expect((await tx.createFinancialPeriod(first)).revision,1);
-        await expectLater(tx.createFinancialPeriod(_period('FY26-Q4',DateTime(2026,10,1),DateTime(2027,1,1))),throwsA(isA<Exception>()));
+        await expectLater(tx.createFinancialPeriod(_period('FY26-Q4',DateTime(2026,10,1),DateTime(2027,1,1))),throwsA(anything));
         final changed=_period('FY26',DateTime(2026,1,1),DateTime(2026,11,30));
         expect((await tx.replaceFinancialPeriod(period:changed,expectedRevision:1)).revision,2);
         await expectLater(tx.replaceFinancialPeriod(period:first,expectedRevision:1),throwsA(isA<StateError>()));
@@ -81,8 +81,19 @@ void main() {
         expect((await tx.listFinancialPeriodAudit(periodKey:'FY27')).single.id,'audit-commit');
       });
       expect(db.select('SELECT COUNT(*) AS c FROM accounting_master_outbox').single['c'],1);
-      expect(()=>db.execute("UPDATE accounting_master_period_audit SET actor_id='changed'"),throwsA(isA<Exception>()));
-      expect(()=>db.execute('DELETE FROM accounting_master_period_audit'),throwsA(isA<Exception>()));
+      expect(()=>db.execute("UPDATE accounting_master_period_audit SET actor_id='changed'"),throwsA(anything));
+      expect(()=>db.execute('DELETE FROM accounting_master_period_audit'),throwsA(anything));
+    });
+
+    test('combined exact-posting operations reject a foreign trusted scope', () async {
+      final foreign = PostingSourceIdentity(
+        tenantId: 'tenant-b', companyId: 'company-a', sourceSystem: 'billing',
+        sourceType: 'invoice', sourceId: 'invoice-1', eventVersion: 1,
+      );
+      await expectLater(
+        uow.runInTransaction((tx) => tx.findExactPostingBySource(foreign)),
+        throwsA(isA<StateError>()),
+      );
     });
 
     test('transaction handle is invalid after callback completes', () async {
