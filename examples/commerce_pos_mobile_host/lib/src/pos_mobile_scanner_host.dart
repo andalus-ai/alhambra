@@ -60,6 +60,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   int _compositionGeneration = 0;
   Future<void>? _lifecycleStopFuture;
   Future<void>? _cameraStopFuture;
+  Future<void> _compositionDisposalTail = Future<void>.value();
+  bool _compositionDisposalFailed = false;
   MobilePOSBarcodeScanner? _cameraStopOwner;
   String? _status;
   MobilePOSBarcodeScanner get _scanner => widget.composition.scanner;
@@ -106,7 +108,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       _cameraStopFuture = null;
       _cameraStopOwner = null;
       unawaited(_scanSubscription?.cancel());
-      unawaited(oldWidget.composition.dispose());
+      _enqueueCompositionDisposal(oldWidget.composition);
       _listenToScans();
       _sessionState = _ScannerSessionState.idle;
       _status = null;
@@ -148,6 +150,23 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       _status = 'Requesting camera access…';
     });
     try {
+      // A replacement composition may render immediately, but it must not
+      // acquire the native camera until every prior composition is disposed.
+      await _compositionDisposalTail;
+      if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
+        return;
+      }
+      if (_compositionDisposalFailed) {
+        setState(() {
+          _sessionState = _ScannerSessionState.reopenRequired;
+          _status = 'Unable to release the previous camera. Close and reopen the scanner.';
+        });
+        return;
+      }
+      if (!_foreground || lifecycleGenerationAtStart != _lifecycleGeneration ||
+          _sessionState != _ScannerSessionState.starting) {
+        return;
+      }
       await scanner.start();
       if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
         await _stopCapturedScanner(scanner);
@@ -357,13 +376,28 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       'Unable to start the camera. Check camera access and try again.',
   };
 
+  /// Queues composition release so camera ownership never overlaps across
+  /// replacements. A failed release is remembered and blocks later starts.
+  Future<void> _enqueueCompositionDisposal(
+    POSMobileHardwareComposition composition,
+  ) {
+    _compositionDisposalTail = _compositionDisposalTail.then((_) async {
+      try {
+        await composition.dispose();
+      } catch (_) {
+        _compositionDisposalFailed = true;
+      }
+    });
+    return _compositionDisposalTail;
+  }
+
   @override
   void dispose() {
     _compositionGeneration++;
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_scanSubscription?.cancel());
-    // The host view owns this composition and releases camera resources.
-    unawaited(widget.composition.dispose());
+    // Include the current composition in the same ordered release queue.
+    unawaited(_enqueueCompositionDisposal(widget.composition));
     super.dispose();
   }
 
