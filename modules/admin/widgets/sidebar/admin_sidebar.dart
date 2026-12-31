@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../states/sidebar_provider.dart';
 
-/// Transitional renderer for the deprecated body-only AdminScreen.
-/// Navigation is supplied by the host using shared alhambra_ui contracts.
+/// Transitional sidebar renderer for the deprecated body-only AdminScreen.
+///
+/// Navigation is supplied by the host using the shared alhambra_ui contracts;
+/// this widget does not discover routes or inspect a global feature registry.
 class AdminSidebar extends ConsumerWidget {
   final bool isDrawer;
   final String title;
@@ -25,13 +27,13 @@ class AdminSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(sidebarModeProvider);
-    final compact = mode == SidebarMode.compact && !isDrawer;
+    final sidebarMode = ref.watch(sidebarModeProvider);
+    final isCompact = sidebarMode == SidebarMode.compact && !isDrawer;
     final theme = Theme.of(context);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      width: mode == SidebarMode.expanded ? 280 : 72,
+      width: sidebarMode == SidebarMode.expanded ? 280 : 72,
       color: theme.colorScheme.surface,
       child: Column(
         children: [
@@ -41,12 +43,13 @@ class AdminSidebar extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  logo ?? Icon(
-                    Icons.admin_panel_settings,
-                    color: theme.colorScheme.primary,
-                    size: 32,
-                  ),
-                  if (!compact) ...[
+                  logo ??
+                      Icon(
+                        Icons.admin_panel_settings,
+                        color: theme.colorScheme.primary,
+                        size: 32,
+                      ),
+                  if (!isCompact) ...[
                     const SizedBox(width: 12),
                     Flexible(
                       child: Text(
@@ -69,7 +72,7 @@ class AdminSidebar extends ConsumerWidget {
               padding: EdgeInsets.zero,
               children: [
                 for (final section in sections) ...[
-                  if (!compact)
+                  if (!isCompact)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                       child: Text(
@@ -80,20 +83,23 @@ class AdminSidebar extends ConsumerWidget {
                       ),
                     ),
                   for (final item in section.items)
-                    ListTile(
-                      dense: compact,
-                      leading: Icon(item.icon ?? Icons.circle_outlined),
-                      title: compact ? null : Text(item.label),
-                      tooltip: compact ? item.label : null,
-                      onTap: () {
-                        final service = navigationService;
-                        if (service != null) {
-                          service.navigateTo(item);
-                        } else if (item.route != null) {
-                          // Compatibility fallback for existing GoRouter hosts.
-                          GoRouter.of(context).go(item.route!);
-                        }
-                      },
+                    Tooltip(
+                      message: isCompact ? item.label : '',
+                      child: ListTile(
+                        dense: isCompact,
+                        leading: Icon(item.icon ?? Icons.circle_outlined),
+                        title: isCompact ? null : Text(item.label),
+                        onTap: () {
+                          final service = navigationService;
+                          if (service != null) {
+                            service.navigateTo(item);
+                          } else if (item.route != null) {
+                            // Compatibility fallback; new hosts should inject
+                            // NavigationService instead of relying on GoRouter.
+                            GoRouter.of(context).go(item.route!);
+                          }
+                        },
+                      ),
                     ),
                 ],
               ],
@@ -102,7 +108,7 @@ class AdminSidebar extends ConsumerWidget {
           Divider(height: 1, color: theme.dividerColor),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: compact
+            child: isCompact
                 ? const Icon(Icons.admin_panel_settings_outlined)
                 : Text('Administration', style: theme.textTheme.bodySmall),
           ),
