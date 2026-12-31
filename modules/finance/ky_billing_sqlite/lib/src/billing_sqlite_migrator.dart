@@ -9,7 +9,7 @@ import 'package:alhambra_data/alhambra_data.dart';
 final class BillingSqliteMigrator {
   const BillingSqliteMigrator();
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   Future<void> migrate(Database database) async {
     await database.transaction((tx) async {
@@ -53,6 +53,13 @@ final class BillingSqliteMigrator {
           'UPDATE billing_schema SET version = 3 WHERE singleton = 1',
         );
         version = 3;
+      }
+      if (version == 3) {
+        await _migrateVersionFour(tx);
+        await tx.execute(
+          'UPDATE billing_schema SET version = 4 WHERE singleton = 1',
+        );
+        version = 4;
       }
       if (version != schemaVersion) {
         throw StateError('No Billing migration path from schema $version.');
@@ -115,6 +122,77 @@ final class BillingSqliteMigrator {
       BEFORE DELETE ON billing_draft_revisions
       BEGIN
         SELECT RAISE(ABORT, 'Billing draft revisions are immutable');
+      END
+    ''');
+  }
+
+
+  Future<void> _migrateVersionFour(DatabaseTransaction tx) async {
+    await tx.execute('''
+      CREATE TABLE billing_draft_approval_state (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        draft_id TEXT NOT NULL,
+        draft_revision INTEGER NOT NULL CHECK (draft_revision > 0),
+        status TEXT NOT NULL CHECK (
+          status IN ('draft', 'submitted', 'approved', 'rejected', 'withdrawn')
+        ),
+        updated_at_micros INTEGER NOT NULL,
+        PRIMARY KEY (tenant_id, legal_entity_id, draft_id),
+        FOREIGN KEY (tenant_id, legal_entity_id, draft_id)
+          REFERENCES billing_drafts(tenant_id, legal_entity_id, draft_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+    await tx.execute('''
+      INSERT INTO billing_draft_approval_state(
+        tenant_id, legal_entity_id, draft_id, draft_revision, status,
+        updated_at_micros
+      )
+      SELECT tenant_id, legal_entity_id, draft_id, revision, 'draft',
+        updated_at_micros
+      FROM billing_drafts
+    ''');
+    await tx.execute('''
+      CREATE TABLE billing_draft_approval_events (
+        tenant_id TEXT NOT NULL,
+        legal_entity_id TEXT NOT NULL,
+        event_id TEXT NOT NULL CHECK (length(trim(event_id)) > 0),
+        draft_id TEXT NOT NULL,
+        draft_revision INTEGER NOT NULL CHECK (draft_revision > 0),
+        from_status TEXT NOT NULL CHECK (
+          from_status IN ('draft', 'submitted', 'approved', 'rejected', 'withdrawn')
+        ),
+        to_status TEXT NOT NULL CHECK (
+          to_status IN ('draft', 'submitted', 'approved', 'rejected', 'withdrawn')
+        ),
+        actor_id TEXT NOT NULL CHECK (length(trim(actor_id)) > 0),
+        occurred_at_micros INTEGER NOT NULL,
+        reason TEXT,
+        PRIMARY KEY (tenant_id, legal_entity_id, event_id),
+        FOREIGN KEY (tenant_id, legal_entity_id, draft_id)
+          REFERENCES billing_drafts(tenant_id, legal_entity_id, draft_id)
+          ON DELETE RESTRICT
+      )
+    ''');
+    await tx.execute('''
+      CREATE INDEX billing_draft_approval_events_order
+      ON billing_draft_approval_events(
+        tenant_id, legal_entity_id, draft_id, occurred_at_micros, event_id
+      )
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_draft_approval_events_no_update
+      BEFORE UPDATE ON billing_draft_approval_events
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing draft approval events are immutable');
+      END
+    ''');
+    await tx.execute('''
+      CREATE TRIGGER billing_draft_approval_events_no_delete
+      BEFORE DELETE ON billing_draft_approval_events
+      BEGIN
+        SELECT RAISE(ABORT, 'Billing draft approval events are immutable');
       END
     ''');
   }

@@ -189,6 +189,238 @@ void main() {
       expect(await _count('billing_draft_revisions'), 2);
     });
 
+    test('approval transition persists immutable event and idempotently replays', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final store = BillingSqliteDraftApprovalStore(database: database);
+      final request = BillingDraftApprovalRequest(
+        draftId: 'draft-1',
+        draftRevision: 1,
+        expectedStatus: BillingDraftApprovalStatus.draft,
+        targetStatus: BillingDraftApprovalStatus.submitted,
+        eventId: 'approval-event-1',
+        reason: 'Ready for review',
+      );
+      final at = DateTime.utc(2026, 12, 31, 3);
+      final first = await store.transition(
+        scope: _scope(),
+        request: request,
+        actorId: 'submitter-1',
+        occurredAt: at,
+      );
+      final replay = await store.transition(
+        scope: _scope(),
+        request: request,
+        actorId: 'submitter-1',
+        occurredAt: at.add(const Duration(minutes: 5)),
+      );
+      expect(first.status, BillingDraftApprovalStatus.submitted);
+      expect(first.replayed, isFalse);
+      expect(first.events, hasLength(1));
+      expect(first.events.single.reason, 'Ready for review');
+      expect(replay.replayed, isTrue);
+      expect(replay.events, hasLength(1));
+      expect(await _count('billing_draft_approval_events'), 1);
+    });
+
+    test('retry replays original outcome after a later approval decision', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final store = BillingSqliteDraftApprovalStore(database: database);
+      final submitted = BillingDraftApprovalRequest(
+        draftId: 'draft-1',
+        draftRevision: 1,
+        expectedStatus: BillingDraftApprovalStatus.draft,
+        targetStatus: BillingDraftApprovalStatus.submitted,
+        eventId: 'approval-submit',
+      );
+      final at = DateTime.utc(2026, 12, 31, 3);
+      await store.transition(
+        scope: _scope(), request: submitted, actorId: 'actor-a', occurredAt: at,
+      );
+      await store.transition(
+        scope: BillingScope(
+          tenantId: 'tenant-a',
+          legalEntityId: 'entity-a',
+          actorId: 'approver-a',
+        ),
+        request: BillingDraftApprovalRequest(
+          draftId: 'draft-1',
+          draftRevision: 1,
+          expectedStatus: BillingDraftApprovalStatus.submitted,
+          targetStatus: BillingDraftApprovalStatus.approved,
+          eventId: 'approval-decision',
+        ),
+        actorId: 'approver-a',
+        occurredAt: at.add(const Duration(minutes: 1)),
+      );
+      final replay = await store.transition(
+        scope: _scope(),
+        request: submitted,
+        actorId: 'actor-a',
+        occurredAt: at.add(const Duration(minutes: 5)),
+      );
+      expect(replay.status, BillingDraftApprovalStatus.submitted);
+      expect(replay.replayed, isTrue);
+      expect(replay.events, hasLength(2));
+      expect(await _count('billing_draft_approval_events'), 2);
+    });
+
+    test('event ID reuse with changed content conflicts', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final store = BillingSqliteDraftApprovalStore(database: database);
+      final at = DateTime.utc(2026, 12, 31, 3);
+      final request = BillingDraftApprovalRequest(
+        draftId: 'draft-1',
+        draftRevision: 1,
+        expectedStatus: BillingDraftApprovalStatus.draft,
+        targetStatus: BillingDraftApprovalStatus.submitted,
+        eventId: 'approval-event-1',
+      );
+      await store.transition(
+        scope: _scope(), request: request, actorId: 'actor-a', occurredAt: at,
+      );
+      await expectLater(
+        store.transition(
+          scope: _scope(),
+          request: BillingDraftApprovalRequest(
+            draftId: 'draft-1',
+            draftRevision: 1,
+            expectedStatus: BillingDraftApprovalStatus.draft,
+            targetStatus: BillingDraftApprovalStatus.submitted,
+            eventId: 'approval-event-1',
+            reason: 'changed',
+          ),
+          actorId: 'actor-a',
+          occurredAt: at,
+        ),
+        throwsA(isA<BillingDraftApprovalConflict>()),
+      );
+      expect(await _count('billing_draft_approval_events'), 1);
+    });
+
+    test('stale state and draft revision are rejected without appending events', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final store = BillingSqliteDraftApprovalStore(database: database);
+      final at = DateTime.utc(2026, 12, 31, 3);
+      final submitted = BillingDraftApprovalRequest(
+        draftId: 'draft-1',
+        draftRevision: 1,
+        expectedStatus: BillingDraftApprovalStatus.draft,
+        targetStatus: BillingDraftApprovalStatus.submitted,
+        eventId: 'approval-event-1',
+      );
+      await store.transition(
+        scope: _scope(), request: submitted, actorId: 'actor-a', occurredAt: at,
+      );
+      await expectLater(
+        store.transition(
+          scope: _scope(),
+          request: BillingDraftApprovalRequest(
+            draftId: 'draft-1',
+            draftRevision: 1,
+            expectedStatus: BillingDraftApprovalStatus.draft,
+            targetStatus: BillingDraftApprovalStatus.submitted,
+            eventId: 'approval-event-2',
+          ),
+          actorId: 'actor-a',
+          occurredAt: at.add(const Duration(seconds: 1)),
+        ),
+        throwsA(isA<BillingDraftApprovalConflict>()),
+      );
+      expect(await _count('billing_draft_approval_events'), 1);
+    });
+
+    test('new draft revision resets approval head but preserves old events', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      final approvalStore = BillingSqliteDraftApprovalStore(database: database);
+      await approvalStore.transition(
+        scope: _scope(),
+        request: BillingDraftApprovalRequest(
+          draftId: 'draft-1',
+          draftRevision: 1,
+          expectedStatus: BillingDraftApprovalStatus.draft,
+          targetStatus: BillingDraftApprovalStatus.submitted,
+          eventId: 'approval-event-1',
+        ),
+        actorId: 'actor-a',
+        occurredAt: DateTime.utc(2026, 12, 31, 3),
+      );
+      final revisionStore = BillingSqliteInvoiceDraftStore(database: database);
+      await revisionStore.revise(
+        scope: _scope(),
+        draftId: 'draft-1',
+        expectedRevision: 1,
+        replacement: BillingInvoiceDraftSnapshot(
+          draftId: 'draft-1',
+          tenantId: 'tenant-a',
+          legalEntityId: 'entity-a',
+          source: _source(),
+          roundingPolicyCode: 'rounding-v2',
+        ),
+        revisedAt: DateTime.utc(2026, 12, 31, 4),
+      );
+      final state = await database.query(
+        "SELECT draft_revision, status FROM billing_draft_approval_state WHERE draft_id = 'draft-1'",
+      );
+      expect(state.single['draft_revision'], 2);
+      expect(state.single['status'], 'draft');
+      expect(await _count('billing_draft_approval_events'), 1);
+    });
+
+    test('failed approval state update rolls back appended event', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      await database.transaction((tx) async {
+        await tx.execute('''
+          CREATE TRIGGER test_reject_approval_state_update
+          BEFORE UPDATE ON billing_draft_approval_state
+          BEGIN
+            SELECT RAISE(ABORT, 'forced approval state failure');
+          END
+        ''');
+      });
+      final store = BillingSqliteDraftApprovalStore(database: database);
+      await expectLater(
+        store.transition(
+          scope: _scope(),
+          request: BillingDraftApprovalRequest(
+            draftId: 'draft-1',
+            draftRevision: 1,
+            expectedStatus: BillingDraftApprovalStatus.draft,
+            targetStatus: BillingDraftApprovalStatus.submitted,
+            eventId: 'approval-event-rollback',
+          ),
+          actorId: 'actor-a',
+          occurredAt: DateTime.utc(2026, 12, 31, 3),
+        ),
+        throwsA(isA<Object>()),
+      );
+      expect(await _count('billing_draft_approval_events'), 0);
+      final state = await database.query(
+        "SELECT status FROM billing_draft_approval_state WHERE draft_id = 'draft-1'",
+      );
+      expect(state.single['status'], 'draft');
+    });
+
+    test('v3 migration backfills existing draft approval state', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      await database.transaction((tx) async {
+        await tx.execute('DROP TABLE billing_draft_approval_events');
+        await tx.execute('DROP TABLE billing_draft_approval_state');
+        await tx.execute(
+          'UPDATE billing_schema SET version = 3 WHERE singleton = 1',
+        );
+      });
+      await const BillingSqliteMigrator().migrate(database);
+      final marker = await database.query(
+        'SELECT version FROM billing_schema WHERE singleton = 1',
+      );
+      final state = await database.query(
+        "SELECT draft_revision, status FROM billing_draft_approval_state WHERE draft_id = 'draft-1'",
+      );
+      expect(marker.single['version'], 4);
+      expect(state.single['draft_revision'], 1);
+      expect(state.single['status'], 'draft');
+    });
+
     BillingInvoiceDraftCoordinator _coordinator() =>
         BillingInvoiceDraftCoordinator(
           authorizer: authorizer,
