@@ -132,7 +132,7 @@ final class BillingDraftApprovalQueryService {
 
   Future<BillingPendingApprovalPage> listPending({
     required BillingScope scope,
-    BillingPendingApprovalQuery query = const BillingPendingApprovalQuery(),
+    required BillingPendingApprovalQuery query,
   }) async {
     await _authorizer.authorizeReadPending(scope: scope, query: query);
     final page = await _store.listPending(scope: scope, query: query);
