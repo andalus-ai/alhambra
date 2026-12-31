@@ -168,3 +168,27 @@ buffer concurrent live events, emit replay through the barrier, then flush
 buffered live events in order. Authorization and tenant isolation are always
 server-owned. Resume remains opt-in and must not be enabled until the backend
 implements the full contract; a cursor is never authorization proof.
+
+
+## RT-09 server recovery contract
+
+The versioned `alhambra.realtime.subscription` schema defines optional
+`resume: { after_sequence, cursor }` metadata, explicit recovery outcomes and
+a replay-complete high-water barrier. The cursor is opaque metadata, never
+authorization. The backend derives tenant/principal from the authenticated
+connection, persists events before publishing, and must not silently downgrade
+an expired or unsupported resume request to live-only delivery.
+
+See [the RT-09 server subscription contract](../../Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md)
+for the canonical wire and security contract.
+
+## RT-10 backend conformance
+
+Backend integration tests can import
+`package:alhambra_network/alhambra_network_testing.dart` and implement
+`RealtimeSubscriptionConformanceAdapter`. The shared suite verifies
+transactional sequence continuity, replay/live barrier ordering, explicit
+retention and cursor failures, and tenant authorization without exposing
+retention metadata.
+
+See [the RT-10 backend conformance harness](../../Docs/architecture/REALTIME_BACKEND_CONFORMANCE_RT10.md).
