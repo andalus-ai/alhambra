@@ -119,6 +119,11 @@ void main() {
 
       expect(received, hasLength(1));
       expect(received.single.subscription.id, 'orders');
+      await received.single.commit();
+      expect(
+        (await coordinator.checkpointFor('orders'))?.sequence,
+        1,
+      );
       await eventSubscription.cancel();
       await coordinator.dispose();
       await session.dispose();
@@ -146,6 +151,7 @@ void main() {
         id: 'orders',
         selector: 'tenant.orders',
       ));
+      await Future<void>.delayed(Duration.zero);
 
       expect(acknowledgements, hasLength(1));
       expect(
