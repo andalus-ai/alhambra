@@ -21,9 +21,10 @@ final class _SubscriptionCheckpointStore
 }
 
 final class _SubscriptionSocket implements WebSocketClient {
-  _SubscriptionSocket({this.accept = true});
+  _SubscriptionSocket({this.accept = true, this.recovery});
 
   final bool accept;
+  final Map<String, Object?>? recovery;
   final StreamController<WebSocketEvent> controller =
       StreamController<WebSocketEvent>.broadcast(sync: true);
   final List<RealtimeMessage> sent = [];
@@ -53,6 +54,7 @@ final class _SubscriptionSocket implements WebSocketClient {
               'operation': payload['operation'],
               'accepted': accept,
               if (!accept) 'error_code': 'subscription.denied',
+              if (recovery != null) 'recovery': recovery,
             },
           )));
     }
@@ -125,6 +127,43 @@ void main() {
       await session.dispose();
     });
 
+
+
+    test('publishes typed recovery metadata from subscribe acknowledgement',
+        () async {
+      final socket = _SubscriptionSocket(recovery: const {
+        'status': 'replaying',
+        'requested_after_sequence': 4,
+        'replay_through_sequence': 9,
+        'stream_head_sequence': 9,
+      });
+      final session = await _readySession(socket);
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      final acknowledgements = <RealtimeSubscriptionAcknowledgement>[];
+      final acknowledgementSubscription =
+          coordinator.acknowledgements.listen(acknowledgements.add);
+      await coordinator.attach(session);
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'orders',
+        selector: 'tenant.orders',
+      ));
+
+      expect(acknowledgements, hasLength(1));
+      expect(
+        acknowledgements.single.recovery?.status,
+        RealtimeSubscriptionRecoveryStatus.replaying,
+      );
+      expect(
+        acknowledgements.single.recovery?.replayThroughSequence,
+        9,
+      );
+
+      await acknowledgementSubscription.cancel();
+      await coordinator.dispose();
+      await session.dispose();
+    });
 
     test('sends the last committed position in the versioned resume object',
         () async {
