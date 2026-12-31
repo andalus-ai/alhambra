@@ -94,7 +94,7 @@ void main() {
 
   test('master data survives close and reopen', () async {
     final directory=await Directory.systemTemp.createTemp('accounting-master-data-');
-    final path='\${directory.path}/master.sqlite';
+    final path=directory.path + '/master.sqlite';
     final first=SqliteAccountingMasterDataUnitOfWork.open(path,scope:_scope());
     await first.runInTransaction((tx) async {
       await tx.createAccount(_account());
