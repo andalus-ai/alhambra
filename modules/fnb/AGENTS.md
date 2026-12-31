@@ -1020,6 +1020,15 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - See [F&B Kitchen real-time synchronization cursor reporting M31](../../Docs/architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_CURSOR_REPORTING_M31.md).
 
 
+## Kitchen serialized sync session lifecycle (M34)
+
+- Serialize `start`, `stop`, `reconnect` and `dispose` transitions per session instance; do not allow overlapping subscription generations.
+- Keep internal lifecycle transition methods separate from public queued methods so reconnect/dispose never await a nested operation behind their own lifecycle gate.
+- Disposal must fence callbacks and reject new starts/reconnects synchronously before queued teardown; drain already-registered recovery before completing disposal.
+- Reject new synchronization after stop has begun. Existing in-flight durable recovery may finish, but stop must drain it before returning.
+- Keep cross-instance trusted-scope checkpoint serialization in host/durable adapters; the session gate is instance-local only.
+- See [F&B Kitchen serialized sync session lifecycle M34](../../Docs/architecture/fnb/FNB_KITCHEN_SERIALIZED_SESSION_LIFECYCLE_M34.md).
+
 ## Kitchen transport recovery and health (M33)
 
 - Transport `onError` and `onDone` must move an active session to `disconnected`; never report `live` while its notification transport is known to be down.

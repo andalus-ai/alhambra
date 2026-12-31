@@ -164,6 +164,72 @@ void main() {
     await stream.close();
   });
 
+  test('start stop and restart are serialized around an in-flight durable apply', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final applyEntered = Completer<void>();
+    final releaseApply = Completer<void>();
+    var applyCount = 0;
+    final sync = _Sync(stream.stream);
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: sync,
+      replayPort: _Replay([_page([_event(1)], 1), _page(const [], 1)]),
+      checkpointPort: _Checkpoint(),
+      snapshotPort: _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)),
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {
+        applyCount++;
+        applyEntered.complete();
+        await releaseApply.future;
+      },
+    );
+
+    final firstStart = session.start();
+    await applyEntered.future;
+    final stopped = session.stop();
+    final restarted = session.start();
+    expect(sync.subscriptions, 1);
+    releaseApply.complete();
+
+    await firstStart;
+    await stopped;
+    final result = await restarted;
+    expect(sync.subscriptions, 2);
+    expect(applyCount, 1);
+    expect(result.status, KitchenTicketSyncSessionStatus.live);
+    expect(session.status, KitchenTicketSyncSessionStatus.live);
+    await session.dispose();
+    await stream.close();
+  });
+
+  test('dispose immediately fences starts queued behind an active lifecycle operation', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final applyEntered = Completer<void>();
+    final releaseApply = Completer<void>();
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(stream.stream),
+      replayPort: _Replay([_page([_event(1)], 1)]),
+      checkpointPort: _Checkpoint(),
+      snapshotPort: _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)),
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {
+        applyEntered.complete();
+        await releaseApply.future;
+      },
+    );
+
+    final firstStart = session.start();
+    await applyEntered.future;
+    final disposed = session.dispose();
+    final lateStart = session.start();
+    releaseApply.complete();
+
+    await firstStart;
+    await disposed;
+    await expectLater(lateStart, throwsStateError);
+    expect(session.status, KitchenTicketSyncSessionStatus.stopped);
+    await stream.close();
+  });
+
   test('dispose fences future starts and finishes in stopped state', () async {
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
     final session = KitchenTicketSyncSession(

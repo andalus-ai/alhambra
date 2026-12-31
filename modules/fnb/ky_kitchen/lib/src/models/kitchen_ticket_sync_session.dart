@@ -92,6 +92,7 @@ class KitchenTicketSyncSession {
   StreamSubscription<KitchenTicketSyncWakeup>? _wakeupSubscription;
   Future<KitchenTicketSyncSessionResult>? _running;
   Future<KitchenTicketSyncSessionResult>? _reconnecting;
+  Future<void> _lifecycleTail = Future<void>.value();
   bool _started = false;
   bool _transportConnected = false;
   bool _disposed = false;
@@ -109,7 +110,11 @@ class KitchenTicketSyncSession {
 
   Object? get error => _error;
 
-  Future<KitchenTicketSyncSessionResult> start({String? stationId}) async {
+  /// Serialize subscription creation against stop, reconnect and disposal.
+  Future<KitchenTicketSyncSessionResult> start({String? stationId}) =>
+      _serializeLifecycle(() => _start(stationId: stationId));
+
+  Future<KitchenTicketSyncSessionResult> _start({String? stationId}) async {
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
     if (_started) return synchronize();
     _started = true;
@@ -149,6 +154,9 @@ class KitchenTicketSyncSession {
   /// station filtering belongs to the board projection, not this session.
   Future<KitchenTicketSyncSessionResult> synchronize({String? stationId}) {
     if (_disposed) return Future.error(StateError('Kitchen sync session is disposed.'));
+    if (!_started) {
+      return Future.error(StateError('Kitchen sync session is not started.'));
+    }
     final active = _running;
     if (active != null) return active;
     late final Future<KitchenTicketSyncSessionResult> run;
@@ -322,7 +330,7 @@ class KitchenTicketSyncSession {
     final active = _reconnecting;
     if (active != null) return active;
     late final Future<KitchenTicketSyncSessionResult> run;
-    run = _reconnect(stationId: stationId).whenComplete(() {
+    run = _serializeLifecycle(() => _reconnect(stationId: stationId)).whenComplete(() {
       if (identical(_reconnecting, run)) _reconnecting = null;
     });
     _reconnecting = run;
@@ -337,10 +345,11 @@ class KitchenTicketSyncSession {
     await _stop(finalStatus: KitchenTicketSyncSessionStatus.reconnecting);
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
     _status = KitchenTicketSyncSessionStatus.reconnecting;
-    return start(stationId: stationId);
+    return _start(stationId: stationId);
   }
 
-  Future<void> stop() => _stop(finalStatus: KitchenTicketSyncSessionStatus.stopped);
+  Future<void> stop() =>
+      _serializeLifecycle(() => _stop(finalStatus: KitchenTicketSyncSessionStatus.stopped));
 
   Future<void> _stop({required KitchenTicketSyncSessionStatus finalStatus}) async {
     _started = false;
@@ -364,10 +373,19 @@ class KitchenTicketSyncSession {
     _status = finalStatus;
   }
 
-  Future<void> dispose() async {
-    if (_disposed) return;
-    // Fence transport callbacks and public operations before awaiting teardown.
+  Future<void> dispose() {
+    if (_disposed) return _lifecycleTail;
+    // Fence callbacks and reject newly submitted operations immediately, then
+    // queue teardown behind any lifecycle transition already in progress.
     _disposed = true;
-    await stop();
+    return _serializeLifecycle(() => _stop(finalStatus: KitchenTicketSyncSessionStatus.stopped));
+  }
+
+  /// A small FIFO lifecycle gate. The tail itself never completes with an
+  /// error, so one failed transition cannot poison later cleanup operations.
+  Future<T> _serializeLifecycle<T>(Future<T> Function() operation) {
+    final result = _lifecycleTail.then((_) => operation());
+    _lifecycleTail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
   }
 }
