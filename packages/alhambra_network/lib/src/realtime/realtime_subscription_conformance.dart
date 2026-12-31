@@ -113,6 +113,9 @@ abstract interface class RealtimeSubscriptionConformanceAdapter {
     required int earliestAvailableSequence,
   });
 
+  /// Configure whether this fixture/backend supports resume for the stream.
+  Future<void> setResumeSupported({required bool supported});
+
   /// Start an authenticated subscription. With [pauseReplay], the adapter
   /// must pause after capturing the replay high-water mark and enabling live
   /// buffering, until the returned session's releaseReplay() is called.
@@ -292,6 +295,58 @@ Future<RealtimeSubscriptionConformanceReport>
       }
     } finally {
       await subscription.cancel();
+      await session.cancel();
+    }
+  });
+
+  await runCase('resume starts strictly after the committed position', () async {
+    await adapter.reset();
+    await adapter.createStream(scope);
+    final checkpoint = await adapter.append(scope: scope, payload: 'one');
+    await adapter.append(scope: scope, payload: 'two');
+    final session = await adapter.subscribe(
+      request(
+        afterSequence: checkpoint.sequence,
+        cursor: checkpoint.cursor,
+      ),
+    );
+    final frames = <RealtimeSubscriptionConformanceFrame>[];
+    final barrier = Completer<void>();
+    final subscription = session.frames.listen((frame) {
+      frames.add(frame);
+      if (frame.type == RealtimeSubscriptionConformanceFrameType.replayComplete &&
+          !barrier.isCompleted) {
+        barrier.complete();
+      }
+    });
+    try {
+      await barrier.future.timeout(timeout);
+      if (frames.length != 2 ||
+          frames[0].type != RealtimeSubscriptionConformanceFrameType.event ||
+          frames[0].sequence != 2 ||
+          frames[1].type != RealtimeSubscriptionConformanceFrameType.replayComplete ||
+          frames[1].replayedThroughSequence != 2 ||
+          frames[1].streamHeadSequence != 2) {
+        throw StateError('Resume did not continue exactly after the committed position.');
+      }
+    } finally {
+      await subscription.cancel();
+      await session.cancel();
+    }
+  });
+
+  await runCase('unsupported resume is explicit and never downgraded', () async {
+    await adapter.reset();
+    await adapter.createStream(scope);
+    await adapter.setResumeSupported(supported: false);
+    final session = await adapter.subscribe(request(afterSequence: 0));
+    try {
+      final frame = await firstFrame(session);
+      if (frame.type != RealtimeSubscriptionConformanceFrameType.recoveryRequired ||
+          frame.recoveryStatus != 'unsupported') {
+        throw StateError('Unsupported resume was silently downgraded or misreported.');
+      }
+    } finally {
       await session.cancel();
     }
   });
