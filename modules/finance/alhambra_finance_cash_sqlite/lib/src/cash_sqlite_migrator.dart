@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:alhambra_data/alhambra_data.dart';
+import 'package:ky_money/ky_money.dart';
 
 /// Applies Finance Cash-owned tables to a host-opened database.
 ///
@@ -91,6 +94,67 @@ final class CashSqliteMigrator {
         SELECT RAISE(ABORT, 'finance_cash_count_reviews is append-only');
       END
     ''');
+
+    // Backfill pending review events for non-zero counts recorded under schema v1.
+    final existingCounts = await tx.query('SELECT * FROM finance_cash_counts');
+    for (final row in existingCounts) {
+      final currency = CurrencyCode(row['currency_code'] as String);
+      final expected = Money(
+        currency: currency,
+        coefficient: BigInt.parse(row['expected_coefficient'] as String),
+        scale: row['expected_scale'] as int,
+      );
+      final counted = Money(
+        currency: currency,
+        coefficient: BigInt.parse(row['counted_coefficient'] as String),
+        scale: row['counted_scale'] as int,
+      );
+      if (counted.subtract(expected).coefficient == BigInt.zero) continue;
+      final tenant = row['tenant_id'] as String;
+      final entity = row['legal_entity_id'] as String;
+      final countId = row['count_id'] as String;
+      final actor = row['counted_by'] as String;
+      final at = row['counted_at_micros'] as int;
+      const reason = 'Awaiting independent variance review (schema migration).';
+      await tx.execute(
+        '''INSERT INTO finance_cash_count_reviews(
+          tenant_id, legal_entity_id, count_id, revision, status_code,
+          actor_id, reason, occurred_at_micros
+        ) VALUES (:tenant, :entity, :countId, 1, 'pending', :actor, :reason, :at)''',
+        parameters: {
+          'tenant': tenant,
+          'entity': entity,
+          'countId': countId,
+          'actor': actor,
+          'reason': reason,
+          'at': at,
+        },
+      );
+      final eventId = 'cash-count-review:$countId:1';
+      final payload = jsonEncode({'countId': countId, 'variance': counted.subtract(expected).toJson()});
+      await tx.execute(
+        '''INSERT INTO finance_cash_audit(
+          tenant_id, legal_entity_id, audit_id, aggregate_id, action_code,
+          actor_id, occurred_at_micros, details_json
+        ) VALUES (:tenant, :entity, :audit, :aggregate, :action, :actor, :at, :details)''',
+        parameters: {
+          'tenant': tenant, 'entity': entity, 'audit': eventId,
+          'aggregate': countId, 'action': 'finance.cash.count.variance.review_requested',
+          'actor': actor, 'at': at, 'details': payload,
+        },
+      );
+      await tx.execute(
+        '''INSERT INTO finance_cash_outbox(
+          tenant_id, legal_entity_id, event_id, aggregate_id, event_type,
+          event_version, occurred_at_micros, payload_json
+        ) VALUES (:tenant, :entity, :event, :aggregate, :type, 1, :at, :payload)''',
+        parameters: {
+          'tenant': tenant, 'entity': entity, 'event': eventId,
+          'aggregate': countId, 'type': 'finance.cash.count.variance.review_requested',
+          'at': at, 'payload': jsonEncode({'eventSchemaVersion': 1, 'countId': countId}),
+        },
+      );
+    }
   }
 
   int _readVersion(Object? value) {
