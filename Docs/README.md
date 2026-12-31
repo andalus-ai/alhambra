@@ -375,3 +375,5 @@ navigation layer; do not add another long inventory to this file.
 
 - [Commerce POS storage presence contract M36](architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md) — introduces an additive absent/present/unknown snapshot inspection port; legacy adapters remain compatible but cannot assert absence through the new API.
 - [Commerce POS Sembast presence-aware adapter M38](architecture/commerce/COMMERCE_POS_SEMBAST_PRESENCE_ADAPTER_M38.md) — implements absent/present/unknown inspection in the optional Sembast snapshot adapter and tests empty, readable and unreadable record states without weakening bootstrap evidence gates.
+
+- [Commerce POS bootstrap evidence bridge M39](architecture/commerce/COMMERCE_POS_BOOTSTRAP_EVIDENCE_BRIDGE_M39.md) — maps Sembast snapshot presence into the existing M34 outbox-records evidence category while preserving unknown states and explicitly withholding any whole-store atomicity claim.
