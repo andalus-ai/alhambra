@@ -31,6 +31,45 @@ def owner(path: Path, root: Path) -> str:
         return "legacy-module:" + parts[1]
     return "host:" + parts[0] if parts else "repository"
 
+
+def mask_dart_strings(source: str) -> str:
+    """Mask Dart string literals while preserving offsets and line numbers.
+
+    Import URIs are extracted before this function is used. Interpolated
+    expressions are masked too: this remains a conservative lexical scan,
+    not an AST or type checker.
+    """
+    chars = list(source)
+    cursor = 0
+    while cursor < len(source):
+        raw_prefix = (
+            source[cursor] in "rR"
+            and cursor + 1 < len(source)
+            and source[cursor + 1] in ("'", '"')
+            and (cursor == 0 or not (source[cursor - 1].isalnum() or source[cursor - 1] in "_$"))
+        )
+        quote_index = cursor + 1 if raw_prefix else cursor
+        if source[quote_index] not in ("'", '"'):
+            cursor += 1
+            continue
+        quote = source[quote_index]
+        triple = source.startswith(quote * 3, quote_index)
+        delimiter = quote * (3 if triple else 1)
+        start = cursor
+        cursor = quote_index + len(delimiter)
+        while cursor < len(source):
+            if source.startswith(delimiter, cursor):
+                cursor += len(delimiter)
+                break
+            if not raw_prefix and source[cursor] == chr(92):
+                cursor += 2
+            else:
+                cursor += 1
+        for index in range(start, min(cursor, len(source))):
+            if chars[index] not in (chr(13), chr(10)):
+                chars[index] = " "
+    return "".join(chars)
+
 def scan(root: Path) -> dict[str, Any]:
     root = root.resolve()
     records, errors = [], []
@@ -44,25 +83,35 @@ def scan(root: Path) -> dict[str, Any]:
             continue
         code = mask_dart_comments(source)
         imports = IMPORT_RE.findall(code)
-        hits = {name: [code.count("\n", 0, m.start()) + 1 for m in pattern.finditer(code)] for name, pattern in SYMBOL_RE.items()}
+        code_only = mask_dart_strings(code)
+        hits = {name: [code_only.count("\n", 0, m.start()) + 1 for m in pattern.finditer(code_only)] for name, pattern in SYMBOL_RE.items()}
         hits = {name: lines for name, lines in hits.items() if lines}
         cache_imports = sorted(uri for uri in imports if uri == CACHE_PACKAGE_URI or uri.startswith("package:alhambra_data/src/cache/"))
         if not hits and not cache_imports:
             continue
+        evidence_class = "symbol-reference" if hits else "import-only"
+        source_kind = (
+            "test" if "test" in path.relative_to(root).parts or path.name.endswith("_test.dart")
+            else "cache-core" if relative.startswith("packages/alhambra_data/lib/src/cache/")
+            else "host-or-module" if relative.startswith(("alhambra_app/", "modules/", "examples/"))
+            else "package-source"
+        )
         records.append({
             "path": relative,
+            "evidenceClass": evidence_class,
+            "sourceKind": source_kind,
             "owner": owner(path, root),
             "importsCachePackage": CACHE_PACKAGE_URI in imports,
             "cacheImports": cache_imports,
             "symbols": hits,
-            "possibleClearCalls": [code.count("\n", 0, m.start()) + 1 for m in re.finditer(r"\.clear\s*\(", code)],
+            "possibleClearCalls": [code.count("\n", 0, m.start()) + 1 for m in re.finditer(r"\.clear\s*\(", code_only)],
         })
     records.sort(key=lambda item: item["path"])
     owner_counts: dict[str, int] = {}
     for item in records:
         owner_counts[item["owner"]] = owner_counts.get(item["owner"], 0) + 1
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "scanner": "scripts/architecture/cache_consumer_inventory.py",
         "scannerMode": "lexical-symbol-and-import-census; manual-review-required",
         "exclusions": {"directories": sorted(EXCLUDED_DIRS), "generatedSuffixes": list(GENERATED_SUFFIXES)},
@@ -70,6 +119,10 @@ def scan(root: Path) -> dict[str, Any]:
             "dartFileCount": len(dart_files),
             "candidateFileCount": len(records),
             "cachePackageImportCount": sum(1 for item in records if item["importsCachePackage"]),
+            "symbolReferenceFileCount": sum(1 for item in records if item["evidenceClass"] == "symbol-reference"),
+            "importOnlyFileCount": sum(1 for item in records if item["evidenceClass"] == "import-only"),
+            "hostOrModuleSymbolReferenceCount": sum(1 for item in records if item["sourceKind"] == "host-or-module" and item["evidenceClass"] == "symbol-reference"),
+            "hostOrModuleImportOnlyCount": sum(1 for item in records if item["sourceKind"] == "host-or-module" and item["evidenceClass"] == "import-only"),
             "symbolOccurrenceCount": sum(sum(len(rows) for rows in item["symbols"].values()) for item in records),
             "possibleClearCallCount": sum(len(item["possibleClearCalls"]) for item in records),
             "errorCount": len(errors),
@@ -90,6 +143,10 @@ def markdown_report(result: dict[str, Any]) -> str:
         f"- Authored Dart files scanned: **{summary['dartFileCount']}**",
         f"- Candidate files: **{summary['candidateFileCount']}**",
         f"- Files importing the public alhambra_data library: **{summary['cachePackageImportCount']}**",
+        f"- Files with generic cache symbol references: **{summary['symbolReferenceFileCount']}**",
+        f"- Import-only candidate files (not evidence of Cache use): **{summary['importOnlyFileCount']}**",
+        f"- Host/module symbol-reference candidates (manual review required): **{summary['hostOrModuleSymbolReferenceCount']}**",
+        f"- Host/module import-only candidates: **{summary['hostOrModuleImportOnlyCount']}**",
         f"- Generic cache symbol occurrences: **{summary['symbolOccurrenceCount']}**",
         f"- Possible .clear() calls in candidate files: **{summary['possibleClearCallCount']}**",
         f"- Read errors: **{summary['errorCount']}**", "", "## Ownership summary", "",
@@ -101,7 +158,7 @@ def markdown_report(result: dict[str, Any]) -> str:
         symbols = ", ".join(f"{name} (lines {', '.join(map(str, rows))})" for name, rows in item["symbols"].items()) or "public cache import only"
         imports = ", ".join(item["cacheImports"]) or "no direct cache import detected"
         clears = ", ".join(map(str, item["possibleClearCalls"])) or "none detected"
-        lines.extend([f"- {item['path']} ({item['owner']})", f"  - imports: {imports}", f"  - symbols: {symbols}", f"  - possible clear calls: {clears}"])
+        lines.extend([f"- {item['path']} ({item['owner']})", f"  - evidence: {item['evidenceClass']} / {item['sourceKind']}", f"  - imports: {imports}", f"  - symbols: {symbols}", f"  - possible clear calls: {clears}"])
     if not result["candidates"]:
         lines.append("- None detected.")
     lines.extend([
@@ -109,6 +166,7 @@ def markdown_report(result: dict[str, Any]) -> str:
         "- Inspect imports, aliases, re-exports, constructor injection and concrete runtime registrations.",
         "- Trace every read/write/remove/clear call, including background jobs and tests.",
         "- Treat possible .clear() calls as lexical hints only; confirm the receiver's static type.",
+        "- Identifiers inside string literals are excluded; interpolated expressions are not parsed.",
         "- Inspect conditional imports, generated-code consumers, reflection and dynamic registrations separately.",
         "- Classify each store by trusted owner: global, device, demo-profile, principal, project, tenant or capability.",
         "- Do not migrate a consumer or add a broad lint from this report alone.",

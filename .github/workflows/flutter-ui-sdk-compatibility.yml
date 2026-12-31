@@ -10,6 +10,7 @@ on:
       - "packages/alhambra_network_connectivity/**"
       - ".github/integration_tests/alhambra_data_prefs/**"
       - ".github/integration_tests/alhambra_data_file_local/**"
+      - ".github/integration_tests/alhambra_network_connectivity/**"
       - ".github/workflows/flutter-ui-sdk-compatibility.yml"
       - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
       - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
@@ -23,6 +24,7 @@ on:
       - "packages/alhambra_network_connectivity/**"
       - ".github/integration_tests/alhambra_data_prefs/**"
       - ".github/integration_tests/alhambra_data_file_local/**"
+      - ".github/integration_tests/alhambra_network_connectivity/**"
       - ".github/workflows/flutter-ui-sdk-compatibility.yml"
       - "Docs/FLUTTER_UI_SDK_COMPATIBILITY.md"
       - "Docs/FLUTTER_PLUGIN_INTEGRATION_TEST_STRATEGY.md"
@@ -79,7 +81,7 @@ jobs:
         run: flutter test
 
       - name: Set up Java for Android integration
-        if: (matrix.package == 'alhambra_data_prefs' || matrix.package == 'alhambra_data_file_local') && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
+        if: (matrix.package == 'alhambra_data_prefs' || matrix.package == 'alhambra_data_file_local' || matrix.package == 'alhambra_network_connectivity') && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -163,6 +165,44 @@ jobs:
           flutter pub get
           flutter pub deps --style=compact
 
+      - name: Generate isolated Android host for connectivity
+        if: matrix.package == 'alhambra_network_connectivity' && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
+        env:
+          HOST_DIR: ${{ runner.temp }}/alhambra_network_connectivity_android_host
+        run: |
+          flutter create --platforms=android --project-name alhambra_network_connectivity_android_host "$HOST_DIR"
+          mkdir -p "$HOST_DIR/integration_test"
+          cat > "$HOST_DIR/pubspec.yaml" <<EOF
+          name: alhambra_network_connectivity_android_host
+          description: Temporary host for Alhambra connectivity native integration tests.
+          publish_to: none
+
+          environment:
+            sdk: ">=3.0.0 <4.0.0"
+
+          dependencies:
+            flutter:
+              sdk: flutter
+            alhambra_network_connectivity:
+              path: "$GITHUB_WORKSPACE/packages/alhambra_network_connectivity"
+
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+            integration_test:
+              sdk: flutter
+
+          dependency_overrides:
+            connectivity_plus: 6.1.5
+
+          flutter:
+            uses-material-design: true
+          EOF
+          cp "$GITHUB_WORKSPACE/.github/integration_tests/alhambra_network_connectivity/connectivity_android_test.dart" "$HOST_DIR/integration_test/"
+          cd "$HOST_DIR"
+          flutter pub get
+          flutter pub deps --style=compact
+
       - name: Run SharedPreferences on Android emulator
         if: matrix.package == 'alhambra_data_prefs' && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
         env:
@@ -192,3 +232,52 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           script: cd "$HOST_DIR" && flutter test integration_test/local_file_store_android_test.dart -d emulator-5554
+
+      - name: Run connectivity plugin on Android emulator
+        if: matrix.package == 'alhambra_network_connectivity' && (matrix.flutter.label == '3.50.1' || matrix.flutter.label == 'stable')
+        env:
+          HOST_DIR: ${{ runner.temp }}/alhambra_network_connectivity_android_host
+          ANDROID_I_WANT_MY_TCG: "yes"
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: |
+            set -euo pipefail
+            cd "$HOST_DIR"
+            log_file="$RUNNER_TEMP/connectivity-transition-test.log"
+            flutter test integration_test/connectivity_android_test.dart -d emulator-5554 >"$log_file" 2>&1 &
+            test_pid=$!
+            restore_network() {
+              adb shell settings put global airplane_mode_on 0 || true
+              adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false || true
+            }
+            trap restore_network EXIT
+            ready=false
+            for attempt in $(seq 1 120); do
+              if grep -q "CONNECTIVITY_TRANSITION_TEST_READY" "$log_file"; then
+                ready=true
+                break
+              fi
+              if ! kill -0 "$test_pid" 2>/dev/null; then
+                cat "$log_file"
+                wait "$test_pid"
+              fi
+              sleep 1
+            done
+            if [ "$ready" != true ]; then
+              cat "$log_file"
+              echo "Connectivity integration test did not become ready." >&2
+              exit 1
+            fi
+            adb shell settings put global airplane_mode_on 1
+            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+            sleep 5
+            adb shell settings put global airplane_mode_on 0
+            adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false
+            wait "$test_pid" || { cat "$log_file"; exit 1; }
+            cat "$log_file"

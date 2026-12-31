@@ -8,42 +8,73 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 /// Translates [ConnectivityResult] values from the device into the
 /// platform-neutral [ConnectivityStatus] enum used across Alhambra.
 ///
+/// The optional source factory is intended for deterministic adapter tests
+/// and controlled host integrations; production hosts should normally use the
+/// default constructor.
+///
 /// Usage:
 /// ```dart
 /// final monitor = ConnectivityPlusMonitor();
-/// monitor.status.listen((s) => print(s));
+/// monitor.status.listen((status) => print(status));
 /// ```
 final class ConnectivityPlusMonitor implements ConnectivityMonitor {
-  final Connectivity _connectivity;
+  final Future<List<ConnectivityResult>> Function() _checkConnectivity;
+  final Stream<List<ConnectivityResult>> _connectivityChanges;
   final StreamController<ConnectivityStatus> _controller =
       StreamController<ConnectivityStatus>.broadcast();
 
   ConnectivityStatus _current = ConnectivityStatus.unknown;
-
   StreamSubscription<List<ConnectivityResult>>? _sub;
+  bool _receivedChange = false;
+  bool _disposed = false;
 
-  ConnectivityPlusMonitor([Connectivity? connectivity])
-      : _connectivity = connectivity ?? Connectivity() {
-    _start();
+  /// Creates a monitor backed by the platform's connectivity plugin.
+  factory ConnectivityPlusMonitor([Connectivity? connectivity]) {
+    final source = connectivity ?? Connectivity();
+    return ConnectivityPlusMonitor._(
+      source.checkConnectivity,
+      source.onConnectivityChanged,
+    );
   }
 
-  void _start() {
-    _sub = _connectivity.onConnectivityChanged.listen((results) {
-      final status = _map(results);
-      if (status != _current) {
-        _current = status;
-        _controller.add(status);
-      }
-    });
+  /// Creates a monitor with an injected connectivity source.
+  ///
+  /// This seam allows tests to exercise status mapping, event ordering and
+  /// disposal without relying on a platform channel or external network.
+  ConnectivityPlusMonitor.withSource({
+    required Future<List<ConnectivityResult>> Function() checkConnectivity,
+    required Stream<List<ConnectivityResult>> connectivityChanges,
+  }) : this._(checkConnectivity, connectivityChanges);
 
-    // Seed current status eagerly
-    _connectivity.checkConnectivity().then((results) {
+  ConnectivityPlusMonitor._(
+    this._checkConnectivity,
+    this._connectivityChanges,
+  ) {
+    _sub = _connectivityChanges.listen(_handleChange);
+    _seedCurrentStatus();
+  }
+
+  Future<void> _seedCurrentStatus() async {
+    final results = await _checkConnectivity();
+    // A change event is newer than the initial snapshot. Do not let a slow
+    // initial query overwrite a state already delivered by the event stream.
+    if (!_disposed && !_receivedChange) {
       _current = _map(results);
-    });
+    }
+  }
+
+  void _handleChange(List<ConnectivityResult> results) {
+    if (_disposed) return;
+    _receivedChange = true;
+    final next = _map(results);
+    if (next == _current) return;
+    _current = next;
+    _controller.add(next);
   }
 
   static ConnectivityStatus _map(List<ConnectivityResult> results) {
-    if (results.isEmpty || results.every((r) => r == ConnectivityResult.none)) {
+    if (results.isEmpty ||
+        results.every((result) => result == ConnectivityResult.none)) {
       return ConnectivityStatus.offline;
     }
     return ConnectivityStatus.online;
@@ -55,9 +86,11 @@ final class ConnectivityPlusMonitor implements ConnectivityMonitor {
   @override
   ConnectivityStatus get currentStatus => _current;
 
-  /// Disposes the connectivity listener and closes the stream.
-  void dispose() {
-    _sub?.cancel();
-    _controller.close();
+  /// Cancels the platform listener and closes the status stream.
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    await _sub?.cancel();
+    await _controller.close();
   }
 }

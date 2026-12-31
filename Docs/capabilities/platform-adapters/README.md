@@ -23,6 +23,8 @@ Keep the layers separate:
 
 ## Compatibility and adoption evidence
 
+- [Native adapter verification M10](ADAPTER_NATIVE_VERIFICATION_M10.md) — deterministic connectivity contract tests, Android plugin smoke coverage and explicit native evidence gates.
+
 - [Adapter package documentation completion M9](ADAPTER_PACKAGE_DOCUMENTATION_COMPLETION_M9.md) — source-backed public API, host responsibilities, limitations and focused verification commands for the five packages above.
 - [Platform adapter ownership and compatibility matrix M7](PLATFORM_ADAPTER_OWNERSHIP_COMPATIBILITY_M7.md) — package ownership, declared SDK boundaries, platform claim rules and native verification gaps.
 - [Adapter integration and host adoption audit M8](ADAPTER_INTEGRATION_HOST_ADOPTION_AUDIT_M8.md) — compares package docs, CI/native evidence and actual starter-host composition; records missing docs and adoption gates.

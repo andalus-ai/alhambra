@@ -40,13 +40,22 @@ final class POSMobileScannerHostView extends StatefulWidget {
       _POSMobileScannerHostViewState();
 }
 
+enum _ScannerSessionState {
+  idle,
+  starting,
+  scanning,
+  stopping,
+  paused,
+  failed,
+  reopenRequired,
+}
+
 class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     with WidgetsBindingObserver {
   StreamSubscription<POSBarcodeScan>? _scanSubscription;
-  bool _starting = false;
-  bool _scanning = false;
-  bool _foreground = true;
-  bool _requiresReopen = false;
+  _ScannerSessionState _sessionState = _ScannerSessionState.idle;
+  bool _foreground =
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   int _lifecycleGeneration = 0;
   int _compositionGeneration = 0;
   Future<void>? _lifecycleStopFuture;
@@ -99,9 +108,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       unawaited(_scanSubscription?.cancel());
       unawaited(oldWidget.composition.dispose());
       _listenToScans();
-      _scanning = false;
-      _starting = false;
-      _requiresReopen = false;
+      _sessionState = _ScannerSessionState.idle;
       _status = null;
     }
   }
@@ -124,14 +131,20 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   Future<void> _startFromUserAction() async {
-    if (_starting || _scanning || _requiresReopen) {
+    if (!_foreground) {
+      return;
+    }
+    if (_sessionState == _ScannerSessionState.starting ||
+        _sessionState == _ScannerSessionState.scanning ||
+        _sessionState == _ScannerSessionState.stopping ||
+        _sessionState == _ScannerSessionState.reopenRequired) {
       return;
     }
     final scanner = _scanner;
     final compositionGenerationAtStart = _compositionGeneration;
     final lifecycleGenerationAtStart = _lifecycleGeneration;
     setState(() {
-      _starting = true;
+      _sessionState = _ScannerSessionState.starting;
       _status = 'Requesting camera access…';
     });
     try {
@@ -140,19 +153,14 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         await _stopCapturedScanner(scanner);
         return;
       }
-      // Lifecycle handling owns the stop when a foreground session changes.
-      // Do not enqueue a second stop here: it can race the host's recovery UI.
-      if (!_foreground || lifecycleGenerationAtStart != _lifecycleGeneration) {
-        setState(() {
-          _starting = false;
-          _scanning = false;
-          _status = 'Paused — tap Start to scan again';
-        });
+      // Lifecycle/stream-error handling owns cleanup after invalidating this
+      // start. Do not publish scanning or overwrite its stopping state.
+      if (!_foreground || lifecycleGenerationAtStart != _lifecycleGeneration ||
+          _sessionState != _ScannerSessionState.starting) {
         return;
       }
       setState(() {
-        _starting = false;
-        _scanning = true;
+        _sessionState = _ScannerSessionState.scanning;
         _status = 'Scanning';
       });
     } on MobilePOSBarcodeScannerException catch (error) {
@@ -160,18 +168,22 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         return;
       }
       widget.onFailure?.call(error);
+      if (_sessionState == _ScannerSessionState.stopping) {
+        return;
+      }
       setState(() {
-        _starting = false;
-        _scanning = false;
+        _sessionState = _ScannerSessionState.failed;
         _status = _messageFor(error.code);
       });
     } catch (_) {
       if (!mounted || compositionGenerationAtStart != _compositionGeneration) {
         return;
       }
+      if (_sessionState == _ScannerSessionState.stopping) {
+        return;
+      }
       setState(() {
-        _starting = false;
-        _scanning = false;
+        _sessionState = _ScannerSessionState.failed;
         _status = 'Scanner unavailable';
       });
     }
@@ -180,26 +192,32 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   Future<void> _stopFromUserAction() async {
     final scanner = _scanner;
     final compositionGeneration = _compositionGeneration;
+    setState(() {
+      _sessionState = _ScannerSessionState.stopping;
+      _status = 'Stopping camera…';
+    });
     try {
       await _stopCapturedScanner(scanner);
       if (!mounted || compositionGeneration != _compositionGeneration) {
         return;
       }
       setState(() {
-        _starting = false;
-        _scanning = false;
-        _status = 'Scanning stopped';
+        _sessionState = _foreground
+            ? _ScannerSessionState.idle
+            : _ScannerSessionState.paused;
+        _status = _foreground
+            ? 'Scanning stopped'
+            : 'Paused — tap Start to scan again';
       });
     } catch (_) {
       if (!mounted || compositionGeneration != _compositionGeneration) {
         return;
       }
       setState(() {
-        _starting = false;
-        _scanning = false;
-        _requiresReopen = true;
+        _sessionState = _ScannerSessionState.reopenRequired;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
       });
+      return;
     }
   }
 
@@ -231,7 +249,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     if (existing != null) {
       return existing;
     }
-    if (!_scanning && !_starting) {
+    if (_sessionState != _ScannerSessionState.scanning &&
+        _sessionState != _ScannerSessionState.starting) {
       return Future<void>.value();
     }
 
@@ -241,9 +260,8 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     // Publish the paused state immediately. Native camera shutdown may take
     // time, but the user must not be left looking at a stale Stop action.
     setState(() {
-      _starting = false;
-      _scanning = false;
-      _status = 'Paused — tap Start to scan again';
+      _sessionState = _ScannerSessionState.stopping;
+      _status = 'Pausing camera…';
     });
 
     final stop = () async {
@@ -255,10 +273,18 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
           return;
         }
         setState(() {
-          _requiresReopen = true;
+          _sessionState = _ScannerSessionState.reopenRequired;
           _status = 'Unable to stop the camera. Close and reopen the scanner.';
         });
+        return;
       }
+      if (!mounted || compositionGeneration != _compositionGeneration) {
+        return;
+      }
+      setState(() {
+        _sessionState = _ScannerSessionState.paused;
+        _status = 'Paused — tap Start to scan again';
+      });
     }();
 
     late final Future<void> trackedStop;
@@ -283,6 +309,12 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
     // Invalidate a start that may still be awaiting native camera startup.
     // A stream failure ends this scan session; recovery requires a fresh tap.
     _lifecycleGeneration++;
+    if (_sessionState != _ScannerSessionState.stopping) {
+      setState(() {
+        _sessionState = _ScannerSessionState.stopping;
+        _status = 'Recovering scanner…';
+      });
+    }
     final message = error is MobilePOSBarcodeScannerException
         ? _messageFor(error.code)
         : 'Scanner unavailable';
@@ -296,9 +328,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
         return;
       }
       setState(() {
-        _scanning = false;
-        _starting = false;
-        _requiresReopen = true;
+        _sessionState = _ScannerSessionState.reopenRequired;
         _status = 'Unable to stop the camera. Close and reopen the scanner.';
       });
       return;
@@ -307,8 +337,7 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
       return;
     }
     setState(() {
-      _scanning = false;
-      _starting = false;
+      _sessionState = _ScannerSessionState.failed;
       _status = message;
     });
   }
@@ -339,23 +368,31 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
   }
 
   VoidCallback? get _scanButtonAction {
-    if (_starting || _requiresReopen) {
+    if (!_foreground) {
       return null;
     }
-    if (_scanning) {
+    if (_sessionState == _ScannerSessionState.starting ||
+        _sessionState == _ScannerSessionState.stopping ||
+        _sessionState == _ScannerSessionState.reopenRequired) {
+      return null;
+    }
+    if (_sessionState == _ScannerSessionState.scanning) {
       return _stopFromUserAction;
     }
     return _startFromUserAction;
   }
 
   String get _scanButtonLabel {
-    if (_requiresReopen) {
+    if (_sessionState == _ScannerSessionState.reopenRequired) {
       return 'Close and reopen scanner';
     }
-    if (_starting) {
+    if (_sessionState == _ScannerSessionState.starting) {
       return 'Starting…';
     }
-    if (_scanning) {
+    if (_sessionState == _ScannerSessionState.stopping) {
+      return 'Stopping…';
+    }
+    if (_sessionState == _ScannerSessionState.scanning) {
       return 'Stop scanning';
     }
     return 'Start scanning';
@@ -389,7 +426,11 @@ class _POSMobileScannerHostViewState extends State<POSMobileScannerHostView>
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _scanButtonAction,
-            icon: Icon(_scanning ? Icons.stop : Icons.qr_code_scanner),
+            icon: Icon(
+              _sessionState == _ScannerSessionState.scanning
+                  ? Icons.stop
+                  : Icons.qr_code_scanner,
+            ),
             label: Text(_scanButtonLabel),
           ),
           const SizedBox(height: 8),
