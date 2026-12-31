@@ -162,3 +162,57 @@ void main() {
     expect(navigatedId, 'commerce.orders');
   });
 }
+
+
+  testWidgets('Admin presentation profiles select their documented layouts', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Widget buildProfile(AdminVisualStyle style) => MaterialApp(
+      home: Scaffold(
+        body: AdminContentLayout(
+          config: AdminShellConfig(
+            shell: const ShellConfig(title: 'Administration'),
+            style: style,
+            overview: const SizedBox(
+              key: Key('admin-main-slot'),
+              height: 80,
+            ),
+            identityAccess: const SizedBox(
+              key: Key('admin-supporting-slot'),
+              height: 80,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(buildProfile(AdminVisualStyle.defaultStyle));
+    expect(
+      tester.getTopLeft(find.byKey(const Key('admin-supporting-slot'))).dx,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const Key('admin-main-slot'))).dx,
+      ),
+    );
+
+    await tester.pumpWidget(buildProfile(AdminVisualStyle.standard));
+    expect(
+      tester.getTopLeft(find.byKey(const Key('admin-supporting-slot'))).dy,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const Key('admin-main-slot'))).dy,
+      ),
+    );
+
+    await tester.pumpWidget(buildProfile(AdminVisualStyle.advanced));
+    expect(
+      tester.getTopLeft(find.byKey(const Key('admin-supporting-slot'))).dx,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const Key('admin-main-slot'))).dx,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
