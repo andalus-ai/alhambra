@@ -54,7 +54,14 @@ final class BillingSqliteMigrator {
         );
         version = 3;
       }
-      if (version == 3) {\n        await _migrateVersionFour(tx);\n        await tx.execute(\n          'UPDATE billing_schema SET version = 4 WHERE singleton = 1',\n        );\n        version = 4;\n      }\n      if (version != schemaVersion) {
+      if (version == 3) {
+        await _migrateVersionFour(tx);
+        await tx.execute(
+          'UPDATE billing_schema SET version = 4 WHERE singleton = 1',
+        );
+        version = 4;
+      }
+      if (version != schemaVersion) {
         throw StateError('No Billing migration path from schema $version.');
       }
     });
