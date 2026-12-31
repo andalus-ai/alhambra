@@ -21,6 +21,7 @@ void main() {
     expect(applied, [6]);
     expect(checkpoint.cursor!.position, 6);
     expect(result.status, KitchenTicketSyncSessionStatus.live);
+    expect(result.cursor.position, 6);
     await session.dispose();
     await stream.close();
   });
@@ -46,6 +47,7 @@ void main() {
     expect(snapshotApplied, isTrue);
     expect(checkpoint.cursor.position, 9);
     expect(result.status, KitchenTicketSyncSessionStatus.live);
+    expect(result.cursor.position, 9);
     await session.dispose();
     await stream.close();
   });
