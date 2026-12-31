@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 void main() {
   group('Realtime subscription server contract', () {
     test('resume position round-trips without interpreting its cursor', () {
-      const position = RealtimeSubscriptionResumePosition(
+      final position = RealtimeSubscriptionResumePosition(
         afterSequence: 42,
         cursor: 'opaque/server/token',
       );
@@ -36,7 +36,7 @@ void main() {
     });
 
     test('recovery metadata round-trips the fixed replay high-water mark', () {
-      const metadata = RealtimeSubscriptionRecoveryMetadata(
+      final metadata = RealtimeSubscriptionRecoveryMetadata(
         status: RealtimeSubscriptionRecoveryStatus.replaying,
         requestedAfterSequence: 12,
         earliestAvailableSequence: 4,
@@ -81,7 +81,7 @@ void main() {
     });
 
     test('replay completion is an explicit barrier', () {
-      const barrier = RealtimeSubscriptionReplayComplete(
+      final barrier = RealtimeSubscriptionReplayComplete(
         subscriptionId: 'orders',
         replayedThroughSequence: 20,
         streamHeadSequence: 20,
