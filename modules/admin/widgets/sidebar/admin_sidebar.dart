@@ -6,10 +6,21 @@ import '../../../../core/features/features_registry.dart';
 import '../../states/sidebar_provider.dart';
 import 'sidebar_menu.dart';
 
+/// Legacy feature-registry navigation retained for existing app consumers.
+///
+/// New hosts must supply trusted NavigationSection contributions through the
+/// canonical shared AdminShell instead.
 class AdminSidebar extends ConsumerWidget {
   final bool isDrawer;
+  final String title;
+  final Widget? logo;
 
-  const AdminSidebar({super.key, this.isDrawer = false});
+  const AdminSidebar({
+    super.key,
+    this.isDrawer = false,
+    this.title = 'Administration',
+    this.logo,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,7 +33,6 @@ class AdminSidebar extends ConsumerWidget {
       color: Theme.of(context).colorScheme.surface,
       child: Column(
         children: [
-          // Logo area
           Container(
             height: 64,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -36,38 +46,38 @@ class AdminSidebar extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.admin_panel_settings,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 32,
-                ),
+                logo ??
+                    Icon(
+                      Icons.admin_panel_settings,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 32,
+                    ),
                 if (!isCompact) ...[
                   const SizedBox(width: 12),
-                  Text(
-                    'Kaysir',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                   ),
                 ],
               ],
             ),
           ),
-
-          // Menu items
           Expanded(
             child: SidebarMenuWidget(
-              displayMode: ref.watch(sidebarModeProvider),
+              displayMode: sidebarMode,
               menuItems: FeaturesRegistry.getFeatures(),
               onMenuSelected: (menu) {
-                //ref.read(currentPageProvider.notifier).state = menu.title!;
-                context.go(menu.path!);
+                final path = menu.path;
+                if (path != null) context.go(path);
               },
             ),
           ),
-
-          // Bottom section with version and help
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -78,26 +88,25 @@ class AdminSidebar extends ConsumerWidget {
                 ),
               ),
             ),
-            child:
-                isCompact
-                    ? IconButton(
-                      icon: const Icon(Icons.help_outline),
-                      onPressed: () {},
-                    )
-                    : Row(
-                      children: [
-                        Text(
-                          'v1.0.0',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          icon: const Icon(Icons.help_outline, size: 16),
-                          label: const Text('Help'),
-                          onPressed: () {},
-                        ),
-                      ],
-                    ),
+            child: isCompact
+                ? IconButton(
+                    icon: const Icon(Icons.help_outline),
+                    onPressed: () {},
+                  )
+                : Row(
+                    children: [
+                      Text(
+                        'Administration',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        icon: const Icon(Icons.help_outline, size: 16),
+                        label: const Text('Help'),
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
