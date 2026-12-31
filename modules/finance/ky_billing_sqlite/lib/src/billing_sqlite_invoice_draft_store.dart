@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:alhambra_data/alhambra_data.dart';
 import 'package:ky_billing_application/ky_billing_application.dart';
 import 'package:ky_billing_domain/ky_billing_domain.dart';
@@ -106,6 +104,20 @@ final class BillingSqliteInvoiceDraftStore
           'payload': jsonEncode(snapshot.toJson()),
           'actor': scope.actorId,
           'createdAt': timestamp,
+        },
+      );
+      await tx.execute(
+        '''
+        INSERT INTO billing_draft_approval_state(
+          tenant_id, legal_entity_id, draft_id, draft_revision, status,
+          updated_at_micros
+        ) VALUES (:tenant, :entity, :draftId, 1, 'draft', :updatedAt)
+        ''',
+        parameters: {
+          'tenant': scope.tenantId,
+          'entity': scope.legalEntityId,
+          'draftId': snapshot.draftId,
+          'updatedAt': timestamp,
         },
       );
       return BillingInvoiceDraftStoreResult(
@@ -234,6 +246,62 @@ final class BillingSqliteInvoiceDraftStore
           'expectedRevision': expectedRevision,
         },
       );
+      final updatedHead = await tx.query(
+        '''
+        SELECT revision FROM billing_drafts
+        WHERE tenant_id = :tenant AND legal_entity_id = :entity
+          AND draft_id = :draftId
+        ''',
+        parameters: {
+          'tenant': scope.tenantId,
+          'entity': scope.legalEntityId,
+          'draftId': draftId,
+        },
+      );
+      if (updatedHead.length != 1 ||
+          _readPositiveInt(updatedHead.single['revision'], 'revision') !=
+              nextRevision) {
+        throw BillingInvoiceDraftRevisionConflict(
+          expected: expectedRevision,
+          actual: updatedHead.isEmpty
+              ? 0
+              : _readPositiveInt(updatedHead.single['revision'], 'revision'),
+        );
+      }
+      await tx.execute(
+        '''
+        UPDATE billing_draft_approval_state
+        SET draft_revision = :nextRevision, status = 'draft',
+            updated_at_micros = :updatedAt
+        WHERE tenant_id = :tenant AND legal_entity_id = :entity
+          AND draft_id = :draftId AND draft_revision = :expectedRevision
+        ''',
+        parameters: {
+          'nextRevision': nextRevision,
+          'updatedAt': timestamp,
+          'tenant': scope.tenantId,
+          'entity': scope.legalEntityId,
+          'draftId': draftId,
+          'expectedRevision': expectedRevision,
+        },
+      );
+      final approvalHead = await tx.query(
+        '''
+        SELECT draft_revision, status FROM billing_draft_approval_state
+        WHERE tenant_id = :tenant AND legal_entity_id = :entity
+          AND draft_id = :draftId
+        ''',
+        parameters: {
+          'tenant': scope.tenantId,
+          'entity': scope.legalEntityId,
+          'draftId': draftId,
+        },
+      );
+      if (approvalHead.length != 1 ||
+          approvalHead.single['draft_revision'] != nextRevision ||
+          approvalHead.single['status'] != 'draft') {
+        throw StateError('Billing approval state did not advance with draft revision.');
+      }
       return BillingInvoiceDraftStoreResult(
         snapshot: replacement,
         revision: nextRevision,
