@@ -154,6 +154,9 @@ class KitchenTicketSyncSession {
   /// station filtering belongs to the board projection, not this session.
   Future<KitchenTicketSyncSessionResult> synchronize({String? stationId}) {
     if (_disposed) return Future.error(StateError('Kitchen sync session is disposed.'));
+    if (!_started) {
+      return Future.error(StateError('Kitchen sync session is not started.'));
+    }
     final active = _running;
     if (active != null) return active;
     late final Future<KitchenTicketSyncSessionResult> run;
