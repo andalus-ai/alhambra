@@ -154,8 +154,9 @@ platform behavior or a concrete transport.
 
 The versioned wire value types are available through
 `RealtimeSubscriptionProtocol`, `RealtimeSubscriptionResumePosition`,
-`RealtimeSubscriptionRecoveryMetadata` and
-`RealtimeSubscriptionReplayComplete`. Subscription operation envelopes use
+`RealtimeSubscriptionRecoveryMetadata`,
+`RealtimeSubscriptionReplayComplete` and
+`RealtimeSubscriptionRecoveryRequired`. Subscription operation envelopes use
 schema `alhambra.realtime.subscription` version 1. The complete backend
 contract is specified in
 `Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md`.
