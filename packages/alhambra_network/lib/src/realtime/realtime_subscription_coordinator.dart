@@ -33,8 +33,7 @@ final class RealtimeSubscriptionAcknowledgement {
   final RealtimeSubscriptionRecoveryMetadata? recovery;
 }
 
-/// An ordered server event. Call [RealtimeSubscriptionCoordinator.commitEvent]
-/// only after the application has successfully processed the event.
+/// An ordered server event. Call [commit] only after application processing succeeds.
 final class RealtimeSubscriptionEvent {
   const RealtimeSubscriptionEvent({
     required this.subscription,
@@ -69,6 +68,7 @@ final class RealtimeSubscriptionCoordinator {
             RealtimeEventCheckpointTracker(
               store: InMemoryRealtimeSubscriptionCheckpointStore(),
             ),
+        _ownsCheckpointTracker = checkpointTracker == null,
         _clock = clock ?? DateTime.now {
     if (acknowledgementTimeout <= Duration.zero) {
       throw ArgumentError.value(
@@ -81,6 +81,7 @@ final class RealtimeSubscriptionCoordinator {
   final RealtimeSubscriptionRegistry registry;
   /// Canonical RT-08 ordering and checkpoint owner for this coordinator.
   final RealtimeEventCheckpointTracker checkpointTracker;
+  final bool _ownsCheckpointTracker;
 
   /// Enable only when the server implements the documented resume contract.
   final bool supportsServerResume;
@@ -186,7 +187,6 @@ final class RealtimeSubscriptionCoordinator {
       });
     }
     registry.remove(subscriptionId);
-    _uncommittedEvents.remove(subscriptionId);
     return true;
   }
 
@@ -205,6 +205,7 @@ final class RealtimeSubscriptionCoordinator {
     await detach();
     _disposed = true;
     registry.dispose();
+    if (_ownsCheckpointTracker) checkpointTracker.dispose();
     await _acknowledgements.close();
     await _events.close();
     await _gaps.close();
