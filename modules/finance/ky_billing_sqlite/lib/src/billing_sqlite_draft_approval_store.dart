@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:alhambra_data/alhambra_data.dart';
 import 'package:ky_billing_application/ky_billing_application.dart';
 
@@ -20,7 +18,7 @@ final class BillingSqliteDraftApprovalStore
     required BillingDraftApprovalRequest request,
     required String actorId,
     required DateTime occurredAt,
-  }) => _database.transaction((tx) async {
+  }) {\n    if (actorId != scope.actorId) {\n      throw const BillingDraftApprovalConflict('actor_scope_mismatch');\n    }\n    return _database.transaction((tx) async {
     final existingEvent = await tx.query(
       '''
       SELECT draft_id, draft_revision, from_status, to_status, actor_id,
