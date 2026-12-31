@@ -1,6 +1,7 @@
 # Alhambra documentation
 
-- [Cache consumer review M26](architecture/CACHE_CONSUMER_REVIEW_M26.md) — classifies generated scanner candidates against inspected source, records confirmed false positives and preserves the no-unsafe-migration decision.
+- [Cache consumer full source trace M26](architecture/CACHE_CONSUMER_SOURCE_TRACE_M26.md) — reviews all 64 M24 candidates and distinguishes actual generic-cache contracts/adapters from unrelated persistence APIs and lexical false positives.
+- [Cache consumer source trace M25](architecture/CACHE_CONSUMER_SOURCE_TRACE_M25.md) — traces ObjectBox session/transcript/attachment ownership and records why a generic cache wrapper cannot provide tenant isolation.
 - [Cache consumer inventory M24](architecture/CACHE_CONSUMER_INVENTORY_M24.md) — introduces a tested lexical scanner and CI artifact for generic cache imports/symbols, with explicit exclusions and manual-review boundaries.\n- [Cache source inventory M23](architecture/CACHE_SOURCE_INVENTORY_M23.md) — records the complete repository tree census, directly inspected cache contracts/adapters and non-cache persistence boundaries; documents the remaining full-checkout call-site tracing gap.
 - [Cache ownership consumer audit M22](architecture/CACHE_OWNERSHIP_CONSUMER_AUDIT_M22.md) — classifies inspected cache and persistence consumers, records why no generic-cache migration was safe yet, and defines adoption gates for tenant-aware consumers.
 
@@ -361,6 +362,7 @@ navigation layer; do not add another long inventory to this file.
 
 - [Android native SQLite background and foreground M33](MOBILE_SQLITE_ANDROID_BACKGROUND_FOREGROUND_M33.md) — exercises a real Android emulator task background/foreground transition while retaining an open native SQLite connection; explicitly does not claim iOS OS-driven lifecycle coverage.
 
+- [F&B Kitchen real-time synchronization and durable reconciliation M31](architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_M31.md) — defines reconnect-first subscription, ordered durable replay, cursor expiry recovery, bounded notification coalescing and the boundary between realtime hints and authoritative reconciliation.
 - [F&B Kitchen durable action reconciliation lifecycle M30](architecture/fnb/FNB_KITCHEN_DURABLE_ACTION_RECONCILIATION_LIFECYCLE_M30.md) — separates in-flight command tracking from pending authoritative-read reconciliation, preserving station-scoped recovery without blocking unrelated tickets.
 - [F&B Kitchen durable transition conflict recovery M29](architecture/fnb/FNB_KITCHEN_DURABLE_TRANSITION_CONFLICT_RECOVERY_M29.md) — maps typed durable outcomes to actionable operator feedback, refreshes stale state without replaying old commands, and treats unavailable/transport failures as uncertain commits.
 - [F&B Kitchen per-ticket action concurrency M28](architecture/fnb/FNB_KITCHEN_PER_TICKET_ACTION_CONCURRENCY_M28.md) — allows independent durable actions on different tickets while suppressing duplicate in-flight actions for the same ticket and preserving optimistic concurrency at the durable boundary.
@@ -378,3 +380,15 @@ navigation layer; do not add another long inventory to this file.
 - [F&B Kitchen synchronization lifecycle hardening M32](architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md) — keeps durable sync scope-wide and serializes reconnect/disposal lifecycle transitions.
 - [F&B Kitchen transport recovery and health visibility M33](architecture/fnb/FNB_KITCHEN_TRANSPORT_RECOVERY_HEALTH_M33.md) — distinguishes disconnected/reconnecting from synchronization/live, deduplicates concurrent reconnect requests, and keeps retry scheduling host-owned.
 - [F&B Kitchen serialized sync session lifecycle M34](architecture/fnb/FNB_KITCHEN_SERIALIZED_SESSION_LIFECYCLE_M34.md) — queues start/stop/reconnect/dispose transitions, immediately fences disposal and prevents recovery from restarting after stop.
+- [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
+- [Commerce POS host persistence integration readiness M37](architecture/commerce/COMMERCE_POS_HOST_PERSISTENCE_READINESS_M37.md) — verifies the app/adapter dependency boundary, classifies current Sembast VM evidence and defines the host, mobile, encryption, recovery and bootstrap acceptance gates.
+
+- [Android SQLite interrupted transaction process kill M35](MOBILE_SQLITE_ANDROID_INTERRUPTED_TRANSACTION_KILL_M35.md) — force-stops the Android emulator app after a mutation executes inside an uncommitted native transaction, then verifies only prior committed data survives a fresh process launch.
+
+- [Android SQLite recovery integrity verification M36](MOBILE_SQLITE_ANDROID_RECOVERY_INTEGRITY_M36.md) — runs SQLite `PRAGMA integrity_check` before and after a post-recovery committed write in the fresh process following M35's interrupted-transaction kill scenario.
+
+
+- [Android SQLite repeated process-kill recovery M37](MOBILE_SQLITE_ANDROID_REPEATED_RECOVERY_M37.md) — repeats three Android emulator force-stop cycles during uncommitted native transactions, checking committed-row recovery and SQLite integrity after every relaunch.
+- [Commerce POS storage presence contract M36](architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md) — introduces an additive absent/present/unknown snapshot inspection port; legacy adapters remain compatible but cannot assert absence through the new API.
+- [Commerce POS Sembast presence-aware adapter M38](architecture/commerce/COMMERCE_POS_SEMBAST_PRESENCE_ADAPTER_M38.md) — implements absent/present/unknown inspection in the optional Sembast snapshot adapter and tests empty, readable and unreadable record states without weakening bootstrap evidence gates.
+- [Android SQLite background process termination M34](MOBILE_SQLITE_ANDROID_BACKGROUND_PROCESS_RESTART_M34.md) — commits native SQLite data, backgrounds and force-stops the Android emulator app, then verifies committed-row recovery from a fresh process without clearing app data.

@@ -64,3 +64,13 @@ the database transaction so host authorization services may use persistence
 without re-entering the same serialized connection. SQLite remains an embedded/single-host option;
 multi-host services need a separate relational adapter with equivalent
 locking and uniqueness guarantees.
+
+
+## Invoice draft store (M19)
+
+`BillingSqliteInvoiceDraftStore` implements the application
+`BillingInvoiceDraftStore` over the existing schema-v2 `billing_drafts`
+table. It scopes every lookup/insert by tenant and legal entity, writes inside
+the host database transaction, returns the persisted revision on an identical
+retry, and raises a typed conflict when a draft ID is reused with changed
+payload. It does not add a table or edit existing drafts.
