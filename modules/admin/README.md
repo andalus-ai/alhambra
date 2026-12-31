@@ -1,0 +1,57 @@
+# Admin module
+
+Status: **legacy administration presentation contribution under consolidation**.
+
+## Purpose
+
+This source-only module contains the transitional Admin presentation implementation. It is intended to provide reusable administration page composition for independently selected Alhambra capabilities; it is not a product application, identity provider, authorization engine, dashboard data service or plugin runtime.
+
+## Canonical ownership and reuse
+
+- **Application frame and Admin shell:** `packages/alhambra_ui` owns `AdminShell`, `AdminShellConfig`, `AdminContentLayout`, shared `AppShell`, shell state/controller, navigation presentation, responsive layout, theme and neutral UI components. New Admin compositions must use this public API rather than create another shell.
+- **Dashboard:** `packages/alhambra_ui` owns dashboard presentation contracts; `modules/dashboard` remains an optional dashboard contribution. Admin must not fork dashboard metrics, sections or composition.
+- **Identity and workspace:** use the existing optional identity/workspace packages and host-provided presentation data. Do not import app-local user models or make a specific auth provider mandatory.
+- **Authorization:** the host supplies trusted navigation and already-authorized presentation slots. Visibility is not authorization; every operation must be authorized by the owning service/backend.
+- **Domain screens:** Finance, Commerce, Supply Chain, Inventory, Warehouse, Fulfillment and other capabilities own their own models, policies, data access and feature screens. Admin only composes their widgets/read models through host-owned integration.
+- **Design system:** use `package:alhambra_ui/alhambra_ui.dart` and canonical `AH*` primitives. Do not add renamed wrappers or duplicate theme/token systems.
+
+## Intended composition
+
+A host constructs `AdminShellConfig` with a `ShellConfig` (branding, trusted navigation and host actions) and optional slots for overview, organization, identity/access, module administration, audit and operations. It then renders `AdminShell` from `alhambra_ui`. Slots are independent: products provide only the sections they actually ship.
+
+The Admin module must not own authentication/session retrieval, tenant selection, permissions, route policy, persistence, notification delivery, analytics fetching, module activation or operational commands. Those are host or capability responsibilities injected as presentation inputs and callbacks.
+
+## Transitional source and known risks
+
+The existing `screens/admin_layout.dart` and adjacent widgets are legacy app-coupled code. They currently reference app-local auth/user and notification implementations, a hard-coded demo identity, a separate sidebar/theme state model, and a dashboard import from another legacy module. Treat these as migration candidates, not canonical contracts. Keep compatibility while tracing imports, exports, routes, providers, persisted preferences and consumers; do not bulk-delete or move them based on folder names.
+
+The first compatibility correction ensures a missing body does not crash and avoids rendering the desktop sidebar alongside the mobile drawer. Further migration should replace legacy shell state with the shared shell controller and remove app-local service dependencies only after consumer and route tracing.
+
+## Adoption and readiness
+
+- Classification: presentation contribution / transitional legacy module.
+- Package manifest: none; this directory is source-only.
+- Public package API: none established by this folder.
+- Plugin readiness and standalone releaseability: not established.
+- Host composition: required; host owns identity, authorization, routing, data, localization, persistence and lifecycle.
+- Verification: run focused module/app tests and the repository catalog checks after each implementation increment. This source-only tree currently has no independent package test target.
+
+## Migration sequence
+
+1. Establish shared `AdminShell` as the only canonical shell and document ownership (this increment).
+2. Audit consumers of `AdminScreen`, sidebar/header providers, notification providers and account widgets; record compatibility requirements.
+3. Migrate host compositions to `AdminShellConfig` and host-injected navigation/slots.
+4. Replace app-local user/auth/notification dependencies with narrow host-owned presentation inputs and callbacks.
+5. Add widget tests for narrow/wide layouts, absent optional slots, keyboard/focus/accessibility, RTL, text scaling and theme modes.
+6. Remove legacy files only after import, route, provider, persistence and consumer evidence proves the compatibility surface is unused.
+
+## Verification
+
+From the repository root:
+
+```sh
+python scripts/architecture/check_package_catalog.py
+python scripts/architecture/check_capability_relationships.py
+```
+
+For Flutter source changes, run the relevant host/module analyzer and widget tests using the repository's supported Flutter SDK. Do not infer platform support from source presence or widget tests alone.
