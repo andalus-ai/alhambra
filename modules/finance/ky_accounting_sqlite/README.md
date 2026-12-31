@@ -1,5 +1,7 @@
 # ky_accounting_sqlite
 
+Compatibility package for the legacy double-based SQLite posting adapter. The neutral exact-money posting and Accounting master-data implementations now live in `alhambra_accounting_sqlite`; this package forwards those public APIs for existing imports while retaining the legacy `ky_accounting` adapter. New neutral consumers should depend directly on `alhambra_accounting_sqlite`.
+
 Optional SQLite persistence adapter for the accounting posting transaction contract.
 
 ## Usage

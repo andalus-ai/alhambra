@@ -30,7 +30,8 @@ Finance is an optional capability family. It owns financial truth and accounting
 | `ky_money/` | Canonical exact-money primitive. |
 | `alhambra_accounting/` | Canonical neutral SDK-only Accounting contracts: scope, exact posting, CoA domain/validation and financial-period definition/lifecycle. |
 | `ky_accounting/` | Transitional Flutter application/source package; compatibility re-exports neutral core contracts. |
-| `ky_accounting_sqlite/` | Optional local SQLite adapter, not a domain dependency. |
+| `alhambra_accounting_sqlite/` | Neutral optional SQLite adapter for exact posting and master-data contracts. |
+| `ky_accounting_sqlite/` | Legacy double-based SQLite adapter and compatibility facade for neutral adapter APIs. |
 | `ky_billing_domain/` | Exact invoice totals and immutable invoice snapshots. |
 | `alhambra_finance_cash/` | Product-neutral exact-money cash domain and persistence ports; no POS or database dependency. |
 | `alhambra_finance_cash_sqlite/` | Optional SQLite adapter over the neutral Alhambra Data database contract. |
@@ -52,6 +53,10 @@ Finance is an optional capability family. It owns financial truth and accounting
 
 - [M22 SQLite draft approval persistence](BILLING_SQLITE_DRAFT_APPROVAL_M22.md) — schema v4, immutable transition history, idempotent event replay, transactional state changes and revision-reset semantics.\n- [M23 approval reads and pending workflows](BILLING_APPROVAL_READ_WORKFLOWS_M23.md) — separately authorized approval status/history reads and tenant/legal-entity-scoped, keyset-paginated pending inbox.
 - [M24 approval authorization integration](BILLING_APPROVAL_AUTHORIZATION_INTEGRATION_M24.md) — host policy evaluation, persisted submitter context, separation-of-duties inputs and fail-closed immutable authorization evidence.
+
+## Accounting SQLite adapter extraction
+
+- [M1i neutral SQLite adapter extraction](ACCOUNTING_SQLITE_NEUTRAL_ADAPTER_M1I.md) — exact posting and master-data persistence moved to a neutral package; legacy double-based compatibility remains in `ky_accounting_sqlite`.
 
 ## Accounting master-data contracts
 
