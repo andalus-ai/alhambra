@@ -114,7 +114,13 @@ their own transaction/outbox/inbox strategy or make handlers idempotent.
 The tracker serializes operations per subscription and rejects stale commit
 decisions when the checkpoint has changed.
 
-RT-09 now defines the versioned server contract for optional cursor resume,\nretention outcomes and replay-to-live ordering. Resume remains disabled by\ndefault and may be enabled only when the selected backend passes the RT-09\nconformance requirements. Domain consumers must still reconcile against\ntheir authoritative source of truth.\n\n
+RT-09 now defines the versioned server contract for optional cursor resume,
+retention outcomes and replay-to-live ordering. Resume remains disabled by
+default and may be enabled only when the selected backend passes the RT-09
+conformance requirements. Domain consumers must still reconcile against
+their authoritative source of truth.
+
+
 
 `RealtimeSendQueue` is also available as a standalone transport-neutral
 primitive. Its sender must represent one ordered write operation. Discarding
