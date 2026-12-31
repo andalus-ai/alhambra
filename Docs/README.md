@@ -375,6 +375,8 @@ navigation layer; do not add another long inventory to this file.
 - [Source graph diagnostics M2c](architecture/SOURCE_GRAPH_DIAGNOSTICS_M2C.md) — ensures graph and inventory artifacts are attempted even when the required boundary checker fails; records observed baseline drift without suppressing it.
 
 - [F&B Kitchen real-time synchronization cursor reporting M31](architecture/fnb/FNB_KITCHEN_REALTIME_SYNCHRONIZATION_CURSOR_REPORTING_M31.md) — fixes stale cursor reporting after durable event replay and expired-cursor snapshot recovery.
+
+- [F&B Kitchen synchronization lifecycle hardening M32](architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md) — keeps durable sync scope-wide and serializes reconnect/disposal lifecycle transitions.
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
 
 - [Android SQLite interrupted transaction process kill M35](MOBILE_SQLITE_ANDROID_INTERRUPTED_TRANSACTION_KILL_M35.md) — force-stops the Android emulator app after a mutation executes inside an uncommitted native transaction, then verifies only prior committed data survives a fresh process launch.

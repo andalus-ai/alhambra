@@ -18,6 +18,7 @@ void main() {
     );
     final result = await session.start();
     expect(snapshots.calls, 1);
+    expect(snapshots.stationIds, [null]);
     expect(applied, [6]);
     expect(checkpoint.cursor!.position, 6);
     expect(result.status, KitchenTicketSyncSessionStatus.live);
@@ -72,6 +73,63 @@ void main() {
     await session.dispose();
     await stream.close();
   });
+  test('station-filtered starts still synchronize the complete trusted scope', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final sync = _Sync(stream.stream);
+    final snapshots = _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 3));
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: sync,
+      replayPort: _Replay([_page(const [], 3)]),
+      checkpointPort: _Checkpoint(null),
+      snapshotPort: snapshots,
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {},
+    );
+    await session.start(stationId: 'hot');
+    expect(sync.stationIds, [null]);
+    expect(snapshots.stationIds, [null]);
+    await session.dispose();
+    await stream.close();
+  });
+
+  test('reconnect drains old session before opening a replacement subscription', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final sync = _Sync(stream.stream);
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: sync,
+      replayPort: _Replay([_page(const [], 0), _page(const [], 0)]),
+      checkpointPort: _Checkpoint(),
+      snapshotPort: _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)),
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {},
+    );
+    await session.start();
+    expect(sync.subscriptions, 1);
+    final result = await session.reconnect();
+    expect(sync.subscriptions, 2);
+    expect(result.status, KitchenTicketSyncSessionStatus.live);
+    expect(session.status, KitchenTicketSyncSessionStatus.live);
+    await session.dispose();
+    await stream.close();
+  });
+
+  test('dispose fences future starts and finishes in stopped state', () async {
+    final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final session = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(stream.stream),
+      replayPort: _Replay([_page(const [], 0)]),
+      checkpointPort: _Checkpoint(),
+      snapshotPort: _Snapshots(const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0)),
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {},
+    );
+    await session.start();
+    await session.dispose();
+    expect(session.status, KitchenTicketSyncSessionStatus.stopped);
+    await expectLater(session.start(), throwsStateError);
+    await stream.close();
+  });
+
 }
 
 KitchenTicketSyncEvent _event(int position) => KitchenTicketSyncEvent(
@@ -95,9 +153,11 @@ class _Snapshots implements KitchenTicketSyncSnapshotPort {
   _Snapshots(this.cursor);
   final KitchenTicketSyncCursor cursor;
   int calls = 0;
+  final stationIds = <String?>[];
   @override
   Future<KitchenTicketSyncSnapshot> loadSnapshot({required String trustedScopeId, String? stationId}) async {
     calls++;
+    stationIds.add(stationId);
     return KitchenTicketSyncSnapshot(tickets: const [], cursor: cursor, capturedAt: DateTime.utc(2026, 12, 15));
   }
 }
@@ -105,8 +165,14 @@ class _Snapshots implements KitchenTicketSyncSnapshotPort {
 class _Sync implements KitchenTicketSyncPort {
   _Sync(this.events);
   final Stream<KitchenTicketSyncEvent> events;
+  int subscriptions = 0;
+  final stationIds = <String?>[];
   @override
-  Stream<KitchenTicketSyncEvent> watchTickets({required String trustedScopeId, String? stationId}) => events;
+  Stream<KitchenTicketSyncEvent> watchTickets({required String trustedScopeId, String? stationId}) {
+    subscriptions++;
+    stationIds.add(stationId);
+    return events;
+  }
 }
 
 class _Replay implements KitchenTicketSyncReplayPort {
