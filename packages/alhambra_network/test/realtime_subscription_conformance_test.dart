@@ -106,7 +106,8 @@ final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
         await controller.close();
         return;
       }
-      if (request.cursor == 'invalid-cursor') {
+      if (request.cursor != null &&
+          request.cursor != 'cursor-${request.afterSequence}') {
         controller.add(const RealtimeSubscriptionConformanceFrame(
           type: RealtimeSubscriptionConformanceFrameType.recoveryRequired,
           recoveryStatus: 'cursor_invalid',
