@@ -3,6 +3,7 @@ import 'dart:async';
 import 'protocol_message.dart';
 import 'realtime_session_client.dart';
 import 'realtime_subscription_checkpoint.dart';
+import 'realtime_subscription_contract.dart';
 import 'realtime_subscription_registry.dart';
 
 abstract final class RealtimeSubscriptionMessageKind {
@@ -268,6 +269,8 @@ final class RealtimeSubscriptionCoordinator {
             ? RealtimeSubscriptionMessageKind.subscribe
             : RealtimeSubscriptionMessageKind.unsubscribe,
         sentAt: _clock().toUtc(),
+        schemaId: RealtimeSubscriptionProtocol.schemaId,
+        schemaVersion: RealtimeSubscriptionProtocol.schemaVersion,
         payload: {
           'request_id': requestId,
           'subscription_id': subscription.id,
