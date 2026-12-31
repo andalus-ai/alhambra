@@ -373,6 +373,4 @@ navigation layer; do not add another long inventory to this file.
 
 - [Generic Cache composition and consumer evidence M27](architecture/CACHE_COMPOSITION_CONSUMER_EVIDENCE_M27.md) — classifies import-only versus cache-symbol source candidates, records the current host composition audit and preserves the no-migration decision until a real consumer is found.
 
-- [Android SQLite interrupted transaction process kill M35](MOBILE_SQLITE_ANDROID_INTERRUPTED_TRANSACTION_KILL_M35.md) — force-stops the Android emulator app after a mutation executes inside an uncommitted native transaction, then verifies only prior committed data survives a fresh process launch.
-
-- [Android SQLite recovery integrity verification M36](MOBILE_SQLITE_ANDROID_RECOVERY_INTEGRITY_M36.md) — runs SQLite `PRAGMA integrity_check` before and after a post-recovery committed write in the fresh process following M35's interrupted-transaction kill scenario.
+- [Android SQLite background process termination M34](MOBILE_SQLITE_ANDROID_BACKGROUND_PROCESS_RESTART_M34.md) — commits native SQLite data, backgrounds and force-stops the Android emulator app, then verifies committed-row recovery from a fresh process without clearing app data.
