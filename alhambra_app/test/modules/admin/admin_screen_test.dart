@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../modules/admin/screens/admin_layout.dart';
+import '../../../../modules/admin/widgets/admin_header.dart';
 
 void main() {
   testWidgets('AdminScreen delegates host composition to shared AdminShell', (
@@ -77,6 +78,28 @@ void main() {
     );
 
     expect(find.byType(AdminShell), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('legacy AdminHeader accepts host-owned account presentation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: AdminHeader(
+              title: 'Finance administration',
+              accountMenu: const Text('Host account menu'),
+              actions: const [Icon(Icons.help_outline)],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Finance administration'), findsOneWidget);
+    expect(find.text('Host account menu'), findsOneWidget);
+    expect(find.byIcon(Icons.help_outline), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
