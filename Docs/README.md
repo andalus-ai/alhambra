@@ -361,6 +361,8 @@ navigation layer; do not add another long inventory to this file.
 
 - [Android native SQLite background and foreground M33](MOBILE_SQLITE_ANDROID_BACKGROUND_FOREGROUND_M33.md) — exercises a real Android emulator task background/foreground transition while retaining an open native SQLite connection; explicitly does not claim iOS OS-driven lifecycle coverage.
 
+- [F&B Kitchen durable action reconciliation lifecycle M30](architecture/fnb/FNB_KITCHEN_DURABLE_ACTION_RECONCILIATION_LIFECYCLE_M30.md) — separates in-flight command tracking from pending authoritative-read reconciliation, preserving station-scoped recovery without blocking unrelated tickets.
+- [F&B Kitchen durable transition conflict recovery M29](architecture/fnb/FNB_KITCHEN_DURABLE_TRANSITION_CONFLICT_RECOVERY_M29.md) — maps typed durable outcomes to actionable operator feedback, refreshes stale state without replaying old commands, and treats unavailable/transport failures as uncertain commits.
 - [F&B Kitchen per-ticket action concurrency M28](architecture/fnb/FNB_KITCHEN_PER_TICKET_ACTION_CONCURRENCY_M28.md) — allows independent durable actions on different tickets while suppressing duplicate in-flight actions for the same ticket and preserving optimistic concurrency at the durable boundary.
 - [F&B Kitchen ticket lifecycle integration M27](architecture/fnb/FNB_KITCHEN_TICKET_LIFECYCLE_INTEGRATION_M27.md) — adds a controller-level regression for queued → firing → plating → ready → verified handoff → served, including active-queue closure, action history and handoff audit assertions.
 
