@@ -48,7 +48,7 @@ jobs:
       - name: Validate changed documentation
         if: github.event_name == 'pull_request'
         run: |
-          git fetch origin ${{ github.base_ref }} --depth=1
+          git fetch --no-tags origin ${{ github.base_ref }}
           python scripts/docs/check_documentation.py --base-ref FETCH_HEAD --head-ref HEAD
       - name: Validate root policy index
         if: github.event_name != 'pull_request'
