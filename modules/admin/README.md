@@ -57,7 +57,7 @@ The first compatibility correction ensures a missing body does not crash and avo
 - Public package API: none established by this folder.
 - Plugin readiness and standalone releaseability: not established.
 - Host composition: required; host owns identity, authorization, routing, data, localization, persistence and lifecycle.
-- Verification: run focused module/app tests and the repository catalog checks after each implementation increment. This source-only tree currently has no independent package test target.
+- Verification: run the host integration test at `alhambra_app/test/modules/admin/admin_screen_test.dart`, the relevant Flutter analyzer/tests, and repository catalog checks. The source-only module has no independent package test target.
 
 ## Migration sequence
 
