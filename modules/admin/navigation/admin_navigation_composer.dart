@@ -1,41 +1,49 @@
 import 'package:alhambra_ui/alhambra_ui.dart';
 
-/// Deterministically composes host navigation with capability contributions.
+/// Composes host-owned navigation sections with capability contributions.
 ///
-/// Host sections come first. Contributions retain their supplied order;
-/// matching section IDs append items. IDs are validated to prevent collisions.
+/// Section order follows first appearance: host sections first, then module
+/// contributions in the order supplied by the host. Matching section IDs
+/// append items; conflicting labels and duplicate item IDs are rejected.
 abstract final class AdminNavigationComposer {
   static List<NavigationSection> compose({
     required List<NavigationSection> hostSections,
     List<NavigationSection> contributions = const [],
   }) {
-    final byId = <String, NavigationSection>{};
-    final order = <String>[];
+    final sectionsById = <String, NavigationSection>{};
+    final orderedIds = <String>[];
     final itemIds = <String>{};
 
     for (final section in [...hostSections, ...contributions]) {
-      final id = section.id.trim();
-      if (id.isEmpty) {
+      final sectionId = section.id.trim();
+      if (sectionId.isEmpty) {
         throw ArgumentError.value(section.id, 'section.id', 'Must not be empty.');
       }
-      final existing = byId[id];
+
+      final existing = sectionsById[sectionId];
       if (existing == null) {
-        order.add(id);
-        byId[id] = NavigationSection(
-          id: id,
+        orderedIds.add(sectionId);
+        sectionsById[sectionId] = NavigationSection(
+          id: sectionId,
           label: section.label,
-          items: List.unmodifiable(section.items),
+          items: List<NavigationItem>.unmodifiable(section.items),
         );
       } else {
         if (existing.label != section.label) {
-          throw ArgumentError('Conflicting labels for navigation section "' + id + '".');
+          throw ArgumentError(
+            'Navigation section "' + sectionId + '" has conflicting labels.',
+          );
         }
-        byId[id] = NavigationSection(
-          id: id,
+        sectionsById[sectionId] = NavigationSection(
+          id: sectionId,
           label: existing.label,
-          items: List.unmodifiable([...existing.items, ...section.items]),
+          items: List<NavigationItem>.unmodifiable([
+            ...existing.items,
+            ...section.items,
+          ]),
         );
       }
+
       for (final item in section.items) {
         final itemId = item.id.trim();
         if (itemId.isEmpty) {
@@ -47,9 +55,9 @@ abstract final class AdminNavigationComposer {
       }
     }
 
-    return List.unmodifiable([
-      for (final id in order)
-        if (byId[id]!.items.isNotEmpty) byId[id]!,
+    return List<NavigationSection>.unmodifiable([
+      for (final id in orderedIds)
+        if (sectionsById[id]!.items.isNotEmpty) sectionsById[id]!,
     ]);
   }
 }

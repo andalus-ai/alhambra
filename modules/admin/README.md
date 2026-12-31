@@ -91,6 +91,13 @@ The legacy sidebar/theme providers remain only for the deprecated body-only comp
 
 The shared contracts in `packages/alhambra_ui` are the only navigation data model: `NavigationSection` and `NavigationItem`. Admin does not define a second destination model or discover modules from a global registry.
 
+For a new integration, the host assembles trusted sections and passes them through `AdminShellConfig.shell.navigationSections`. Capability modules own the destinations they contribute; the host decides which contributions are installed, visible and authorized. Stable IDs must be globally unique across the composed navigation.
+
+For transitional body-only consumers, `AdminScreen.legacyNavigationSections` accepts the same shared contracts and `navigationService` handles selection. The legacy sidebar no longer imports `FeaturesRegistry` or reads global feature routes. Its GoRouter route fallback exists only for old hosts that do not yet inject a `NavigationService`; new integrations should always inject the service.
+
+`AdminNavigationComposer.compose` merges sections by stable section ID, preserves host/contribution order, appends module items to matching sections, removes empty sections and rejects conflicting section labels or duplicate/blank item IDs. It is a deterministic composition helper, not a runtime registry, permission evaluator or route owner.
+
+Example:
 A host assembles trusted sections and passes them through `AdminShellConfig.shell.navigationSections`. Capability modules own the destinations they contribute; the host decides which contributions are installed, visible and authorized. Stable item IDs must be globally unique across the composed navigation.
 
 For transitional body-only consumers, `AdminScreen.legacyNavigationSections` accepts the same shared contracts and `navigationService` handles selection. The legacy sidebar no longer imports `FeaturesRegistry` or reads global feature routes. Its GoRouter fallback exists only for old hosts that do not yet inject a `NavigationService`; new integrations should inject the service.
