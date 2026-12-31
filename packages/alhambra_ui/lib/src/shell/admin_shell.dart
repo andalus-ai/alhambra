@@ -5,9 +5,21 @@ import 'app_shell.dart';
 import 'shell_config.dart';
 import 'shell_controller.dart';
 
-/// Preferred arrangement for the Admin experience.
+/// Named presentation profiles for the reusable Admin experience.
+enum AdminVisualStyle {
+  /// Balanced, responsive layout; recommended for most applications.
+  defaultStyle,
+
+  /// Familiar business-administration layout with a readable single column.
+  standard,
+
+  /// Dense operations workspace with a wider two-column content canvas.
+  advanced,
+}
+
+/// Optional override for the content arrangement selected by [AdminVisualStyle].
 enum AdminLayoutMode {
-  /// Use two columns when the available content width permits it.
+  /// Use the selected visual style's default content arrangement.
   adaptive,
 
   /// Keep every administration section in one vertical flow.
@@ -27,6 +39,9 @@ final class AdminShellConfig {
   /// Shared application frame: branding, trusted navigation and host actions.
   final ShellConfig shell;
 
+  /// Selected presentation profile. Defaults to the balanced experience.
+  final AdminVisualStyle style;
+
   /// Organization or tenant overview supplied by the host.
   final Widget? organizationOverview;
 
@@ -45,7 +60,8 @@ final class AdminShellConfig {
   /// Optional host-defined administration landing content.
   final Widget? overview;
 
-  /// Preferred content layout.
+  /// Explicit content-layout override; [AdminLayoutMode.adaptive] uses the
+  /// default associated with [style].
   final AdminLayoutMode layoutMode;
 
   /// Maximum width of the content region in logical pixels.
@@ -56,6 +72,7 @@ final class AdminShellConfig {
 
   const AdminShellConfig({
     required this.shell,
+    this.style = AdminVisualStyle.defaultStyle,
     this.organizationOverview,
     this.identityAccess,
     this.moduleAdministration,
@@ -103,6 +120,32 @@ class AdminContentLayout extends StatelessWidget {
 
   const AdminContentLayout({super.key, required this.config});
 
+  AdminLayoutMode get _effectiveLayoutMode {
+    if (config.layoutMode != AdminLayoutMode.adaptive) {
+      return config.layoutMode;
+    }
+    return switch (config.style) {
+      AdminVisualStyle.defaultStyle => AdminLayoutMode.adaptive,
+      AdminVisualStyle.standard => AdminLayoutMode.singleColumn,
+      AdminVisualStyle.advanced => AdminLayoutMode.twoColumn,
+    };
+  }
+
+  double get _contentMaxWidth => switch (config.style) {
+    AdminVisualStyle.defaultStyle => config.maxContentWidth,
+    AdminVisualStyle.standard => config.maxContentWidth.clamp(0, 1200),
+    AdminVisualStyle.advanced => config.maxContentWidth.clamp(0, 1800),
+  };
+
+  EdgeInsets get _contentPadding => switch (config.style) {
+    AdminVisualStyle.defaultStyle => const EdgeInsets.all(24),
+    AdminVisualStyle.standard => const EdgeInsets.symmetric(
+      horizontal: 32,
+      vertical: 28,
+    ),
+    AdminVisualStyle.advanced => const EdgeInsets.all(16),
+  };
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -112,7 +155,7 @@ class AdminContentLayout extends StatelessWidget {
             config.operations != null ||
             config.organizationOverview != null;
         final useTwoColumns =
-            config.layoutMode != AdminLayoutMode.singleColumn &&
+            _effectiveLayoutMode != AdminLayoutMode.singleColumn &&
             constraints.maxWidth >= 960 &&
             hasSupportingContent;
 
@@ -120,16 +163,16 @@ class AdminContentLayout extends StatelessWidget {
         final supporting = _supportingChildren();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: _contentPadding,
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: config.maxContentWidth),
+              constraints: BoxConstraints(maxWidth: _contentMaxWidth),
               child: useTwoColumns
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 3,
+                          flex: config.style == AdminVisualStyle.advanced ? 2 : 3,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: _spaced(main),
@@ -137,7 +180,7 @@ class AdminContentLayout extends StatelessWidget {
                         ),
                         SizedBox(width: config.sectionSpacing),
                         Expanded(
-                          flex: 2,
+                          flex: config.style == AdminVisualStyle.advanced ? 1 : 2,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: _spaced(supporting),
