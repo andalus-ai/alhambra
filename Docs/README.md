@@ -1,5 +1,7 @@
 # Alhambra documentation
 
+- [Persistence and Bootstrap Capability Ownership M41](architecture/PERSISTENCE_BOOTSTRAP_CAPABILITY_OWNERSHIP_M41.md) — establishes canonical ownership for existing storage, lifecycle, backup, recovery and POS bootstrap capabilities; prevents duplicate generic packages and defines evidence-gated extraction.
+
 - [Cache consumer full source trace M26](architecture/CACHE_CONSUMER_SOURCE_TRACE_M26.md) — reviews all 64 M24 candidates and distinguishes actual generic-cache contracts/adapters from unrelated persistence APIs and lexical false positives.
 - [Cache consumer source trace M25](architecture/CACHE_CONSUMER_SOURCE_TRACE_M25.md) — traces ObjectBox session/transcript/attachment ownership and records why a generic cache wrapper cannot provide tenant isolation.
 - [Cache consumer inventory M24](architecture/CACHE_CONSUMER_INVENTORY_M24.md) — introduces a tested lexical scanner and CI artifact for generic cache imports/symbols, with explicit exclusions and manual-review boundaries.\n- [Cache source inventory M23](architecture/CACHE_SOURCE_INVENTORY_M23.md) — records the complete repository tree census, directly inspected cache contracts/adapters and non-cache persistence boundaries; documents the remaining full-checkout call-site tracing gap.
