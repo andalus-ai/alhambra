@@ -101,12 +101,19 @@ class KitchenTicketSyncSession {
   Object? _error;
 
   KitchenTicketSyncSessionStatus get status => _status;
+
+  /// Whether the current notification subscription is considered connected.
+  /// This remains independently observable when a journal recovery outcome
+  /// (for example, a page limit) takes precedence in [status].
+  bool get isTransportConnected => _transportConnected;
+
   Object? get error => _error;
 
   Future<KitchenTicketSyncSessionResult> start({String? stationId}) async {
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
     if (_started) return synchronize();
     _started = true;
+    _transportConnected = true;
     _status = KitchenTicketSyncSessionStatus.synchronizing;
     try {
       if (_wakeupPort != null) {
@@ -126,7 +133,6 @@ class KitchenTicketSyncSession {
           onDone: _onTransportDone,
         );
       }
-      _transportConnected = true;
       return await synchronize();
     } catch (error) {
       _transportConnected = false;
