@@ -377,3 +377,4 @@ navigation layer; do not add another long inventory to this file.
 
 - [F&B Kitchen synchronization lifecycle hardening M32](architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md) — keeps durable sync scope-wide and serializes reconnect/disposal lifecycle transitions.
 - [F&B Kitchen transport recovery and health visibility M33](architecture/fnb/FNB_KITCHEN_TRANSPORT_RECOVERY_HEALTH_M33.md) — distinguishes disconnected/reconnecting from synchronization/live, deduplicates concurrent reconnect requests, and keeps retry scheduling host-owned.
+- [F&B Kitchen serialized sync session lifecycle M34](architecture/fnb/FNB_KITCHEN_SERIALIZED_SESSION_LIFECYCLE_M34.md) — queues start/stop/reconnect/dispose transitions, immediately fences disposal and prevents recovery from restarting after stop.
