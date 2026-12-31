@@ -173,7 +173,7 @@ void main() {
           cursor: 'opaque-cursor',
         );
       final coordinator = RealtimeSubscriptionCoordinator(
-        checkpointStore: store,
+        checkpointTracker: RealtimeEventCheckpointTracker(store: store),
         supportsServerResume: true,
         acknowledgementTimeout: const Duration(milliseconds: 100),
       );
