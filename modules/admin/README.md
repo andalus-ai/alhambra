@@ -82,6 +82,40 @@ For Flutter source changes, run the relevant host/module analyzer and widget tes
 
 ## Legacy compatibility boundary (M3)
 
-The legacy header no longer imports the application's user model or auth provider and no longer fetches a profile itself. Consumers may pass a host-owned `accountMenu`, extra `actions` and a title to `AdminHeader`; new integrations should put actions in `ShellConfig.actions` instead. The legacy sidebar accepts an explicit title and logo and uses neutral Administration branding by default. It still reads the old feature registry and is not a supported navigation source for new hosts.
+The legacy header no longer imports the application's user model or auth provider and no longer fetches a profile itself. Consumers may pass a host-owned `accountMenu`, extra `actions` and a title to `AdminHeader`; new integrations should put actions in `ShellConfig.actions` instead. The legacy sidebar accepts an explicit title and logo and uses neutral Administration branding by default. Its remaining route fallback is transitional; new hosts provide navigation through the shared shell.
 
 The legacy sidebar/theme providers remain only for the deprecated body-only composition. They are not shared shell state and must not be used by new module integrations. Notification delivery, profile retrieval and account actions remain host responsibilities.
+
+
+## Navigation contributions (M4)
+
+The shared contracts in `packages/alhambra_ui` are the only navigation data model: `NavigationSection` and `NavigationItem`. Admin does not define a second destination model or discover modules from a global registry.
+
+A host assembles trusted sections and passes them through `AdminShellConfig.shell.navigationSections`. Capability modules own the destinations they contribute; the host decides which contributions are installed, visible and authorized. Stable item IDs must be globally unique across the composed navigation.
+
+For transitional body-only consumers, `AdminScreen.legacyNavigationSections` accepts the same shared contracts and `navigationService` handles selection. The legacy sidebar no longer imports `FeaturesRegistry` or reads global feature routes. Its GoRouter fallback exists only for old hosts that do not yet inject a `NavigationService`; new integrations should inject the service.
+
+`AdminNavigationComposer.compose` merges sections by stable section ID, preserves host/contribution order, appends module items to matching sections, omits empty sections and rejects conflicting section labels or duplicate/blank IDs. It is a deterministic composition helper, not a runtime registry, permission evaluator or route owner.
+
+```dart
+final navigation = AdminNavigationComposer.compose(
+  hostSections: hostNavigation,
+  contributions: [
+    commerceAdminNavigation,
+    financeAdminNavigation,
+    warehouseAdminNavigation,
+  ],
+);
+
+AdminScreen(
+  config: AdminShellConfig(
+    shell: ShellConfig(
+      title: 'Administration',
+      navigationSections: navigation,
+    ),
+  ),
+  navigationService: hostNavigationService,
+)
+```
+
+The deprecated `AdminScreen(body: ...)` path defaults to no navigation unless the host explicitly supplies `legacyNavigationSections`. The host integration and composer contract tests live under `alhambra_app/test/modules/admin/` because `modules/admin` is source-only and has no independent Flutter package test target. This avoids silently coupling the reusable module to a product-wide registry. Migrate legacy callers to host contributions before removing the compatibility path.

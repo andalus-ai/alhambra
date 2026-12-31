@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../modules/admin/screens/admin_layout.dart';
+import '../../../../modules/admin/navigation/admin_navigation_composer.dart';
 import '../../../../modules/admin/widgets/admin_header.dart';
 
 void main() {
@@ -101,5 +102,63 @@ void main() {
     expect(find.text('Host account menu'), findsOneWidget);
     expect(find.byIcon(Icons.help_outline), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('legacy AdminScreen renders host-contributed navigation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    String? navigatedId;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: AdminScreen(
+            body: const Text('Legacy page'),
+            legacyNavigationSections: AdminNavigationComposer.compose(
+              hostSections: const [
+                NavigationSection(
+                  id: 'workspace',
+                  label: 'Workspace',
+                  items: [
+                    NavigationItem(
+                      id: 'workspace.home',
+                      label: 'Home',
+                      icon: Icons.home_outlined,
+                    ),
+                  ],
+                ),
+              ],
+              contributions: const [
+                NavigationSection(
+                  id: 'commerce',
+                  label: 'Commerce',
+                  items: [
+                    NavigationItem(
+                      id: 'commerce.orders',
+                      label: 'Orders',
+                      icon: Icons.receipt_long_outlined,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            navigationService: CallbackNavigationService((item) async {
+              navigatedId = item.id;
+            }),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Workspace'), findsOneWidget);
+    expect(find.text('Commerce'), findsOneWidget);
+    expect(find.text('Orders'), findsOneWidget);
+    await tester.tap(find.text('Orders'));
+    await tester.pump();
+
+    expect(navigatedId, 'commerce.orders');
   });
 }
