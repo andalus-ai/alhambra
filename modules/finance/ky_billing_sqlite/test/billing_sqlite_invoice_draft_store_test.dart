@@ -237,7 +237,11 @@ void main() {
         scope: _scope(), request: submitted, actorId: 'actor-a', occurredAt: at,
       );
       await store.transition(
-        scope: _scope(),
+        scope: BillingScope(
+          tenantId: 'tenant-a',
+          legalEntityId: 'entity-a',
+          actorId: 'approver-a',
+        ),
         request: BillingDraftApprovalRequest(
           draftId: 'draft-1',
           draftRevision: 1,
