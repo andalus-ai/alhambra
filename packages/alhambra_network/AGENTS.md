@@ -46,3 +46,10 @@ These rules apply to `packages/alhambra_network/**`.
 - Receiving or delivering an event must never advance a checkpoint. Advance only through explicit consumer commit after successful processing; persist before updating in-memory state.
 - Checkpoint stores are injected, database-neutral contracts. Durable implementations must provide atomic monotonic saves and define crash consistency. The default in-memory store is not durable.
 - Send resume sequence/cursor fields only when the host explicitly enables server-resume support. The server must authorize, retain and replay events; client resume metadata alone is not a durability guarantee.
+
+- The RT-09 server subscription contract is specified in `Docs/architecture/REALTIME_SERVER_SUBSCRIPTION_CONTRACT_RT09.md`; keep the package's wire DTOs and documentation aligned with that canonical contract.
+- Server sequence assignment is durable, contiguous and scoped to one logical subscription stream. Sequence allocation and event append must be atomic; do not order by timestamps or reset a stream on reconnect.
+- Resume requests carry only the last consumer-committed sequence and an opaque cursor. Cursors are not credentials; backend authorization always derives principal and tenant from the authenticated connection.
+- Replay must use a fixed high-water mark and an explicit replay-complete barrier before buffered live events are flushed. Never interleave live events ahead of replay or silently skip expired retention.
+- Servers must return explicit cursor-expired, cursor-invalid, unsupported or retention-gap outcomes. Do not silently downgrade a requested replay to live-only delivery.
+- Do not enable resume in a host until its backend passes the RT-09 replay, retention, tenant-isolation and replay-to-live handoff conformance scenarios.
