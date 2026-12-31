@@ -326,11 +326,13 @@ void main() {
 
     test('v3 migration backfills existing draft approval state', () async {
       await coordinator.createFromSource(scope: _scope(), request: _request());
-      await database.execute('DROP TABLE billing_draft_approval_events');
-      await database.execute('DROP TABLE billing_draft_approval_state');
-      await database.execute(
-        'UPDATE billing_schema SET version = 3 WHERE singleton = 1',
-      );
+      await database.transaction((tx) async {
+        await tx.execute('DROP TABLE billing_draft_approval_events');
+        await tx.execute('DROP TABLE billing_draft_approval_state');
+        await tx.execute(
+          'UPDATE billing_schema SET version = 3 WHERE singleton = 1',
+        );
+      });
       await const BillingSqliteMigrator().migrate(database);
       final marker = await database.query(
         'SELECT version FROM billing_schema WHERE singleton = 1',
