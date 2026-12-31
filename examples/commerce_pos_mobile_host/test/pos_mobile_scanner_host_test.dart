@@ -8,6 +8,42 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('does not offer camera startup when mounted in background', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+
+    final startButton = tester.widget<FilledButton>(
+      find.byType(FilledButton),
+    );
+    expect(startButton.onPressed, isNull);
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   testWidgets('mounts preview before explicit user start and stops on pause', (
     tester,
   ) async {

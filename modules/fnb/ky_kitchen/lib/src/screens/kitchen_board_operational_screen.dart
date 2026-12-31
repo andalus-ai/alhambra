@@ -173,6 +173,16 @@ class _KitchenBoardOperationalScreenState
               TextButton(onPressed: _refresh, child: const Text('Retry')),
             ],
           ),
+        if (coordinator.lastTransitionFeedback case final feedback?)
+          MaterialBanner(
+            content: Text(feedback.message),
+            actions: [
+              TextButton(
+                onPressed: coordinator.clearLastTransitionFeedback,
+                child: const Text('Dismiss'),
+              ),
+            ],
+          ),
         Expanded(
           child: KitchenBoardScreen(
             controller: widget.controller,

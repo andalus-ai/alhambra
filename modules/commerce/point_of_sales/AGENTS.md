@@ -310,3 +310,19 @@ repository-level `AGENTS.md`.
 - Do not add Sembast, ObjectBox or Hive to the default POS host path based only on package availability. Require a reviewed host-owned adapter and direct dependency closure.
 - The legacy LocalDB source/version and migration API remain prerequisites for any re-key or migration. Missing snapshot/key state must never authorize destructive initialization.
 - See [POS host persistence integration readiness M37](../../../Docs/architecture/commerce/COMMERCE_POS_HOST_PERSISTENCE_READINESS_M37.md).
+
+## POS storage presence contract (M36)
+
+- Use `POSOrderSaveOutboxSnapshotPresenceStore` when a host can authoritatively
+  distinguish an absent snapshot from an existing (including empty) snapshot.
+- Treat `POSOrderSaveOutboxSnapshotUnknown` as inconclusive, never as absent.
+  Legacy adapters that implement only the original read/write port remain
+  compatible and report unknown through `inspectSnapshotPresence()`.
+- Do not use the ordinary repository `load()` null-to-empty hydration behavior
+  as bootstrap evidence. It is a domain convenience, not a storage inventory.
+- Storage presence alone is not proof of a new store. M34/M35 require complete
+  atomic evidence across database, manifest, journal, legacy persistence,
+  schema, restore provenance and prior key/store metadata.
+- Never report absent on permission denial, I/O failure, unavailable storage,
+  malformed metadata or an inconclusive read.
+- See [POS storage presence contract M36](../../../Docs/architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md).

@@ -95,15 +95,13 @@ class KitchenTicketSyncSession {
   int _bufferedNotifications = 0;
   KitchenTicketSyncSessionStatus _status = KitchenTicketSyncSessionStatus.stopped;
   Object? _error;
-  String? _stationId;
 
   KitchenTicketSyncSessionStatus get status => _status;
   Object? get error => _error;
 
   Future<KitchenTicketSyncSessionResult> start({String? stationId}) async {
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
-    if (_started) return synchronize(stationId: stationId ?? _stationId);
-    _stationId = stationId ?? _stationId;
+    if (_started) return synchronize();
     _started = true;
     _status = KitchenTicketSyncSessionStatus.synchronizing;
     try {
@@ -124,7 +122,7 @@ class KitchenTicketSyncSession {
           onDone: _onTransportDone,
         );
       }
-      return await synchronize(stationId: stationId);
+      return await synchronize();
     } catch (error) {
       _error = error;
       _status = KitchenTicketSyncSessionStatus.failed;
@@ -132,17 +130,20 @@ class KitchenTicketSyncSession {
     }
   }
 
-  /// Reconcile from the durable checkpoint through the current journal head.
+  /// Reconcile the complete trusted scope from its durable checkpoint.
+  ///
+  /// [stationId] is retained for source compatibility only. A scope-wide
+  /// checkpoint must never be advanced from a station-filtered snapshot;
+  /// station filtering belongs to the board projection, not this session.
   Future<KitchenTicketSyncSessionResult> synchronize({String? stationId}) {
     if (_disposed) return Future.error(StateError('Kitchen sync session is disposed.'));
-    final effectiveStationId = stationId ?? _stationId;
     final active = _running;
     if (active != null) return active;
     late final Future<KitchenTicketSyncSessionResult> run;
-    run = _synchronize(stationId: effectiveStationId).whenComplete(() {
+    run = _synchronize().whenComplete(() {
       _running = null;
       if (_started && !_disposed && _bufferedNotifications > 0) {
-        unawaited(synchronize(stationId: effectiveStationId));
+        unawaited(synchronize());
       }
     });
     _running = run;
@@ -178,10 +179,10 @@ class KitchenTicketSyncSession {
     } else {
       _bufferOverflowed = true;
     }
-    if (_running == null) unawaited(synchronize(stationId: _stationId));
+    if (_running == null) unawaited(synchronize());
   }
 
-  Future<KitchenTicketSyncSessionResult> _synchronize({String? stationId}) async {
+  Future<KitchenTicketSyncSessionResult> _synchronize() async {
     _status = KitchenTicketSyncSessionStatus.synchronizing;
     _error = null;
     var applied = 0;
@@ -191,7 +192,7 @@ class KitchenTicketSyncSession {
         trustedScopeId: trustedScopeId,
       );
       if (checkpoint == null || _bufferOverflowed) {
-        final snapshot = await _loadAndApplySnapshot(stationId);
+        final snapshot = await _loadAndApplySnapshot();
         checkpoint = snapshot.cursor;
         await _checkpointPort.replaceCheckpointAfterSnapshot(
           trustedScopeId: trustedScopeId,
@@ -215,7 +216,7 @@ class KitchenTicketSyncSession {
         );
         currentCursor = recovery.nextCursor;
         if (recovery.status == KitchenTicketSyncRecoveryStatus.cursorExpired) {
-          final snapshot = await _loadAndApplySnapshot(stationId);
+          final snapshot = await _loadAndApplySnapshot();
           await _checkpointPort.replaceCheckpointAfterSnapshot(
             trustedScopeId: trustedScopeId,
             snapshotCursor: snapshot.cursor,
@@ -237,7 +238,7 @@ class KitchenTicketSyncSession {
           throw StateError('Kitchen journal head regressed or belongs to another scope.');
         }
         if (_bufferOverflowed) {
-          final snapshot = await _loadAndApplySnapshot(stationId);
+          final snapshot = await _loadAndApplySnapshot();
           await _checkpointPort.replaceCheckpointAfterSnapshot(
             trustedScopeId: trustedScopeId,
             snapshotCursor: snapshot.cursor,
@@ -251,10 +252,10 @@ class KitchenTicketSyncSession {
           continue;
         }
         _status = KitchenTicketSyncSessionStatus.live;
-        return _result(checkpoint, applied, rounds);
+        return _result(currentCursor, applied, rounds);
       }
       _status = KitchenTicketSyncSessionStatus.pageLimitReached;
-      return _result(checkpoint, applied, rounds);
+      return _result(currentCursor, applied, rounds);
     } catch (error) {
       _error = error;
       _status = KitchenTicketSyncSessionStatus.failed;
@@ -262,10 +263,9 @@ class KitchenTicketSyncSession {
     }
   }
 
-  Future<KitchenTicketSyncSnapshot> _loadAndApplySnapshot(String? stationId) async {
+  Future<KitchenTicketSyncSnapshot> _loadAndApplySnapshot() async {
     final snapshot = await _snapshotPort.loadSnapshot(
       trustedScopeId: trustedScopeId,
-      stationId: stationId,
     );
     if (snapshot.cursor.trustedScopeId != trustedScopeId) {
       throw StateError('Kitchen snapshot cursor belongs to another scope.');
@@ -288,12 +288,11 @@ class KitchenTicketSyncSession {
   /// Re-establish the transport subscription before reconciling the journal.
   Future<KitchenTicketSyncSessionResult> reconnect({String? stationId}) async {
     if (_disposed) throw StateError('Kitchen sync session is disposed.');
-    await _subscription?.cancel();
-    await _wakeupSubscription?.cancel();
-    _subscription = null;
-    _wakeupSubscription = null;
-    _started = false;
-    return start(stationId: stationId ?? _stationId);
+    // Drain the old recovery operation before establishing a new transport.
+    // This prevents two lifecycle generations from racing snapshot apply or
+    // checkpoint replacement for the same trusted scope.
+    await stop();
+    return start(stationId: stationId);
   }
 
   Future<void> stop() async {
@@ -319,7 +318,8 @@ class KitchenTicketSyncSession {
 
   Future<void> dispose() async {
     if (_disposed) return;
-    await stop();
+    // Fence transport callbacks and public operations before awaiting teardown.
     _disposed = true;
+    await stop();
   }
 }
