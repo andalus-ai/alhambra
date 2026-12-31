@@ -1,0 +1,16 @@
+name: alhambra_accounting_sqlite
+description: Optional SQLite persistence adapter for product-neutral Alhambra Accounting contracts.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+
+dependencies:
+  alhambra_accounting:
+    path: ../alhambra_accounting
+  sqlite3: ^2.4.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^6.0.0
