@@ -321,9 +321,12 @@ Future<RealtimeSubscriptionConformanceReport>
   await runCase('invalid cursor is rejected explicitly', () async {
     await adapter.reset();
     await adapter.createStream(scope);
-    await adapter.append(scope: scope, payload: 'one');
+    final committed = await adapter.append(scope: scope, payload: 'one');
     final session = await adapter.subscribe(
-      request(afterSequence: 1, cursor: 'invalid-cursor'),
+      request(
+        afterSequence: committed.sequence,
+        cursor: 'mismatched-${committed.cursor}',
+      ),
     );
     try {
       final frame = await firstFrame(session);
