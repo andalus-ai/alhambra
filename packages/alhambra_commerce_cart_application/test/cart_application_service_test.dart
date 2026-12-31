@@ -61,6 +61,33 @@ void main() {
     productId: 'product-1', quantity: 2, expectedRevision: 0,
     idempotencyKey: 'key-1', attributes: attributes);
 
+  test('read forwards the complete trusted scope to the query port', () async {
+    final query = _Query();
+    final service = CartApplicationService(
+      authorization: _Auth(true),
+      transactions: _Tx(),
+      ids: _Ids(),
+    );
+    await service.read(scope: scope, query: query);
+    expect(query.receivedScope?.tenantId, 'tenant-1');
+    expect(query.receivedScope?.workspaceId, 'workspace-1');
+    expect(query.receivedScope?.principalId, 'user-1');
+  });
+
+  test('denied read never reaches query port', () async {
+    final query = _Query();
+    final service = CartApplicationService(
+      authorization: _Auth(false),
+      transactions: _Tx(),
+      ids: _Ids(),
+    );
+    await expectLater(
+      service.read(scope: scope, query: query),
+      throwsA(isA<CartAuthorizationDenied>()),
+    );
+    expect(query.receivedScope, isNull);
+  });
+
   test('denied mutation never reaches transaction port', () async {
     final tx = _Tx();
     final service = CartApplicationService(authorization: _Auth(false),
@@ -97,3 +124,13 @@ void main() {
     expect(fingerprints[0], fingerprints[1]);
   });
 }
+
+final class _Query implements CartQueryPort {
+  CartQueryScope? receivedScope;
+  @override
+  Future<CartSnapshot> readCurrent({required CartQueryScope scope}) async {
+    receivedScope = scope;
+    return CartSnapshot(id: 'cart-1', lines: const [], revision: 0);
+  }
+}
+

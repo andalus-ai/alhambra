@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/models/auth/user.dart';
-import '../../../app/states/auth/auth_provider.dart';
 import '../states/dashboard_provider.dart';
 import '../states/provider.dart';
 import '../states/sidebar_provider.dart';
-import 'account_widget.dart';
 
+/// Transitional header for legacy AdminScreen consumers.
+///
+/// New integrations should configure header actions through ShellConfig.
+/// This widget accepts host-owned account presentation instead of loading an
+/// application-specific user or authentication provider.
 class AdminHeader extends ConsumerWidget {
-  const AdminHeader({super.key});
+  final String? title;
+  final Widget? accountMenu;
+  final List<Widget> actions;
+
+  const AdminHeader({
+    super.key,
+    this.title,
+    this.accountMenu,
+    this.actions = const [],
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,46 +43,34 @@ class AdminHeader extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          // Mobile drawer toggle
           if (MediaQuery.of(context).size.width < 600)
             IconButton(
               icon: const Icon(Icons.menu),
               onPressed: () => Scaffold.of(context).openDrawer(),
             ),
-
-          // Desktop sidebar toggle
           if (MediaQuery.of(context).size.width >= 600)
             IconButton(
               icon: Icon(
                 sidebarMode == SidebarMode.expanded
                     ? Icons.menu_open
-                    : sidebarMode == SidebarMode.compact
-                    ? Icons.menu
                     : Icons.menu,
               ),
               onPressed: () {
-                ref
-                    .read(sidebarModeProvider.notifier)
-                    .state = switch (sidebarMode) {
-                  SidebarMode.expanded => SidebarMode.compact,
-                  SidebarMode.compact => SidebarMode.hidden,
-                  SidebarMode.hidden => SidebarMode.expanded,
-                };
+                ref.read(sidebarModeProvider.notifier).state =
+                    switch (sidebarMode) {
+                      SidebarMode.expanded => SidebarMode.compact,
+                      SidebarMode.compact => SidebarMode.hidden,
+                      SidebarMode.hidden => SidebarMode.expanded,
+                    };
               },
             ),
-
-          // Page title
           Expanded(
             child: Text(
-              currentPage,
+              title ?? currentPage,
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-
-          // Search
           IconButton(icon: const Icon(Icons.search), onPressed: () {}),
-
-          // Notifications
           Badge(
             label: const Text('3'),
             child: IconButton(
@@ -79,8 +78,6 @@ class AdminHeader extends ConsumerWidget {
               onPressed: () {},
             ),
           ),
-
-          // Theme toggle
           IconButton(
             icon: Icon(
               themeMode == ThemeMode.dark
@@ -94,20 +91,11 @@ class AdminHeader extends ConsumerWidget {
                       : ThemeMode.dark;
             },
           ),
-
-          const SizedBox(width: 8),
-
-          // User profile
-          FutureBuilder<User?>(
-            future: ref.read(authProvider.notifier).getUserProfile(),
-            builder: (context, snapshot) {
-              if (snapshot.data != null) {
-                return AccountWidget(user: snapshot.data!);
-              } else {
-                return Text('data');
-              }
-            },
-          ),
+          ...actions,
+          if (accountMenu != null) ...[
+            const SizedBox(width: 8),
+            accountMenu!,
+          ],
         ],
       ),
     );

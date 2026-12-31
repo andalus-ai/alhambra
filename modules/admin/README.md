@@ -78,3 +78,90 @@ python scripts/architecture/check_capability_relationships.py
 ```
 
 For Flutter source changes, run the relevant host/module analyzer and widget tests using the repository's supported Flutter SDK. Do not infer platform support from source presence or widget tests alone.
+
+
+## Legacy compatibility boundary (M3)
+
+The legacy header no longer imports the application's user model or auth provider and no longer fetches a profile itself. Consumers may pass a host-owned `accountMenu`, extra `actions` and a title to `AdminHeader`; new integrations should put actions in `ShellConfig.actions` instead. The legacy sidebar accepts an explicit title and logo and uses neutral Administration branding by default. Its remaining route fallback is transitional; new hosts provide navigation through the shared shell.
+
+The legacy sidebar/theme providers remain only for the deprecated body-only composition. They are not shared shell state and must not be used by new module integrations. Notification delivery, profile retrieval and account actions remain host responsibilities.
+
+
+## Navigation contributions (M4)
+
+The shared contracts in `packages/alhambra_ui` are the only navigation data model: `NavigationSection` and `NavigationItem`. Admin does not define a second destination model or discover modules from a global registry.
+
+For a new integration, the host assembles trusted sections and passes them through `AdminShellConfig.shell.navigationSections`. Capability modules own the destinations they contribute; the host decides which contributions are installed, visible and authorized. Stable IDs must be globally unique across the composed navigation.
+
+For transitional body-only consumers, `AdminScreen.legacyNavigationSections` accepts the same shared contracts and `navigationService` handles selection. The legacy sidebar no longer imports `FeaturesRegistry` or reads global feature routes. Its GoRouter route fallback exists only for old hosts that do not yet inject a `NavigationService`; new integrations should always inject the service.
+
+`AdminNavigationComposer.compose` merges sections by stable section ID, preserves host/contribution order, appends module items to matching sections, removes empty sections and rejects conflicting section labels or duplicate/blank item IDs. It is a deterministic composition helper, not a runtime registry, permission evaluator or route owner.
+
+Example:
+A host assembles trusted sections and passes them through `AdminShellConfig.shell.navigationSections`. Capability modules own the destinations they contribute; the host decides which contributions are installed, visible and authorized. Stable item IDs must be globally unique across the composed navigation.
+
+For transitional body-only consumers, `AdminScreen.legacyNavigationSections` accepts the same shared contracts and `navigationService` handles selection. The legacy sidebar no longer imports `FeaturesRegistry` or reads global feature routes. Its GoRouter fallback exists only for old hosts that do not yet inject a `NavigationService`; new integrations should inject the service.
+
+`AdminNavigationComposer.compose` merges sections by stable section ID, preserves host/contribution order, appends module items to matching sections, omits empty sections and rejects conflicting section labels or duplicate/blank IDs. It is a deterministic composition helper, not a runtime registry, permission evaluator or route owner.
+
+```dart
+final navigation = AdminNavigationComposer.compose(
+  hostSections: hostNavigation,
+  contributions: [
+    commerceAdminNavigation,
+    financeAdminNavigation,
+    warehouseAdminNavigation,
+  ],
+);
+
+AdminScreen(
+  config: AdminShellConfig(
+    shell: ShellConfig(
+      title: 'Administration',
+      navigationSections: navigation,
+    ),
+  ),
+  navigationService: hostNavigationService,
+)
+```
+
+The deprecated `AdminScreen(body: ...)` path defaults to no navigation unless the host explicitly supplies `legacyNavigationSections`. The host integration and composer contract tests live under `alhambra_app/test/modules/admin/` because `modules/admin` is source-only and has no independent Flutter package test target. This avoids silently coupling the reusable module to a product-wide registry. Migrate legacy callers to host contributions before removing the compatibility path.
+
+
+## Admin presentation profiles (M5)
+
+`AdminShellConfig.style` selects one of three named presentation profiles. All profiles use the same `AdminShell`, host-owned navigation, capability slots and shared `AppShell`; they are not separate Admin implementations.
+
+| Profile | Intended use | Content arrangement |
+| --- | --- | --- |
+| `AdminVisualStyle.defaultStyle` | Recommended general-purpose experience | Balanced adaptive layout; uses two columns when there is enough width and supporting content. |
+| `AdminVisualStyle.standard` | Conventional business administration | Readable single-column flow with a more generous content gutter and a 1200 px maximum canvas. |
+| `AdminVisualStyle.advanced` | Dense operational or enterprise workspace | Wider canvas, tighter spacing and a two-column composition on sufficiently wide screens. |
+
+Example:
+
+```dart
+AdminShellConfig(
+  shell: ShellConfig(title: 'Administration'),
+  style: AdminVisualStyle.advanced,
+  overview: overviewWidget,
+  moduleAdministration: modulesWidget,
+  operations: operationsWidget,
+)
+```
+
+`AdminLayoutMode` remains an explicit content-arrangement override for hosts that need to force a single or two-column flow regardless of the selected profile. Profiles only affect presentation; they do not change authorization, navigation ownership, feature availability, data density inside contributed widgets or responsive breakpoints owned by the shared UI shell. The default profile preserves the previous behavior for existing consumers.
+
+## Profile-aware navigation and workspace framing (M6)
+
+The three Admin profiles now select a navigation presentation from the shared `AdaptiveScaffold`; they do not introduce a second navigation renderer.
+
+| Admin profile | Navigation presentation | Wide-screen sidebar |
+| --- | --- | --- |
+| `defaultStyle` | Existing adaptive bottom navigation / rail / sidebar behavior | Shared default width |
+| `standard` | Persistent, fully labeled navigation on medium and wide screens | 288 px |
+| `advanced` | Dense persistent navigation with compact destinations and optional item badges | 248 px |
+
+Compact screens continue to use the shared bottom navigation so the experience remains usable on phones. Standard and Advanced retain visible navigation on medium screens instead of collapsing to a narrow rail. Hosts can still use `AppShell` directly and select its `AdaptiveNavigationStyle` without depending on Admin.
+
+The shared shell owns rendering and selection; Admin only maps its named profile to a shared navigation style. Stable destination IDs, host navigation callbacks and authorization boundaries are unchanged. Navigation badges are presentation hints only and must not communicate access grants or replace authoritative state.
