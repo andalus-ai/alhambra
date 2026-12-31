@@ -5,7 +5,6 @@ import '../states/sidebar_provider.dart';
 import '../widgets/admin_footer.dart';
 import '../widgets/admin_header.dart';
 import '../widgets/sidebar/admin_sidebar.dart';
-import '../../dashboard/dashboard_content_widget.dart';
 
 class AdminScreen extends ConsumerWidget {
   final Widget? body;
@@ -14,13 +13,15 @@ class AdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sidebarMode = ref.watch(sidebarModeProvider);
+    final isNarrow = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
       body: SafeArea(
         child: Row(
           children: [
             // Conditionarlly show sidebar based on mode
-            if (sidebarMode != SidebarMode.hidden) const AdminSidebar(),
+            if (!isNarrow && sidebarMode != SidebarMode.hidden)
+              const AdminSidebar(),
 
             // Main content
             Expanded(
@@ -30,7 +31,7 @@ class AdminScreen extends ConsumerWidget {
                   const AdminHeader(),
 
                   // Dynamic content
-                  Expanded(child: body!),
+                  Expanded(child: body ?? const SizedBox.shrink()),
                   // Footer
                   const AdminFooter(),
                 ],
@@ -41,7 +42,7 @@ class AdminScreen extends ConsumerWidget {
       ),
       // Drawer for mobile view
       drawer:
-          MediaQuery.of(context).size.width < 600
+          isNarrow
               ? const Drawer(child: AdminSidebar(isDrawer: true))
               : null,
     );
