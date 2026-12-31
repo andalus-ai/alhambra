@@ -61,6 +61,12 @@ void main() {
         ),
         throwsArgumentError,
       );
+      expect(
+        () => RealtimeSubscriptionRecoveryMetadata(
+          status: RealtimeSubscriptionRecoveryStatus.replaying,
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('parses explicit expired and unsupported recovery outcomes', () {
@@ -96,6 +102,14 @@ void main() {
         () => RealtimeSubscriptionReplayComplete(
           subscriptionId: 'orders',
           replayedThroughSequence: 21,
+          streamHeadSequence: 20,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => RealtimeSubscriptionReplayComplete(
+          subscriptionId: 'orders',
+          replayedThroughSequence: 19,
           streamHeadSequence: 20,
         ),
         throwsArgumentError,
