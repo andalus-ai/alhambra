@@ -230,6 +230,40 @@ void main() {
     await stream.close();
   });
 
+
+  test('shared scope coordinator serializes snapshot recovery across sessions', () async {
+    final streamA = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final streamB = StreamController<KitchenTicketSyncEvent>.broadcast();
+    final checkpoint = _Checkpoint(null);
+    final snapshots = _Snapshots(
+      const KitchenTicketSyncCursor(trustedScopeId: 'scope-a', position: 0),
+    );
+    final coordinator = _SerialScopeCoordinator();
+    final sessionA = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(streamA.stream),
+      replayPort: _Replay([_page(const [], 0)]),
+      checkpointPort: checkpoint, snapshotPort: snapshots,
+      scopeCoordinator: coordinator,
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {},
+    );
+    final sessionB = KitchenTicketSyncSession(
+      trustedScopeId: 'scope-a', syncPort: _Sync(streamB.stream),
+      replayPort: _Replay([_page(const [], 0)]),
+      checkpointPort: checkpoint, snapshotPort: snapshots,
+      scopeCoordinator: coordinator,
+      applySnapshot: (_) async {},
+      applyEvent: (_) async {},
+    );
+
+    await Future.wait([sessionA.start(), sessionB.start()]);
+    expect(snapshots.calls, 1);
+    expect(coordinator.maxConcurrent, 1);
+    await Future.wait([sessionA.dispose(), sessionB.dispose()]);
+    await streamA.close();
+    await streamB.close();
+  });
+
   test('dispose fences future starts and finishes in stopped state', () async {
     final stream = StreamController<KitchenTicketSyncEvent>.broadcast();
     final session = KitchenTicketSyncSession(
@@ -324,5 +358,29 @@ class _Checkpoint implements KitchenTicketSyncCheckpointPort {
   @override
   Future<void> replaceCheckpointAfterSnapshot({required String trustedScopeId, required KitchenTicketSyncCursor snapshotCursor}) async {
     cursor = snapshotCursor;
+  }
+}
+
+class _SerialScopeCoordinator implements KitchenTicketSyncScopeCoordinator {
+  Future<void> _tail = Future<void>.value();
+  int _active = 0;
+  int maxConcurrent = 0;
+
+  @override
+  Future<T> runExclusive<T>({
+    required String trustedScopeId,
+    required Future<T> Function() action,
+  }) {
+    final result = _tail.then((_) async {
+      _active++;
+      if (_active > maxConcurrent) maxConcurrent = _active;
+      try {
+        return await action();
+      } finally {
+        _active--;
+      }
+    });
+    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
   }
 }

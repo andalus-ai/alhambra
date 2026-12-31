@@ -1044,3 +1044,20 @@ layout editing, spatial assets, 3D previews or camera/AI floor monitoring.
 - Reconnect must drain the old subscription and in-flight recovery before creating a replacement subscription. Never allow two lifecycle generations to race snapshot application or checkpoint replacement.
 - Disposal must fence new starts and transport callbacks before awaiting teardown; stop must finish in a deterministic stopped state.
 - See [F&B Kitchen synchronization lifecycle hardening M32](../../Docs/architecture/fnb/FNB_KITCHEN_SYNCHRONIZATION_LIFECYCLE_HARDENING_M32.md).
+
+
+## Kitchen cross-instance synchronization coordination (M35)
+
+- A session lifecycle queue protects only one session object. It does not
+  serialize another session, isolate, process or worker using the same scope.
+- When multiple sessions can recover the same trusted scope, inject one shared
+  `KitchenTicketSyncScopeCoordinator` into all of them. It must serialize the
+  complete snapshot/replay/apply/checkpoint recovery transaction by scope.
+- For multi-process or multi-worker deployments, the coordinator must be
+  backed by a distributed/database primitive with lease expiry, crash recovery
+  and bounded acquisition. Never substitute a static or isolate-local mutex.
+- If no coordinator is injected, adapters must independently provide
+  equivalent transactional atomicity and idempotent apply semantics; the
+  session does not claim cross-instance exclusion.
+- See
+  [F&B Kitchen cross-instance synchronization coordination M35](../../Docs/architecture/fnb/FNB_KITCHEN_CROSS_INSTANCE_COORDINATION_M35.md).
