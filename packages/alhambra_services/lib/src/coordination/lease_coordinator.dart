@@ -90,35 +90,21 @@ final class LeaseCoordinator {
       }
     }();
 
-    Object? actionError;
-    StackTrace? actionStack;
-    T? value;
-    var actionCompleted = false;
     try {
-      value = await action(fence);
-      actionCompleted = true;
-    } catch (error, stack) {
-      actionError = error;
-      actionStack = stack;
-    } finally {
+      final result = await action(fence);
       stopping = true;
       await heartbeat;
-    }
-
-    var released = false;
-    try {
-      released = await _store.release(fence: fence);
+      final released = await _releaseSafely(fence);
+      if (leaseLost || !released) {
+        throw LeaseLostException(scopeKey, fence.fencingToken);
+      }
+      return result;
     } catch (_) {
-      // Release failure means the lease may remain until backend expiry.
+      stopping = true;
+      await heartbeat;
+      await _releaseSafely(fence);
+      rethrow;
     }
-
-    if (actionError != null) {
-      Error.throwWithStackTrace(actionError, actionStack!);
-    }
-    if (leaseLost || !released || !actionCompleted) {
-      throw LeaseLostException(scopeKey, fence.fencingToken);
-    }
-    return value as T;
   }
 
   Future<LeaseGrant> _acquire(String scopeKey) async {
@@ -149,6 +135,15 @@ final class LeaseCoordinator {
       await Future<void>.delayed(
         remaining < acquireRetryInterval ? remaining : acquireRetryInterval,
       );
+    }
+  }
+
+  Future<bool> _releaseSafely(LeaseFence fence) async {
+    try {
+      return await _store.release(fence: fence);
+    } catch (_) {
+      // The backend lease remains bounded by its expiry when release fails.
+      return false;
     }
   }
 
