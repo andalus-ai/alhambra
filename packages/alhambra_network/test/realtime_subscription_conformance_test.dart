@@ -4,14 +4,19 @@ import 'package:alhambra_network/alhambra_network_testing.dart';
 import 'package:test/test.dart';
 
 final class _FakeSession implements RealtimeSubscriptionConformanceSession {
-  _FakeSession({required this.frames, required this.replayStarted});
+  _FakeSession({required Stream<RealtimeSubscriptionConformanceFrame> frames, required Completer<void> replayStarted})
+      : _frames = frames,
+        _replayStarted = replayStarted;
 
-  final Stream<RealtimeSubscriptionConformanceFrame> frames;
-  final Completer<void> replayStarted;
+  final Stream<RealtimeSubscriptionConformanceFrame> _frames;
+  final Completer<void> _replayStarted;
   final Completer<void> _release = Completer<void>();
 
   @override
-  Future<void> get replayStarted => this.replayStarted.future;
+  Future<void> get replayStarted => _replayStarted.future;
+
+  @override
+  Stream<RealtimeSubscriptionConformanceFrame> get frames => _frames;
 
   @override
   Future<void> releaseReplay() async {
@@ -23,8 +28,6 @@ final class _FakeSession implements RealtimeSubscriptionConformanceSession {
   @override
   Future<void> cancel() async {}
 
-  @override
-  Stream<RealtimeSubscriptionConformanceFrame> get frames => this.frames;
 }
 
 final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
