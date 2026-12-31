@@ -343,5 +343,6 @@ final class _MasterTx implements AccountingMasterDataTransaction {
 String _canonical(String code)=>code.trim().toUpperCase();
 String _date(DateTime value) {
   final d=DateTime(value.year,value.month,value.day);
-  return '\${d.year.toString().padLeft(4,'0')}-\${d.month.toString().padLeft(2,'0')}-\${d.day.toString().padLeft(2,'0')}';
+  return d.year.toString().padLeft(4,'0') + '-' +
+      d.month.toString().padLeft(2,'0') + '-' + d.day.toString().padLeft(2,'0');
 }
