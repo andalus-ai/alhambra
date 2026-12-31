@@ -65,8 +65,10 @@ The current suite verifies:
    `retention_gap` recovery-required result.
 4. An invalid cursor produces an explicit `cursor_invalid` result rather than
    silently falling back to live-only delivery.
-5. A caller authenticated for another tenant/principal is denied without
-   receiving event sequence or retention metadata.
+5. A caller authenticated for another tenant is denied without receiving
+   event sequence or retention metadata.
+6. A different principal within the same tenant is also denied without
+   receiving protected stream or retention metadata.
 
 Each scenario resets the adapter fixture. The report records each case
 independently so CI can display the precise failed contract.
