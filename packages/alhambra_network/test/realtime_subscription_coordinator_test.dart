@@ -12,11 +12,8 @@ final class _SubscriptionCheckpointStore
       values[subscriptionId];
 
   @override
-  Future<void> save(
-    String subscriptionId,
-    RealtimeSubscriptionCheckpoint checkpoint,
-  ) async {
-    values[subscriptionId] = checkpoint;
+  Future<void> save(RealtimeSubscriptionCheckpoint checkpoint) async {
+    values[checkpoint.subscriptionId] = checkpoint;
   }
 }
 
@@ -170,7 +167,8 @@ void main() {
       final socket = _SubscriptionSocket();
       final session = await _readySession(socket);
       final store = _SubscriptionCheckpointStore()
-        ..values['orders'] = const RealtimeSubscriptionCheckpoint(
+        ..values['orders'] = RealtimeSubscriptionCheckpoint(
+          subscriptionId: 'orders',
           sequence: 42,
           cursor: 'opaque-cursor',
         );
