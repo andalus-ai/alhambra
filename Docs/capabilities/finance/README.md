@@ -50,7 +50,7 @@ Finance is an optional capability family. It owns financial truth and accounting
 
 ## Billing approval persistence
 
-- [M22 SQLite draft approval persistence](BILLING_SQLITE_DRAFT_APPROVAL_M22.md) — schema v4, immutable transition history, idempotent event replay, transactional state changes and revision-reset semantics.
+- [M22 SQLite draft approval persistence](BILLING_SQLITE_DRAFT_APPROVAL_M22.md) — schema v4, immutable transition history, idempotent event replay, transactional state changes and revision-reset semantics.\n- [M23 approval reads and pending workflows](BILLING_APPROVAL_READ_WORKFLOWS_M23.md) — separately authorized approval status/history reads and tenant/legal-entity-scoped, keyset-paginated pending inbox.
 
 ## Accounting master-data contracts
 
