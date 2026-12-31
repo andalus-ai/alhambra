@@ -35,6 +35,7 @@ final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
   final Map<String, int> _heads = {};
   final Map<String, int> _retentionFloors = {};
   final Map<String, List<int>> _events = {};
+  bool _resumeSupported = true;
 
   String _key(RealtimeSubscriptionConformanceScope scope) =>
       '${scope.tenantId}:${scope.subscriptionId}';
@@ -44,6 +45,7 @@ final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
     _heads.clear();
     _retentionFloors.clear();
     _events.clear();
+    _resumeSupported = true;
   }
 
   @override
@@ -83,6 +85,11 @@ final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
   }
 
   @override
+  Future<void> setResumeSupported({required bool supported}) async {
+    _resumeSupported = supported;
+  }
+
+  @override
   Future<RealtimeSubscriptionConformanceSession> subscribe(
     RealtimeSubscriptionConformanceRequest request, {
     bool pauseReplay = false,
@@ -102,6 +109,14 @@ final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
         controller.add(const RealtimeSubscriptionConformanceFrame(
           type: RealtimeSubscriptionConformanceFrameType.rejected,
           errorCode: 'authorization.denied',
+        ));
+        await controller.close();
+        return;
+      }
+      if (!_resumeSupported && request.afterSequence != null) {
+        controller.add(const RealtimeSubscriptionConformanceFrame(
+          type: RealtimeSubscriptionConformanceFrameType.recoveryRequired,
+          recoveryStatus: 'unsupported',
         ));
         await controller.close();
         return;
@@ -162,7 +177,7 @@ void main() {
       () async {
     final report = await runRealtimeSubscriptionConformance(_FakeAdapter());
 
-    expect(report.cases, hasLength(6));
+    expect(report.cases, hasLength(8));
     expect(report.failedCount, 0, reason: report.cases
         .where((result) => !result.passed)
         .map((result) => '${result.name}: ${result.failure}')
