@@ -279,11 +279,10 @@ final class RealtimeSubscriptionCoordinator {
           if (operation == 'subscribe' &&
               supportsServerResume &&
               checkpoint != null)
-            'resume_after_sequence': checkpoint.sequence,
-          if (operation == 'subscribe' &&
-              supportsServerResume &&
-              checkpoint?.cursor != null)
-            'resume_cursor': checkpoint!.cursor,
+            'resume': RealtimeSubscriptionResumePosition(
+              afterSequence: checkpoint.sequence,
+              cursor: checkpoint.cursor,
+            ).toJson(),
         },
       ));
       final acknowledgement = await acknowledgementFuture;
