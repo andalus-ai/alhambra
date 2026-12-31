@@ -93,6 +93,12 @@ final class RealtimeSubscriptionCoordinator {
       StreamController<RealtimeSubscriptionAcknowledgement>.broadcast();
   final StreamController<RealtimeSubscriptionEvent> _events =
       StreamController<RealtimeSubscriptionEvent>.broadcast();
+  final StreamController<RealtimeSubscriptionReplayComplete>
+      _replayCompletions =
+      StreamController<RealtimeSubscriptionReplayComplete>.broadcast();
+  final StreamController<RealtimeSubscriptionRecoveryRequired>
+      _recoveryRequirements =
+      StreamController<RealtimeSubscriptionRecoveryRequired>.broadcast();
   final StreamController<RealtimeSubscriptionGap> _gaps =
       StreamController<RealtimeSubscriptionGap>.broadcast();
   final StreamController<RealtimeSubscriptionOrderingIssue> _orderingIssues =
@@ -110,6 +116,10 @@ final class RealtimeSubscriptionCoordinator {
   Stream<RealtimeSubscriptionAcknowledgement> get acknowledgements =>
       _acknowledgements.stream;
   Stream<RealtimeSubscriptionEvent> get events => _events.stream;
+  Stream<RealtimeSubscriptionReplayComplete> get replayCompletions =>
+      _replayCompletions.stream;
+  Stream<RealtimeSubscriptionRecoveryRequired> get recoveryRequirements =>
+      _recoveryRequirements.stream;
   Stream<RealtimeSubscriptionGap> get gaps => _gaps.stream;
   Stream<RealtimeSubscriptionOrderingIssue> get orderingIssues =>
       _orderingIssues.stream;
@@ -209,6 +219,8 @@ final class RealtimeSubscriptionCoordinator {
     if (_ownsCheckpointTracker) checkpointTracker.dispose();
     await _acknowledgements.close();
     await _events.close();
+    await _replayCompletions.close();
+    await _recoveryRequirements.close();
     await _gaps.close();
     await _orderingIssues.close();
   }
@@ -290,6 +302,11 @@ final class RealtimeSubscriptionCoordinator {
         _handleAcknowledgement(message);
       } else if (message.kind == RealtimeSubscriptionMessageKind.event) {
         unawaited(_handleSubscriptionEvent(message, generation));
+      } else if (message.kind == RealtimeSubscriptionProtocol.replayComplete) {
+        _handleReplayComplete(message);
+      } else if (message.kind ==
+          RealtimeSubscriptionProtocol.recoveryRequired) {
+        _handleRecoveryRequired(message);
       }
     } else if (event is RealtimeSessionFailure ||
         event is RealtimeSessionClosed) {
@@ -350,6 +367,43 @@ final class RealtimeSubscriptionCoordinator {
     );
     _acknowledgements.add(acknowledgement);
     pending.completer.complete(acknowledgement);
+  }
+
+
+  void _handleReplayComplete(RealtimeMessage message) {
+    final payload = message.payload;
+    if (payload == null) return;
+    try {
+      _replayCompletions.add(
+        RealtimeSubscriptionReplayComplete.fromJson(payload),
+      );
+    } on Object catch (error) {
+      _orderingIssues.add(RealtimeSubscriptionOrderingIssue(
+        subscriptionId: payload['subscription_id'] is String
+            ? payload['subscription_id']! as String
+            : '',
+        messageId: message.messageId,
+        reason: error.toString(),
+      ));
+    }
+  }
+
+  void _handleRecoveryRequired(RealtimeMessage message) {
+    final payload = message.payload;
+    if (payload == null) return;
+    try {
+      _recoveryRequirements.add(
+        RealtimeSubscriptionRecoveryRequired.fromJson(payload),
+      );
+    } on Object catch (error) {
+      _orderingIssues.add(RealtimeSubscriptionOrderingIssue(
+        subscriptionId: payload['subscription_id'] is String
+            ? payload['subscription_id']! as String
+            : '',
+        messageId: message.messageId,
+        reason: error.toString(),
+      ));
+    }
   }
 
   Future<void> _handleSubscriptionEvent(
