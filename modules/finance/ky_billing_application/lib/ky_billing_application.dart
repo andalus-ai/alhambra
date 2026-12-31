@@ -9,3 +9,4 @@ export 'src/billing_invoice_reader.dart';
 export 'src/billing_invoice_summary.dart';
 export 'src/billing_scope.dart';
 export 'src/billing_draft_approval_coordinator.dart';
+export 'src/billing_draft_approval_queries.dart';
