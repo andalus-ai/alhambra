@@ -3,6 +3,23 @@ import 'dart:async';
 import 'package:alhambra_network/alhambra_network.dart';
 import 'package:test/test.dart';
 
+final class _SubscriptionCheckpointStore
+    implements RealtimeSubscriptionCheckpointStore {
+  final Map<String, RealtimeSubscriptionCheckpoint> values = {};
+
+  @override
+  Future<RealtimeSubscriptionCheckpoint?> load(String subscriptionId) async =>
+      values[subscriptionId];
+
+  @override
+  Future<void> save(
+    String subscriptionId,
+    RealtimeSubscriptionCheckpoint checkpoint,
+  ) async {
+    values[subscriptionId] = checkpoint;
+  }
+}
+
 final class _SubscriptionSocket implements WebSocketClient {
   _SubscriptionSocket({this.accept = true});
 
@@ -104,6 +121,41 @@ void main() {
       expect(received, hasLength(1));
       expect(received.single.subscription.id, 'orders');
       await eventSubscription.cancel();
+      await coordinator.dispose();
+      await session.dispose();
+    });
+
+
+    test('sends the last committed position in the versioned resume object',
+        () async {
+      final socket = _SubscriptionSocket();
+      final session = await _readySession(socket);
+      final store = _SubscriptionCheckpointStore()
+        ..values['orders'] = const RealtimeSubscriptionCheckpoint(
+          sequence: 42,
+          cursor: 'opaque-cursor',
+        );
+      final coordinator = RealtimeSubscriptionCoordinator(
+        checkpointStore: store,
+        supportsServerResume: true,
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'orders',
+        selector: 'tenant.orders',
+      ));
+      await coordinator.attach(session);
+
+      final request = socket.sent.singleWhere((message) =>
+          message.kind == RealtimeSubscriptionMessageKind.subscribe);
+      final resume = request.payload?['resume'];
+      expect(resume, isA<Map<String, Object?>>());
+      final position = RealtimeSubscriptionResumePosition.fromJson(
+        Map<String, Object?>.from(resume! as Map),
+      );
+      expect(position.afterSequence, 42);
+      expect(position.cursor, 'opaque-cursor');
+
       await coordinator.dispose();
       await session.dispose();
     });
