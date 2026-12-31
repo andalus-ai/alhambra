@@ -168,6 +168,67 @@ void main() {
       await session.dispose();
     });
 
+
+    test('surfaces replay-complete and recovery-required protocol messages',
+        () async {
+      final socket = _SubscriptionSocket();
+      final session = await _readySession(socket);
+      final coordinator = RealtimeSubscriptionCoordinator(
+        acknowledgementTimeout: const Duration(milliseconds: 100),
+      );
+      final barriers = <RealtimeSubscriptionReplayComplete>[];
+      final recovery = <RealtimeSubscriptionRecoveryRequired>[];
+      final barrierSubscription =
+          coordinator.replayCompletions.listen(barriers.add);
+      final recoverySubscription =
+          coordinator.recoveryRequirements.listen(recovery.add);
+      await coordinator.attach(session);
+      await coordinator.subscribe(const RealtimeSubscription(
+        id: 'orders',
+        selector: 'tenant.orders',
+      ));
+
+      socket.receive(RealtimeMessage(
+        messageId: 'replay-complete',
+        kind: RealtimeSubscriptionProtocol.replayComplete,
+        sentAt: DateTime.utc(2026),
+        payload: const {
+          'subscription_id': 'orders',
+          'replayed_through_sequence': 8,
+          'stream_head_sequence': 8,
+        },
+      ));
+      socket.receive(RealtimeMessage(
+        messageId: 'recovery-required',
+        kind: RealtimeSubscriptionProtocol.recoveryRequired,
+        sentAt: DateTime.utc(2026),
+        payload: const {
+          'subscription_id': 'orders',
+          'recovery': {
+            'status': 'cursor_expired',
+            'requested_after_sequence': 3,
+            'earliest_available_sequence': 10,
+            'stream_head_sequence': 18,
+            'error_code': 'subscription.cursor_expired',
+          },
+        },
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(barriers, hasLength(1));
+      expect(barriers.single.replayedThroughSequence, 8);
+      expect(recovery, hasLength(1));
+      expect(
+        recovery.single.recovery.status,
+        RealtimeSubscriptionRecoveryStatus.cursorExpired,
+      );
+
+      await barrierSubscription.cancel();
+      await recoverySubscription.cancel();
+      await coordinator.dispose();
+      await session.dispose();
+    });
+
     test('sends the last committed position in the versioned resume object',
         () async {
       final socket = _SubscriptionSocket();
