@@ -80,6 +80,20 @@ class POSOrderSaveOutboxRepository {
     this.codec = const POSOrderSaveOutboxCodec(),
   });
 
+  /// Inspects storage presence without conflating an unsupported or
+  /// inconclusive legacy adapter with an absent snapshot.
+  ///
+  /// This is a storage-level observation only. It is not sufficient evidence
+  /// that a POS store is new: bootstrap must also inspect database identity,
+  /// manifests, journal, legacy persistence and restore provenance atomically.
+  Future<POSOrderSaveOutboxSnapshotReadResult> inspectSnapshotPresence() async {
+    final currentStore = store;
+    if (currentStore is! POSOrderSaveOutboxSnapshotPresenceStore) {
+      return const POSOrderSaveOutboxSnapshotUnknown();
+    }
+    return currentStore.inspectSnapshot();
+  }
+
   Future<POSOrderSaveOutbox> load() async {
     final snapshot = await store.read();
     if (snapshot == null) {

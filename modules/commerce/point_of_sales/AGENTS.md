@@ -302,3 +302,35 @@ repository-level `AGENTS.md`.
   consumer, key provisioning, crypto provider or production activation is
   approved by M35.
 - See [POS bootstrap reservation evidence gate M35](../../../Docs/architecture/commerce/COMMERCE_POS_BOOTSTRAP_RESERVATION_EVIDENCE_GATE_M35.md).
+
+## POS host persistence integration readiness (M37)
+
+- Keep production activation blocked until the owning host proves database lifecycle, file-backed durability, Android/iOS restart and process-kill recovery, cross-writer coordination, tenant/store isolation, authenticated encryption, backup/restore and atomic bootstrap evidence.
+- The optional Sembast adapter's file-backed VM tests are adapter evidence only; they do not establish mobile durability, encryption or backup consistency.
+- Do not add Sembast, ObjectBox or Hive to the default POS host path based only on package availability. Require a reviewed host-owned adapter and direct dependency closure.
+- The legacy LocalDB source/version and migration API remain prerequisites for any re-key or migration. Missing snapshot/key state must never authorize destructive initialization.
+- See [POS host persistence integration readiness M37](../../../Docs/architecture/commerce/COMMERCE_POS_HOST_PERSISTENCE_READINESS_M37.md).
+
+## POS storage presence contract (M36)
+
+- Use `POSOrderSaveOutboxSnapshotPresenceStore` when a host can authoritatively
+  distinguish an absent snapshot from an existing (including empty) snapshot.
+- Treat `POSOrderSaveOutboxSnapshotUnknown` as inconclusive, never as absent.
+  Legacy adapters that implement only the original read/write port remain
+  compatible and report unknown through `inspectSnapshotPresence()`.
+- Do not use the ordinary repository `load()` null-to-empty hydration behavior
+  as bootstrap evidence. It is a domain convenience, not a storage inventory.
+- Storage presence alone is not proof of a new store. M34/M35 require complete
+  atomic evidence across database, manifest, journal, legacy persistence,
+  schema, restore provenance and prior key/store metadata.
+- Never report absent on permission denial, I/O failure, unavailable storage,
+  malformed metadata or an inconclusive read.
+- See [POS storage presence contract M36](../../../Docs/architecture/commerce/COMMERCE_POS_STORAGE_PRESENCE_CONTRACT_M36.md).
+
+## Sembast snapshot presence inspection (M38)
+
+- The optional Sembast snapshot adapter implements the additive M36 presence port: successful missing-record lookup is Absent, every readable map including an empty map is Present, and read/type/conversion errors are Unknown.
+- Unknown or unreadable records must never be treated as absent, replaced with an empty outbox, or used to authorize new-store bootstrap.
+- Presence inspection covers only the outbox snapshot record. It does not replace M34's complete evidence inventory or M35's atomic reservation boundary.
+- The Sembast adapter remains plaintext and optional; do not enable it for production sales/customer data or infer mobile durability, encryption, backup/restore or cross-process guarantees from VM tests.
+- See [Sembast presence-aware adapter M38](../../../Docs/architecture/commerce/COMMERCE_POS_SEMBAST_PRESENCE_ADAPTER_M38.md).

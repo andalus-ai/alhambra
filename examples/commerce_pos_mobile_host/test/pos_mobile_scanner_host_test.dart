@@ -8,6 +8,42 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('does not offer camera startup when mounted in background', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    final driver = _FakeDriver();
+    final composition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: driver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: composition),
+        ),
+      ),
+    );
+
+    final startButton = tester.widget<FilledButton>(
+      find.byType(FilledButton),
+    );
+    expect(startButton.onPressed, isNull);
+    await tester.tap(find.text('Start scanning'));
+    await tester.pump();
+    expect(driver.startCalls, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(driver.startCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(driver.disposeCalls, 1);
+  });
+
   testWidgets('mounts preview before explicit user start and stops on pause', (
     tester,
   ) async {
@@ -390,6 +426,122 @@ void main() {
       expect(newDriver.disposeCalls, 1);
     },
   );
+
+  testWidgets(
+    'serializes rapid composition replacements before camera startup',
+    (tester) async {
+      final oldDriver = _FakeDriver()..stopGate = Completer<void>();
+      final oldComposition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: oldDriver),
+      );
+      final middleDriver = _FakeDriver();
+      final middleComposition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: middleDriver),
+      );
+      final currentDriver = _FakeDriver();
+      final currentComposition = POSMobileHardwareComposition(
+        scanner: MobilePOSBarcodeScanner(driver: currentDriver),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: oldComposition),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start scanning'));
+      await tester.pumpAndSettle();
+      expect(oldDriver.startCalls, 1);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: middleComposition),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(oldDriver.stopCalls, 1);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: POSMobileScannerHostView(composition: currentComposition),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Start scanning'));
+      await tester.pump();
+
+      expect(currentDriver.startCalls, 0);
+      expect(middleDriver.disposeCalls, 0);
+      expect(find.text('Starting…'), findsOneWidget);
+
+      oldDriver.stopGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(oldDriver.disposeCalls, 1);
+      expect(middleDriver.disposeCalls, 1);
+      expect(currentDriver.startCalls, 1);
+      expect(find.text('Stop scanning'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(currentDriver.disposeCalls, 1);
+    },
+  );
+
+  testWidgets('fails closed when a replaced composition cannot be disposed', (
+    tester,
+  ) async {
+    final oldDriver = _FakeDriver();
+    final oldComposition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: oldDriver),
+    );
+    final replacementDriver = _FakeDriver();
+    final replacementComposition = POSMobileHardwareComposition(
+      scanner: MobilePOSBarcodeScanner(driver: replacementDriver),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: oldComposition),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+    expect(oldDriver.startCalls, 1);
+
+    oldDriver.stopError = StateError('native stop failed');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: POSMobileScannerHostView(composition: replacementComposition),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+
+    expect(oldDriver.stopCalls, 1);
+    expect(replacementDriver.startCalls, 0);
+    expect(
+      find.text(
+        'Unable to release the previous camera. Close and reopen the scanner.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Close and reopen scanner'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(replacementDriver.disposeCalls, 1);
+  });
 
   testWidgets('coalesces user and lifecycle stop requests', (tester) async {
     final driver = _FakeDriver()..stopGate = Completer<void>();
