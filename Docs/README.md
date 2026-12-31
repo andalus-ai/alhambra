@@ -380,3 +380,5 @@ navigation layer; do not add another long inventory to this file.
 - [F&B Kitchen serialized sync session lifecycle M34](architecture/fnb/FNB_KITCHEN_SERIALIZED_SESSION_LIFECYCLE_M34.md) — queues start/stop/reconnect/dispose transitions, immediately fences disposal and prevents recovery from restarting after stop.
 
 - [F&B Kitchen cross-instance synchronization coordination M35](architecture/fnb/FNB_KITCHEN_CROSS_INSTANCE_COORDINATION_M35.md)
+
+- [Durable scope lease coordination M36](architecture/DURABLE_SCOPE_LEASE_COORDINATION_M36.md) — adds a reusable pure-Dart lease coordinator and fencing contract over an atomic backend port; production store adapters remain host-owned and require verified backend contracts.
