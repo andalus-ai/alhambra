@@ -324,6 +324,40 @@ void main() {
       expect(await _count('billing_draft_approval_events'), 1);
     });
 
+    test('failed approval state update rolls back appended event', () async {
+      await coordinator.createFromSource(scope: _scope(), request: _request());
+      await database.transaction((tx) async {
+        await tx.execute('''
+          CREATE TRIGGER test_reject_approval_state_update
+          BEFORE UPDATE ON billing_draft_approval_state
+          BEGIN
+            SELECT RAISE(ABORT, 'forced approval state failure');
+          END
+        ''');
+      });
+      final store = BillingSqliteDraftApprovalStore(database: database);
+      await expectLater(
+        store.transition(
+          scope: _scope(),
+          request: BillingDraftApprovalRequest(
+            draftId: 'draft-1',
+            draftRevision: 1,
+            expectedStatus: BillingDraftApprovalStatus.draft,
+            targetStatus: BillingDraftApprovalStatus.submitted,
+            eventId: 'approval-event-rollback',
+          ),
+          actorId: 'actor-a',
+          occurredAt: DateTime.utc(2026, 12, 31, 3),
+        ),
+        throwsA(isA<Object>()),
+      );
+      expect(await _count('billing_draft_approval_events'), 0);
+      final state = await database.query(
+        "SELECT status FROM billing_draft_approval_state WHERE draft_id = 'draft-1'",
+      );
+      expect(state.single['status'], 'draft');
+    });
+
     test('v3 migration backfills existing draft approval state', () async {
       await coordinator.createFromSource(scope: _scope(), request: _request());
       await database.transaction((tx) async {
