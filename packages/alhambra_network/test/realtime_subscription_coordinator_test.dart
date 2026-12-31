@@ -87,8 +87,11 @@ void main() {
         selector: 'tenant.orders',
       ));
 
-      expect(socket.sent.map((message) => message.kind),
-          contains(RealtimeSubscriptionMessageKind.subscribe));
+      final subscribeRequest = socket.sent.singleWhere((message) =>
+          message.kind == RealtimeSubscriptionMessageKind.subscribe);
+      expect(subscribeRequest.schemaId, RealtimeSubscriptionProtocol.schemaId);
+      expect(subscribeRequest.schemaVersion,
+          RealtimeSubscriptionProtocol.schemaVersion);
       socket.receive(RealtimeMessage(
         messageId: 'event-1',
         kind: RealtimeSubscriptionMessageKind.event,
