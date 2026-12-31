@@ -4,9 +4,6 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:alhambra_accounting/alhambra_accounting.dart';
-import 'package:alhambra_accounting/alhambra_accounting.dart';
-import 'package:alhambra_accounting/alhambra_accounting.dart';
-import 'package:alhambra_accounting/alhambra_accounting.dart';
 import 'package:alhambra_accounting_sqlite/alhambra_accounting_sqlite.dart';
 import 'package:ky_money/ky_money.dart';
 
