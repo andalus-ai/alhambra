@@ -89,8 +89,17 @@ def scan(root: Path) -> dict[str, Any]:
         cache_imports = sorted(uri for uri in imports if uri == CACHE_PACKAGE_URI or uri.startswith("package:alhambra_data/src/cache/"))
         if not hits and not cache_imports:
             continue
+        evidence_class = "symbol-reference" if hits else "import-only"
+        source_kind = (
+            "test" if "test" in path.relative_to(root).parts or path.name.endswith("_test.dart")
+            else "cache-core" if relative.startswith("packages/alhambra_data/lib/src/cache/")
+            else "host-or-module" if relative.startswith(("alhambra_app/", "modules/", "examples/"))
+            else "package-source"
+        )
         records.append({
             "path": relative,
+            "evidenceClass": evidence_class,
+            "sourceKind": source_kind,
             "owner": owner(path, root),
             "importsCachePackage": CACHE_PACKAGE_URI in imports,
             "cacheImports": cache_imports,
@@ -102,7 +111,7 @@ def scan(root: Path) -> dict[str, Any]:
     for item in records:
         owner_counts[item["owner"]] = owner_counts.get(item["owner"], 0) + 1
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "scanner": "scripts/architecture/cache_consumer_inventory.py",
         "scannerMode": "lexical-symbol-and-import-census; manual-review-required",
         "exclusions": {"directories": sorted(EXCLUDED_DIRS), "generatedSuffixes": list(GENERATED_SUFFIXES)},
@@ -110,6 +119,10 @@ def scan(root: Path) -> dict[str, Any]:
             "dartFileCount": len(dart_files),
             "candidateFileCount": len(records),
             "cachePackageImportCount": sum(1 for item in records if item["importsCachePackage"]),
+            "symbolReferenceFileCount": sum(1 for item in records if item["evidenceClass"] == "symbol-reference"),
+            "importOnlyFileCount": sum(1 for item in records if item["evidenceClass"] == "import-only"),
+            "hostOrModuleSymbolReferenceCount": sum(1 for item in records if item["sourceKind"] == "host-or-module" and item["evidenceClass"] == "symbol-reference"),
+            "hostOrModuleImportOnlyCount": sum(1 for item in records if item["sourceKind"] == "host-or-module" and item["evidenceClass"] == "import-only"),
             "symbolOccurrenceCount": sum(sum(len(rows) for rows in item["symbols"].values()) for item in records),
             "possibleClearCallCount": sum(len(item["possibleClearCalls"]) for item in records),
             "errorCount": len(errors),
@@ -130,6 +143,10 @@ def markdown_report(result: dict[str, Any]) -> str:
         f"- Authored Dart files scanned: **{summary['dartFileCount']}**",
         f"- Candidate files: **{summary['candidateFileCount']}**",
         f"- Files importing the public alhambra_data library: **{summary['cachePackageImportCount']}**",
+        f"- Files with generic cache symbol references: **{summary['symbolReferenceFileCount']}**",
+        f"- Import-only candidate files (not evidence of Cache use): **{summary['importOnlyFileCount']}**",
+        f"- Host/module symbol-reference candidates (manual review required): **{summary['hostOrModuleSymbolReferenceCount']}**",
+        f"- Host/module import-only candidates: **{summary['hostOrModuleImportOnlyCount']}**",
         f"- Generic cache symbol occurrences: **{summary['symbolOccurrenceCount']}**",
         f"- Possible .clear() calls in candidate files: **{summary['possibleClearCallCount']}**",
         f"- Read errors: **{summary['errorCount']}**", "", "## Ownership summary", "",
@@ -141,7 +158,7 @@ def markdown_report(result: dict[str, Any]) -> str:
         symbols = ", ".join(f"{name} (lines {', '.join(map(str, rows))})" for name, rows in item["symbols"].items()) or "public cache import only"
         imports = ", ".join(item["cacheImports"]) or "no direct cache import detected"
         clears = ", ".join(map(str, item["possibleClearCalls"])) or "none detected"
-        lines.extend([f"- {item['path']} ({item['owner']})", f"  - imports: {imports}", f"  - symbols: {symbols}", f"  - possible clear calls: {clears}"])
+        lines.extend([f"- {item['path']} ({item['owner']})", f"  - evidence: {item['evidenceClass']} / {item['sourceKind']}", f"  - imports: {imports}", f"  - symbols: {symbols}", f"  - possible clear calls: {clears}"])
     if not result["candidates"]:
         lines.append("- None detected.")
     lines.extend([

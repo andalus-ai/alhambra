@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:alhambra_commerce_pos_bootstrap/alhambra_commerce_pos_bootstrap.dart';
 import 'package:alhambra_commerce_pos_storage/alhambra_commerce_pos_storage.dart';
 import 'package:sembast/sembast.dart';
 
@@ -13,7 +14,7 @@ import 'package:sembast/sembast.dart';
 /// This adapter does not encrypt data. Do not use it for production sales or
 /// customer data until the host has supplied and verified an encryption layer.
 final class SembastPOSOrderSaveOutboxSnapshotStore
-    implements POSOrderSaveOutboxSnapshotStore {
+    implements POSOrderSaveOutboxSnapshotPresenceStore {
   SembastPOSOrderSaveOutboxSnapshotStore(
     this._database, {
     String storeName = defaultStoreName,
@@ -40,6 +41,43 @@ final class SembastPOSOrderSaveOutboxSnapshotStore
     final value = await _store.record(_recordKey).get(_database);
     if (value == null) return null;
     return Map<String, Object?>.from(value);
+  }
+
+  @override
+  Future<POSOrderSaveOutboxSnapshotReadResult> inspectSnapshot() async {
+    try {
+      final value = await _store.record(_recordKey).get(_database);
+      if (value == null) {
+        return const POSOrderSaveOutboxSnapshotAbsent();
+      }
+      return POSOrderSaveOutboxSnapshotPresent(
+        Map<String, Object?>.from(value),
+      );
+    } on Object {
+      // A failed read, type mismatch or otherwise unreadable record is not
+      // evidence of absence. Keep this conservative even for adapter errors.
+      return const POSOrderSaveOutboxSnapshotUnknown();
+    }
+  }
+
+  /// Maps this one snapshot observation into the shared bootstrap evidence
+  /// vocabulary. This is only the outboxRecords observation; it does not
+  /// inspect any other evidence source or establish an atomic boundary.
+  Future<POSOutboxBootstrapEvidenceObservation>
+  inspectOutboxRecordsEvidence() async {
+    final result = await inspectSnapshot();
+    final status = switch (result) {
+      POSOrderSaveOutboxSnapshotAbsent() =>
+        POSOutboxBootstrapEvidenceStatus.absent,
+      POSOrderSaveOutboxSnapshotPresent() =>
+        POSOutboxBootstrapEvidenceStatus.present,
+      POSOrderSaveOutboxSnapshotUnknown() =>
+        POSOutboxBootstrapEvidenceStatus.unknown,
+    };
+    return POSOutboxBootstrapEvidenceObservation(
+      kind: POSOutboxBootstrapEvidenceKind.outboxRecords,
+      status: status,
+    );
   }
 
   @override
