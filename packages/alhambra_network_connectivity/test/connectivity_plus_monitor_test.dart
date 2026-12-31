@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:alhambra_data/alhambra_data.dart';
 import 'package:alhambra_network_connectivity/alhambra_network_connectivity.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide test;
+import 'package:flutter_test/flutter_test.dart' as flutter_test;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +20,7 @@ void main() {
       await changes.close();
     });
 
-    test('maps an empty initial snapshot to offline', () async {
+    flutter_test.test('maps an empty initial snapshot to offline', () async {
       final monitor = ConnectivityPlusMonitor.withSource(
         checkConnectivity: () async => <ConnectivityResult>[],
         connectivityChanges: changes.stream,
@@ -29,7 +30,7 @@ void main() {
       await monitor.dispose();
     });
 
-    test('maps none to offline and any active interface to online', () async {
+    flutter_test.test('maps none to offline and any active interface to online', () async {
       final monitor = ConnectivityPlusMonitor.withSource(
         checkConnectivity: () async => <ConnectivityResult>[
           ConnectivityResult.wifi,
@@ -59,7 +60,7 @@ void main() {
       await monitor.dispose();
     });
 
-    test('suppresses duplicate mapped states', () async {
+    flutter_test.test('suppresses duplicate mapped states', () async {
       final monitor = ConnectivityPlusMonitor.withSource(
         checkConnectivity: () async => <ConnectivityResult>[],
         connectivityChanges: changes.stream,
@@ -78,7 +79,7 @@ void main() {
       await monitor.dispose();
     });
 
-    test('does not let a late initial snapshot overwrite a newer event') async {
+    flutter_test.test('does not let a late initial snapshot overwrite a newer event') async {
       final initial = Completer<List<ConnectivityResult>>();
       final monitor = ConnectivityPlusMonitor.withSource(
         checkConnectivity: () => initial.future,
@@ -94,7 +95,7 @@ void main() {
       await monitor.dispose();
     });
 
-    test('dispose cancels the source subscription and is idempotent') async {
+    flutter_test.test('dispose cancels the source subscription and is idempotent') async {
       var sourceCancelled = false;
       final source = StreamController<List<ConnectivityResult>>.broadcast(
         onCancel: () => sourceCancelled = true,
@@ -113,7 +114,7 @@ void main() {
       await source.close();
     });
 
-    test('implements the shared ConnectivityMonitor contract', () async {
+    flutter_test.test('implements the shared ConnectivityMonitor contract', () async {
       final monitor = ConnectivityPlusMonitor.withSource(
         checkConnectivity: () async => <ConnectivityResult>[],
         connectivityChanges: changes.stream,
@@ -131,11 +132,11 @@ void main() {
     setUp(() => monitor = SimpleConnectivityMonitor());
     tearDown(() => monitor.dispose());
 
-    test('starts online by default', () {
+    flutter_test.test('starts online by default', () {
       expect(monitor.currentStatus, ConnectivityStatus.online);
     });
 
-    test('can be initialized offline', () {
+    flutter_test.test('can be initialized offline', () {
       final offline = SimpleConnectivityMonitor(
         initialStatus: ConnectivityStatus.offline,
       );
@@ -143,7 +144,7 @@ void main() {
       offline.dispose();
     });
 
-    test('setStatus updates currentStatus and emits changes', () async {
+    flutter_test.test('setStatus updates currentStatus and emits changes', () async {
       final events = <ConnectivityStatus>[];
       final subscription = monitor.status.listen(events.add);
 

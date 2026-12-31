@@ -87,6 +87,7 @@ cp "$TEST_DIR/dashboard_preference_native_integration_test.dart" "$HOST_DIR/inte
 cp "$TEST_DIR/dashboard_preference_process_restart_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/sqflite_android_background_process_restart_test.dart" "$HOST_DIR/integration_test/"
 cp "$TEST_DIR/dashboard_preference_interrupted_write_test.dart" "$HOST_DIR/integration_test/"
+cp "$TEST_DIR/sqflite_android_interrupted_transaction_kill_test.dart" "$HOST_DIR/integration_test/"
 cd "$HOST_DIR"
 flutter pub get
 

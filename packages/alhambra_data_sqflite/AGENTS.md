@@ -183,15 +183,29 @@ These rules supplement the repository root `AGENTS.md`.
   cross-process or filesystem-fault guarantees from a task transition test.
 
 
-## Android background process restart M34
+## Android interrupted transaction process kill M35
 
-- Commit a sentinel row through the native sqflite adapter, move the app to
-  the Android background, force-stop the process externally, and verify the
-  committed row from a fresh launch of the same installed app.
-- Do not clear app data or uninstall between write and verify phases.
-- Keep this Android-only evidence separate from M21's cross-platform
-  force-stop/relaunch check and M33's background/foreground retained-process
-  check.
-- A committed-row recovery test does not prove rollback for a transaction
-  interrupted at arbitrary kill timing, power-loss durability, memory-pressure
-  behavior or physical-device reliability.
+- Commit a baseline row, begin a native sqflite transaction, execute a mutation,
+  and externally force-stop the Android app while the transaction callback is
+  still pending and before commit.
+- Relaunch the same installed app without clearing app data; verify the
+  baseline row survives, the uncommitted mutation is absent, and a subsequent
+  committed write succeeds.
+- Keep this deterministic Android emulator checkpoint separate from callback
+  exception rollback tests and from power-loss or arbitrary kill-timing claims.
+- Do not add production fault-injection switches or adapter lifecycle policy
+  to support the test.
+
+
+## Android SQLite recovery integrity verification M36
+
+- After M35's fresh-process recovery from an interrupted native transaction,
+  run `PRAGMA integrity_check` and require the result to be exactly `ok`
+  before trusting recovered rows.
+- Repeat the integrity check after a new committed write, then verify the
+  expected committed-row set and continued database usability.
+- Keep the check in the Android native integration test; do not add a
+  production integrity-check policy or change the host-selected journal mode.
+- A successful integrity check is structural evidence at the observation
+  point only; it does not prove power-loss durability, physical-device
+  reliability, arbitrary kill timing, corruption repair or cross-process safety.
