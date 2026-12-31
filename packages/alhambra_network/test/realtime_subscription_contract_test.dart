@@ -102,6 +102,36 @@ void main() {
       );
     });
 
+    test('recovery-required payload carries explicit retention failure', () {
+      final recovery = RealtimeSubscriptionRecoveryRequired(
+        subscriptionId: 'orders',
+        recovery: RealtimeSubscriptionRecoveryMetadata(
+          status: RealtimeSubscriptionRecoveryStatus.cursorExpired,
+          requestedAfterSequence: 3,
+          earliestAvailableSequence: 10,
+          streamHeadSequence: 18,
+          errorCode: 'subscription.cursor_expired',
+        ),
+      );
+      final decoded =
+          RealtimeSubscriptionRecoveryRequired.fromJson(recovery.toJson());
+
+      expect(decoded.subscriptionId, 'orders');
+      expect(
+        decoded.recovery.status,
+        RealtimeSubscriptionRecoveryStatus.cursorExpired,
+      );
+      expect(
+        () => RealtimeSubscriptionRecoveryRequired(
+          subscriptionId: 'orders',
+          recovery: RealtimeSubscriptionRecoveryMetadata(
+            status: RealtimeSubscriptionRecoveryStatus.replaying,
+          ),
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('message kinds and schema are stable protocol identifiers', () {
       expect(RealtimeSubscriptionProtocol.schemaVersion, 1);
       expect(
