@@ -18,7 +18,11 @@ final class BillingSqliteDraftApprovalStore
     required BillingDraftApprovalRequest request,
     required String actorId,
     required DateTime occurredAt,
-  }) {\n    if (actorId != scope.actorId) {\n      throw const BillingDraftApprovalConflict('actor_scope_mismatch');\n    }\n    return _database.transaction((tx) async {
+  }) {
+    if (actorId != scope.actorId) {
+      throw const BillingDraftApprovalConflict('actor_scope_mismatch');
+    }
+    return _database.transaction((tx) async {
     final existingEvent = await tx.query(
       '''
       SELECT draft_id, draft_revision, from_status, to_status, actor_id,
