@@ -92,9 +92,9 @@ proof.
 ## RT-08 event ordering and checkpoints
 
 `RealtimeEventCheckpointTracker` classifies subscription events using the
-server-issued integer `RealtimeMessage.sequence`, scoped monotonically to
+server-issued positive integer `RealtimeMessage.sequence`, scoped monotonically to
 one subscription. An optional opaque string `payload.cursor` is retained as
-the resume token. Events without a non-negative integer sequence are rejected.
+the resume token. Events without a positive integer sequence are rejected.
 The first observed event establishes the local baseline; subsequent events
 are classified as contiguous, duplicate/stale, or a gap.
 
