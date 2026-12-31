@@ -4,8 +4,10 @@ import 'package:alhambra_network/alhambra_network_testing.dart';
 import 'package:test/test.dart';
 
 final class _FakeSession implements RealtimeSubscriptionConformanceSession {
-  _FakeSession({required Stream<RealtimeSubscriptionConformanceFrame> frames, required Completer<void> replayStarted})
-      : _frames = frames,
+  _FakeSession({
+    required Stream<RealtimeSubscriptionConformanceFrame> frames,
+    required Completer<void> replayStarted,
+  })  : _frames = frames,
         _replayStarted = replayStarted;
 
   final Stream<RealtimeSubscriptionConformanceFrame> _frames;
@@ -27,7 +29,6 @@ final class _FakeSession implements RealtimeSubscriptionConformanceSession {
 
   @override
   Future<void> cancel() async {}
-
 }
 
 final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
@@ -86,12 +87,14 @@ final class _FakeAdapter implements RealtimeSubscriptionConformanceAdapter {
     RealtimeSubscriptionConformanceRequest request, {
     bool pauseReplay = false,
   }) async {
-    final key = '${request.authenticatedTenantId}:${request.subscriptionId}';
     final ownerKey = 'tenant-a:orders-a';
     final controller =
         StreamController<RealtimeSubscriptionConformanceFrame>(sync: true);
     final started = Completer<void>();
-    final session = _FakeSession(frames: controller.stream, replayStarted: started);
+    final session = _FakeSession(
+      frames: controller.stream,
+      replayStarted: started,
+    );
 
     Future<void> emit() async {
       if (request.authenticatedTenantId != 'tenant-a' ||
