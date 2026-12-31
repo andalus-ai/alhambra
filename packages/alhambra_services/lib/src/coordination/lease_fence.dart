@@ -17,6 +17,17 @@ final class LeaseFence {
   final String leaseId;
   final int fencingToken;
 
+  @override
+  bool operator ==(Object other) =>
+      other is LeaseFence &&
+      scopeKey == other.scopeKey &&
+      ownerId == other.ownerId &&
+      leaseId == other.leaseId &&
+      fencingToken == other.fencingToken;
+
+  @override
+  int get hashCode => Object.hash(scopeKey, ownerId, leaseId, fencingToken);
+
   bool get isValid =>
       scopeKey.trim().isNotEmpty &&
       ownerId.trim().isNotEmpty &&
