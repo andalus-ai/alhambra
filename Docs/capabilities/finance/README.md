@@ -133,3 +133,7 @@ The generic POS capability remains Commerce-owned. Finance consumes versioned sh
 ## Readiness
 
 Do not advertise nested packages as production-ready plugins or publish placeholders. Establish canonical package boundaries, deliberate public barrels, accurate manifests, durable posting ports, compatibility adapters and consumer/test evidence before source retirement or release.
+
+## Accounting downstream consumer and host closure
+
+- [M1j downstream consumer and host closure](ACCOUNTING_DOWNSTREAM_CONSUMER_HOST_CLOSURE_M1J.md) — current manifest edges, Alhambra app plugin composition, legacy route integration, and the limits of source/deployment closure.
