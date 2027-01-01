@@ -379,6 +379,63 @@ void main() {
     );
   });
 
+
+  test('approved count variance adjustment is exact and idempotent', () async {
+    await _append(receipt(amount: 500));
+    await unitOfWork.runInTransaction((tx) => tx.appendCount(
+      CashCount(
+        countId: 'count-adjustment-1',
+        scope: scope,
+        accountId: 'drawer-1',
+        expectedBalance: money(500),
+        countedBalance: money(480),
+        accountRevision: 2,
+        countedBy: 'operator-1',
+        countedAt: DateTime.utc(2026, 1, 4),
+        reason: 'End of shift count',
+      ),
+    ));
+    await unitOfWork.runInTransaction((tx) => tx.appendCountReviewDecision(
+      CashCountReviewDecision(
+        scope: scope,
+        countId: 'count-adjustment-1',
+        expectedReviewRevision: 1,
+        status: CashCountReviewStatus.approvedForAdjustment,
+        actorId: 'supervisor-1',
+        reason: 'Verified shortage.',
+        occurredAt: DateTime.utc(2026, 1, 4, 1),
+      ),
+    ));
+
+    final adjustment = CashMovement(
+      movementId: 'cash-count-variance-adjustment:count-adjustment-1',
+      scope: scope,
+      kind: CashMovementKind.adjustment,
+      amount: money(20),
+      fromAccountId: 'drawer-1',
+      adjustmentDirection: CashAdjustmentDirection.decrease,
+      source: CashSourceReference(
+        system: 'alhambra_finance_cash',
+        type: 'count_variance_review',
+        id: 'count-adjustment-1',
+        version: 2,
+      ),
+      idempotencyKey: 'cash-count-variance-adjustment:count-adjustment-1',
+      actorId: 'supervisor-2',
+      reason: 'Apply approved physical count shortage.',
+      occurredAt: DateTime.utc(2026, 1, 4, 2),
+      recordedAt: DateTime.utc(2026, 1, 4, 2),
+    );
+    final first = await _append(adjustment);
+    final replay = await _append(adjustment);
+    expect(first.disposition, CashAppendDisposition.inserted);
+    expect(replay.disposition, CashAppendDisposition.replayed);
+    expect((await _balance('drawer-1')).balance, money(480));
+    expect((await _balance('drawer-1')).accountRevision, 3);
+    expect(await _count('finance_cash_movements'), 2);
+    expect(await _count('finance_cash_entries'), 2);
+  });
+
   test('physical cash drawer cannot be overdrawn', () async {
     await expectLater(
       unitOfWork.runInTransaction((tx) async {
