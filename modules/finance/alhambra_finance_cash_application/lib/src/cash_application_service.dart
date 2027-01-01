@@ -270,7 +270,12 @@ final class CashApplicationService {
           balance.balance.currency != variance.currency) {
         throw const CashApplicationException('Count variance currency mismatch.');
       }
-      final now = _clock.now().toUtc();
+      final approvedAt = review.lastReviewedAt;
+      if (approvedAt == null) {
+        throw const CashApplicationException(
+          'Approved count review is missing its decision timestamp.',
+        );
+      }
       final amount = variance.abs();
       final movement = CashMovement(
         movementId: 'cash-count-variance-adjustment:$countId',
@@ -295,8 +300,8 @@ final class CashApplicationService {
         idempotencyKey: 'cash-count-variance-adjustment:$countId',
         actorId: context.actorId,
         reason: _required(reason, 'reason'),
-        occurredAt: now,
-        recordedAt: now,
+        occurredAt: approvedAt,
+        recordedAt: approvedAt,
       );
       return transaction.appendMovement(
         movement,
