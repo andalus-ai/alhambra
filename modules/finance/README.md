@@ -87,7 +87,7 @@ Do not create `ky_finance_core` as a catch-all. Introduce a shared package only 
 | `ky_currency/` | Legacy currency/FX UI/provider | Separate value/reference data from FX, networking and UI |
 | `ky_financial_core/` | Mixed legacy Finance UI/providers | Decompose by actual capability ownership; not canonical Finance Foundation |
 | `cash/` | Cash-management legacy source | Migration source only; harvest verified financial behavior into `alhambra_finance_cash` after consumer and persisted-data review |
-| `alhambra_finance_cash/` | New Finance Cash domain package | Keep database-independent; application authorization and variance approval remain pending |
+| `alhambra_finance_cash/` | New Finance Cash domain package | Keep database-independent; application authorization and variance review/adjustment are staged |
 | `alhambra_finance_cash_sqlite/` | Optional SQLite adapter over `alhambra_data.Database` | Host owns lifecycle, encryption, backup and platform qualification |
 | `ky_cashier/` | Legacy cashier prototype mixing POS, catalog, people, ticketing, receipt and reporting concerns | Do not merge wholesale; POS/Commerce concerns stay in their owners; harvest only verified financial cash-management behavior |
 | `ewallet/` | Wallet/stored-value source | Establish wallet liability, funds-flow and reconciliation contracts |
@@ -153,7 +153,7 @@ This is a convention, not a requirement to force every layer or nested package i
 - [Finance Cash Foundation M2](../../Docs/capabilities/finance/CASH_FOUNDATION_M2.md)
 - [Finance Cash M2B — SQLite persistence](../../Docs/capabilities/finance/CASH_FOUNDATION_M2B.md)
 - [Finance Cash M2C — application orchestration](../../Docs/capabilities/finance/CASH_FOUNDATION_M2C.md)
-- [Finance Cash M2D — variance review](../../Docs/capabilities/finance/CASH_FOUNDATION_M2D.md)
+- [Finance Cash M2D — variance review](../../Docs/capabilities/finance/CASH_FOUNDATION_M2D.md)\n- [Finance Cash M2E — approved variance adjustment](../../Docs/capabilities/finance/CASH_FOUNDATION_M2E.md)
 - [Finance-specific instructions](AGENTS.md)
 - [Repository module catalog](../README.md)
 
