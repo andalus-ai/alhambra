@@ -19,6 +19,7 @@ enum CashPermission {
   countRecord,
   countReviewApprove,
   countReviewReject,
+  countAdjustmentApply,
 }
 
 abstract interface class CashAccessPolicy {

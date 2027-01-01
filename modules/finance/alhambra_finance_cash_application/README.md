@@ -34,11 +34,30 @@ specific database.
 - Record a physical count against a balance/revision read in the same
   transaction. Only physical drawers and petty-cash funds are countable here.
 - Change account lifecycle with an explicit expected revision.
+- Review non-zero count variances with independent, terminal approval/rejection.
+- Apply an approved variance as a separate immutable adjustment movement.
 
-## Variance review\n\n- Review decisions require an independent actor; the counter cannot review their own count.\n- Approval requires an injected host variance-limit/escalation policy and fails closed if absent.\n- Review state is revisioned and append-only in the persistence adapter.\n- Approval authorizes a separate adjustment command only; it never changes balances.\n\n## Deliberate limits
+## Variance review and adjustment
 
-This tranche does not implement cash-count review/approval, variance posting,
-outbox dispatch/retry, POS shift-close mapping, payment settlement mapping,
-Accounting journals, or legacy data migration. A recorded count is immutable
-evidence, not an approved adjustment. Variance must never mutate the balance
-automatically. Those are separate workflow and integration gates.
+- Review decisions require an independent actor; the counter cannot review
+  their own count.
+- Approval requires an injected host variance-limit/escalation policy and
+  fails closed if absent.
+- Review state is revisioned and append-only in the persistence adapter.
+- Approval alone never changes a balance or posts an accounting journal.
+- The adjustment command re-reads the approved review and current account
+  balance/revision inside one unit of work.
+- A positive variance creates an increase; a negative variance creates a
+  decrease. Exact Money arithmetic is used, and a shortage cannot overdraw
+  the account.
+- Stable source and idempotency identities prevent a count review from being
+  applied twice. The storage adapter atomically persists the movement, ledger
+  entry, account revision, audit and outbox records.
+- Hosts separately authorize the adjustment permission. Review approval does
+  not imply permission to apply the adjustment.
+
+## Deliberate limits
+
+This package does not dispatch or retry the outbox, map POS shift-close or
+payment settlement workflows, or create Accounting journals. Those remain
+separate host integrations and capability boundaries.
