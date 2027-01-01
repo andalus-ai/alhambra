@@ -222,6 +222,91 @@ final class CashApplicationService {
     });
   }
 
+
+  /// Applies an approved count variance as one immutable Cash adjustment.
+  ///
+  /// The review approval is not itself a movement. This command re-reads the
+  /// approved review and current account revision inside the same unit of work.
+  /// Stable source and idempotency identities make retries safe.
+  Future<CashAppendReceipt> applyApprovedCountVariance({
+    required String countId,
+    required String reason,
+  }) async {
+    final context = await _contextProvider.resolve();
+    await _accessPolicy.authorize(
+      context: context,
+      permission: CashPermission.countAdjustmentApply,
+      resourceId: countId,
+    );
+    return _unitOfWork.runInTransaction((transaction) async {
+      final review = await transaction.getCountReview(context.scope, countId);
+      if (review == null) {
+        throw const CashApplicationException('Count variance review not found.');
+      }
+      if (review.status != CashCountReviewStatus.approvedForAdjustment) {
+        throw const CashApplicationException(
+          'Only an approved count variance can be adjusted.',
+        );
+      }
+      final variance = review.count.variance;
+      if (variance.coefficient == BigInt.zero) {
+        throw const CashApplicationException('A zero-variance count cannot be adjusted.');
+      }
+      final account = await transaction.getAccount(
+        context.scope,
+        review.count.accountId,
+      );
+      final balance = await transaction.getBalance(
+        context.scope,
+        review.count.accountId,
+      );
+      if (account == null || balance == null) {
+        throw const CashApplicationException('Counted cash account no longer exists.');
+      }
+      if (!account.canAcceptMovements) {
+        throw const CashApplicationException('Counted cash account is not active.');
+      }
+      if (account.currency != variance.currency ||
+          balance.balance.currency != variance.currency) {
+        throw const CashApplicationException('Count variance currency mismatch.');
+      }
+      final now = _clock.now().toUtc();
+      final amount = variance.abs();
+      final movement = CashMovement(
+        movementId: 'cash-count-variance-adjustment:$countId',
+        scope: context.scope,
+        kind: CashMovementKind.adjustment,
+        amount: amount,
+        toAccountId: variance.coefficient.isPositive
+            ? review.count.accountId
+            : null,
+        fromAccountId: variance.coefficient.isNegative
+            ? review.count.accountId
+            : null,
+        adjustmentDirection: variance.coefficient.isPositive
+            ? CashAdjustmentDirection.increase
+            : CashAdjustmentDirection.decrease,
+        source: CashSourceReference(
+          system: 'alhambra_finance_cash',
+          type: 'count_variance_review',
+          id: countId,
+          version: review.revision,
+        ),
+        idempotencyKey: 'cash-count-variance-adjustment:$countId',
+        actorId: context.actorId,
+        reason: _required(reason, 'reason'),
+        occurredAt: now,
+        recordedAt: now,
+      );
+      return transaction.appendMovement(
+        movement,
+        expectedAccountRevisions: {
+          review.count.accountId: balance.accountRevision,
+        },
+      );
+    });
+  }
+
   void _requireScope(CashExecutionContext context, CashScope requested) {
     if (context.scope != requested) {
       throw const CashApplicationException(
